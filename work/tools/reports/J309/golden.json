@@ -1,0 +1,1363 @@
+{
+ "meta": {
+  "cases": "work/tools/sim/j309_cases.json",
+  "battles": 168,
+  "note": "sinh từ commit gốc trước mọi tối ưu J309 (mốc ĐỎ)"
+ },
+ "cats": {
+  "arena": [
+   {
+    "seed": 910000,
+    "atk": "P1",
+    "def": "P2",
+    "result": false,
+    "bytes": 4070020,
+    "sha": "e48a1046344586c83f3e8263ecb8ada922a3a40cc6b4331eb4f2ddbcdd8dee1d"
+   },
+   {
+    "seed": 910001,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1285196,
+    "sha": "605acfd7c50e2bb001fffd6d8893fb5be04419ed405841dabc6c80d52a2dfa5b"
+   },
+   {
+    "seed": 910002,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1246963,
+    "sha": "b8e8f4d361aa5d5a43a04c54a2c82769148870492befd0e663656c9a67787ea7"
+   },
+   {
+    "seed": 910003,
+    "atk": "P1",
+    "def": "P2",
+    "result": false,
+    "bytes": 4080159,
+    "sha": "b15994057907ea1c865b55b9e060d664b9dc19fde9c8879766529acc76c8ce75"
+   },
+   {
+    "seed": 910004,
+    "atk": "P1",
+    "def": "P2",
+    "result": false,
+    "bytes": 4117667,
+    "sha": "400ba88880a18e3178c2c83bbffcf98ef173a958bbf4dc88e7710bbed3d288e4"
+   },
+   {
+    "seed": 910005,
+    "atk": "P1",
+    "def": "P2",
+    "result": false,
+    "bytes": 4097735,
+    "sha": "0e5a456fae1ed40c9048860b115969e525e20875340882d58740cb309703398a"
+   },
+   {
+    "seed": 910006,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1083483,
+    "sha": "627df5eba6c2d39c2437212e74f897e59c98499bef1c3d95a7972e564d2284f5"
+   },
+   {
+    "seed": 910007,
+    "atk": "P1",
+    "def": "P2",
+    "result": false,
+    "bytes": 4320440,
+    "sha": "83d64e53d5047eac2d93f8282957bb4ecbf3d5443d12c83009f4dbe868acdeca"
+   },
+   {
+    "seed": 910008,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 3195903,
+    "sha": "1f10146da382d4ce51d4e1417a8fe3584eb36ecc7d4f6efd92f0dbdd153b3095"
+   },
+   {
+    "seed": 910009,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1352805,
+    "sha": "fd214d860b767c7e6fe9fc2577e13977e6c3f6f9a83ec4e82bc19d6d1325a1f7"
+   },
+   {
+    "seed": 910010,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1316389,
+    "sha": "ffa84fe06fda13e8cfff1ea795841bacbb0e497c332a8311a2a1462abd3924c9"
+   },
+   {
+    "seed": 910011,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1080491,
+    "sha": "ebc334d53222e5b3d35295a8a7608b98d608b1306188321bf91a7568f31e372f"
+   },
+   {
+    "seed": 910012,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1366857,
+    "sha": "65d8c9150923de6342bbf9e991f4d7c0038c3e77a47db7685e393d1a72fe6fb7"
+   },
+   {
+    "seed": 910013,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1644273,
+    "sha": "4534953f0455d06bac7cc2d7074c01a290700d589e5f01879197c6889984df24"
+   },
+   {
+    "seed": 910014,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1412964,
+    "sha": "f7fdfafb2759d31feb5202526ae509bc1ee03b92fc26cc518406c24ec35d1c04"
+   },
+   {
+    "seed": 910015,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1664173,
+    "sha": "046e997283d43cbd8ae0393ac11cab68460c8b14c0d138e47e253759c81dc9be"
+   },
+   {
+    "seed": 910016,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1084059,
+    "sha": "2f3bda2424ca4c298b0011df2da946e0baa1b55e6e623b75cc4bb650699ef38f"
+   },
+   {
+    "seed": 910017,
+    "atk": "P1",
+    "def": "P2",
+    "result": false,
+    "bytes": 4037055,
+    "sha": "0f2fb9e903f66860967be5de72d8d66d87e41af5f74bcaea3414738d2c1a1302"
+   },
+   {
+    "seed": 910018,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1310726,
+    "sha": "1827f76fb675f91ed4b82f0ede7c38fa7296f87f3de68e51a32ae6ec232355d5"
+   },
+   {
+    "seed": 910019,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1075451,
+    "sha": "5f176a4fe8ed3c6b9e1b4777ce9e823460241096ce398fdae39ede7f7f3b421f"
+   },
+   {
+    "seed": 910020,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1773948,
+    "sha": "536e0463d43d2ebaa08d2490b3bea97db1de8d3617a4170764000f73599cc374"
+   },
+   {
+    "seed": 910021,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 2533342,
+    "sha": "47f1c49aab9832e20d393ba816f8dcd1a8a6ec14ce3d01c79f955a6907953012"
+   },
+   {
+    "seed": 910022,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1480862,
+    "sha": "6e1d4576fb1de689ae0af55ac3e1e77c3266d4503b3d77decb156ffdd59cf5fe"
+   },
+   {
+    "seed": 910023,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 2346651,
+    "sha": "1264473e9f8d8ec486823093adfc0142e85f3ae10ab11dfbb931bf71736cc115"
+   }
+  ],
+  "dark": [
+   {
+    "seed": 920000,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1244435,
+    "sha": "d0e32dbfba7ab0c7c5b4022be269b22c358e3d9ea59a2c20943ac9a5d485820d"
+   },
+   {
+    "seed": 920001,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1790782,
+    "sha": "17dd61ce8be1f35203a22930de2f3ca51e14291de96655603060539aa728416e"
+   },
+   {
+    "seed": 920002,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 2782590,
+    "sha": "831c0e912c3b20177dd4774f33a64681d54fa28fff482bbae298e15a610da171"
+   },
+   {
+    "seed": 920010,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 834793,
+    "sha": "338f66930154e75fa098e89957605da934bafd0a9b6556af81a8ce6a75e7f972"
+   },
+   {
+    "seed": 920011,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1486200,
+    "sha": "7e89b35d6aa71d6685e34975ee1b3fc7749397131d4b11b9b1b67520fb42852d"
+   },
+   {
+    "seed": 920012,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1206392,
+    "sha": "eabbecef7803ca1de3b1dab866452852ceb6d8e9223c12d4c5cf4eef93592f3f"
+   },
+   {
+    "seed": 920020,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1520534,
+    "sha": "ce76dd19adcb69da443d7c159f0c804caee74528fd6054081c63c94c2819132e"
+   },
+   {
+    "seed": 920021,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 3767699,
+    "sha": "4cbc46be0664df0e339a03358b59faf92e722f5542aa0d9d84e1d74aa2e0d290"
+   },
+   {
+    "seed": 920022,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 860481,
+    "sha": "f07b34018d3b0fe897a53b5778c395084006644b66729e65d389067b9738d3b7"
+   },
+   {
+    "seed": 920030,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1110018,
+    "sha": "cea1133aa6bef2421ef7d49648d1619e2869b54471c0beb156f7bda2f9ac1690"
+   },
+   {
+    "seed": 920031,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1371693,
+    "sha": "15e1aab491b5e2409ce7339c7fd6212634e01555a7390907d0dc101ebeae7561"
+   },
+   {
+    "seed": 920032,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1317908,
+    "sha": "00c767a9bfc22207bbcf4b4ca1510031f643a96a9ef6905e23bdb3ee11ee24da"
+   },
+   {
+    "seed": 920040,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1255682,
+    "sha": "44904505cb3e70cd5eb10d45f5bd1f8a737b9af9e3c948854874109d92e4f97b"
+   },
+   {
+    "seed": 920041,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 4078045,
+    "sha": "683168a246f32fafb1ae84bb9dd228690e298026ce0eaec301b5c3db23e52d4b"
+   },
+   {
+    "seed": 920042,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1483562,
+    "sha": "40832a2a11b0aa93cd422d2ccd622244290b48d33ea25f0f308476a1eb84958a"
+   },
+   {
+    "seed": 920050,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1267936,
+    "sha": "822d38c114e23f732cd265535e6289dbcb11c1a7c64b5b6862dae8296c4944de"
+   },
+   {
+    "seed": 920051,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1263634,
+    "sha": "706673f43ed77a503b83723c9201472df7307a40adc91e50619c7400c4106a45"
+   },
+   {
+    "seed": 920052,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1815484,
+    "sha": "30b387f4a3973be83cf992a710b5c7efda84d3839a0d85de293829a0885d3c23"
+   },
+   {
+    "seed": 920060,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 3091164,
+    "sha": "d3b3f762eb8a092a5ed1d4a8ab5745d2570156ff69ad063184488f3e4ec78853"
+   },
+   {
+    "seed": 920061,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1405363,
+    "sha": "4a7398646e7b62e70465601de5135445cd53cb77d4aeb24b9091fe50c6100c7e"
+   },
+   {
+    "seed": 920062,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 2379936,
+    "sha": "b7cd6b41871a219ffa87d7fb03c22d91202be4d8d2b0b60bf3588ef77904f5d6"
+   },
+   {
+    "seed": 920070,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1283740,
+    "sha": "3ffd9d1900ccc95ffd2c7e554c16d53a92c4aaed99609e835142a95387507296"
+   },
+   {
+    "seed": 920071,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1348335,
+    "sha": "b6aa79bf188e26881c3eac26b9ee5bd9c24d9509db6c4631b40f123714290745"
+   },
+   {
+    "seed": 920072,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 983737,
+    "sha": "7a6370f4e4abaa0faf8ecee4bef168ddd7241d89b2654bdbc4b1518709d9d9e5"
+   },
+   {
+    "seed": 920080,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1216940,
+    "sha": "87996497e7bb7a31334bfa3367a3b466ea54935a142e018754b01c34bca3d50c"
+   },
+   {
+    "seed": 920081,
+    "atk": "P1",
+    "def": "P2",
+    "result": false,
+    "bytes": 3945406,
+    "sha": "7953e1d29b482b5dd5186f700736fb7331648d7bcfe923643444f71e454fd18f"
+   },
+   {
+    "seed": 920082,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1747257,
+    "sha": "b204947039cbc4a0fa2e5db997ec0a59f58874f7604b5ba7c478498153612d4e"
+   },
+   {
+    "seed": 920090,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1385446,
+    "sha": "ed10558bb50b579e4f3520c07bb03f325a6885a6bdafe6059b812a89effc33cb"
+   },
+   {
+    "seed": 920091,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1207229,
+    "sha": "9f0043357ee8cbaf912427f0f8564f6631ee1718f40253d741d95966729c436b"
+   },
+   {
+    "seed": 920092,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1334676,
+    "sha": "192eb58586bd7f6836f6734f1da93c65289528be74b035bf08c15cc37aaf8781"
+   },
+   {
+    "seed": 920100,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 2852920,
+    "sha": "c3f71b0737f810085099694745ba9ec929ab361272977305c60a311bd31f2434"
+   },
+   {
+    "seed": 920101,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1083323,
+    "sha": "4bc4ce9a24e78e7ad065ecbd3640e768a725a6a3de4b8909660dde3a6eb6bd5a"
+   },
+   {
+    "seed": 920102,
+    "atk": "P1",
+    "def": "P2",
+    "result": false,
+    "bytes": 4068500,
+    "sha": "481434a8c5c742c63bf97a7a74874013408f6eea92c486ec158d9cc6de8bf6f1"
+   },
+   {
+    "seed": 920110,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 3079190,
+    "sha": "2b41fefd56c69a9364099ed25b49879ed7ac043575b4e132e01ad64064f71bd1"
+   },
+   {
+    "seed": 920111,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1380809,
+    "sha": "a156073c9bafba298298df6ded5fdf536c3cf74d80c64b68a4e3bddb2f9806f9"
+   },
+   {
+    "seed": 920112,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1520424,
+    "sha": "58946fa6d398b5af74a4a0e0a48faf0929df00d172df429cda6d79d4687fb7b5"
+   },
+   {
+    "seed": 920120,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 2015160,
+    "sha": "f794aefe765b33d1fdfe1c9e4187af6ab104319a3ea736d5649f705e4a7a6211"
+   },
+   {
+    "seed": 920121,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 3434363,
+    "sha": "43bd34d412593f83e1664080a236b515893427c3e62e504f9a26b3f0ab8f0535"
+   },
+   {
+    "seed": 920122,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1179596,
+    "sha": "33af477f30a7915430de0b54f0064b65bea69cdcfe658ffe503c5687319d2300"
+   },
+   {
+    "seed": 920130,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1357559,
+    "sha": "69aca4b8195da846ad4c24fc0ece6b06fda21ebee028fe7da67d568f61b10881"
+   },
+   {
+    "seed": 920131,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 802151,
+    "sha": "89f475e756cb352c17203d9086e5ffcb07883e41335ed5fa8ae78ffab793eda5"
+   },
+   {
+    "seed": 920132,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1470680,
+    "sha": "24b84c013115c442dbe93b8abbac4340037837a13b8a63df784e8ac845eab245"
+   },
+   {
+    "seed": 920140,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 732098,
+    "sha": "9bc98cb0cc0c05f0e3887d077537e768103ba6db63e1c2cff51e7c21cfef5a72"
+   },
+   {
+    "seed": 920141,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1296631,
+    "sha": "c2852df99f887cde1a3b53eab68ac2be1add159059513ab97dfc262640fc0060"
+   },
+   {
+    "seed": 920142,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1342894,
+    "sha": "44d79740e93dff8d457d88e48c32bda9ecd17a412bf28e5ddc56f23f64892453"
+   },
+   {
+    "seed": 920150,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1269632,
+    "sha": "8412ad58b4df2d61251a5743c10d84134221a028071df3415e9b3793da8a2f61"
+   },
+   {
+    "seed": 920151,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1512413,
+    "sha": "f341388ef08758ba261a6d2f09d630a2753889ce270d14764b0e7ff5946a0b49"
+   },
+   {
+    "seed": 920152,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1178792,
+    "sha": "90326885da21635fe39f4282d8231e301bd4cad2a1595f2bb12d1611d4b5fdc5"
+   },
+   {
+    "seed": 920160,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1508517,
+    "sha": "dc5b0f6ae8d552435a4fc7042ce059716aeb1727c022c1562072c9cb65a4b35a"
+   },
+   {
+    "seed": 920161,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 832857,
+    "sha": "269f8031a55a57a7896abd2e27973cd733e9b10fd2afcc124c088a43227d699e"
+   },
+   {
+    "seed": 920162,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1481943,
+    "sha": "149e0943ca4ed76668d9d09bdd9ce80dde02fc1651efed82677a4f60cca32f92"
+   },
+   {
+    "seed": 920170,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1337075,
+    "sha": "c5c0f04ce758eea6dec29198a4a2a4b28450d4a6f4f56497611811fc80cbbb92"
+   },
+   {
+    "seed": 920171,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 713636,
+    "sha": "c4ccd81d911e8f7c269ca1913498eed2b8964d60c4e6ca8c6bb12e5b8a52d41f"
+   },
+   {
+    "seed": 920172,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1456597,
+    "sha": "7ba0613bb32e9c9018b8400cbef7ef5a22dd39417295fd742c71ef2148d5e869"
+   },
+   {
+    "seed": 920180,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1322380,
+    "sha": "557cb381b35ec0829e567af3d89885ffa24e3094cd397ede972f0f795c5390ab"
+   },
+   {
+    "seed": 920181,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 3054918,
+    "sha": "54ee7b923389164e152db782cfde95cc258646ec5c59691bd98dd3a3b2964a25"
+   },
+   {
+    "seed": 920182,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 3394307,
+    "sha": "eab2b2e2d20e1995b5e7992fabf66bd926fd97b806b1b6984cf8264284b37b57"
+   },
+   {
+    "seed": 920190,
+    "atk": "P1",
+    "def": "P2",
+    "result": false,
+    "bytes": 3897291,
+    "sha": "f3b35845ca8d989d254416d4a8db93000e75a7fc11552f37b2817ef4e8966f6c"
+   },
+   {
+    "seed": 920191,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1245635,
+    "sha": "c0dec6c26c476ba99d6a53b57cd4f74db7c2988b7d7b5bb0e390c51842311b2c"
+   },
+   {
+    "seed": 920192,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1272814,
+    "sha": "68f6d73750647a10c767e9642c39f4ba0367cc81b7ec3c1e50200ec9b5b5263a"
+   },
+   {
+    "seed": 920200,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1401484,
+    "sha": "b2ef2ed1d3622c90c49279689d6b6e57a3d491aad76e9a13f9970a19a2bfbfde"
+   },
+   {
+    "seed": 920201,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 2922573,
+    "sha": "09ea3753de6f12efac18dce277d6d124146eeb209e97bbef78579166f025a888"
+   },
+   {
+    "seed": 920202,
+    "atk": "P1",
+    "def": "P2",
+    "result": false,
+    "bytes": 3916845,
+    "sha": "9faf7767a1f1bae76245d23763d8c434eb1205d9a48b536eba47088540a0f51e"
+   },
+   {
+    "seed": 920210,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1368654,
+    "sha": "ef4d2b53494a39cd848e8e79e086c30c87490f5ca644b3155cb49e5a693ce9d9"
+   },
+   {
+    "seed": 920211,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 724868,
+    "sha": "bf1a9db58ad793d448605627f6401bd6ba346b76a767b980b0589ec1cf55d3c6"
+   },
+   {
+    "seed": 920212,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1241127,
+    "sha": "329d6c7fa2af72bfe00f293daa363446b9b989980bdc92c88f77722d2652bfba"
+   },
+   {
+    "seed": 920220,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1513430,
+    "sha": "d45227f59d70e3d71304723eb6904772dc6f1e14643d9c6e782ef1e390d1c2ba"
+   },
+   {
+    "seed": 920221,
+    "atk": "P1",
+    "def": "P2",
+    "result": false,
+    "bytes": 3829836,
+    "sha": "3d68e40659fae9b665bba182f785c9ebf4639f54f7c00f2f2e3c950caaa4904e"
+   },
+   {
+    "seed": 920222,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1526011,
+    "sha": "a99d2969e690730b7ec8b44e25cce1588f374011ea536a28235a7e781131ed04"
+   },
+   {
+    "seed": 920230,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1327818,
+    "sha": "3bd262ffda01fa130dece9273721d37d60986c6cb65678fad0772e18cac3d24d"
+   },
+   {
+    "seed": 920231,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1311042,
+    "sha": "47e9ff0a43d1cd05c662847ceb8027ad04e07db92d26af5ba4f23d81f030feab"
+   },
+   {
+    "seed": 920232,
+    "atk": "P1",
+    "def": "P2",
+    "result": true,
+    "bytes": 1329314,
+    "sha": "c1679107d624b1d84b2c9e791f33db08657eef65e2278934d138ff4ce8d3f8de"
+   }
+  ],
+  "limited": [
+   {
+    "seed": 930000,
+    "atk": "P7",
+    "def": "P8",
+    "result": false,
+    "bytes": 713282,
+    "sha": "d5cdf45417a1ed95b6361e4755ecd44b8b65019eb6de9150c4e12c5c6f70e065"
+   },
+   {
+    "seed": 930001,
+    "atk": "P7",
+    "def": "P8",
+    "result": true,
+    "bytes": 941070,
+    "sha": "1b9e635e8cc1a6d52471b3470a07c48e2f2ff525cafaf925d44cc347ca4caf24"
+   },
+   {
+    "seed": 930002,
+    "atk": "P7",
+    "def": "P8",
+    "result": false,
+    "bytes": 629339,
+    "sha": "820e8e5401c7ba2f94b5c428d58f5c2705e0ec74c6a5a967b165e8740e0ce39c"
+   },
+   {
+    "seed": 930003,
+    "atk": "P7",
+    "def": "P8",
+    "result": false,
+    "bytes": 696605,
+    "sha": "3d04671d34789e67bb65da6e7fc9225d836ee0e03ad70b222d8db34380e7183e"
+   },
+   {
+    "seed": 930004,
+    "atk": "P7",
+    "def": "P8",
+    "result": true,
+    "bytes": 645303,
+    "sha": "dd866a4fa5d1fbf7d49d51fe0967815219aceba90336a0b0dd629e2f3985dd48"
+   },
+   {
+    "seed": 930005,
+    "atk": "P7",
+    "def": "P8",
+    "result": false,
+    "bytes": 890500,
+    "sha": "c9d5819c95b68402c90d811a2c4b6b7ca65dcbecb24b27d024c5df1f26b79dcd"
+   },
+   {
+    "seed": 930006,
+    "atk": "P7",
+    "def": "P8",
+    "result": false,
+    "bytes": 886994,
+    "sha": "aae2277aa48f3cfc3aa698c2e7edcc5a05221c0e33d93a26fe407d9525dce0a4"
+   },
+   {
+    "seed": 930007,
+    "atk": "P7",
+    "def": "P8",
+    "result": true,
+    "bytes": 786313,
+    "sha": "a25b46144e8b2fd3bc7f3b273b250a7beff002f291281ef1cee2bacdbbda7b1c"
+   },
+   {
+    "seed": 930008,
+    "atk": "P7",
+    "def": "P8",
+    "result": true,
+    "bytes": 563795,
+    "sha": "7f41a926439aaca6cd2562c3ee3dd098c7546d99092d700dc4e605eaf9976196"
+   },
+   {
+    "seed": 930009,
+    "atk": "P7",
+    "def": "P8",
+    "result": false,
+    "bytes": 818949,
+    "sha": "57bd42899b88895b001ffd792fdc509a217491bdae0986794296f0e3687fbcfc"
+   },
+   {
+    "seed": 930010,
+    "atk": "P7",
+    "def": "P8",
+    "result": false,
+    "bytes": 839228,
+    "sha": "c21382a386a4ce4f97dca1c11326185fb83e2340e7b0e75005d4d3ad9311a9c9"
+   },
+   {
+    "seed": 930011,
+    "atk": "P7",
+    "def": "P8",
+    "result": false,
+    "bytes": 658045,
+    "sha": "561f4c6bd87c51d1c56298a2b37a991430fff577b8a358ba7731b2ea57a43887"
+   },
+   {
+    "seed": 930012,
+    "atk": "P7",
+    "def": "P8",
+    "result": false,
+    "bytes": 851700,
+    "sha": "d82608a6635a81151824c0ebe1e95a57f13ffd4d283d791cc550ae4908b8e39e"
+   },
+   {
+    "seed": 930013,
+    "atk": "P7",
+    "def": "P8",
+    "result": true,
+    "bytes": 1163610,
+    "sha": "95089e83702d5dcaf2c2f58d04b6a6ac4d1251dff2faff4d1c05a3a0932fec05"
+   },
+   {
+    "seed": 930014,
+    "atk": "P7",
+    "def": "P8",
+    "result": false,
+    "bytes": 923550,
+    "sha": "da6a2e94b962e88f91c29602c3e0015d21e757c3923e781d98bac15f6b0e784b"
+   },
+   {
+    "seed": 930015,
+    "atk": "P7",
+    "def": "P8",
+    "result": false,
+    "bytes": 674880,
+    "sha": "e05c7c4c01c10754059a029406abcae044fa6704fd802c64d09f1959cb5167a9"
+   },
+   {
+    "seed": 930016,
+    "atk": "P7",
+    "def": "P8",
+    "result": false,
+    "bytes": 702288,
+    "sha": "166fa9c35865a330e3bc4b772c23059852695eb401721273d6be8afceebc954f"
+   },
+   {
+    "seed": 930017,
+    "atk": "P7",
+    "def": "P8",
+    "result": true,
+    "bytes": 462085,
+    "sha": "698d227b14bcc65152cda7691defa1935372f958e6ef0b2a733d8778b63d3b06"
+   },
+   {
+    "seed": 930018,
+    "atk": "P7",
+    "def": "P8",
+    "result": true,
+    "bytes": 866449,
+    "sha": "9c68f5d35da8b4bc4e7cfb2423e45ec8a76de452dd66b5f7b743f10522e1d4d3"
+   },
+   {
+    "seed": 930019,
+    "atk": "P7",
+    "def": "P8",
+    "result": true,
+    "bytes": 597139,
+    "sha": "2b393929d4e091b1a41a8a1540ee8a18d4d0e6293c3c2fcbcf8c000a43cf6d4c"
+   },
+   {
+    "seed": 930020,
+    "atk": "P7",
+    "def": "P8",
+    "result": false,
+    "bytes": 863646,
+    "sha": "073c024a3c987b89aa92034d74092d2e43e6a9c1ec40c4ba236026fcbb62a09b"
+   },
+   {
+    "seed": 930021,
+    "atk": "P7",
+    "def": "P8",
+    "result": false,
+    "bytes": 724336,
+    "sha": "37056f509349d0c3146649c014de5c5e369d348ce610b85ba2bd80b2f011bc1e"
+   },
+   {
+    "seed": 930022,
+    "atk": "P7",
+    "def": "P8",
+    "result": true,
+    "bytes": 452581,
+    "sha": "a1a22069829d5b2c9bb3397f9c6e00e02408d3419bfeaa1ae3c79142bd8aec24"
+   },
+   {
+    "seed": 930023,
+    "atk": "P7",
+    "def": "P8",
+    "result": false,
+    "bytes": 755189,
+    "sha": "5268c47fd507d8eebefe9475b000c705aca3e7cd5eec97b95e10f8b8a3b8c60c"
+   }
+  ],
+  "gboss": [
+   {
+    "seed": 940000,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2399056,
+    "sha": "278c19b570a838ffb73cedf44ab211034a1610ef9a82dd789fb43625f0c58e21"
+   },
+   {
+    "seed": 940001,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2394531,
+    "sha": "6e69304cd93b7cd7c274a3b93721ff0703e731200d955d51fe151a6ae5a1499b"
+   },
+   {
+    "seed": 940002,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2398273,
+    "sha": "8dd1efd9830825be0226d4ba7cff5b828aabdff3aa690114bb7fb3c3169443cb"
+   },
+   {
+    "seed": 940003,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2396964,
+    "sha": "884b929dc768b613b497608c6b57b2bf96dffdee87854972d3a5d053d0c81028"
+   },
+   {
+    "seed": 940004,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2398466,
+    "sha": "3041a6f2c4a77ddd8b2aed8d2d073e4e70718f2f4a1c4824af84651f262c38cc"
+   },
+   {
+    "seed": 940005,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2395121,
+    "sha": "e659ccc885dde9d5d7fdc1b8352f5f0bdc7f4661d19159f33eb7ed9c753e75ac"
+   },
+   {
+    "seed": 940006,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2398813,
+    "sha": "b102949154cbe77931980f1187d37fa44d1eb81f4cb9ac573bf3ea9b768631bc"
+   },
+   {
+    "seed": 940007,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2394243,
+    "sha": "b40b3c52e07a8a3cba363448f8697ae22380a330d8414b3bde8d8acbf41bd263"
+   },
+   {
+    "seed": 940008,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2397075,
+    "sha": "8a9d3648a006aba2ec7d491e6e8e9fffffd7ca5044792cbf0b9e7eb7b7c28092"
+   },
+   {
+    "seed": 940009,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2392559,
+    "sha": "0e72b09472ff72a02251b77e36cb75c04bc1089eb24fb1d475df05e93b95e2b0"
+   },
+   {
+    "seed": 940010,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2396647,
+    "sha": "c9d05c41ec78f250f4ac81d3485f232bed82d19cf278028ba97af6ed948162d7"
+   },
+   {
+    "seed": 940011,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2398926,
+    "sha": "690bea3209525d412388ade23a2631d07c79873a7e7fc2a66e9e22d92b5897c2"
+   },
+   {
+    "seed": 940012,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2395315,
+    "sha": "9dac8141f05a31ab876585730c1553303968615a494d802eff51d712bae9ac49"
+   },
+   {
+    "seed": 940013,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2397872,
+    "sha": "d35d4cae3d504f44b3ab0e4a324d50d31926ec79ca74c3520a5a1c4fcd772cb2"
+   },
+   {
+    "seed": 940014,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2395381,
+    "sha": "ac6dafa16d5e78fbb4d386af7b6f77432a70ab52a80af4d78fe46ff30d30408f"
+   },
+   {
+    "seed": 940015,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2398935,
+    "sha": "db4823330890d2cacf2dcc4f1c044ebea90a81593b4712f9387dec8bf5de0127"
+   },
+   {
+    "seed": 940016,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2395093,
+    "sha": "16778c36f4c17493934aed9972070d26d78c3c90f325d3ef82a43dcaf68312e2"
+   },
+   {
+    "seed": 940017,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2398787,
+    "sha": "7e0e71aa250633438197ca17e0d1b41921b2c57f58ce2acfe4b1233908ff7af1"
+   },
+   {
+    "seed": 940018,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2396472,
+    "sha": "eb6cdde72cf1a34dc3c0d05d96f67828a03fac1397f5032ca339ead1394a8674"
+   },
+   {
+    "seed": 940019,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2398732,
+    "sha": "17f8f16cf83c3623c7ed21f35d5a274d8888c2ce3f6583437b17dbb09ce73477"
+   },
+   {
+    "seed": 940020,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2395250,
+    "sha": "a3d5cc66b6719197dff128be676d26fb69627d4051bb198fd8c410c150bb7a32"
+   },
+   {
+    "seed": 940021,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2394865,
+    "sha": "c5ff93afa7ce7ec6cd56d8716bcac97f68973697a6ae47351f3e271f119445b0"
+   },
+   {
+    "seed": 940022,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2396583,
+    "sha": "b5090b3d1ed86fcd165efd755257b8fc1da49a5c068b58db506bd10a2c2828fa"
+   },
+   {
+    "seed": 940023,
+    "atk": "P1",
+    "def": "BOSS_G3",
+    "result": false,
+    "bytes": 2399552,
+    "sha": "280adc10066a658e444850fa3eeac944601a76d9ffe561d8e5496921bff9e259"
+   }
+  ],
+  "csboss": [
+   {
+    "seed": 950000,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2391532,
+    "sha": "1e333f9c800f31fce258f13ed5f260bef47b0e4df41b850f5bda4f32b832a107"
+   },
+   {
+    "seed": 950001,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2391866,
+    "sha": "e646bd87a24e996d113388752b880d1565ee3204de1e5e28f594b7963b60d195"
+   },
+   {
+    "seed": 950002,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2355855,
+    "sha": "9e2b65554b71e32926334fc12227727b35f5c47c46355ac041ae3847cd702406"
+   },
+   {
+    "seed": 950003,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2392816,
+    "sha": "c62c8782b09b99bd58a46ec5d6a6b2183a0d9a74a9440b91d9b54556c0b4bfaa"
+   },
+   {
+    "seed": 950004,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2391539,
+    "sha": "5db3b616957275a3c6f13dd14da1295990d71ea47078fab006f9914042384a7b"
+   },
+   {
+    "seed": 950005,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2393932,
+    "sha": "ace0872386e3f4e52281f96d0be7b0667e356fb0930cd97bc8696afb2ba0379f"
+   },
+   {
+    "seed": 950006,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2390527,
+    "sha": "3fc166e03ee71d5ac02607683c191b75e2f4bdcad20486129a60bf501edfe345"
+   },
+   {
+    "seed": 950007,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2391854,
+    "sha": "dcbd40bc80ed2753d0bfd4a1a7d32d3cbb4815db63502617fabbad480860e5d4"
+   },
+   {
+    "seed": 950008,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2389699,
+    "sha": "e695f7ee0e906b089d73bfca2a2dc570dc2ae4c3e54e96940ac1aff799630991"
+   },
+   {
+    "seed": 950009,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2391249,
+    "sha": "870bf5507ab77bc7cec85364eaa897e945d13ffcfee3e2d7c71a14bc22dbfb94"
+   },
+   {
+    "seed": 950010,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2354416,
+    "sha": "f1fd24c65b9b3414da49978d64658ebd1c7381e2e0dcfdd250398c73873db56a"
+   },
+   {
+    "seed": 950011,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2389385,
+    "sha": "f575979e9272110e4094dfef7a85bf8254874267ca7c4196323cb51dd96315e4"
+   },
+   {
+    "seed": 950012,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2392893,
+    "sha": "d6109d28f268d2a06b9f320615fe8fbf6d0f58a405ee9a5ec686d5e504d8ad16"
+   },
+   {
+    "seed": 950013,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2389906,
+    "sha": "3d427a2ec35f66413ddd8b25a8c1baf32acd34a24e2e452136c81199fcc16e09"
+   },
+   {
+    "seed": 950014,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2392800,
+    "sha": "6812a2865f0ed2b73e06386aa62f640e0da93c5f32620f5528911ef6b2784059"
+   },
+   {
+    "seed": 950015,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2391026,
+    "sha": "bb33ac00753e5a10008203c8fcba2ea60d138c92441e11b5f4b18989c05dac63"
+   },
+   {
+    "seed": 950016,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2392254,
+    "sha": "1bcfa91f489e081d148ee2eaa08db8b588f3398facee88e68562c395f8bbcf95"
+   },
+   {
+    "seed": 950017,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2389964,
+    "sha": "a295bc63c9ec498005ce8e1ad6ee53cee00d778a99ec9a64688f4a1fcb79945f"
+   },
+   {
+    "seed": 950018,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2392163,
+    "sha": "5aeb836c4d09cb7d2912b935f5cc37b8385b0ee227ac4da2addfb7fa6a7131b2"
+   },
+   {
+    "seed": 950019,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2389795,
+    "sha": "8bd3f79e45c258413fa69a5a0bf62c3eaa90a02d9f3210752be3f621bac20b63"
+   },
+   {
+    "seed": 950020,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2393418,
+    "sha": "5c6e2b393fe32e58695ab5ad10801f9561174a6bc38116a0e24a1f6b9bed5784"
+   },
+   {
+    "seed": 950021,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2355298,
+    "sha": "12b82898af6485f06977315cf8eca0f0ebef3cb509417c1fd291805b6ed58949"
+   },
+   {
+    "seed": 950022,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2392628,
+    "sha": "2921b80b80724c8aa26995d4904dd1360ade27d7bc2ca0a5d2856c302045d63b"
+   },
+   {
+    "seed": 950023,
+    "atk": "P1",
+    "def": "BOSS_C4",
+    "result": false,
+    "bytes": 2388902,
+    "sha": "7c961fbbb89b92e6b240e3a5d45db53695f13a5c9d3170126afff2f94671a23c"
+   }
+  ]
+ }
+}

@@ -112,7 +112,10 @@ const OPT_SHIM = `(function(){
   BattleSkillEffect.bindExtra = function(){};
 })();`;
 
-let _ctx = null;
+// J309: nhiều context (mỗi tổ hợp cờ tối ưu một cái) để bench A/B và golden chạy CÙNG tiến trình.
+// Production vẫn chỉ tạo MỘT context (mặc định = tối ưu bật).
+const _ctxs = Object.create(null);
+const OPT_OFF = process.env.BATTLE_OPT === '0';        // BATTLE_OPT=0: tắt hết tối ưu J309 (mốc ĐỎ để A/B)
 let _configJson = null;
 
 // T45c: GỐC CHẬM LỚN — vm.createContext + sandbox: mọi tham chiếu biến toàn cục (SKILLEFFECT_*, BattleManager, cc, Math…)
@@ -123,14 +126,17 @@ let _configJson = null;
 const USE_VM = process.env.BATTLE_ENGINE_VM === '1';
 function load(opts) {
   opts = opts || {};
-  if (_ctx) return _ctx;
+  const useOpt = opts.opt === undefined ? !OPT_OFF : !!opts.opt;
   const cfgPath = opts.configPath || CONFIG_PATH;
+  const winW = opts.winWidth || 1136;
+  const key = (useOpt ? 'opt' : 'plain') + '@' + winW + '@' + cfgPath;
+  if (_ctxs[key]) return _ctxs[key];
   const txt = fs.readFileSync(cfgPath, 'utf8');
   let ctx;
   if (USE_VM) {
     const sandbox = { LANSTR: new Proxy({}, { get: (t, k) => (typeof k === 'string' ? k : undefined) }), console, Math, JSON, Date, Array, Object, String, Number, parseInt, parseFloat, isNaN, Error };
     const c = vm.createContext(sandbox);
-    c.__WINW = opts.winWidth || 1136;
+    c.__WINW = winW;
     vm.runInContext(SHIM, c, { filename: 'shim.js' });
     for (const [base, rel] of FILES) vm.runInContext(fs.readFileSync(path.join(base, rel), 'utf8'), c, { filename: rel });
     vm.runInContext('BATTLE_POSITION = cc.p(-(REC_BATTLE_VIEW.width - WINSIZE.width) / 2, 250);', c);
@@ -150,8 +156,11 @@ function load(opts) {
   // T193: dòng phẩm bậc của Vĩ thú (hero 16x01) có equip_1..6 = 0 ở MỌI bậc ⇒ Hero.addEquip → Config.equip[0] undefined ⇒ TypeError.
   // Ô trang bị 0 = "không trang bị": thêm dòng rỗng chỉ số 0 (không ai dùng id 0 khác).
   ctx.run('if (!Config.equip[0]) Config.equip[0] = { id: 0, type: 0, name: "", hp: 0, atk: 0, def: 0, mp: 0, mp_def: 0, cri: 0, mp_cri: 0, skill: 0, quality: 1, level: 1 };');
-  if (process.env.BATTLE_SHIM_OPT !== '0') ctx.run(OPT_SHIM);
-  _ctx = ctx;
+  if (useOpt) {
+    if (process.env.BATTLE_SHIM_OPT !== '0') ctx.run(OPT_SHIM);
+    for (const p of OPT_PATCHES) ctx.run(p);
+  }
+  _ctxs[key] = ctx;
   return ctx;
 }
 
@@ -190,7 +199,7 @@ const WINW = (ctx) => ctx.run('WINSIZE.width');
 // Mô phỏng một trận như client chạy `FightScene` (record=true, tự đánh) rồi `runOutBattle`.
 // input: { bm } | { bmString } | { atk, def }, seed → { result, replayJson, replay }
 function simulate(input) {
-  const ctx = load();
+  const ctx = load({ opt: input.opt });
   if (ctx.run('typeof arenaReplayJson') !== 'function') extractArenaReplayJson(ctx);
   let bm = input.bm;
   if (!bm && input.bmString) bm = ctx.run('(function(s){return BattleModle.getModleFromString(s.split(","));})')(input.bmString);
@@ -217,4 +226,6 @@ function simulate(input) {
 const VENDOR_FILES = FILES.concat([[SRC, 'modules/battle/FightScene.js']]).map(([base, rel]) => [
   path.relative(VENDOR, path.join(base, rel)), path.join(ORIGIN[base], rel)]);
 
-module.exports = { load, simulate, buildBm, FILES, CLIENT, VENDOR, VENDOR_FILES, CONFIG_PATH, DESIGN_WIDTH: 1136 };
+// J309: các miếng vá tối ưu (mỗi miếng 1 hàm nóng, phải giữ kết quả TỪNG BYTE). Rỗng = chưa tối ưu.
+const OPT_PATCHES = [];
+module.exports = { OPT_PATCHES, load, simulate, buildBm, FILES, CLIENT, VENDOR, VENDOR_FILES, CONFIG_PATH, DESIGN_WIDTH: 1136 };
