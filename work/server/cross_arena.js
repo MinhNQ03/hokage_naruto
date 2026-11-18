@@ -36,6 +36,8 @@ const MAIL = require("./mail_store");
 const MATCH = require("./arena_match");
 const persist = require("./db/persist");
 const LIVE = require("./live_state");
+// J304: 7v7 tích luỹ Duel Coin theo GIỜ — dùng CHUNG khung giờ + trần điểm của Lôi Đài (dark_arena), không chép lại.
+const DL = require("./dark_arena");
 const { E } = require("./errors");
 const { CROSS_NIGHT_END_MIN, crossMinuteVN } = require("./vn_time");
 
@@ -88,14 +90,22 @@ const kindOf = (k) => KINDS[String(k)] || KINDS["1v1"];
 const kindByMatchKey = (key) => KINDS_ALL.map((id) => KINDS[id]).find((k) => k.matchKey === String(key)) || KINDS["1v1"];
 
 // ---------------------------------------------------------------- kho chung mọi server
+// J304: `points` = mốc + kho chốt tích luỹ 7v7 THEO NGƯỜI (`{at, bank}`), nằm trong kho CHUNG (server_state 0)
+// nên người đang offline vẫn được chốt đúng hạng cũ khi bị đẩy hạng — cùng cách dark_arena.js meta.acc/bank.
 function blank() {
   const boards = {};
   for (const kind of KINDS_ALL) boards[kind] = {};
-  return { boards: boards, defNotes: {} };
+  return { boards: boards, defNotes: {}, points: {} };
 }
 function normalize(d) {
   const out = blank();
   if (!d || typeof d !== "object") return out;
+  const pts = (d.points && typeof d.points === "object") ? d.points : {};
+  for (const [pid, rec] of Object.entries(pts)) {
+    const id = Number(pid);
+    if (!(id > 0) || !rec || typeof rec !== "object") continue;
+    out.points[String(id)] = { at: Number(rec.at) || 0, bank: Number(rec.bank) || 0 };
+  }
   for (const kind of KINDS_ALL) {
     const src = (d.boards && d.boards[kind]) || {};
     for (const [lv, b] of Object.entries(src)) {
@@ -438,6 +448,51 @@ function hourRate(kind, rank) {
   return row ? row.point : 0;
 }
 
+// ------------------------------------------------- J304: tích luỹ Duel Coin 7v7 THEO GIỜ (từng người)
+// Luật: `RuleText.js:80` CS_ShadowExplain_rule điều 8-10 — top 200 tích luỹ mỗi giờ trong khung
+// `dark_accrue_from`..`dark_accrue_to`, tốc độ theo HẠNG, dừng khi chạm `cs_max_point`. Mốc giờ + khung +
+// trần dùng CHUNG dark_arena (windowHours/maxPoint) ⇒ Lôi Đài và LSV 7v7 không bao giờ lệch nhau.
+// Mốc `at` + `bank` lưu trong kho CHUNG theo pid ⇒ người offline vẫn được chốt đúng hạng CŨ (bankAt).
+function pointRec(pid) {
+  const id = Number(pid) || 0;
+  const pts = data().points || (data().points = {});
+  let rec = pts[String(id)];
+  if (!rec || typeof rec !== "object") rec = pts[String(id)] = { at: 0, bank: 0 };
+  rec.at = Number(rec.at) || 0;
+  rec.bank = Number(rec.bank) || 0;
+  return rec;
+}
+// Cộng phần [mốc, now) theo `rank` (hạng đang giữ) rồi dời mốc; trả số ĐÃ TÍCH nhưng CHƯA nhận.
+function accruePoint(pid, rank, nowSec) {
+  const id = Number(pid) || 0;
+  if (!(id > 0)) return 0;
+  const now = Number(nowSec) || NOW();
+  const rec = pointRec(id);
+  if (!rec.at) { rec.at = now; dirty(); return rec.bank; }
+  if (now > rec.at) {
+    const gain = DL.windowHours(rec.at, now) * hourRate("7v7", rank);
+    if (gain > 0) rec.bank = Math.min(DL.maxPoint(), rec.bank + gain);
+    rec.at = now;
+    dirty();
+  }
+  return rec.bank;
+}
+// Hạng đổi (mình thắng đè hạng trên, hoặc bị người khác đẩy khi offline) ⇒ chốt phần đã tích tới `t` theo
+// hạng CŨ rồi dời mốc để phần sau tính hạng MỚI (cùng luật dark_arena.bankAt, T63).
+function bankAt(pid, oldRank, t) {
+  const id = Number(pid) || 0;
+  if (!(id > 0)) return;
+  const now = Number(t) || NOW();
+  const rec = pointRec(id);
+  if (!rec.at) { rec.at = now; dirty(); return; }
+  if (now > rec.at) {
+    const gain = DL.windowHours(rec.at, now) * hourRate("7v7", oldRank);
+    if (gain > 0) rec.bank = Math.min(DL.maxPoint(), rec.bank + gain);
+    rec.at = now;
+    dirty();
+  }
+}
+
 function info(st, kind) {
   const k = kindOf(kind);
   const fail = open(st, k.id);
@@ -446,7 +501,10 @@ function info(st, kind) {
   // J137: client CrossShadowView.js:304 in `cc.formatStr(LANSTR.ShadowView_xiaoshi, hour_point)`,
   // dòng 310 in `total_point`; server thiếu 2 trường ⇒ màn 7v7 liên server hiện "undefined".
   // total_point = điểm Bóng Tối liên server đã nhận (currency 14 = `attr.cs_dark_arena_point`,
-  // state.js:204,632; receivePoint cộng dồn ở dòng 521) — KHÔNG bịa nguồn điểm khác.
+  // state.js:204,632; claimPoint cộng dồn) — KHÔNG bịa nguồn điểm khác.
+  // J304: mở màn cũng là một mốc tích luỹ của chính mình (dark_arena.info accrue ở lệnh ĐỌC màn);
+  // 1v1/3v3 không có thưởng giờ nên KHÔNG ghi mốc.
+  if (k.id === "7v7") accruePoint(S.currentPlayerId(), row.rank, NOW());
   return {
     rank: row, fightCount: fightCount(st, k.id),
     lastFightTime: LIVE.cdAt(st, k.liveKind),
@@ -601,25 +659,25 @@ function clearCd(st, kind) {
   LIVE.setCd(st, k.liveKind, 0);
   return {};
 }
-// CrossReceiceDarkArenaRecordPoint: điểm của dải hạng trong bảng riêng của 7v7
-// (`cs_arenateam_rank_box`: point/bonus_rate), cộng vào điểm Bóng Tối liên server (currency 14 —
-// errors.js bảng tiền tệ gọi 14 là "điểm Bóng Tối liên server"). Mỗi ngày một lần.
-function receivePoint(st, kind) {
-  const k = kindOf(kind);
-  const m = miscOf(st, k.id);
-  const day = mailDayAt(NOW(), 5);  // cùng mốc reset ngày 05:00 với bộ đếm ngày
-  if (m.pointDay === day) return { point: 0, left_point: 0 };
-  const rank = rankIn(boardFor(k.id, myLevel(st)), S.currentPlayerId());
-  // J159: điểm hạng của 7vs7 do admin sửa (server_state 'rankRewards') ⇒ cộng ĐIỂM MỚI; không có
-  // khoá ⇒ đọc `cs_arenateam_rank_box.point` như cũ.
-  const ov = k.id === "7v7" ? require("./rank_rewards").rewardFor("cross_7v7", rank) : null;
-  const table = (S.CONFIG || {})[k.boxTable] || [];
-  const row = table.find((b) => rank >= Number(b.rank_start) && rank <= Number(b.rank_end)) || null;
-  const point = typeof ov === "number" ? ov : (row ? Number(row.point) || 0 : 0);
-  if (!point) return { point: 0, left_point: 0 };
-  m.pointDay = day;
-  st.attr.cs_dark_arena_point = (Number(st.attr.cs_dark_arena_point) || 0) + point;
-  return { point, left_point: 0 };
+// CrossReceiceDarkArenaRecordPoint — J304: NHẬN Duel Coin 7v7 đã tích luỹ THEO GIỜ (trước đây là stub
+// `{point:0,left_point:0}` nên bấm "Nhận" không bao giờ được gì, và bản 1 lần/ngày ở đây đã bị bỏ).
+// Luật: CS_ShadowExplain_rule điều 8-10 (RuleText.js:80), tốc độ = hourRate("7v7", hạng) — CÙNG nguồn với
+// `hour_point` trên màn và bảng `cs7_point_table` trong chữ luật. Trần `cs_max_point` (dark_arena.maxPoint).
+// Reply: `point` = số vừa cộng (CrossShadowView.js:651 mở popup), `left_point` = số còn lại chưa nhận
+// (CrossShadowView.js:660 ghi vào ô tổng) — nhận hết nên 0, cùng ngữ nghĩa ShadowView.js:555-577.
+function claimPoint(st) {
+  const max = DL.maxPoint();
+  if ((Number(st.attr.cs_dark_arena_point) || 0) >= max) return E.darkArenaMaxPoint();
+  const pid = S.currentPlayerId();
+  const rank = rankIn(boardFor("7v7", myLevel(st)), pid);
+  const point = Math.min(max, Math.floor(accruePoint(pid, rank, NOW())));
+  if (point <= 0) return { point: 0, left_point: 0 };
+  // currency 14 = `attr.cs_dark_arena_point` (state.js:980); ActiveItem type 11 cộng đúng ô này
+  // (state.js:896) ⇒ dùng grantActive để "số hứa = số vào ví".
+  S.grantActive([{ type: 11, item_id: 0, amount: point }]);
+  pointRec(pid).bank = 0;
+  dirty();
+  return { point: point, left_point: 0 };
 }
 
 
@@ -651,6 +709,13 @@ function swapWin(st, kind, foeRank) {
   const fr = Number(foeRank) || 0;
   if (!myRank || !fr || fr >= myRank) return null;
   const foePid = Number(board.byRank[fr]) || 0;
+  // J304: hạng ĐỔI ⇒ chốt phần Duel Coin đã tích tới giờ theo hạng CŨ của CẢ HAI người (người bị đẩy có
+  // thể đang OFFLINE; mốc của họ nằm trong kho chung nên vẫn chốt được), rồi mới đặt hạng mới.
+  if (k.id === "7v7") {
+    const t = NOW();
+    bankAt(pid, myRank, t);
+    if (foePid) bankAt(foePid, fr, t);
+  }
   place(board, fr, pid);
   if (foePid) place(board, myRank, foePid);
   dirty();
@@ -977,6 +1042,7 @@ module.exports = {
   MAIL_HOUR, Q_BAN, hourRate, rateRows,   // T181: rule_vars.js đọc đúng hằng/bảng đang chạy
   NAME, CROSS_SERVER, KINDS, LEVELS, levelOf, maxLvOf, idle, data, save: dirty, ensureLoaded, saveAllCards, refreshCards, saveMyCard,
   open, status, info, matchFighters, ranks, allRankInfo, playerInfo, setLineup, history, historyInfo, clearCd,
-  receivePoint, due, dueAll, fightAllowed, shownFoes, fight, report, pendingKind, mergeDefNotes, swapWin,
+  claimPoint, accruePoint, bankAt,   // J304: tích luỹ Duel Coin 7v7 theo giờ (bỏ receivePoint 1 lần/ngày)
+  due, dueAll, fightAllowed, shownFoes, fight, report, pendingKind, mergeDefNotes, swapWin,
   rankOf: (st, kind) => rankIn(boardFor(kindOf(kind).id, myLevel(st)), S.currentPlayerId()),
 };

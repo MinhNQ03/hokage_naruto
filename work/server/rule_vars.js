@@ -17,16 +17,23 @@ const pct = (x) => Math.round(num(x, 0) * 10000) / 100;   // 0.04 → 4, 0.125 �
 const HIRE_EXAMPLE_POWER = 200000;                         // lực chiến mẫu trong chữ luật Trại lính
 
 // Bảng điểm Xu Kage/giờ theo hạng LSV 7v7 — đúng hourRate của cross_arena (admin `cross_7v7` ghi đè).
-function cs7PointTable(CA, RR) {
-  const rows = CA.rateRows("7v7");
-  const lines = [];
-  for (const r of rows) {
-    let pt = CA.hourRate("7v7", r.from);
+// J304: quét TỪNG hạng 1..201 rồi gộp dải liền nhau cùng tốc độ ⇒ chữ luật và số server THỰC cộng
+// (claimPoint) không thể lệch, kể cả khi admin sửa `cross_7v7` thành dải khác bảng gốc. 201 = ngoài
+// top 200 ⇒ 0 (điều 9-10 CS_ShadowExplain_rule: chỉ top 200 mới tích luỹ).
+const CS7_TABLE_MAX_RANK = 201;
+function cs7PointTable(CA) {
+  const spans = [];
+  for (let rank = 1; rank <= CS7_TABLE_MAX_RANK; rank += 1) {
+    let pt = CA.hourRate("7v7", rank);
     if (typeof pt !== "number") pt = 0;
-    const label = r.from === r.to ? "Hạng " + r.from : "Hạng " + r.from + "~" + r.to;
-    lines.push(label + ": " + pt + " Xu Kage/giờ");
+    const last = spans[spans.length - 1];
+    if (last && last.pt === pt) last.to = rank;
+    else spans.push({ from: rank, to: rank, pt: pt });
   }
-  return lines.join("\n");
+  return spans.map((s) => {
+    const label = s.from === s.to ? "Hạng " + s.from : "Hạng " + s.from + "~" + s.to;
+    return label + ": " + s.pt + " Xu Kage/giờ";
+  }).join("\n");
 }
 
 // Táo → Key Vàng: đọc event 400101 (conditions "1,10150,100"), admin sửa được ở lịch sự kiện.

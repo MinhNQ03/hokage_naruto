@@ -63,7 +63,7 @@ const MODES = [
   {
     key: "cross_7v7", label: "Liên server 7vs7", table: "cs_arenateam_rank_box", kind: "point",
     cols: ["point"],
-    grant: "work/server/cross_arena.js:384-390 rateRows/hourRate + 546-559 receivePoint (điểm Bóng Tối LSV)",
+    grant: "work/server/cross_arena.js rateRows/hourRate + claimPoint (J304: tích luỹ theo GIỜ, điểm Bóng Tối LSV)",
     screen: "work/client/src/modules/crossShadow/CrossShadowView.js:304 (hour_point)",
   },
   {
