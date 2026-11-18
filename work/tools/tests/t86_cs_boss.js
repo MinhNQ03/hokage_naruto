@@ -256,12 +256,13 @@ function expBox(level, rank) {
   const mA = mailA[0] || {};
   check(Number(mA.lv) === 70 && Number(mA.rank) === rankA,
     "thư ghi đúng dải cấp 70 + hạng " + rankA + " (thực tế lv " + mA.lv + ", rank " + mA.rank + ")");
-  check(Number(mA.box_id) === expBox(70, rankA),
+  check(Number(mA.box_id) === 0,   // J311: thư = Hoa Hồng + Chìa sắt, không rương
+
     "rương của thư = cs_world_boss_rank_box dải 70 hạng " + rankA + " (" + mA.box_id + " / kỳ vọng " + expBox(70, rankA) + ")");
   check(String(mA.kind) === "cs_boss_daily_" + mailDay,
     "params.kind = cs_boss_daily_" + mailDay + " (chống phát trùng theo ngày; thực tế " + mA.kind + ")");
   const mailB = await bossMail(B.playerId);
-  check(mailB.length === 1 && Number(mailB[0].box_id) === expBox(70, rankBo),
+  check(mailB.length === 1 && Number(mailB[0].box_id) === 0,
     "B nhận thư với rương theo hạng " + rankBo + " (" + (mailB[0] || {}).box_id + " / kỳ vọng " + expBox(70, rankBo) + ")");
 
 
