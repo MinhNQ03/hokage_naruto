@@ -143,7 +143,9 @@ function build() {
     keys_per_exchange: ex.keys,
     // LSV 1v1 / 7v7 (cross_arena.js)
     cs_mail_hour: CA.MAIL_HOUR,
-    cs_arena_ban_q: num(CA.Q_BAN, 11),
+    // J304b: ngưỡng THẬT của luật cấm = chất lượng nhỏ nhất cấm được (12, đã thức tỉnh) —
+    // client CrossPKSetView.js:496 chặn `quality <= Hero.QUALITY_LIUDAO (11)`.
+    cs_arena_ban_q: num(CA.Q_BAN_MIN, 12),
     cs1_daily: kind("1v1").daily,
     cs1_cd_min: minOf(kind("1v1").cdSec),
     cs7_teams: kind("7v7").teams,

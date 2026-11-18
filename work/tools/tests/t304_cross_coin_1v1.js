@@ -221,9 +221,112 @@ async function compareTable(tag) {
   check(!bad.length, tag + ": cs7_point_table khớp hourRate cho hạng 1..201" + (bad.length ? " — lệch " + bad.slice(0, 4).join(", ") : ""));
 }
 
-// ================================================================ B. 1v1 — một đội hình
+// ================================================================ B. 1v1 — hàng 2 là hàng CẤM
+// Luật gốc (RuleText.js:73-78 CS_PkExplain_rule điều 2-4): 1v1 chỉ có MỘT đội hình, cột 2 của gói
+// CrossSetArenaLineup là DANH SÁCH CẤM (client CrossPKSetView.js:362/CrossPkView.js:223 gửi [2,đội,cấm,""]).
+const HEROES = ((S.CONFIG && S.CONFIG.hero) || []).map((r) => Number(r.id)).filter((x) => x > 0);
+const heroName = (id) => {
+  const r = (S.CONFIG.hero || []).find((x) => Number(x.id) === Number(id)) || {};
+  return String(r.name || "") || ("Ninja " + id);
+};
+// State chỉ có ninja mình sở hữu; `quality` là SỐ (state.js:87-89 awakeFlag đọc thẳng).
+function mkCross(pid, list) {
+  const st = mkPlayer(pid);
+  usePlayer(st);
+  st.heroes = {};
+  for (const it of list) st.heroes[it[0]] = { hero_id: it[0], id: it[0], lv: 180, quality: it[1], star: 6, status: 1 };
+  return st;
+}
+const bagOf = (st) => st.arena.cross_lineups || (st.arena.cross_lineups = {});
+const recIds = (json) => { try { return JSON.parse(json || "[]").map((r) => Number(r.hero_id)); } catch (e) { return []; } };
+const csv = (a) => a.join(",");
+
 async function partB() {
-  SKIP("B: chưa viết (đang làm phần A)");
+  check(HEROES.length >= 8, "B0 ConfigData.hero đủ ninja để dựng ca (" + HEROES.length + ")");
+  const H = HEROES.slice(0, 8);
+  const DEF = H.slice(0, 3), BAN = [H[3]], X = H[3];   // X = ninja bị cấm
+  const q13 = (ids) => ids.map((id) => [id, 13]);
+
+  // ---------------- B1: lưu [đội, cấm] ⇒ bag đúng + server gửi hàng cấm ra client
+  const st1 = mkCross(9101, [...q13(DEF), [X, 13], [H[4], 13]]);
+  const r1 = CA.setLineup(st1, "1v1", [2, csv(DEF), csv(BAN), ""]);
+  const bag1 = bagOf(st1);
+  check(!r1.error, "B1 CrossSetArenaLineup [2, đội, cấm, \"\"] không lỗi" + (r1.error ? ": " + r1.error.msg : ""));
+  check(Array.isArray(bag1.ban) && csv(bag1.ban) === csv(BAN), "B1 bag.ban = [" + csv(BAN) + "] (cấm ĐƯỢC LƯU, bản cũ luôn rỗng)");
+  check(Array.isArray(bag1["2"]) && bag1["2"].length === 1 && csv(bag1["2"][0]) === csv(DEF),
+    "B1 hàng 2 KHÔNG bị lưu thành đội 2: bag[\"2\"] = 1 cột = đội thủ [" + csv(DEF) + "]");
+  const inf1 = CA.info(st1, "1v1");
+  const row1 = inf1.rank;
+  check(!inf1.error && recIds(row1.def_heros_1).join(",") === csv(DEF), "B1 def_heros_1 = JSON ĐỘI THỦ [" + csv(DEF) + "]");
+  check(String(row1.def_heros_2) === csv(BAN), "B1 def_heros_2 = CSV CẤM \"" + csv(BAN) + "\" (client vẽ hàng 2 từ đây)");
+  check(String(row1.def_heros_3) === "", "B1 def_heros_3 = \"\" (client cũ đọc .length hàng 3)");
+  check(Number(row1.team_num) === 1, "B1 team_num = 1 (1 đội, không phải 2)");
+
+  // ---------------- B2: ngưỡng chất lượng + trần 5
+  const st2 = mkCross(9102, [...q13(H.slice(0, 6)), [H[5], 11], [H[6], 12]]);
+  const r2a = CA.setLineup(st2, "1v1", [2, csv([H[5]]), csv([H[5]]), ""]);
+  check(!!r2a.error && /thức tỉnh|chất lượng/.test(r2a.error.msg), "B2 cấm ninja chất lượng 11 (Lục đạo) BỊ TỪ CHỐI: " + (r2a.error ? r2a.error.msg : "không lỗi"));
+  const r2b = CA.setLineup(st2, "1v1", [2, csv([H[6]]), csv([H[6]]), ""]);
+  check(!r2b.error && csv(bagOf(st2).ban) === csv([H[6]]), "B2 chất lượng 12 (đã thức tỉnh) ĐƯỢC cấm");
+  const six = H.concat(H.slice(0, 11)).slice(0, 6);
+  const st2b = mkCross(9103, q13(HEROES.slice(0, 8)));
+  const r2c = CA.setLineup(st2b, "1v1", [2, csv(DEF), csv(six), ""]);
+  check(!!r2c.error && /5/.test(r2c.error.msg), "B2 cấm 6 ninja BỊ TỪ CHỐI (tối đa 5): " + (r2c.error ? r2c.error.msg : "không lỗi"));
+
+  // ---------------- B3: đánh người đã cấm X ⇒ chặn; bỏ X ⇒ đánh được
+  const stD = mkCross(9111, [...q13(DEF), [X, 13]]);
+  seedBoard("1v1", [[5, 9111]]);
+  CA.setLineup(stD, "1v1", [2, csv(DEF), csv(BAN), ""]);   // setLineup tự lưu thẻ vào bảng chung
+  const stA = mkCross(9112, [...q13([X, H[5], H[6]]), [H[7], 13]]);
+  CA.setLineup(stA, "1v1", [1, csv([X, H[5], H[6]]), "", ""]);
+  const nDay0 = Number(S.dayCount("cross_fight")) || 0;
+  const f3a = CA.fight(stA, "1v1", [0, 9111, 0, 0, "rqB3a"]);
+  check(!!f3a.error && f3a.error.msg.indexOf(heroName(X)) >= 0,
+    "B3 đội đánh có ninja bị ĐỐI THỦ cấm ⇒ TỪ CHỐI, nêu tên: " + (f3a.error ? f3a.error.msg : "không lỗi"));
+  check(Number(S.dayCount("cross_fight")) === nDay0, "B3 trận bị từ chối KHÔNG trừ lượt (" + nDay0 + ")");
+  clock += 700;                                            // hết 10 phút chờ, cùng ngày
+  const r3 = CA.setLineup(stA, "1v1", [1, csv([H[5], H[6], H[7]]), "", ""]);
+  const f3b = CA.fight(stA, "1v1", [0, 9111, 0, 0, "rqB3b"]);
+  check(!r3.error && !f3b.error, "B3 bỏ ninja bị cấm khỏi đội ⇒ ĐÁNH ĐƯỢC" + (f3b.error ? ": " + f3b.error.msg : ""));
+  check(String(f3b.def_heros_2) === csv(BAN), "B3 reply trận có def_heros_2 = cấm của đối thủ (\"" + csv(BAN) + "\")");
+
+  // ---------------- B4: DỮ LIỆU CŨ — bag["2"] = [đội, cấmCSV] + thẻ 2 "đội"
+  const st4 = mkCross(9121, [...q13(DEF), [X, 13]]);
+  st4.arena.cross_lineups = { "2": [DEF.slice(), BAN.slice()] };   // KHÔNG có bag.ban (đúng dạng bản cũ ghi)
+  const inf4 = CA.info(st4, "1v1");
+  check(!inf4.error && recIds(inf4.rank.def_heros_1).join(",") === csv(DEF), "B4 bag cũ: đội thủ KHÔNG mất, def_heros_1 = [" + csv(DEF) + "]");
+  check(String(inf4.rank.def_heros_2) === csv(BAN), "B4 bag cũ: đọc cấm từ CỘT 2 của bag[\"2\"] = \"" + csv(BAN) + "\"");
+  // Thẻ cũ 2 phần tử: teams[0] = đội thủ, teams[1] = bản ghi ninja bị cấm (cardOfState cũ).
+  const board4 = seedBoard("1v1", [[7, 9121]]);
+  board4.cards[9121] = {
+    player_id: 9121, fighter_id: 9121, player_name: "P9121", player_lv: 70, icon: 10010, server_id: 1,
+    fight_value: 1, win_count: 0, team_num: 2, arena_lv: LV,
+    teams: [DEF.map((id) => ({ hero_id: id, quality: 13 })), BAN.map((id) => ({ hero_id: id, quality: 13 }))],
+  };
+  const pi4 = CA.playerInfo(st4, "1v1", [inf4.rank.arena_lv, 0, 9121]);
+  check(!pi4.error && recIds(pi4.def_heros_1).join(",") === csv(DEF), "B4 thẻ cũ 2 teams: playerInfo không lỗi, đội thủ = teams[0]");
+  check(String(pi4.def_heros_2) === csv(BAN), "B4 thẻ cũ 2 teams: def_heros_2 = teams[1] = cấm \"" + csv(BAN) + "\"");
+  const st4b = mkCross(9122, q13([H[5], H[6], H[7]]));
+  CA.setLineup(st4b, "1v1", [1, csv([H[5], H[6], H[7]]), "", ""]);
+  const f4 = CA.fight(st4b, "1v1", [0, 9121, 0, 0, "rqB4"]);
+  check(!f4.error, "B4 đánh thẻ CŨ không lỗi (đội thủ đọc đúng)" + (f4.error ? ": " + f4.error.msg : ""));
+
+  // ---------------- B5: đội thủ KHÔNG chứa ninja mình cấm (điều 3)
+  const st5 = mkCross(9131, q13([X, H[5], H[6], H[7]]));
+  const r5 = CA.setLineup(st5, "1v1", [2, csv([X, H[5], H[6]]), csv([X]), ""]);
+  check(!r5.error && bagOf(st5)["2"][0].indexOf(X) < 0 && bagOf(st5)["2"][0].join(",") === csv([H[5], H[6]]),
+    "B5 đội THỦ bị lọc bỏ ninja mình cấm ⇒ [" + bagOf(st5)["2"][0].join(",") + "]");
+  check(recIds(CA.info(st5, "1v1").rank.def_heros_1).indexOf(X) < 0, "B5 def_heros_1 cũng không còn ninja bị cấm");
+
+  // ---------------- B6: chữ luật khớp ngưỡng đang chạy
+  const vars = (typeof RV.build === "function" ? RV.build : RV)();
+  check(Number(vars.cs_arena_ban_q) === CA.Q_BAN_MIN && CA.Q_BAN_MIN === 12,
+    "B6 cs_arena_ban_q = " + vars.cs_arena_ban_q + " = ngưỡng server " + CA.Q_BAN_MIN + " (đã thức tỉnh, KHÔNG phải 11)");
+  const rt = require("fs").readFileSync(path.join(ROOT, "client/src/mainCtrl/RuleText.js"), "utf8");
+  const blk = rt.slice(rt.indexOf("CS_PkExplain_rule"), rt.indexOf("CS_ShadowExplain_rule"));
+  const di4 = (blk.match(/"4\.[^"]*"/) || [""])[0];
+  check(di4.indexOf("{cs_arena_ban_q}") >= 0 && /thức tỉnh/.test(di4),
+    "B6 điều 4 CS_PkExplain_rule nói 'đã thức tỉnh' + dùng {cs_arena_ban_q}: " + di4.slice(0, 70) + "…");
 }
 
 (async () => {
