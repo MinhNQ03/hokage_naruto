@@ -135,6 +135,36 @@ const ID = (n) => 1830100 + n; // gói n (1..7)
   check((S.items[10040] || 0) - mq0 === 15, "t27 Mật Quyển Ngày Lễ 10040 +15");
   check(Number(S.attr.stone) - st0 >= 40000, "t28 KC +40.000");
   check(S.secretsList().filter((x) => x.equip_id === 40108).length - sec0 === 2, "t29 Lục ngọc lv8 ×2");
+  // t30: GIÁ THẬT VPS (goods_override.price_cents 18/11: 2800/12800/25200/50000/125200/250000/375200) đi qua
+  // đúng đường người chơi bấm mua: handler CreateOrder → wallet.prepare (đọc override) → createOrder.
+  const OV = require(path.join(SERVER, "goods_override"));
+  const VPS = { 3001: 2800, 3002: 12800, 3003: 25200, 3004: 50000, 3005: 125200, 3006: 250000, 3007: 375200 };
+  for (const g of Object.keys(VPS)) {
+    await sql("INSERT INTO goods_override(goods_id,name,drops,first_buy_stone,daily,price_cents) VALUES($1,'t218','[]',0,'[]',$2) " +
+      "ON CONFLICT (goods_id) DO UPDATE SET price_cents=EXCLUDED.price_cents", [Number(g), VPS[g]], SCHEMA);
+  }
+  await OV.load(true);
+  const buyReal = async (g) => {
+    const h = handlers.CreateOrder([g]);
+    const ctx = await h.__async;
+    return h.done(ctx, null);
+  };
+  // gói → [mốc phải MỞ cao nhất, mốc KẾ TIẾP phải còn đóng]
+  for (let n = 1; n <= 10; n++) if (proc(n).process === 1) claim(n); // dọn: nhận hết mốc đơn 3007 (t25) còn mở
+  const want = [[3004, 7, 8], [3005, 8, 9], [3006, 9, 10], [3007, 10, null]];
+  let day = 40;
+  for (const [g, top, next] of want) {
+    skew = (day++) * 86400;
+    W.setCents(S.getState(), 2000000, { usd: 20000, kind: "topup" });
+    const ob = await buyReal(g);
+    const ok = ob && ob.paid === 1 && Math.round(ob.price_usd * 100) === VPS[g] && proc(top).process === 1 && (next === null || proc(next).process === 0);
+    check(ok, "t30 bấm mua " + g + " giá VPS $" + VPS[g] / 100 + " ⇒ mở mốc " + top + (next ? ", mốc " + next + " còn đóng" : "") +
+      " (" + JSON.stringify(ob).slice(0, 90) + " / " + [top, next].map((n) => n && proc(n).process) + ")");
+    r = claim(top);
+    check(r && !r.error, "t31 nhận được mốc " + top + " sau đơn " + g + (r && r.error ? " " + JSON.stringify(r.error) : ""));
+  }
+  await sql("DELETE FROM goods_override WHERE name='t218'", [], SCHEMA);
+  OV.clear();
   skew = 0;
   Date.now = real;
   try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { /* bỏ */ }

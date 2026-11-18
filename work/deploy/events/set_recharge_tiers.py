@@ -12,8 +12,20 @@ và sao lưu bản cũ cạnh file (events.json.bak-<giờ>). Game tự nạp l�
 """
 import json, os, sys, time, shutil
 
-args = [a for a in sys.argv[1:] if not a.startswith("--")]
-opt = {a.split("=")[0]: (a.split("=", 1)[1] if "=" in a else True) for a in sys.argv[1:] if a.startswith("--")}
+# Nhận cả "--file=PATH" lẫn "--file PATH" (18/11: dạng có dấu cách làm open(True) ⇒ Bad file descriptor).
+VALUED = ("--file",)
+args, opt, argv = [], {}, sys.argv[1:]
+i = 0
+while i < len(argv):
+    a = argv[i]
+    if a.startswith("--"):
+        k, eq, v = a.partition("=")
+        if not eq and k in VALUED and i + 1 < len(argv):
+            v = argv[i + 1]; i += 1
+        opt[k] = v if (eq or k in VALUED) else True
+    else:
+        args.append(a)
+    i += 1
 if not args:
     sys.exit(__doc__)
 spec = json.load(open(args[0], encoding="utf-8"))

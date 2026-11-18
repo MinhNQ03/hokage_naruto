@@ -46,7 +46,7 @@ const H = new Harness({
 });
 const readEvents = () => JSON.parse(fs.readFileSync(EVENTS_FILE, "utf8")).events;
 const rowOf = (id) => readEvents().find((e) => Number(e.id) === Number(id));
-const PACK_IDS = [1830101, 1830102, 1830103, 1830104, 1830105, 1830106, 1830107];
+const PACK_IDS = [1830101, 1830102, 1830103, 1830104, 1830105, 1830106, 1830107, 1830108, 1830109, 1830110]; // 18/11: 10 mốc
 
 // Sổ ví giả: mua gói KC 3003 giá $252 (đúng dòng log của nhân vật thật ngày 17/11).
 function fakeStateWith(purchases) {
@@ -66,14 +66,14 @@ function fakeStateWith(purchases) {
     await H.loginAdmin();
 
     // ============ (1) FILE BAN ĐẦU CÓ pack_usd (đúng đường deploy) ============
-    H.check("(1) 7 dòng Single Recharge có pack_usd/pack_days sau khi chạy spec deploy",
+    H.check("(1) 10 dòng Single Recharge có pack_usd/pack_days sau khi chạy spec deploy",
       PACK_IDS.every((id) => Number(rowOf(id).pack_usd) > 0 && Number(rowOf(id).pack_days) === 30),
       JSON.stringify(PACK_IDS.map((id) => rowOf(id).pack_usd)));
 
     // ============ (2) MỞ TRANG CHU KỲ: console ĐỌC thấy khoá phụ ============
     const page = await H.api.get("/api/cycle");
     const rows = (page.body && page.body.events) || [];
-    H.check("(2) GET /api/cycle trả đủ 7 dòng kèm pack_usd (console mới đọc được)",
+    H.check("(2) GET /api/cycle trả đủ 10 dòng kèm pack_usd (console mới đọc được)",
       page.status === 200 && PACK_IDS.every((id) => {
         const r = rows.find((e) => Number(e.id) === id);
         return r && Number(r.pack_usd) > 0;
@@ -123,6 +123,32 @@ function fakeStateWith(purchases) {
     H.check("(5) gói 2.500 KC ($24.75) mở mốc $19.99 nhưng KHÔNG mở $49.99",
       ACT.processOf(row1999, {}, small) === 1 && ACT.processOf(row4999, {}, small) === 0,
       "19.99=" + ACT.processOf(row1999, {}, small) + " 49.99=" + ACT.processOf(row4999, {}, small));
+
+    // ============ (6) 18/11: ô "Giá gói tối thiểu ($)" của console (t7b.js packOf) ============
+    const src = fs.readFileSync(path.join(ROOT, "admin/public/t7b.js"), "utf8");
+    const m = src.match(/function packOf\(box, ty, e\) \{[\s\S]*?\n\}/);
+    const packOf = m && new Function(m[0] + "; return packOf;")();
+    const box = (v) => ({ querySelector: (q) => (q === ".cyc-pack" && v !== null ? { value: v } : null) });
+    H.check("(6) console: ô giá 1252 ⇒ pack_usd 1252 + pack_days giữ 30; types khác / ô trống ⇒ không gửi (server giữ cũ)",
+      !!packOf && JSON.stringify(packOf(box("1252"), 14, { pack_days: 30 })) === '{"pack_usd":1252,"pack_days":30}' &&
+      JSON.stringify(packOf(box("499,75"), "14", {})) === '{"pack_usd":499.75,"pack_days":30}' &&
+      JSON.stringify(packOf(box("1252"), 1, {})) === "{}" && JSON.stringify(packOf(box(""), 14, {})) === "{}" &&
+      JSON.stringify(packOf(box(null), 14, {})) === "{}");
+    H.check("(6) console vẽ ô .cyc-pack chỉ cho types 14 + collect gộp packOf + nhân bản mốc chép pack_usd",
+      /Number\(e\.types\) === 14 \? '<div class="field"><label[^>]*>Giá gói tối thiểu/.test(src) && /\}, packOf\(box, ty, e\)\);/.test(src) &&
+      /Number\(src\.pack_usd\) > 0 \? \{ pack_usd/.test(src));
+    // Lưu từ console với giá mới cho mốc $1.252 ⇒ file + game đọc đúng.
+    const p2 = await H.api.get("/api/cycle");
+    const ed = p2.body.events.map((e) => Object.assign({}, e));
+    ed.find((e) => Number(e.id) === 1830108).pack_usd = 1200;
+    const s3 = await H.api.post("/api/cycle/events", { events: ed, reason: "T295: sửa giá mốc" });
+    const st1200 = fakeStateWith([{ t: Math.floor(Date.now() / 1000) - 60, usd: 1200, goods_id: 3005 }]);
+    await new Promise((r) => setTimeout(r, 300));
+    ACT.reloadIfChanged && ACT.reloadIfChanged(true);
+    H.check("(6) admin sửa mốc 1830108 thành $1200 ⇒ file đổi, đơn $1200 mở mốc đó",
+      s3.status === 200 && Number(rowOf(1830108).pack_usd) === 1200 &&
+      ACT.processOf(ACT.activityById(1830108), {}, st1200) === 1,
+      s3.status + " file=" + rowOf(1830108).pack_usd + " process=" + ACT.processOf(ACT.activityById(1830108), {}, st1200));
 
     await H.finish();
   } catch (e) {

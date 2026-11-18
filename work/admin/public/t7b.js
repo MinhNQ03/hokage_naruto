@@ -46,6 +46,15 @@ function optionsOf(items, cur) {
   return items.map((o) => '<option value="' + esc(String(o.value)) + '"' + (String(o.value) === String(cur) ? " selected" : "") + ">" + o.label + "</option>").join("");
 }
 
+// 18/11: ô "Giá gói tối thiểu ($)" của Single Recharge (types 14) ⇒ pack_usd (+ pack_days giữ/mặc định 30).
+// Không có ô (types khác) ⇒ {} — server PRESERVED_KEYS vẫn giữ giá trị cũ cùng id.
+function packOf(box, ty, e) {
+  const el = box.querySelector(".cyc-pack");
+  if (Number(ty) !== 14 || !el) return {};
+  const v = Number(String(el.value).replace(",", "."));
+  return v > 0 ? { pack_usd: Math.round(v * 100) / 100, pack_days: Number(e && e.pack_days) || 30 } : {};
+}
+
 // Gộp giá trị đang nhập trên form (edited = collect()) vào rows; trường không có trên form giữ nguyên từ rows gốc.
 function mergeEdited(rows, edited) {
   return edited.map((e, i) => Object.assign({}, rows[i] || {}, e));
@@ -1333,7 +1342,11 @@ async function pageCycle(meta) {
           optionsOf(ensureOption(CYC.meta.types.map((t) => ({ value: t.types, label: t.types + " — " + esc(t.label) + (t.advance ? "" : " (chưa có đường tăng)") })),
             e.types, (v) => ({ value: v, label: v + " — (không có trong danh sách)" })), e.types) + "</select></div>" +
           '<div class="field cyc-cond-wrap"' + (e.types === 15 ? ' style="display:none"' : "") + '><label title="Số cần đạt: thanh tiến độ hiện x/mốc (ActivityItemRender.js:62-70)">Mốc nhận (thanh tiến độ x/mốc)</label>' +
-          '<input class="cyc-cond" maxlength="60" value="' + esc(e.conditions) + '" style="width:130px" placeholder="vd 100 hoặc 3,1"></div></div>' +
+          '<input class="cyc-cond" maxlength="60" value="' + esc(e.conditions) + '" style="width:130px" placeholder="vd 100 hoặc 3,1"></div>' +
+          // 18/11: Single Recharge (types 14) — giá gói tối thiểu để mở mốc (wallet: một ĐƠN gói KC lẻ ≥ giá này).
+          (Number(e.types) === 14 ? '<div class="field"><label title="Mua MỘT gói Kim cương lẻ (3001–3007, không tính thẻ) có giá ≥ số này là mở mốc. Giá VPS: 28 / 128 / 252 / 500 / 1252 / 2500 / 3752">Giá gói tối thiểu ($)</label>' +
+            '<input class="cyc-pack" type="number" min="0.01" step="0.01" value="' + (Number(e.pack_usd) > 0 ? Number(e.pack_usd) : "") + '" style="width:110px" placeholder="vd 499.75"></div>' : "") +
+          "</div>" +
         '<div class="cyc-exch"' + (e.types === 15 ? "" : ' style="display:none"') + ">" +
           '<div class="toolbar"><div class="field"><label>Lượt đổi tối đa</label>' +
           '<input class="cyc-ex-times" type="number" min="0" step="1" value="' + EXS[i].times + '" style="width:120px"></div>' +
@@ -1449,6 +1462,7 @@ async function pageCycle(meta) {
       const box = s.closest("[data-ev]");
       const ex = Number(s.value) === 15;
       if (ex !== (Number(CYC.rows[Number(box.dataset.ev)].types) === 15)) { syncEdits(); paint(); return; } // T48: đổi dạng ngay
+      if ((Number(s.value) === 14) !== (Number(CYC.rows[Number(box.dataset.ev)].types) === 14)) { syncEdits(); paint(); return; } // hiện/ẩn ô giá gói
       box.querySelector(".cyc-cond-wrap").style.display = ex ? "none" : "";
       box.querySelector(".cyc-exch").style.display = ex ? "" : "none";
       const cond = box.querySelector(".cyc-cond");
@@ -1497,7 +1511,7 @@ async function pageCycle(meta) {
         id: nextEventId(CYC.rows, src.kind), title: gName + ";Mục mới", content: "", kind: src.kind, types: src.types, conditions: src.conditions,
         cycle: src.cycle, why: "", from: src.from, to: src.to, sort: minSort - 1,
         rewards: src.rewards.map((r) => Object.assign({}, r)),
-      });
+      }, Number(src.pack_usd) > 0 ? { pack_usd: Number(src.pack_usd), pack_days: Number(src.pack_days) || 30 } : {});
       openRowGroup(CYC.rows.length - 1);
       paint();
       setDirty(true);
@@ -1633,7 +1647,7 @@ async function pageCycle(meta) {
     const kk = Number(selectValue(box.querySelector(".cyc-kind"), e.kind));
     const grp = box.closest(".cyc-grp");
     const kt = (grp && grp.querySelector('.kt[data-kt="' + kk + '"]')) || (grp && grp.querySelector(".kt"));
-    return {
+    return Object.assign({
       id: num(".cyc-id"),
       title: box.querySelector(".cyc-title").value.trim(),
       content: contentJoin(box.querySelector(".cyc-c1").value, box.querySelector(".cyc-c2").value),
@@ -1648,7 +1662,7 @@ async function pageCycle(meta) {
       sort: num(".cyc-sort"),
       rewards,
       why: box.querySelector(".cyc-why").value.trim(),
-    };
+    }, packOf(box, ty, e));
   });
 
   // Trước mọi lần vẽ lại từ nút Xoá / Thêm: chép chữ đang nhập trên form về CYC.rows để không mất.
