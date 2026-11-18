@@ -1,0 +1,10 @@
+[battle] engine sẵn sàng: nạp 286ms, trận mẫu 57ms
+# J309 bench pool — 2026-11-18 10:43 — node v24.22.2 BATTLE_YOUNG_MB=16
+loại                          ván  p50/trận  p95/trận  p50/lượt  p95/lượt  RSS   heap
+Đấu trường 1 ván              24   985        3414       985        3414       284MB 15MB
+Lôi Đài 3 ván                 72   904        2920       3356       5604       278MB 9MB
+Đấu trường giới hạn 1 ván     24   235        348        235        348        276MB 9MB
+Boss guild 1 ván              24   1875       2128       1875       2128       289MB 8MB
+Boss liên server 1 ván        24   2054       2317       2054       2317       296MB 15MB
+json work/tools/reports/J309/bench_before.json
+EXIT=0

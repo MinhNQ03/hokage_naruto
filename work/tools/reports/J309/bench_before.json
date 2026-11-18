@@ -1,0 +1,126 @@
+{
+ "mode": "pool",
+ "youngMB": 16,
+ "cats": {
+  "arena": {
+   "label": "Đấu trường 1 ván",
+   "van": {
+    "n": 24,
+    "p50": 985,
+    "p95": 3414,
+    "max": 3518,
+    "avg": 1523
+   },
+   "luot": {
+    "n": 24,
+    "p50": 985,
+    "p95": 3414,
+    "max": 3518,
+    "avg": 1523
+   },
+   "wallS": 36.7,
+   "bytesKB": 1606,
+   "mem": {
+    "rssMB": 284,
+    "heapMB": 15
+   }
+  },
+  "dark": {
+   "label": "Lôi Đài 3 ván",
+   "van": {
+    "n": 72,
+    "p50": 904,
+    "p95": 2920,
+    "max": 3485,
+    "avg": 1222
+   },
+   "luot": {
+    "n": 24,
+    "p50": 3356,
+    "p95": 5604,
+    "max": 5783,
+    "avg": 3666
+   },
+   "wallS": 88.2,
+   "bytesKB": 1340,
+   "mem": {
+    "rssMB": 278,
+    "heapMB": 9
+   }
+  },
+  "limited": {
+   "label": "Đấu trường giới hạn 1 ván",
+   "van": {
+    "n": 24,
+    "p50": 235,
+    "p95": 348,
+    "max": 384,
+    "avg": 237
+   },
+   "luot": {
+    "n": 24,
+    "p50": 235,
+    "p95": 348,
+    "max": 384,
+    "avg": 237
+   },
+   "wallS": 5.7,
+   "bytesKB": 737,
+   "mem": {
+    "rssMB": 276,
+    "heapMB": 9
+   }
+  },
+  "gboss": {
+   "label": "Boss guild 1 ván",
+   "van": {
+    "n": 24,
+    "p50": 1875,
+    "p95": 2128,
+    "max": 2270,
+    "avg": 1817
+   },
+   "luot": {
+    "n": 24,
+    "p50": 1875,
+    "p95": 2128,
+    "max": 2270,
+    "avg": 1817
+   },
+   "wallS": 43.7,
+   "bytesKB": 2341,
+   "mem": {
+    "rssMB": 289,
+    "heapMB": 8
+   }
+  },
+  "csboss": {
+   "label": "Boss liên server 1 ván",
+   "van": {
+    "n": 24,
+    "p50": 2054,
+    "p95": 2317,
+    "max": 2656,
+    "avg": 2025
+   },
+   "luot": {
+    "n": 24,
+    "p50": 2054,
+    "p95": 2317,
+    "max": 2656,
+    "avg": 2025
+   },
+   "wallS": 48.7,
+   "bytesKB": 2335,
+   "mem": {
+    "rssMB": 296,
+    "heapMB": 15
+   }
+  }
+ },
+ "memStart": {
+  "rssMB": 49,
+  "heapMB": 5
+ },
+ "date": "2026-11-18 10:43"
+}
