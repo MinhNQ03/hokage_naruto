@@ -448,3 +448,9 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
 - Bản tối giản đã dựng: worktree /tmp/claude-1001/rel70 nhánh `release/1.0.7.70` = 29755c20 + toàn bộ tệp của hotfix-out/vn/1.0.7.69 + 2 tệp J304 (CrossPKSetHeroItem.js, RuleText.js) — so manifest với .69: đúng 2 tệp khác.
 - KẸT ở địa chỉ: make.js (bản master, J297) với base APK ⇒ packageUrl `http://192.206.117.29:8899` (.69 là `https://hokage-naruto.duckdns.org`) và Cache.js bị ghi `Cache.defaultHotfix = "http://http://192.206.117.29:8899/"` (thừa scheme — LỖI công cụ, mọi bản build từ máy này đều dính); `--server https://…` ⇒ `"http://https://…"`. Chưa rõ .69 được build bằng lệnh nào (STATUS_LOG không ghi). Cần: tìm chỗ make.js chèn defaultHotfix (không thấy chuỗi `defaultHotfix` trong work/tools — tìm "http://\" +" ở bước brand/effectiveTree) rồi sửa để không nhân đôi scheme + dùng https domain; test t14_hotfix.
 - J304 server (xu 7v7 + 1v1 cấm) đi riêng bằng update.sh, KHÔNG phụ thuộc hotfix (client gốc đã có biểu tượng 禁 BAN + chữ đỏ ninja bị cấm).
+
+## 18/11 tối — CHỜ DEPLOY: J304 (LSV xu 7v7 + 1v1 cấm) + J310 (gói $800 3008, mốc $799.99) — master c285ba7a
+1. `NINJA_VPS=192.206.117.29 bash work/deploy/update.sh` từ worktree master (migration 020 tạo goods_override 3008).
+2. VPS: `cd /opt/ninja/work/deploy/events && python3 -I set_recharge_tiers.py single_recharge.json --dry-run` rồi bỏ --dry-run (11 mốc). Dịch id packBuys chỉ chạy khi file đã 11 mốc (thứ tự 1↔2 an toàn).
+3. Hotfix 1.0.7.73 TỪ rel70 (chỉ Config.js + ShopStone.js khác .72): `bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.7.73`.
+Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (bậc 8 Tam Vĩ lì đòn), J306, J308b (bỏ WIP).
