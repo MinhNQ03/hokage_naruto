@@ -605,11 +605,16 @@ function fight(params) {
     const validClient = (pp, j) => {
       const q = pp || [];
       const w = String(q[2] || "").split(",").map(Number).filter((x) => x === 1 || x === 2);
-      if (Number(q[0]) !== fid || w.length !== TEAMS || (Number(q[1]) === 1) !== (w.filter((x) => x === 1).length >= 2)) return false;
+      const why = (s) => { console.log('[dark-vc] TỪ CHỐI ' + s + ' q0=' + q[0] + ' q1=' + q[1] + ' wins=' + q[2] + ' seeds=' + q[3] + ' len' + [q[4], q[5], q[6]].map((x) => String(x || '').length).join(',') + ' pid=' + (j.state && j.state.player && j.state.player.id)); return false; };
+      if (Number(q[0]) !== fid) return why('foe');
+      if (w.length !== TEAMS) return why('wins.len');
+      if ((Number(q[1]) === 1) !== (w.filter((x) => x === 1).length >= 2)) return why('overall');
       const sd = String(q[3] || "").split(",").map(Number);
-      if (sd.length !== TEAMS || !sd.every((x, i) => x === Number(receipt.seeds[i]))) return false;
-      for (let i = 0; i < TEAMS; i++) if (!REPLAY.validRecord(q[4 + i], receipt.seeds[i], w[i] === 1)) return false;
-      return MATCH.pending(j.state, "dark") === receipt;
+      if (sd.length !== TEAMS) return why('seeds.len');
+      if (!sd.every((x, i) => x === Number(receipt.seeds[i]))) return why('seeds=' + receipt.seeds.join(','));
+      for (let i = 0; i < TEAMS; i++) if (!REPLAY.validRecord(q[4 + i], receipt.seeds[i], w[i] === 1)) return why('replay' + i);
+      if (MATCH.pending(j.state, "dark") !== receipt) return why('pending');
+      return true;
     };
     const job = BG.start({ state: S.getState(), kind: "dark", foeId: fid, receipt, run: runSims, refund, rounds: TEAMS, validClient,
       apply: (rs) => { const x = apply(rs); return x && { isWin: x.isWin, note_id: x.note_id }; } });
