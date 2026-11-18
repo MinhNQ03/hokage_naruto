@@ -173,8 +173,10 @@ var ShadowArenaLocal = {
         try {
             Netty.shared().sendPackage("ArenaFightReport",
                 [Number(m.foeId) || 0, overall, wins, seeds, m.replays[0] || "", m.replays[1] || "", m.replays[2] || ""]);
+            return true;
         } catch (e) {
             cc.log("dark arena report error: " + e);
+            return false;
         }
     },
 
@@ -184,7 +186,11 @@ var ShadowArenaLocal = {
         var m = bm && bm.darkArenaMatch;
         if (!m || m.finished) return;
         m.finished = true;
-        if (m.serverSettle) { try { Netty.shared().sendPackage("ArenaFightQuit", [Number(m.foeId) || 0]); } catch (e) { cc.log("ArenaFightQuit error: " + e); } return; } // T45d+T66: server tự chốt; báo thoát để chốt lịch sử ngay
+        // T45d+T66 TRƯỚC ĐÂY: server_settle ⇒ gửi ArenaFightQuit rồi thôi ⇒ server chốt bằng MÔ PHỎNG CỦA
+        // NÓ, khác trận người chơi vừa xem (17/11: xem thắng 2 ván, thoát ra thành thua 3-0). Nay: mô phỏng
+        // nốt bằng CHÍNH engine + cùng seed rồi báo ArenaFightReport (server chốt theo báo cáo hợp lệ —
+        // đúng luật T61 "lịch sử phải khớp trận người chơi vừa xem"); chỉ khi không có biên bản để báo mới
+        // quay lại Quit cho server tự chốt.
         // Mô phỏng nốt KHÔNG VẼ: cảnh trận sắp bị huỷ, nên bỏ listener UI của engine trước khi chạy nốt
         // các ván — nếu để nguyên, BATTLELOGINITEVENT/__b11 sẽ dựng nhân vật trên cảnh đang tháo và ném
         // "Cannot read properties of null (reading 'setPosition')" (toast "Có lỗi khi hiển thị dữ liệu").
@@ -213,7 +219,9 @@ var ShadowArenaLocal = {
                 if (!m.wins[j]) { m.wins[j] = 2; m.replays[j] = ""; }
             }
         }
-        this.report(m);
+        if (!this.report(m) && m.serverSettle) {
+            try { Netty.shared().sendPackage("ArenaFightQuit", [Number(m.foeId) || 0]); } catch (e) { cc.log("ArenaFightQuit error: " + e); }
+        }
     },
 };
 

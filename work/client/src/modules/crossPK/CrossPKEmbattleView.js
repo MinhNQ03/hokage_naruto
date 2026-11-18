@@ -210,8 +210,10 @@ var CrossArenaLive = {
         var seed = Number(m.seeds[idx]) || Number(m.seeds[0]) || 0;
         try {
             Netty.shared().sendPackage("ArenaFightReport", [Number(m.foeId) || 0, overall ? 1 : 0, seed, replay]);
+            return true;
         } catch (e) {
             cc.log("cross arena report error: " + e);
+            return false;
         }
     },
 
@@ -221,7 +223,10 @@ var CrossArenaLive = {
         var m = bm && bm.crossArenaMatch;
         if (!m || m.finished) return;
         m.finished = true;
-        if (m.serverSettle) { try { Netty.shared().sendPackage("ArenaFightQuit", [Number(m.foeId) || 0]); } catch (e) { cc.log("ArenaFightQuit error: " + e); } return; } // T45d+T66: server tự chốt; báo thoát để chốt lịch sử ngay
+        // T45d+T66 TRƯỚC ĐÂY: server_settle ⇒ ArenaFightQuit rồi thôi ⇒ server chốt bằng mô phỏng của nó,
+        // khác trận người chơi vừa xem. Nay mô phỏng nốt ván đang chạy + các ván còn lại bằng CHÍNH engine
+        // (cùng seed) và báo ArenaFightReport để server chốt theo trận người chơi vừa xem (T61); chỉ khi
+        // không có biên bản mới Quit cho server tự chốt.
         // Cảnh sắp bị huỷ ⇒ bỏ listener UI của engine trước khi chạy nốt (như ShadowArenaLocal: nếu để
         // nguyên, engine dựng nhân vật trên cảnh đang tháo và ném lỗi hiển thị).
         try {
@@ -247,7 +252,9 @@ var CrossArenaLive = {
                 if (!m.wins[j]) { m.wins[j] = 2; m.replays[j] = ""; }
             }
         }
-        this.report(m);
+        if (!this.report(m) && m.serverSettle) {
+            try { Netty.shared().sendPackage("ArenaFightQuit", [Number(m.foeId) || 0]); } catch (e) { cc.log("ArenaFightQuit error: " + e); }
+        }
     },
 };
 

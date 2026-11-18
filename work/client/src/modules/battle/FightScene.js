@@ -908,32 +908,32 @@ var FightLayer = cc.Layer.extend({
      */
     finishArenaFight: function() {
         var bm = this.bmList && this.bmList[0];
-        // T66: server tự chốt ⇒ báo ArenaFightQuit (1 lần) để server chốt NGAY lịch sử cả 2 bên.
-        var sm = bm && (bm.darkArenaMatch || bm.crossArenaMatch);
-        if (sm && sm.serverSettle) this.sendArenaQuit(sm, sm.foeId || (bm && bm.arenaFoeId));
-        // J64: thoát giữa một ván Lôi Đài = chỉ bỏ phần XEM; ShadowArenaLocal mô phỏng nốt ván đang chạy
-        // và CẢ các ván còn lại bằng chính engine (cùng seed), rồi báo kết quả thật của cả trận.
-        if (bm && bm.darkArenaMatch && !bm.darkLeft && typeof ShadowArenaLocal !== "undefined") {
+        // 18/11 (J298): T66 "thoát là gửi ArenaFightQuit" ĐÃ BỎ cho Lôi Đài / Liên server nhiều ván: Quit
+        // chốt NGAY theo mô phỏng của server, khác trận người chơi vừa xem (xem thắng 2 ván, thoát ra thành
+        // thua 3-0). Nay mọi đường thoát đều mô phỏng nốt bằng CHÍNH engine (cùng seed) rồi báo
+        // ArenaFightReport — server chốt theo trận người chơi vừa xem (T61); chỉ khi không có biên bản mới Quit.
+        // J64: Lôi Đài — kể cả đang ở màn kết quả một ván (darkLeft) vẫn phải mô phỏng nốt các ván còn lại.
+        if (bm && bm.darkArenaMatch && typeof ShadowArenaLocal !== "undefined") {
             ShadowArenaLocal.finishAll(bm, this);
             return;
         }
-        if (bm && bm.darkArenaMatch) return; // ván đã xong, đang mở ván kế / đã báo server
-        // J109: Liên server 7v7 (7 ván) — CrossArenaLive mô phỏng nốt ván đang chạy + các ván còn lại
-        // bằng chính engine rồi báo ArenaFightReport (chỉ bỏ phần XEM, không phải thua).
-        if (bm && bm.crossArenaMatch && !bm.crossLeft && typeof CrossArenaLive !== "undefined") {
+        if (bm && bm.darkArenaMatch) return;
+        // J109: Liên server 7v7 — như trên (mô phỏng nốt + báo, không Quit).
+        if (bm && bm.crossArenaMatch && typeof CrossArenaLive !== "undefined") {
             CrossArenaLive.finishAll(bm, this);
             return;
         }
-        if (bm && bm.crossArenaMatch) return; // ván đã xong, đang mở ván kế / đã báo server
+        if (bm && bm.crossArenaMatch) return;
         if (!bm || !bm.arenaFoeId || bm.arenaSettled) return;
-        // T45d: server tự chốt (server_settle) ⇒ thoát về ngay, KHÔNG runOutBattle, KHÔNG gửi ArenaFightReport.
-        if (bm.serverSettle) { this.sendArenaQuit(bm, bm.arenaFoeId); return; }
         var mgr = BattleManager.shared();
         if (mgr && mgr.isBattleInRunning) {
             this._arenaQuit = true;
             try { mgr.runOutBattle(); } catch (e) { cc.log("arena runOutBattle error: " + e); }
         }
+        // T45d (1 ván: Đấu trường thường / Liên server 1v1): server_settle cũng báo kết quả THẬT của trận
+        // người chơi vừa xem thay vì Quit; không có biên bản ⇒ Quit cho server tự chốt (không mất lượt).
         this.reportArenaFight(bm);
+        if (!bm.arenaSettled) this.sendArenaQuit(bm, bm.arenaFoeId);
     },
 
     /**
