@@ -17,7 +17,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const REQUIRED = ["reset_hour", "arena_daily", "arena_cd_min", "arena_mail_hour", "dark_daily", "dark_cd_min", "dark_mail_hour",
   "dark_teams", "dark_allow_from", "dark_accrue_from", "dark_accrue_to", "limited_daily", "limited_cd_min", "limited_team",
   "limited_min_fights", "limited_cycle", "apples_per_key", "keys_per_exchange", "cs_mail_hour", "cs_arena_ban_q", "cs1_daily",
-  "cs7_teams", "cs7_daily", "cs7_cd_min", "cs_max_point", "cs7_point_table", "cs_boss_daily", "tower_layers", "tower_box1",
+  "cs7_teams", "cs7_daily", "cs7_cd_min", "cs_max_point", "cs7_point_table", "cs_boss_daily", "cs_boss_iron_keys", "tower_layers", "tower_box1",
   "tower_box4", "tower_ex_pumpkin", "tower_ex_fight_sec", "ninja_open_lv", "ninja_vip10_extra", "mineral_dig_h",
   "mineral_protect_h", "mineral_plunder_pct"];
 

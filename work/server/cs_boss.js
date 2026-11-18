@@ -338,6 +338,29 @@ function rankBox(level, rank) {
   return null;
 }
 
+// Chìa sắt (item 10410, cùng id Hợp Kích dùng ở tunables.js) thưởng THÊM theo hạng trong thư quà ngày.
+// Bảng mặc định; rule text đọc cùng bảng (rule_vars cs_boss_iron_keys).
+const IRON_KEY_ID = 10410;
+const IRON_KEY_BY_RANK = [
+  { from: 1, to: 1, amount: 10 }, { from: 2, to: 2, amount: 8 }, { from: 3, to: 3, amount: 6 },
+  { from: 4, to: 5, amount: 5 }, { from: 6, to: 10, amount: 4 }, { from: 11, to: 20, amount: 3 },
+  { from: 21, to: 50, amount: 2 }, { from: 51, to: 200, amount: 1 },
+];
+function ironKeys(rank) {
+  const r = Number(rank);
+  const row = IRON_KEY_BY_RANK.find((x) => r >= x.from && r <= x.to);
+  return row ? row.amount : 0;
+}
+// Dòng đính kèm thư: quà admin (nếu có) + Chìa sắt theo hạng. type 1 = vật phẩm (ActiveItem).
+function mailAttachments(ov, rank) {
+  const base = Array.isArray(ov) ? require("./rank_rewards").mailItems(ov) : [];
+  const k = ironKeys(rank);
+  return k > 0 ? base.concat([{ type: 1, item_id: IRON_KEY_ID, amount: k }]) : base;
+}
+function ironKeyText() {
+  return IRON_KEY_BY_RANK.map((x) => (x.from === x.to ? "hạng " + x.from : "hạng " + x.from + "-" + x.to) + ": " + x.amount).join(", ");
+}
+
 async function dailyMail(state, whenSecArg) {
   if (!state || !state.player || !state.player.id) return null;
   const at = Number(whenSecArg) || nowSec();
@@ -367,7 +390,7 @@ async function dailyMail(state, whenSecArg) {
   const kind = "cs_boss_daily_" + prevDay;
   const mailId = await MAIL.sendSystem(Number(state.player.id), {
     message_type: MAIL_TYPE, box_id: box ? Number(box.box_id) : 0,
-    attachments: Array.isArray(ov) ? require("./rank_rewards").mailItems(ov) : [],
+    attachments: mailAttachments(ov, hạng),
     params: { rank: hạng, kind, level: Number(prev.level) },
     title: "", body: "", send_name: "Hệ thống", source: "cs_boss_rank",
   });
@@ -385,7 +408,7 @@ function whenReady(fn) {
 }
 
 module.exports = {
-  TIERS, MAX_LV, MAIL_TYPE, dayKey, tierOf, maxLvOf, maxFight, damageOf, bossTeam, engineQuality, rankBox,
+  IRON_KEY_ID, IRON_KEY_BY_RANK, ironKeys, mailAttachments, ironKeyText, TIERS, MAX_LV, MAIL_TYPE, dayKey, tierOf, maxLvOf, maxFight, damageOf, bossTeam, engineQuality, rankBox,
   info: whenReady(info), rank: whenReady(rank), startFight, applyFight, dailyMail, ensureLoaded,
   // T191: gỡ dòng theo `pred` khỏi bảng đang nạp (fn = hàm lọc thuần của cross_clean) rồi lưu.
   purgeWith: (pred, fn) => { if (!boardLoaded()) return 0; const r = fn(board(), pred); if (r) save(); return r; },

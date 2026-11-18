@@ -33,7 +33,7 @@ var RuleText = (function () {
         tower_n_milestone_key_last: 1, tower_n_boss_quality_bonus: 1,
         // J274 — Liên server 3v3 (server/rule_vars.js: cs3_*)
         cs3_teams: 3, cs3_team_size: 5, cs3_awake_need: 15, cs3_daily: 5,
-        cs3_cd_min: 10, cs3_mail_hour: 22, cs3_open_lv: 70, cs3_clear_cd_stone: 100
+        cs3_cd_min: 10, cs3_mail_hour: 22, cs7_mail_hour: 22, cs3_open_lv: 70, cs3_clear_cd_stone: 100
     };
 
     var OVERRIDE = {
@@ -80,7 +80,7 @@ var RuleText = (function () {
             "5. Xếp hạng được giải quyết hàng ngày vào lúc {cs_mail_hour}:00 và phần thưởng được gửi qua hộp thư trong game.\n",
         // LSV 7v7 (CrossShadowExplain.js:26). Bỏ các câu server không có luật: giờ khoá 0h-8h, "tỷ lệ mua lại" 40/50/60%.
         CS_ShadowExplain_rule:
-            "1. Hàng ngày vào {cs_mail_hour}:00, cuộc đấu tay đôi giữa các máy chủ sẽ là giải quyết xếp hạng duy nhất. Người chơi đầu tiên trên mỗi chiến trường và tất cả các thành viên của bang hội sẽ nhận được phần thưởng đấu tay đôi bổ sung, sẽ được gửi qua hộp thư.\n" +
+            "1. Hàng ngày vào {cs7_mail_hour}:00, cuộc đấu tay đôi giữa các máy chủ sẽ là giải quyết xếp hạng duy nhất. Người chơi đầu tiên trên mỗi chiến trường và tất cả các thành viên của bang hội sẽ nhận được phần thưởng đấu tay đôi bổ sung, sẽ được gửi qua hộp thư.\n" +
             "2. Trong X-Server Duel, chức năng tự động chiến đấu được bật. Người chơi không thể thực hiện trận chiến thủ công để phát hành kỹ năng tối thượng.\n" +
             "3. Người chơi có thể điều chỉnh đội phòng thủ của mình bất cứ lúc nào, với tối đa {cs7_teams} đội và tối thiểu 1 ninja trên mỗi đội.\n" +
             "4. Trận chiến dựa trên {cs7_teams} đội tốt nhất. Người thách thức đánh bại Defender trong thời gian giới hạn sẽ thắng. Nếu kẻ thách thức không đánh bại hậu vệ trong thời gian giới hạn thì người phòng thủ sẽ là người chiến thắng. Đầu tiên để đạt được 4 chiến thắng là Chiến thắng.\n" +
@@ -108,7 +108,8 @@ var RuleText = (function () {
         CS_BossExplain_rule:
             "1 Hàng ngày bạn có thể thách đấu {cs_boss_daily} lần.  \n" +
             "2 Xếp hạng dựa trên sát thương gây ra và phần thưởng được trao hàng ngày. \n" +
-            "3 Sẽ không có phần thưởng nếu bạn không thách đấu vào ngày đó.",
+            "3 Sẽ không có phần thưởng nếu bạn không thách đấu vào ngày đó.  \n" +
+            "4 Thư quà ngày còn kèm Chìa sắt theo hạng ({cs_boss_iron_keys}).",
         // Tháp Thất Lạc (LostTowerRuleView.js:20): chỉ giữ luật server có (reset CN 5h, rương mở tuần tự tốn KC).
         LostTowerRuleView_guizeshuomingneirong:
             "1. 5h sáng chủ nhật hàng tuần tháp được làm mới, bắt đầu lại từ tầng 1. Tháp có {tower_layers} tầng.\n" +
