@@ -97,6 +97,7 @@ class Harness {
     });
     child.stdout.on("data", (c) => logs.push(String(c)));
     child.stderr.on("data", (c) => logs.push(String(c)));
+    process.on("exit", () => { try { child.kill("SIGKILL"); } catch (e) { /* đã thoát */ } });   // J308b: test thoát (kể cả process.exit/lỗi) KHÔNG để mock mồ côi 100% CPU
     for (let i = 0; i < 200; i += 1) {
       await sleep(100);
       try {
@@ -126,6 +127,7 @@ class Harness {
     });
     child.stdout.on("data", (c) => logs.push(String(c)));
     child.stderr.on("data", (c) => logs.push(String(c)));
+    process.on("exit", () => { try { child.kill("SIGKILL"); } catch (e) { /* đã thoát */ } });   // J308b: test thoát (kể cả process.exit/lỗi) KHÔNG để mock mồ côi 100% CPU
     for (let i = 0; i < 200; i += 1) {
       await sleep(100);
       try { if ((await fetch(this.adminBase + "/api/me")).status === 401) { this.adminSvc = { child, logs }; return this.adminSvc; } } catch (e) { /* chưa lên */ }
