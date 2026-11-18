@@ -48,6 +48,9 @@ const quitCall = (s) => s.indexOf('sendPackage("ArenaFightQuit"');
   check(iQuit < 0 || iQuit > iReport, "(1) nếu còn Quit thì nằm SAU report (chỉ dự phòng khi không có biên bản)");
   check(/if \(!this\.report\(m\) && m\.serverSettle\)/.test(fn), "(1) Quit chỉ khi report() trả false (không có biên bản)");
   check(/return true;/.test(fnBody(src, "report: function")), "(1) report() trả true/false");
+  // J302: mỗi ván Lôi Đài PHẢI đặt arenaFoeId để FightScene BẬT ghi biên bản (beginWithModle `!!bm.arenaFoeId`),
+  // nếu không replay rỗng ⇒ server từ chối ArenaFightReport ⇒ lịch sử sai (xem lại ra trận khác).
+  check(/bm\.arenaFoeId = match\.foeId;/.test(src), "(1) buildBm đặt bm.arenaFoeId = match.foeId (ghi biên bản mỗi ván)");
 }
 
 // ============ (2) LIÊN SERVER nhiều ván: cùng luật ============

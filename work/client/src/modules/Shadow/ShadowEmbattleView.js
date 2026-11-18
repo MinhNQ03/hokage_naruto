@@ -62,7 +62,13 @@ var ShadowArenaLocal = {
         bm.def_lv = match.defLv;
         bm.isAttackAvatar = true;
         bm.arenaSeed = Number(seed) || 0;
-        bm.arenaSettled = false;
+        // J302: FightScene CHỈ BẬT GHI biên bản khi `bm.arenaFoeId` (beginWithModle `!!bm.arenaFoeId`).
+        // Thiếu dòng này ⇒ mỗi ván KHÔNG có replaydata ⇒ arenaReplayJson trả "" ⇒ ArenaFightReport bị
+        // server TỪ CHỐI (validRecord replay0/1/2 rỗng) ⇒ server chốt bằng mô phỏng của nó, "xem lại" ra
+        // trận khác trận vừa xem. Giống CrossPKEmbattleView (J109): đặt foe + arenaSettled=true để mỗi ván
+        // ghi biên bản và đường báo MỘT trận của Đấu trường không gửi trùng.
+        bm.arenaFoeId = match.foeId;
+        bm.arenaSettled = true;
         bm.darkArenaMatch = match;
         bm.darkRound = Number(index) || 0;
         collectBattleModel(bm);
