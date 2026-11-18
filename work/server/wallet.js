@@ -133,7 +133,13 @@ function boughtEver(st, goodsId) {
 // ---------- giá ----------
 function goodsRow(goodsId) {
   const id = Number(goodsId);
-  return (S.CONFIG.goods || []).find((g) => Number(g.id) === id) || null;
+  const row = (S.CONFIG.goods || []).find((g) => Number(g.id) === id) || null;
+  if (row) return row;
+  // J310: gói CHỈ có trong ghi đè admin (ConfigData.json không đi qua cập nhật nóng) ⇒ vẫn phải thấy
+  // gói như một dòng `goods` bình thường, giá = price_cents (cent USD) admin đặt.
+  const ov = OV.get(id);
+  if (!ov) return null;
+  return { id: id, name: ov.name || "", price: n(ov.price_cents), price_type: 3, category: 114, vip: 0 };
 }
 
 function dropRows(goodsId) {
@@ -371,5 +377,6 @@ module.exports = {
   round2, usdCents, VN_OFFSET, cardEndText, cardLeftMsg, dayKeyOf, goodsBoughtToday,
   walletOf, balanceOf, centsOf, setCents,
   priceOf, needVndOf, readCfg, loadCfg, cfgNow, cfgOf, contentOf, qrUrl, rateText,
+  goodsRow, dropRows,
   rewardsOf, boughtEver, grantToState, recordOrder, notePaid, prepare, createOrder, walletInfo,
 };

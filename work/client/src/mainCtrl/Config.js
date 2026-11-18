@@ -7465,11 +7465,32 @@ var Config = {
     // Config.goodsDrop[id] (ShopStoneItemRender.js:68 truyền chính `Config`; ShopStone.js:464) và
     // Config.daily_task[task_type] (quà ngày của thẻ) — nên không phải sửa màn hình nào khác và người
     // chơi không cần tải gói mới. Gọi từ Netty.executeCommand ngay khi nhận gói.
+    // J310: gói/thẻ CHỈ có trong GHI ĐÈ (admin tạo mới, ConfigData không có) — nhân bản gói KC mẫu 3004
+    // (category/price_type/vip/buy_count; ảnh `#pay_<id>.png` khung shop tự chọn theo id — pay.plist đã
+    // có pay_3008.png) rồi gán id + tên + giá của ghi đè. Nhờ vậy màn nạp (ShopStone.js lọc Config.goods
+    // theo price_type PRICE_RMB + id >= rechageStartId) hiện gói mới dù ConfigData cũ, các trường người
+    // chơi thấy giống hệt gói KC khác. Máy không có gói mẫu ⇒ null ⇒ bỏ qua gói đó (không văng).
+    cloneGoodsOf: function(id) {
+        var tpl = Config.goods[3004] || Config.goods[3001];
+        if (!tpl) return null;
+        var g = new ConfigGoods();
+        g.id = Number(id) || 0;
+        g.name = tpl.name || "";
+        g.vip = Number(tpl.vip) || 0;
+        g.category = Number(tpl.category) || 0;
+        g.price = Number(tpl.price) || 0;
+        g.price_type = Number(tpl.price_type) || 0;
+        g.buy_count = Number(tpl.buy_count) || 0;
+        Config.goods[g.id] = g;
+        return g;
+    },
+
     applyGoodsOverride: function(data) {
         var list = (data && data.goods) || [];
         for (var i = 0; i < list.length; i++) {
             var ov = list[i];
             var good = Config.goods[ov.id];
+            if (!good && ov.id) good = Config.cloneGoodsOf(ov.id);
             if (good && ov.name) good.name = ov.name;
             // J162: GIÁ admin đặt (cent USD) — màn nạp đọc goods.price/100 (ShopStoneItemRender.js:36,76)
             // nên hiện đúng giá; cửa sổ thanh toán lấy price_usd từ server (cùng price_cents). Thiếu

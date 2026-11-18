@@ -237,23 +237,56 @@ function lastPackOrder(st, a) {
 }
 // Đã nhận cho đơn hiện tại: lần nhận cuối KHÔNG CŨ hơn đơn đủ mốc cuối cùng ⇒ không còn gì để nhận.
 function packActive(st, a) {
-  const last = Number(((st || S.getState()).misc.packBuys || {})[a.id]) || 0;
+  const s = st || S.getState();
+  migratePackBuys(s);   // J310: dịch id mốc cũ TRƯỚC khi đọc "đã nhận"
+  const last = Number((s.misc.packBuys || {})[a.id]) || 0;
   if (!last) return false;
-  const o = lastPackOrder(st, a);
+  const o = lastPackOrder(s, a);
   return o > 0 && last >= o;
 }
 // T225 (người dùng 14/11): CHỈ đơn mua GÓI KIM CƯƠNG LẺ mới mở mốc — goods 3001-3007 ("2.500 Kim cương"
 // … "375.000 Kim cương", ConfigData goods); THẺ (3101-3105), gói "Siêu giảm giá" 1001-1007 và admin cấp
 // gói KHÔNG tính. Nguồn đơn = sổ VÍ misc.wallet.log dòng kind "buy" (wallet.createOrder ghi goods_id +
 // usd âm = giá thật, không làm tròn).
-const DIAMOND_PACK_GOODS = new Set([3001, 3002, 3003, 3004, 3005, 3006, 3007]);
+const DIAMOND_PACK_GOODS = new Set([3001, 3002, 3003, 3004, 3005, 3006, 3007, 3008]);
+// J310 (người dùng chốt 18/11): thêm gói LẺ 3008 "$800" tạo bằng ghi đè admin (ConfigData không có).
+// Điều kiện để một gói mở mốc ở đây là ID đã biết (danh sách trên), không phải sự tồn tại trong
+// ConfigData — nên gói chỉ có trong goods_override vẫn mở mốc như gói cũ.
+
+// J310: dải mốc nay có 8 mốc đầu ($0.99…$799.99) rồi $1.252/$2.500/$3.752. Mốc $800 mới lấy id
+// 1830108 cũ của $1.252 nên 3 mốc cuối đổi id: 1830108/109/110 → 1830109/110/111. Trạng thái "đã nhận"
+// của người chơi CŨ (misc.packBuys) phải DỊCH theo id MỚI, nếu không họ mất mốc đã nhận hoặc nhận trùng
+// ($1.252 cũ đã trả 52k KC = $800 mới 22k + $1.252 mới 30k). Chạy LƯỜI một lần khi nạp state
+// (misc.packBuysV = 2) và TRƯỚC mọi processOf; người chưa nhận gì ⇒ không đổi. Idempotent nhờ cờ
+// phiên bản, vì sau khi dịch, id 1830109 có thể là mốc $1.252 mới (không được dịch tiếp lần nữa).
+const PACK_BUYS_V = 2;
+function migratePackBuys(st) {
+  const s = st || S.getState();
+  if (!s || !s.misc) return;
+  if (Number(s.misc.packBuysV) >= PACK_BUYS_V) return;
+  const old = s.misc.packBuys || {};
+  const next = {};
+  for (const k of Object.keys(old)) {
+    const id = Number(k), t = Number(old[k]) || 0;
+    if (!t) continue;
+    if (id === 1830108) { next[1830108] = t; next[1830109] = t; } // $1.252 cũ = $800 mới + $1.252 mới
+    else if (id === 1830109) next[1830110] = t;
+    else if (id === 1830110) next[1830111] = t;
+    else next[id] = t;                                            // mốc không đổi id (6 mốc nhỏ)
+  }
+  s.misc.packBuys = next;
+  s.misc.packBuysV = PACK_BUYS_V;
+}
+
 function packQualified(st, a) {
   const s = st || S.getState();
+  migratePackBuys(s);   // J310: dịch id mốc cũ TRƯỚC khi đọc "đã nhận"
   const last = Number((s.misc.packBuys || {})[a.id]) || 0;
-  const o = lastPackOrder(st, a);
+  const o = lastPackOrder(s, a);
   return o > 0 && o > last;      // có ĐƠN MỚI sau lần nhận cuối ⇒ mốc mở lại (không phụ thuộc thời gian)
 }
 function processOf(a, p, st) {
+  migratePackBuys(st);           // J310: một đường cho mọi lần nạp state, kể cả người OFFLINE
   if (packUsdOf(a) > 0) return packQualified(st, a) ? 1 : 0;
   if (Number(a.types) === 13) return Number((st || S.getState()).attr.vip_lv) || 0;
   if (Number(a.types) === 1) {
@@ -276,6 +309,7 @@ function processOf(a, p, st) {
 function processList() {
   reloadIfChanged();
   const st = S.getState();
+  migratePackBuys(st);   // J310: dịch id mốc cũ trước khi tính tiến độ/đã nhận
   resetIfNewCycle(Math.floor(Date.now() / 1000), st);
   const pid = S.currentPlayerId();
   const p = progress(st), r = received(st);
@@ -341,6 +375,7 @@ loadFromDisk();
 module.exports = {
   EVENTS, ALL, GROUPS, DATA_FILE, windowOf, eventsForClient, kindOf, progress, received, login,
   activityById, processList, processOf, packUsdOf, packActive, bumpType, noteLoginDay, resetIfNewCycle, reload, reloadIfChanged, data,
+  migratePackBuys, DIAMOND_PACK_GOODS,
   // Giá trị đọc từ file: dùng getter để nơi đã require thấy số mới sau khi nạp lại.
   get DATA() { return DATA; },
   get RESET_HOUR() { return RESET_HOUR; },

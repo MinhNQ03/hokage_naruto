@@ -602,7 +602,13 @@ var ShopStone = BaseLayer.extend({
         // }
 
         var good_ids = Object.keys(Config.goods)
-        good_ids.sort()
+        // J310: gói KC xếp theo GIÁ (không theo chuỗi id) nên gói mới 3008 ($800, id lớn hơn mọi gói
+        // cũ) nằm ĐÚNG giữa $500 (3004) và $1.252 (3005). Giá bằng nhau thì theo id cho ổn định.
+        good_ids.sort(function(a, b) {
+            var pa = Number(Config.goods[a].price) || 0, pb = Number(Config.goods[b].price) || 0;
+            if (pa != pb) return pa - pb;
+            return Number(a) - Number(b);
+        })
         for (var i in good_ids)
         {
             var id = good_ids[i]
