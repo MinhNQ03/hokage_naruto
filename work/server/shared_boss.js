@@ -4,7 +4,7 @@
 //
 // Luật (work/docs/game_spec/boss_guild.md mục 1-3):
 //  · Máu bậc k: base × mul^(k-1) tới bậc `capTier` (9), từ đó mỗi bậc ×mulAfter (1.5) — không trần bậc.
-//  · KẾT LIỄU không tràn: một đòn vượt máu còn lại chỉ tính phần còn lại; bậc kế bắt đầu đầy máu.
+//  · J306: dư của đòn kết liễu TRÀN sang bậc mới (tối đa còn ≥ 1 máu). Cũ: KẾT LIỄU không tràn: một đòn vượt máu còn lại chỉ tính phần còn lại; bậc kế bắt đầu đầy máu.
 //  · Trừ máu TUẦN TỰ: mọi hàm ở đây đồng bộ (JS một luồng) ⇒ hai trận cùng xong một lúc được xử lý lần lượt,
 //    đòn sau thấy máu đã bị đòn trước trừ — không mất máu, không trừ đôi.
 "use strict";
@@ -50,8 +50,19 @@ function hit(boss, who, raw, mul, p) {
   if (boss.hp <= 0) {
     boss.hp = 0;
     out.killed = true;
-    out.kill = { tier, killer: { pid: who.pid, name: String(who.name || "") }, tierDmg: boss.tierDmg };
+    out.kill = { tier, killer: { pid: who.pid, name: String(who.name || "") }, tierDmg: boss.tierDmg, hpMax: boss.hpMax };
     startTier(boss, tier + 1, p);
+    // J306 — SÁT THƯƠNG TRÀN: phần dư của đòn kết liễu trừ tiếp vào bậc mới (ghi tierDmg bậc mới cho người đó),
+    // nhưng bậc mới luôn còn ≥ 1 máu ⇒ một trận không hạ 2 bậc. p.spill = false ⇒ tắt (luật cũ: dư bị bỏ).
+    const left = want - dealt;
+    if (p.spill !== false && left > 0) {
+      const sp = Math.min(left, Math.max(0, boss.hpMax - 1));
+      if (sp > 0) {
+        boss.hp -= sp;
+        boss.tierDmg[who.pid] = { name: String(who.name || ""), dmg: sp };
+        out.spill = { tier: boss.tier, dmg: sp };
+      }
+    }
   }
   return out;
 }

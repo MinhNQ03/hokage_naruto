@@ -76,7 +76,7 @@ const tierAdj = (arr, tier) => {
   return Number(arr[Math.min(k, arr.length) - 1]) || 1;
 };
 const hpParams = () => ({ base: T("hp_base"), mul: T("hp_mul"), mulAfter: T("hp_mul_after9"), capTier: TIERS_NAMED,
-  adj: HP_TIER_ADJ });   // adj: hệ số máu riêng từng bậc (shared_boss.hpMaxOf), bậc >10 dùng hệ số bậc 10
+  adj: HP_TIER_ADJ, spill: Number(T("spill_on")) !== 0 });   // adj: hệ số máu riêng từng bậc (shared_boss.hpMaxOf), bậc >10 dùng hệ số bậc 10
 // Phòng thủ boss bậc `tier` (gán cho CẢ def và mp_def của đơn vị boss): boss_def × (1+step)^(bậc-1) × DEF_TIER_ADJ.
 function defAt(tier) {
   const k = Math.max(1, Math.floor(Number(tier) || 1));
@@ -87,7 +87,7 @@ function rules() {
     open_guild_lv: T("open_guild_lv"), daily_fights: T("daily_fights"), max_hires: T("max_hires"),
     armor_step: T("armor_step"), armor_cap: T("armor_cap"), rally_min: T("rally_min"), rally_bonus: T("rally_bonus"),
     hp_base: T("hp_base"), hp_mul: T("hp_mul"), hp_mul_after9: T("hp_mul_after9"), join_hours: T("join_hours"),
-    retreat_tiers: T("retreat_tiers"), fight_gold: T("fight_gold"), fight_gold_day_cap: T("fight_gold_day_cap"),
+    retreat_tiers: T("retreat_tiers"), spill_on: T("spill_on"), full_share: T("full_share"), min_gold_share: T("min_gold_share"), fight_gold: T("fight_gold"), fight_gold_day_cap: T("fight_gold_day_cap"),
     point_base: T("point_base"), dmg_per_point: T("dmg_per_point"), point_fight_cap: T("point_fight_cap"),
     point_day_cap: T("point_day_cap"), boss_def: T("boss_def"), boss_def_step: T("boss_def_step"),
   };
@@ -447,17 +447,21 @@ function applyFight(job, res, err) {
   b.dayMembers[job.pid] = 1;                          // người KHÁC NHAU đã đánh trong ngày ⇒ phá giáp
   const mul = mulNow(b);
   const h = SB.hit(b, { pid: job.pid, name: job.name }, raw, mul, hpParams());
+  const spillDmg = h.spill ? h.spill.dmg : 0;
+  const total = h.dealt + spillDmg;   // J306: tràn sang bậc mới cũng tính vào sát thương ngày/tuần
   me.fights += 1;
-  me.dDay += h.dealt;
-  me.dWeek += h.dealt;
-  b.dealt += h.dealt;
+  me.dDay += total;
+  me.dWeek += total;
+  b.dealt += total;
   if (!b.tierAt) b.tierAt = nowSec();
-  out.damage = h.dealt;
+  out.damage = total;
+  out.tier_damage = h.dealt;       // phần ở bậc vừa đánh
+  if (spillDmg) { out.spill_tier = h.spill.tier; out.spill_dmg = spillDmg; }
   out.mul = mul;
   out.tier = h.tier;
   // Quà mỗi trận: điểm cống hiến + vàng, có trần/trận và trần/ngày (chống lạm phát).
   const cb = bagOf(st);
-  const point = Math.max(0, Math.min(T("point_fight_cap"), T("point_base") + Math.floor(h.dealt / Math.max(1, T("dmg_per_point"))), T("point_day_cap") - cb.point));
+  const point = Math.max(0, Math.min(T("point_fight_cap"), T("point_base") + Math.floor(total / Math.max(1, T("dmg_per_point"))), T("point_day_cap") - cb.point));
   const gold = Math.max(0, Math.min(T("fight_gold"), T("fight_gold_day_cap") - cb.gold));
   cb.point += point;
   cb.gold += gold;

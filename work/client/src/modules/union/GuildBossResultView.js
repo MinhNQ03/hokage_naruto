@@ -15,7 +15,7 @@ var GuildBossResultView = BaseLayer.extend({
     initLayer: function() {
         this._super();
         var d = this._d, info = this._info, U = GuildBossUtil, rw = d.reward || {}, kill = rw.kill;
-        var W = WINSIZE.width, H = WINSIZE.height, pw = 640, ph = Math.min(H - 10, kill ? 560 : 500);
+        var W = WINSIZE.width, H = WINSIZE.height, pw = 640, ph = Math.min(H - 10, (kill ? 560 : 500) + (Number(d.spill_dmg) > 0 ? 34 : 0));
         var bg = NumUnit.initScale9Sprite(W / 2, H / 2, pw, ph, this, 2);
         var top = bg.y + ph / 2, lx = bg.x - pw / 2 + 50, rx = bg.x + pw / 2 - 50;
         var di = NumUnit.initScale9Sprite(bg.x, top - 38, 560, 44, this, 6);
@@ -46,6 +46,8 @@ var GuildBossResultView = BaseLayer.extend({
         mulL.runAction(cc.Sequence.create(cc.DelayTime.create(0.9), cc.Spawn.create(cc.FadeIn.create(0.25), cc.EaseBackOut.create(cc.ScaleTo.create(0.35, 1)))));
         var dmgL = row("Sát thương gây ra", "0", gameColor.gold);
         this._counts.push({ lb: dmgL, to: Number(d.damage) || 0, bounce: true, delay: 1.3 });
+        // J306: sát thương dư của đòn kết liễu tràn sang bậc kế (đã gồm trong "Sát thương gây ra")
+        if (Number(d.spill_dmg) > 0) row("Tràn sang bậc " + d.spill_tier, "+" + U.dot(d.spill_dmg), cc.color(255, 190, 60, 255));
         this._t = 0;
         this.schedule(this.onCount, 0);
 
