@@ -71,8 +71,12 @@ var SkillItem = cc.Layer.extend({
             },
 
             onTouchEnded: function () {
-                if (self.popup && !self._popupSticky)
+                // 18/11: gỡ xong PHẢI xoá tham chiếu — trên JSB (máy thật) node đã gỡ bị giải phóng, lần bấm sau
+                // showTips gọi removeFromParent() trên nó ⇒ "Invalid Native Object" ⇒ popup không hiện lại nữa.
+                if (self.popup && !self._popupSticky) {
                     self.popup.removeFromParent();
+                    self.popup = null;
+                }
             }
         });
         cc.eventManager.addListener(onTouch, this);
@@ -136,7 +140,7 @@ var SkillItem = cc.Layer.extend({
         var pos = ccui.Widget.prototype.getWorldPosition.call(self.skill_bg);
         var px = pos.x + self.skill_bg.width / 2 + 5;
         var py = pos.y + self.skill_bg.height / 2;
-        if (self.popup) { self.popup.removeFromParent(); self.popup = null; }
+        if (self.popup) { try { if (self.popup.getParent()) self.popup.removeFromParent(); } catch (eOld) { /* node native đã giải phóng */ } self.popup = null; }
         self._popupSticky = false;
         var W = maxW, H = Math.min(m.h + 24, maxH);
         self.popup = NumUnit.initScale9Sprite(0, 0, W, H, target, 2, 0, 0.5, 0.5);

@@ -4,7 +4,7 @@
 // Chạy (slot 13):
 //   bash work/tools/click/env.sh up 13
 //   node work/tools/click/scenarios/skill_tips.js --only all|ngan|dai|sieu|cuoi|dau \
-//        --shots work/tools/reports/T307/shots
+//        --shots work/tools/reports/T307/shots   (--only lap = bấm lại nhiều lần, giả lập JSB)
 const path = require("path");
 const lib = require("../lib");
 const common = require("./common");
@@ -136,6 +136,50 @@ const CLEAN = `(function(){
     })()`;
     return await ev(c, js);
   };
+
+  // 18/11 (người dùng, máy thật): bấm xem → thả ẩn → bấm lại KHÔNG hiện nữa. Gốc: onTouchEnded gỡ popup nhưng giữ tham
+  // chiếu; JSB giải phóng node đã gỡ ⇒ lần sau showTips gọi removeFromParent() trên node chết ⇒ "Invalid Native Object".
+  // Chrome không giải phóng nên KHÔNG lộ ⇒ ca "lap" GIẢ LẬP JSB: popup kỹ năng đã gỡ khỏi cây mà còn bị gọi
+  // removeFromParent/getParent ⇒ ném lỗi như máy thật. Chạm THẬT qua cc.eventManager (BEGAN rồi ENDED), lặp 3 lần.
+  const LAP = `(function(){
+    var pick = window.__items && window.__items[window.__pickIdx];
+    if (!pick) return JSON.stringify({ err: 'no item' });
+    var node = pick.node;
+    [cc.Node, cc.Scale9Sprite, ccui && ccui.Scale9Sprite].forEach(function (K) {
+      if (!K || !K.prototype || K.prototype.__jsbEmu) return;
+      var oR = K.prototype.removeFromParent, oP = K.prototype.getParent;
+      K.prototype.removeFromParent = function () { if (this.__dead) throw new Error('Invalid Native Object (giả lập JSB)'); var r = oR.apply(this, arguments); if (this._skillTips) this.__dead = true; return r; };
+      K.prototype.getParent = function () { if (this.__dead) throw new Error('Invalid Native Object (giả lập JSB)'); return oP.apply(this, arguments); };
+      K.prototype.__jsbEmu = 1;
+    });
+    // Kịch bản mở NHIỀU SkillView chồng nhau (mỗi ninja 1 màn) ⇒ màn trên nuốt chạm. Chỉ giữ màn chứa ô được chọn.
+    var view = node; while (view && !(view instanceof SkillView)) view = view.getParent();
+    var sc = cc.director.getRunningScene(), kids = sc.getChildren().slice();
+    for (var q = 0; q < kids.length; q++) if (kids[q] instanceof SkillView && kids[q] !== view) kids[q].removeFromParent();
+    var w = node.convertToWorldSpace(cc.p(0, 0)), out = [];
+    var t = null;   // BEGAN và ENDED phải CÙNG một đối tượng touch (eventManager giao ENDED cho listener đã nhận touch đó)
+    var send = function (code) { if (code === cc.EventTouch.EventCode.BEGAN) { t = new cc.Touch(w.x, w.y, 1); t._prevPoint = cc.p(w.x, w.y); t._startPoint = cc.p(w.x, w.y); t._startPointCaptured = true; } var e = new cc.EventTouch([t]); e._eventCode = code; cc.eventManager.dispatchEvent(e); };
+    for (var k = 0; k < 3; k++) {
+      var err = null;
+      try { send(cc.EventTouch.EventCode.BEGAN); } catch (eB) { err = String(eB && eB.message || eB); }
+      var shown = false; try { shown = !!(node.popup && node.popup.getParent()); } catch (eS) { err = err || String(eS.message); }
+      try { send(cc.EventTouch.EventCode.ENDED); } catch (eE) { err = err || String(eE && eE.message || eE); }
+      var hidden = true; try { hidden = !(node.popup && node.popup.getParent()); } catch (eH) { hidden = true; }
+      out.push({ lan: k + 1, hien: shown, an_sau_tha: hidden, loi: err });
+    }
+    return JSON.stringify({ out: out });
+  })()`;
+  if (only === "all" || only === "lap") {
+    await ev(c, CLEAN);
+    await choose("dai");
+    await ev(c, `(function(){ window.__inj = null; return 1; })()`);
+    const r = JSON.parse(await ev(c, LAP));
+    console.log("LAP " + JSON.stringify(r));
+    const ok = r.out && r.out.length === 3 && r.out.every((x) => x.hien && x.an_sau_tha && !x.loi);
+    result.check("[LAP] bấm → thả → bấm lại 3 lần: lần nào cũng HIỆN, thả là ẨN, không lỗi (giả lập JSB)", ok, JSON.stringify(r).slice(0, 300));
+    await ev(c, CLEAN);
+    if (only === "lap") { const pr = await common.problems(c); result.check("không có exception/listener error của client", pr.length === 0, pr.join(" | ").slice(0, 300)); result.summary(); process.exit(0); }
+  }
 
   const cases = ["ngan", "dai", "sieu", "cuoi", "dau"];
   const list = only === "all" ? cases : cases.filter((x) => x === only);
