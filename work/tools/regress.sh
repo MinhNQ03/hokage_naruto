@@ -602,7 +602,10 @@ for t in "$HERE"/tests/*.js; do
   # TEST_ONLY="t218_single_recharge,t92_mail_box_frame" ⇒ chỉ chạy các test này (có mock như regress thật) — kiểm lại
   # nhanh các mục đỏ, không chạy cả bộ (token-lean: --only).
   if [ -n "${TEST_ONLY:-}" ]; then case ",$TEST_ONLY," in *",$(basename "$t" .js),"*) ;; *) continue ;; esac; fi
-  T_OUT="$(node "$t" 2>&1)"; T_RC=$?
+  # 18/11: trần thời gian MỖI test (t3q2_account_id/t3q17_item_grant treo 2 giờ làm kẹt cả regress_par).
+  T_OUT="$(timeout -k 10 "${TEST_TIMEOUT:-480}" node "$t" 2>&1)"; T_RC=$?
+  [ "$T_RC" = "124" ] && T_OUT="$T_OUT
+FAIL TREO: quá ${TEST_TIMEOUT:-480}s (TEST_TIMEOUT) — test không tự kết thúc"
   log "---- $(basename "$t") ----"
   log "$T_OUT"
   # Mã thoát 0 KHÔNG đủ: một test in `FAIL ...` rồi dừng giữa dòng (event loop rỗng, promise không bao
