@@ -1,5 +1,5 @@
 {
-  "_doc": "Single Recharge (người dùng chốt 14/11): 7 gói Diamond Pack mua bằng VÍ $ (wallet.js), mỗi đơn mua mở lại các mốc (J296: KHÔNG còn khoá 30 ngày); tiền gói cộng vào 3 Days/Weekly Recharge (làm tròn $/đơn). types 14 + pack_usd/pack_days (activity_store.processOf, zz_events.buyPack).",
+  "_doc": "Single Recharge (người dùng chốt 14/11): 10 mốc Diamond Pack (18/11: 6 mốc nhỏ + 4 mốc khớp gói 3004–3007; ngưỡng .75 = giá ConfigData, giá VPS 500/1252/2500/3752 ≥ ngưỡng) mua bằng VÍ $ (wallet.js), mỗi đơn mua mở lại các mốc (J296: KHÔNG còn khoá 30 ngày); tiền gói cộng vào 3 Days/Weekly Recharge (làm tròn $/đơn). types 14 + pack_usd/pack_days (activity_store.processOf, zz_events.buyPack).",
   "kind": 1830,
   "base_id": 1830101,
   "menu": "Single Recharge",
@@ -251,17 +251,187 @@
       }
     },
     {
-      "usd": 299,
-      "label": "$299 Diamond Pack",
+      "usd": 499.75,
+      "label": "$500 Diamond Pack",
       "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 15000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 15000000
+        },
+        {
+          "type": 2,
+          "item_id": 40107,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40207,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40307,
+          "amount": 1
+        },
         {
           "type": 1,
           "item_id": 11030,
           "amount": 10
+        },
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 20
         }
       ],
       "extra": {
-        "pack_usd": 299,
+        "pack_usd": 499.75,
+        "pack_days": 30
+      }
+    },
+    {
+      "usd": 1249.75,
+      "label": "$1,252 Diamond Pack",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 45000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 30000000
+        },
+        {
+          "type": 2,
+          "item_id": 40108,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40208,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40308,
+          "amount": 1
+        },
+        {
+          "type": 1,
+          "item_id": 11030,
+          "amount": 20
+        },
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 30
+        }
+      ],
+      "extra": {
+        "pack_usd": 1249.75,
+        "pack_days": 30
+      }
+    },
+    {
+      "usd": 2499.75,
+      "label": "$2,500 Diamond Pack",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 55000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 50000000
+        },
+        {
+          "type": 2,
+          "item_id": 40108,
+          "amount": 2
+        },
+        {
+          "type": 2,
+          "item_id": 40208,
+          "amount": 2
+        },
+        {
+          "type": 2,
+          "item_id": 40308,
+          "amount": 2
+        },
+        {
+          "type": 1,
+          "item_id": 11030,
+          "amount": 30
+        },
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 40
+        }
+      ],
+      "extra": {
+        "pack_usd": 2499.75,
+        "pack_days": 30
+      }
+    },
+    {
+      "usd": 3749.75,
+      "label": "$3,752 Diamond Pack",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 40000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 50000000
+        },
+        {
+          "type": 2,
+          "item_id": 40108,
+          "amount": 2
+        },
+        {
+          "type": 2,
+          "item_id": 40208,
+          "amount": 2
+        },
+        {
+          "type": 2,
+          "item_id": 40308,
+          "amount": 2
+        },
+        {
+          "type": 1,
+          "item_id": 11030,
+          "amount": 30
+        },
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 50
+        },
+        {
+          "type": 1,
+          "item_id": 10040,
+          "amount": 15
+        }
+      ],
+      "extra": {
+        "pack_usd": 3749.75,
         "pack_days": 30
       }
     }

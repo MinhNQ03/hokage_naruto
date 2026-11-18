@@ -48,8 +48,8 @@ const ID = (n) => 1830100 + n; // gói n (1..7)
   const proc = (n) => ACT.processList().find((x) => x.event_id === ID(n));
   const claim = (n) => handlers.ReceivedEventAward([0, ID(n)]);
   const rowsOk = ACT.ALL.filter((a) => a.kind === 1830);
-  check(rowsOk.length === 7 && rowsOk.every((a) => a.types === 14 && a.pack_usd > 0 && a.pack_days === 30),
-    "t1 7 dòng kind 1830 types 14 có pack_usd/pack_days=30 (có " + rowsOk.length + ")");
+  check(rowsOk.length === 10 && rowsOk.every((a) => a.types === 14 && a.pack_usd > 0 && a.pack_days === 30),
+    "t1 10 dòng kind 1830 types 14 có pack_usd/pack_days=30 (có " + rowsOk.length + ")");
   check(LS.MISC_KINDS && LS.MISC_KINDS.packBuys && LS.MISC_KINDS.packBuys[0] === "progress", "t2 packBuys khai báo 'progress' (không bị xoá khi logout)");
 
   // Ví 0
@@ -118,6 +118,24 @@ const ID = (n) => 1830100 + n; // gói n (1..7)
   check(r && !r.error, "t22 +31 ngày + đơn mới: nhận lại được");
   skew = 0;
   check(RG.rechargeLogOf(S.getState()).some((e) => e.usd === 25), "t23 đơn 24.75 ghi sổ 25$ (round)");
+  // 18/11: 4 mốc lớn khớp gói 3004–3007 (ngưỡng .75 = giá ConfigData; giá VPS 500/1252/2500/3752 ≥ ngưỡng).
+  skew = 32 * 86400;
+  W.setCents(S.getState(), 1000000, { usd: 10000, kind: "topup" });
+  const o4 = W.createOrder(S.getState(), 3004, {});
+  const op4 = [6, 7, 8].map((n) => proc(n).process);
+  check(o4 && o4.paid === 1 && op4.join(",") === "1,1,0", "t24 đơn 3004 (50.000 KC) mở mốc $500, chưa mở $1.252 (" + op4 + ")");
+  skew = 33 * 86400;
+  const o7 = W.createOrder(S.getState(), 3007, {});
+  const op7 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => proc(n).process);
+  check(o7 && o7.paid === 1 && op7.every((x) => x === 1), "t25 đơn 3007 (375.000 KC) mở ĐỦ 10 mốc (" + op7 + ")");
+  const mq0 = S.items[10040] || 0, st0 = Number(S.attr.stone) || 0;
+  const sec0 = S.secretsList().filter((x) => x.equip_id === 40108).length;
+  r = claim(10);
+  check(r && !r.error, "t26 nhận mốc $3.752" + (r && r.error ? " " + JSON.stringify(r.error) : ""));
+  check((S.items[10040] || 0) - mq0 === 15, "t27 Mật Quyển Ngày Lễ 10040 +15");
+  check(Number(S.attr.stone) - st0 >= 40000, "t28 KC +40.000");
+  check(S.secretsList().filter((x) => x.equip_id === 40108).length - sec0 === 2, "t29 Lục ngọc lv8 ×2");
+  skew = 0;
   Date.now = real;
   try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { /* bỏ */ }
   console.log("\nT218 " + passes + " PASS / " + fails + " FAIL");
