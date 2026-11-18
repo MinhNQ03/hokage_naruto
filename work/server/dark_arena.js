@@ -604,15 +604,17 @@ function fight(params) {
     // T61: báo cáo client hợp lệ = đúng đối thủ, 3 kết quả khớp kết quả chung, đúng 3 seed, cả 3 biên bản qua validRecord.
     const validClient = (pp, j) => {
       const q = pp || [];
-      const w = String(q[2] || "").split(",").map(Number).filter((x) => x === 1 || x === 2);
+      const w = String(q[2] || "").split(",").map(Number).filter((x) => x === 0 || x === 1 || x === 2);
       const why = (s) => { console.log('[dark-vc] TỪ CHỐI ' + s + ' q0=' + q[0] + ' q1=' + q[1] + ' wins=' + q[2] + ' seeds=' + q[3] + ' len' + [q[4], q[5], q[6]].map((x) => String(x || '').length).join(',') + ' pid=' + (j.state && j.state.player && j.state.player.id)); return false; };
       if (Number(q[0]) !== fid) return why('foe');
       if (w.length !== TEAMS) return why('wins.len');
       if ((Number(q[1]) === 1) !== (w.filter((x) => x === 1).length >= 2)) return why('overall');
+      // J303: ván 3 = 0 ("chưa đánh") chỉ hợp lệ khi 2 ván đầu đã quyết định (cùng thắng hoặc cùng thua).
+      if (w[2] === 0 && w[0] !== w[1]) return why('decided');
       const sd = String(q[3] || "").split(",").map(Number);
       if (sd.length !== TEAMS) return why('seeds.len');
       if (!sd.every((x, i) => x === Number(receipt.seeds[i]))) return why('seeds=' + receipt.seeds.join(','));
-      for (let i = 0; i < TEAMS; i++) if (!REPLAY.validRecord(q[4 + i], receipt.seeds[i], w[i] === 1)) return why('replay' + i);
+      for (let i = 0; i < TEAMS; i++) if (w[i] !== 0 && !REPLAY.validRecord(q[4 + i], receipt.seeds[i], w[i] === 1)) return why('replay' + i);
       if (MATCH.pending(j.state, "dark") !== receipt) return why('pending');
       return true;
     };
@@ -699,8 +701,9 @@ function report(params) {
   const pend = MATCH.pending(st, "dark");
   if (pend && pend.server) return E.fightExpired(); // T45: trận do SERVER chốt — client không áp thay
   if (pend && Number(pend.foeId) === foeId) {
-    const wins = String(p[2] || "").split(",").map(Number).filter((x) => x === 1 || x === 2);
+    const wins = String(p[2] || "").split(",").map(Number).filter((x) => x === 0 || x === 1 || x === 2);
     if (wins.length !== TEAMS) return E.invalid("kết quả trận Lôi Đài phải có đúng 3 ván");
+    if (wins[2] === 0 && wins[0] !== wins[1]) return E.invalid("ván 3 chưa đánh phải đi kèm 2 ván đầu đã quyết định");
     const winCount = wins.filter((x) => x === 1).length;
     const isWin = winCount >= 2;
     if ((Number(p[1]) === 1) !== isWin) return E.invalid("kết quả chung không khớp số ván thắng");
@@ -712,7 +715,7 @@ function report(params) {
       }
     }
     const reps = [];
-    for (let i = 0; i < TEAMS; i++) reps.push(REPLAY.validRecord(p[4 + i], (pend.seeds || [])[i], wins[i] === 1));
+    for (let i = 0; i < TEAMS; i++) reps.push(wins[i] === 0 ? "" : REPLAY.validRecord(p[4 + i], (pend.seeds || [])[i], wins[i] === 1));
     MATCH.take(st, "dark");
     const row = settle(pend, wins, isWin);
     if (row) for (let i = 0; i < TEAMS; i++) if (reps[i]) REPLAY.putRound(row.id, i + 1, row, reps[i]);

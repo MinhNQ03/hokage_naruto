@@ -142,7 +142,8 @@ function darkNote(st, receipt, isWin, rankChange, wins, fromReport, asDefender, 
   const atk = receipt.atk || {}, foe = receipt.foe || {};
   const w = [1, 2, 3].map((i) => {
     const v = Array.isArray(wins) ? Number(wins[i - 1]) : 0;
-    return v === 1 ? 1 : 2;
+    // J303: 0 = "ván chưa đánh" (best-of-3 dừng sớm 2-0/0-2) — giữ nguyên 0 để NotesView bỏ cột ván 3.
+    return v === 1 ? 1 : (v === 2 ? 2 : 0);
   });
   const atkHeros = Array.isArray(atk.heros) ? atk.heros : ["[]", "[]", "[]"];
   const defHeros = Array.isArray(foe.heros) ? foe.heros : ["[]", "[]", "[]"];

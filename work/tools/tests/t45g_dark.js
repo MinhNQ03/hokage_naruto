@@ -138,6 +138,22 @@ const replayOf = (seed, isWin, tag) => JSON.stringify({ bm: "t15d_" + tag, resul
     w = await login(si2[0], si2[1], 1);
     check((await hist()).length === 3 && (await rankNow()) === Number(foe3.rank), "(5) ngắt kết nối trước khi job xong ⇒ lịch sử 3 dòng + hạng " + foe3.rank + " ĐÃ vào DB", "hist=" + (await hist()).length + " rank=" + (await rankNow()));
     check(/\[battle\] nền dark sim=[\d.]+ms chờ=[\d.]+ms hàng=\d+ ván=3/.test(H.mockSvc.logs.join("")), "log '[battle] nền dark sim=… ván=3'");
+    // (6) J303 best-of-3 dừng sớm: client báo 2-0 (ván 3 = 0) ⇒ server chấp nhận, lịch sử ghi 1,1,0 (không có ván 3).
+    const foes6 = D(await w.ask("MatcDarkhFighters", []));
+    const foe6 = Object.values(foes6).sort((a, b) => Number(a.rank) - Number(b.rank))[0];
+    const F6 = await fightFoe(Number(foe6.player_id), "WIN");
+    const rep6 = await w.ask("ArenaFightReport", [Number(foe6.player_id), 1, "1,1,0", F6.d.seeds.join(","), replayOf(F6.d.seeds[0], true, "w1"), replayOf(F6.d.seeds[1], true, "w2"), ""]);
+    check(!errOf(rep6) && D(rep6).isWin === 1, "(6) report 2-0 (ván3=0) được chấp nhận", JSON.stringify(errOf(rep6) || D(rep6)));
+    const row6 = (await hist())[0] || {};
+    check(row6.is_atk_win_1 === 1 && row6.is_atk_win_2 === 1 && row6.is_atk_win_3 === 0 && row6.is_atk_win === 1, "(6) lịch sử 1,1,0 (2 ván thắng, không ván 3)", JSON.stringify([row6.is_atk_win_1, row6.is_atk_win_2, row6.is_atk_win_3, row6.is_atk_win]));
+    // (7) J303 0-2 (ván 3 = 0) ⇒ thua, lịch sử 2,2,0.
+    const foes7 = D(await w.ask("MatcDarkhFighters", []));
+    const foe7 = Object.values(foes7).sort((a, b) => Number(a.rank) - Number(b.rank))[0];
+    const F7 = await fightFoe(Number(foe7.player_id), "LOSE");
+    const rep7 = await w.ask("ArenaFightReport", [Number(foe7.player_id), 0, "2,2,0", F7.d.seeds.join(","), replayOf(F7.d.seeds[0], false, "l1"), replayOf(F7.d.seeds[1], false, "l2"), ""]);
+    check(!errOf(rep7) && D(rep7).isWin === 0, "(7) report 0-2 (ván3=0) được chấp nhận", JSON.stringify(errOf(rep7) || D(rep7)));
+    const row7 = (await hist())[0] || {};
+    check(row7.is_atk_win_1 === 2 && row7.is_atk_win_2 === 2 && row7.is_atk_win_3 === 0 && row7.is_atk_win === 0, "(7) lịch sử 2,2,0", JSON.stringify([row7.is_atk_win_1, row7.is_atk_win_2, row7.is_atk_win_3, row7.is_atk_win]));
   } catch (e) {
     check(false, "test chạy hết (không throw)", e.stack ? e.stack.split("\n").slice(0, 4).join(" | ") : e.message);
   } finally {

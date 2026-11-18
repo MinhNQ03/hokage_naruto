@@ -140,6 +140,7 @@ var ShadowArenaLocal = {
         if (m.wins[i]) return;
         m.wins[i] = bm.result ? 1 : 2;
         m.replays[i] = (layer && layer.arenaReplayData) ? layer.arenaReplayData(bm) : arenaReplayJson(bm);
+        cc.log("[dark-vc2] capture round=" + i + " bm.result=" + bm.result + " wins[" + i + "]=" + m.wins[i] + " replayLen=" + String(m.replays[i] || "").length);
     },
 
     overall: function(m) {
@@ -162,10 +163,9 @@ var ShadowArenaLocal = {
         var i = Number(bm.darkRound) || 0;
         if (i < 2) {
             var next = i + 1;
-            // J303: sau ván 2, nếu đã quyết định (2-0/0-2) thì chốt LUÔN: mô phỏng ngầm ván 3 (đủ biên bản
-            // 3 ván cho server giữ nguyên luật) rồi báo — người chơi không phải xem/đánh ván 3.
+            // J303: sau ván 2, nếu đã quyết định (2-0/0-2) thì chốt LUÔN, KHÔNG đánh ván 3 — báo ngay với
+            // ván 3 = 0 ("chưa đánh"); server + lịch sử đã hỗ trợ hiện đúng 2 ván (NotesView bỏ cột 3 khi 0).
             if (i === 1 && this.decided(m)) {
-                this.simulateTail(m, layer);
                 m.finished = true;
                 this.report(m);
                 layer.addChild(this.resultView(bm, this.overall(m), null, 0), 2);
@@ -184,38 +184,15 @@ var ShadowArenaLocal = {
         layer.addChild(this.resultView(bm, overall, null, 0), 2);
     },
 
-    // Mô phỏng nốt các ván còn lại BẰNG engine (không vẽ) rồi gom biên bản — dùng khi đã quyết định sớm
-    // (J303) hoặc khi thoát giữa trận (finishAll). Bỏ listener UI của engine trước khi chạy nốt để trận
-    // mô phỏng KHÔNG kích lại onBattleEnd/roundEnd (không dựng nhân vật trên cảnh đang đóng).
-    simulateTail: function(m, layer) {
-        var from = 0;
-        for (var r = 0; r < 3; r++) if (m.wins[r]) from = r + 1;
-        if (from >= 3) return;
-        try {
-            var ed = EventDispatcher.shared();
-            for (var k in BattleEvent) if (typeof BattleEvent[k] === "string") ed.removeListener(BattleEvent[k]);
-        } catch (e) { cc.log("dark arena mute battle listeners: " + e); }
-        for (var j = from; j < 3; j++) {
-            var bmj = m.bms[j];
-            if (!bmj) continue;
-            try {
-                BattleManager.shared().beginWithModle(bmj, true, m.seeds[j]);
-                BattleManager.shared().runOutBattle();
-                this.capture(bmj, layer);
-            } catch (e) {
-                cc.log("dark arena next round error: " + e);
-                if (!m.wins[j]) { m.wins[j] = 2; m.replays[j] = ""; }
-            }
-        }
-    },
-
     // Gửi kết quả THẬT của cả trận. Server áp hạng/lịch sử + lưu biên bản từng ván để xem lại.
     report: function(m) {
         if (!m || m.reported) return;
         m.reported = true;
-        var wins = [0, 1, 2].map(function(i) { return m.wins[i] === 1 ? 1 : 2; }).join(",");
+        // J303: ván chưa đánh (wins[i] = 0) giữ nguyên 0 để server ghi "chưa đánh" và lịch sử bỏ cột đó.
+        var wins = [0, 1, 2].map(function(i) { return m.wins[i] === 1 ? 1 : (m.wins[i] === 2 ? 2 : 0); }).join(",");
         var seeds = (m.seeds || []).join(",");
         var overall = this.overall(m) ? 1 : 0;
+        cc.log("[dark-vc2] report wins=" + wins + " overall=" + overall + " replays=" + [m.replays[0], m.replays[1], m.replays[2]].map(function(r) { return String(r || "").length; }).join(",") + " seeds=" + seeds);
         try {
             Netty.shared().sendPackage("ArenaFightReport",
                 [Number(m.foeId) || 0, overall, wins, seeds, m.replays[0] || "", m.replays[1] || "", m.replays[2] || ""]);
@@ -252,17 +229,21 @@ var ShadowArenaLocal = {
             try { mgr.runOutBattle(); } catch (e) { cc.log("dark arena runOutBattle error: " + e); }
         }
         this.capture(bm, layer);
-        for (var j = (Number(bm.darkRound) || 0) + 1; j < 3; j++) {
-            var bmj = m.bms[j];
-            if (!bmj) continue;
-            try {
-                var next = BattleManager.shared();
-                next.beginWithModle(bmj, true, m.seeds[j]);
-                next.runOutBattle();
-                this.capture(bmj, layer);
-            } catch (e) {
-                cc.log("dark arena next round error: " + e);
-                if (!m.wins[j]) { m.wins[j] = 2; m.replays[j] = ""; }
+        // J303: sau khi mô phỏng nốt ván đang chạy, nếu đã quyết định (2-0/0-2) thì KHÔNG mô phỏng ván 3 —
+        // báo ngay với ván 3 = 0.
+        if (!this.decided(m)) {
+            for (var j = (Number(bm.darkRound) || 0) + 1; j < 3; j++) {
+                var bmj = m.bms[j];
+                if (!bmj) continue;
+                try {
+                    var next = BattleManager.shared();
+                    next.beginWithModle(bmj, true, m.seeds[j]);
+                    next.runOutBattle();
+                    this.capture(bmj, layer);
+                } catch (e) {
+                    cc.log("dark arena next round error: " + e);
+                    if (!m.wins[j]) { m.wins[j] = 2; m.replays[j] = ""; }
+                }
             }
         }
         if (!this.report(m) && m.serverSettle) {
