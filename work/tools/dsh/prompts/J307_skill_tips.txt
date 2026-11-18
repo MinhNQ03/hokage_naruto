@@ -1,0 +1,10 @@
+J307 — Popup mô tả kỹ năng (J279i) VỠ trên máy thật: chữ tràn xuống dưới khung, nền đen lệch lên trên (ảnh người dùng 18/11: Baryon Naruto, chữ dài đè nút "Thuộc tính"). Clone j307, nhánh task/J307-skill-tips. CHỈ sửa client work/client/src/modules/ninjas/SkillItem.js (hàm showTips) + kịch bản click. Không báo cáo dài: 1 dòng STATUS_LOG.md.
+TÁI HIỆN: work/tools/click/scenarios/skill_tips.js (slot 13, MOCK_PORT=53807) — chụp popup kỹ năng dài (ca thật 141 ký tự + ca siêu dài) ⇒ chữ bắt đầu từ GIỮA khung và tràn xuống ngoài nền.
+GỐC (Claude đã đọc code, a040259b): popup = NumUnit.initScale9Sprite(W×H, anchor 0.5,0.5). Trong cocos, toạ độ NODE CON tính từ GÓC DƯỚI-TRÁI của cha (không phải tâm) ⇒ (1) `m.a.y = H/2 - 12` đặt dòng đầu ở GIỮA khung ⇒ chữ tràn xuống dưới H/2 phần; (2) nền đục `fill` (LayerColor anchor 0.5 đặt (0,0)) lệch về góc dưới-trái; (3) nhánh cuộn `scroll.setPosition(0, 6)` + hint `W/2-12` cũng tính theo gốc sai. Chỉ sửa toạ độ theo gốc dưới-trái: dòng đầu y = H - lề trên, fill ở (W/2, H/2), scroll ở (12, lề dưới). Giữ nguyên ý tưởng J279i (co font 20→13, cuộn khi quá cao, kẹp trong màn hình chừa HUD, chạm ngoài để đóng).
+KIỂM BẮT BUỘC (sơ sài = làm lại):
+- Bắt exception client in ngay (không đoán). ES5 (work/tools/hotfix/es5_check.js) PASS. Không dùng HTML canvas.
+- Click skill_tips.js --only theo ca (ngắn / dài 141 ký tự / siêu dài cuộn); với MỖI ca đo bằng code (không chỉ nhìn): bounding box mọi label con NẰM TRONG popup (0..W, 0..H, lề ≥ 8px); popup nằm trong màn hình; nền fill phủ đúng popup. In số đo vào log + commit.
+- Chụp ảnh từng ca vào work/tools/reports/T307/shots/, XEM BẰNG MẮT trước khi PASS: chữ không tràn, nền đục phủ hết, không đè nút. So ảnh trước/sau.
+- Kỹ năng ở ô CUỐI (quality 4/5, sát mép dưới) và ô ĐẦU: popup không ra ngoài màn.
+- Codebase-memory trước khi đọc code; không đọc nguyên file lớn. Commit tiếng Việt, COMMIT NGAY.
+Môi trường: MOCK_PORT=53807, PGDATABASE=ninja_test, schema j307, click slot 13.
