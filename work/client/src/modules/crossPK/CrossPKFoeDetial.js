@@ -74,7 +74,7 @@ var CrossPKFoeDetial = BaseLayer.extend({
         // xem cross_arena.js rowFromCard). Nói rõ bằng chữ + khung đỏ để không tưởng là "đội 2".
         if(index > 0) {
             var nw = node.getContentSize().width;
-            var frame = cc.LayerColor.create(cc.c4b(200, 30, 30, 70), nw, 90);
+            var frame = cc.LayerColor.create(cc.color(200, 30, 30, 70), nw, 90);
             frame.setAnchorPoint(0.5, 0.5);
             frame.setPosition(nw / 2, posy);
             node.addChild(frame, -1);

@@ -1,0 +1,26 @@
+{
+  "slot": 11,
+  "server": 3,
+  "user": "click11_1794993030750",
+  "pass": "pw1794993030750",
+  "account_id": 1,
+  "session": "090d1517ed497a4e42130629a6cb2b59cc6acb08b09398f9",
+  "character_id": 1,
+  "name": "Thử 11 1",
+  "guide": 999,
+  "level": 70,
+  "gold": 2000000,
+  "stone": 20000,
+  "sp": 60,
+  "vip": 8,
+  "items": [],
+  "arena": {
+    "rank": 2373,
+    "fightCount": 0,
+    "lastFightTime": 0,
+    "foes": 3
+  },
+  "mines": null,
+  "mineCap": null,
+  "admin_id": 1
+}

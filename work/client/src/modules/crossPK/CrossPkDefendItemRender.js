@@ -64,9 +64,10 @@ var CrossPkDefendItemRender = ccui.Layout.extend({
     drawKindLabel : function(bg) {
         var w = bg ? bg.width : 400, h = bg ? bg.height : 120;
         if (this._isBan) {
-            var frame = cc.LayerColor.create(cc.c4b(200, 30, 30, 70), w, h);
-            frame.setAnchorPoint(0.5, 0.5);
-            frame.setPosition(0, 0);
+            var frame = cc.LayerColor.create(cc.color(200, 30, 30, 70), w, h);
+            // LayerColor BỎ QUA anchor ⇒ (0,0) là GÓC DƯỚI-TRÁI của hàng; hàng vẽ quanh tâm (0,0)
+            // nên phải đặt góc dưới-trái = (-w/2, -h/2), nếu không khung lệch lên-phải.
+            frame.setPosition(-w / 2, -h / 2);
             this.addChild(frame, -1);
             NumUnit.initLabel(0, -h / 2 - 14, this, 18, "Ninja bị cấm (đối thủ không được dùng)",
                 cc.color.RED, null, 0, 0, 0.5, 0.5);
