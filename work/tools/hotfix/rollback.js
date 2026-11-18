@@ -132,7 +132,8 @@ function main() {
   const serverFrom = target ? target.manifest
     : releases.find((s) => s.version === maxVersion(releases.map((x) => x.version))).manifest;
   const server = o.server
-    || (serverFrom.packageUrl ? String(serverFrom.packageUrl).replace(/^https?:\/\//, "").replace(/\/static\/hotfix\/.*$/, "") : null);
+    // J297: giữ scheme của bản đích (https://…), không cắt thành host trần.
+    || (serverFrom.packageUrl ? (/^(https?:\/\/[^/]+)/i.exec(String(serverFrom.packageUrl)) || [])[1] || null : null);
   if (!server) die("không suy ra được địa chỉ máy chủ từ manifest bản đích — truyền --server <host:port>");
 
   const outDir = path.join(o.out, o.lang, newVersion);

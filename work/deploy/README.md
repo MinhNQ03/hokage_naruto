@@ -240,11 +240,17 @@ thư mục đó ở `/static/hotfix/<lang>/...`; app native tự tải khi mở.
 
 ```bash
 # 1. Sinh bộ cập nhật: so client hiện tại với GÓI GỐC (lớp đè của bản này, không cần bản trước)
-node work/tools/hotfix/make.js --base dist/hokage-naruto-1.0.5.apk --version 1.0.5.1 --server <ip>:8899
-node work/tools/hotfix/make.js --base dist/hokage-naruto-1.0.5.apk --version 1.0.5.2 --server <ip>:8899
+# ĐỊA CHỈ PHẢI LÀ ĐỊA CHỈ CÔNG KHAI (client tải manifest/assets từ đây) — KHÔNG dùng IP:8899 nội bộ:
+node work/tools/hotfix/make.js --base dist/hokage-naruto-1.0.5.apk --version 1.0.5.1 --server https://hokage-naruto.duckdns.org
+node work/tools/hotfix/make.js --base dist/hokage-naruto-1.0.5.apk --version 1.0.5.2 --server https://hokage-naruto.duckdns.org
 # 2. Xem trước rồi phát hành (đẩy + kiểm md5/manifest trên VPS + đổi symlink)
 NINJA_VPS=<ip> bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.5.2 --dry-run
 NINJA_VPS=<ip> bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.5.2
+# ★ J297 (17/11): bản 1.0.7.60 đóng bằng "--server <ip>:8899" ⇒ manifest phát ra trỏ
+# http://<ip>:8899 (cổng không mở) ⇒ Android kẹt "Đang load.../Có lỗi khi hiển thị dữ liệu" trong khi
+# iOS (đã có sẵn bản nóng) vẫn vào. Kiểm trước khi phát: version.manifest phải có
+# "packageUrl":"https://hokage-naruto.duckdns.org/static/hotfix/vn/" (công cụ đã tự dùng https cho host
+# công khai, nhưng vẫn phải truyền ĐÚNG domain).
 # 3. LÙI BẢN = phát bản MỚI có lớp đè của bản đích (không trỏ symlink về bản cũ, không cần gói gốc)
 NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --to 1.0.5.1
 NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --to pkg   # bản ĐẦU TIÊN hỏng (history không có bản trước ⇒ mặc định): bản rỗng ⇒ máy xoá hết tệp đè, chạy code gói

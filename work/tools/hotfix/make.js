@@ -147,8 +147,9 @@ function main() {
     const baseManifest = src.manifest;
     if (!baseManifest || typeof baseManifest.version !== "string") die("gói gốc không có res/project.manifest để biết version — không so sánh được");
     const baseVersion = baseManifest.version;
+    // J297: suy từ gói gốc thì GIỮ scheme (https…), đừng cắt thành host trần rồi mặc định http.
     const server = o.server || (baseManifest.packageUrl
-      ? String(baseManifest.packageUrl).replace(/^https?:\/\//, "").replace(/\/static\/hotfix\/.*$/, "")
+      ? (/^(https?:\/\/[^/]+)/i.exec(String(baseManifest.packageUrl)) || [])[1] || null
       : null);
     if (!server) die("không suy ra được địa chỉ máy chủ từ gói — truyền --server <host:port>");
 

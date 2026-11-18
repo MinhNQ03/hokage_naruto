@@ -109,10 +109,24 @@ function assetsObject(tree) {
   return out;
 }
 
+// URL phát hotfix. J297: manifest PHẢI trỏ ra địa chỉ CÔNG KHAI mà client tải được — 17/11 bản
+// 1.0.7.60 đóng bằng `--server 192.206.117.29:8899` ⇒ packageUrl = "http://192.206.117.29:8899/..."
+// (cổng 8899 không mở ra Internet) ⇒ Android kẹt "Đang load..." + "Có lỗi khi hiển thị dữ liệu" trong
+// khi iOS đã có sẵn bản nóng nên không phải tải.
+//   · server có scheme (https://…)  → dùng đúng scheme đó;
+//   · không có scheme + host CÔNG KHAI → mặc định **https**;
+//   · host nội bộ (localhost/127./10./192.168./172.16-31.) → http (test trên máy dev).
+function isLocalHost(h) {
+  return /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(String(h || ""));
+}
 function urls(server, lang) {
-  const host = String(server || "").replace(/^https?:\/\//, "").replace(/\/+$/, "");
-  if (!host) throw new Error("thiếu địa chỉ máy chủ phát hotfix (--server / NINJA_SERVER)");
-  const root = "http://" + host + "/static/hotfix/" + lang + "/";
+  const raw = String(server || "").trim();
+  if (!raw) throw new Error("thiếu địa chỉ máy chủ phát hotfix (--server / NINJA_SERVER)");
+  const m = /^(https?):\/\//i.exec(raw);
+  const host = raw.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  if (!host) throw new Error("thiếu host phát hotfix trong '" + raw + "'");
+  const scheme = m ? m[1].toLowerCase() : (isLocalHost(host) ? "http" : "https");
+  const root = scheme + "://" + host + "/static/hotfix/" + lang + "/";
   return { packageUrl: root, remoteManifestUrl: root + "project.manifest", remoteVersionUrl: root + "version.manifest" };
 }
 
