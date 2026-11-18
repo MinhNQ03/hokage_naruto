@@ -140,14 +140,16 @@ var SkillItem = cc.Layer.extend({
         self._popupSticky = false;
         var W = maxW, H = Math.min(m.h + 24, maxH);
         self.popup = NumUnit.initScale9Sprite(0, 0, W, H, target, 2, 0, 0.5, 0.5);
-        // Nền ĐỤC: aboard_black là nền mờ, chữ dài nhìn xuyên qua không đọc được.
+        // J307: con của node có anchor (0.5,0.5) đặt toạ độ theo GỐC DƯỚI-TRÁI của cha:
+        //   0,0 = góc dưới-trái, W,H = góc trên-phải (KHÔNG phải tâm) ⇒ đặt theo H/2 là chữ tràn xuống dưới.
+        // Nền ĐỤC: aboard_black là nền mờ, chữ dài nhìn xuyên qua không đọc được ⇒ fill phải phủ GIỮA popup.
         var fill = new cc.LayerColor(cc.color(12, 8, 10, 255), W - 10, H - 10);
         fill.setIgnoreAnchorPointForPosition(false);
         fill.setAnchorPoint(0.5, 0.5);
-        fill.setPosition(0, 0);
+        fill.setPosition(W / 2, H / 2);
         self.popup.addChild(fill, -1);
         if (m.h <= maxH) {
-            m.a.y = H / 2 - 12;
+            m.a.y = H - 12;                 // đỉnh dòng đầu = lề trên 12px (gốc dưới-trái)
             m.b.y = m.a.y - m.ha - 8;
             self.popup.addChild(m.a);
             self.popup.addChild(m.b);
@@ -158,12 +160,16 @@ var SkillItem = cc.Layer.extend({
             scroll.setTouchEnabled(true);
             scroll.setBounceEnabled(true);
             if (scroll.setClippingType && ccui.Layout && ccui.Layout.CLIPPING_SCISSOR) scroll.setClippingType(ccui.Layout.CLIPPING_SCISSOR);
-            var sh = H - 44;
+            // Gốc dưới-trái: cửa sổ cuộn ở (12, lề dưới 12), nội dung xếp từ ĐỈNH vùng cuộn xuống.
+            var sh = H - 24;
+            scroll.setAnchorPoint(0, 0);
             scroll.setSize(cc.size(W - 24, sh));
-            scroll.setPosition(0, 6);
-            var innerH = Math.max(m.h, sh);
+            scroll.setPosition(12, 12);
+            var innerH = Math.max(m.h + 24, sh);   // chừa 1 dòng gợi ý đóng ở đáy nội dung
             scroll.setInnerContainerSize(cc.size(W - 24, innerH));
-            m.a.y = innerH - 8;
+            m.a.x = 8;                      // chữ cách mép popup 20px = 12 (cửa sổ cuộn) + 8
+            m.b.x = 8;
+            m.a.y = innerH - 4;
             m.b.y = m.a.y - m.ha - 8;
             scroll.addChild(m.a);
             scroll.addChild(m.b);
