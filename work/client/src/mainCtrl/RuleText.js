@@ -33,7 +33,8 @@ var RuleText = (function () {
         tower_n_milestone_key_last: 1, tower_n_boss_quality_bonus: 1,
         // J274 — Liên server 3v3 (server/rule_vars.js: cs3_*)
         cs3_teams: 3, cs3_team_size: 5, cs3_awake_need: 15, cs3_daily: 5,
-        cs3_cd_min: 10, cs3_mail_hour: 22, cs7_mail_hour: 22, cs3_open_lv: 70, cs3_clear_cd_stone: 100
+        cs3_cd_min: 10, cs3_mail_hour: 22, cs7_mail_hour: 22, cs3_open_lv: 70, cs3_clear_cd_stone: 100,
+        cs_night_from: "00:00", cs_night_to: "08:00"
     };
 
     var OVERRIDE = {
@@ -78,7 +79,8 @@ var RuleText = (function () {
             // đúng như client chặn ở CrossPKSetView.js:496 và vn.json CS_PK_forbidden_tips.
             "4. Các ninja mà bạn cấm phải thuộc quyền sở hữu của bạn và phải là ninja đã thức tỉnh (chất lượng từ {cs_arena_ban_q} trở lên) thì bạn mới có thể cấm họ.\n" +
             "5. Xếp hạng được giải quyết hàng ngày vào lúc {cs_mail_hour}:00 và phần thưởng được gửi qua hộp thư trong game.\n" +
-            "6. Thư thưởng hạng gồm Chìa bạc ({cs1_key_table}) và Xu Kage LSV ({cs1_coin_table}).\n",
+            "6. Thư thưởng hạng gồm Chìa bạc ({cs1_key_table}) và Xu Kage LSV ({cs1_coin_table}).\n" +
+            "7. X-Server tạm đóng từ {cs_night_from} đến {cs_night_to} mỗi ngày.\n",
         // LSV 7v7 (CrossShadowExplain.js:26). Bỏ các câu server không có luật: giờ khoá 0h-8h, "tỷ lệ mua lại" 40/50/60%.
         CS_ShadowExplain_rule:
             "1. Hàng ngày vào {cs7_mail_hour}:00, cuộc đấu tay đôi giữa các máy chủ sẽ là giải quyết xếp hạng duy nhất. Người chơi đầu tiên trên mỗi chiến trường và tất cả các thành viên của bang hội sẽ nhận được phần thưởng đấu tay đôi bổ sung, sẽ được gửi qua hộp thư.\n" +
@@ -90,7 +92,8 @@ var RuleText = (function () {
             "7. Người chơi chỉ có thể thấy đội phòng thủ thứ 1 và thứ 2 của đối thủ.\n" +
             "8. {dark_accrue_from}:00 - {dark_accrue_to}:00 hàng ngày, 200 người chơi hàng đầu Duel Coin sẽ được tích lũy. Tốc độ tích lũy được xác định bởi thứ hạng của họ.\n" +
             "9. Duel Coin được giới hạn ở mức {cs_max_point}. Tích lũy dừng lại khi đạt đến cấp.\n" +
-            "10. Số Duel Coin cơ bản nhận được mỗi giờ theo bảng xếp hạng như sau:\n{cs7_point_table}",
+            "10. Số Duel Coin cơ bản nhận được mỗi giờ theo bảng xếp hạng như sau:\n{cs7_point_table}\n" +
+            "11. X-Server tạm đóng từ {cs_night_from} đến {cs_night_to} mỗi ngày.",
         // LSV 3v3 (J274) — Cross3v3Explain.js; dịch nguyên văn 8 điều từ lang_en CS_3v3Explain_rule
         // (work/tools/reports/T274/play_3v3.json), số lấy từ RuleVars cs3_* (server/rule_vars.js).
         // Gói ngôn ngữ vn.json KHÔNG có 3 khoá này nên install() tự cài bản tiếng Việt.

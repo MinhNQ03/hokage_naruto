@@ -27,6 +27,7 @@ function hourVN(nowSec) {
 // LIÊN SERVER (CS): luật điều 8 "X-Server không khả dụng 00:00-08:00" (1v1, 7v7, boss) và thư boss
 // "Tính đến 21:30 hôm nay…" (boss khoá từ 21:30). Phút trong ngày theo giờ VN = giờ máy + 25200 s
 // (cùng quy ước dark_arena.js). CHỈ MOCK_TEST=1 + MOCK_CROSS_MIN: ép phút để test không phụ thuộc giờ thật.
+const CROSS_NIGHT_START_MIN = 0;           // 00:00 — đầu khung LSV đóng đêm (chữ luật lấy qua rule_vars)
 const CROSS_NIGHT_END_MIN = 8 * 60;        // 08:00 — từ 00:00 đến trước 08:00 không khả dụng
 const CROSS_BOSS_LOCK_MIN = 21 * 60 + 30;  // 21:30 — boss LSV đã chốt BXH, không đánh tới 24:00
 function crossMinuteVN(nowSec) {
@@ -37,4 +38,4 @@ function crossMinuteVN(nowSec) {
   return Math.floor(s / 60);
 }
 
-module.exports = { VN_TZ, hourVN, CROSS_NIGHT_END_MIN, CROSS_BOSS_LOCK_MIN, crossMinuteVN };
+module.exports = { VN_TZ, hourVN, CROSS_NIGHT_START_MIN, CROSS_NIGHT_END_MIN, CROSS_BOSS_LOCK_MIN, crossMinuteVN };

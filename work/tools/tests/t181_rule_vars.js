@@ -19,7 +19,7 @@ const REQUIRED = ["reset_hour", "arena_daily", "arena_cd_min", "arena_mail_hour"
   "limited_min_fights", "limited_cycle", "apples_per_key", "keys_per_exchange", "cs_mail_hour", "cs_arena_ban_q", "cs1_daily",
   "cs7_teams", "cs7_daily", "cs7_cd_min", "cs_max_point", "cs7_point_table", "cs_boss_daily", "cs_boss_iron_keys", "tower_layers", "tower_box1",
   "tower_box4", "tower_ex_pumpkin", "tower_ex_fight_sec", "ninja_open_lv", "ninja_vip10_extra", "mineral_dig_h",
-  "mineral_protect_h", "mineral_plunder_pct"];
+  "mineral_protect_h", "mineral_plunder_pct", "cs_night_from", "cs_night_to"];
 
 // Nạp RuleText.js trong sandbox (không cần engine): LANSTR giả, Netty/EventDispatcher giả.
 function loadRuleText(lan) {

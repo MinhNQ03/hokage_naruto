@@ -13,6 +13,8 @@ const minOf = (sec) => { const m = num(sec, 0) / 60; return Math.round(m * 10) /
 const hourOf = (sec) => { const h = num(sec, 0) / 3600; return Math.round(h * 10) / 10; };
 const thousands = (n) => String(Math.round(num(n, 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
+// Phút trong ngày → "HH:MM" (chữ luật LSV đóng đêm lấy từ vn_time, không chép số).
+const clockOf = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 const pct = (x) => Math.round(num(x, 0) * 10000) / 100;   // 0.04 → 4, 0.125 → 12.5
 const HIRE_EXAMPLE_POWER = 200000;                         // lực chiến mẫu trong chữ luật Trại lính
 
@@ -143,6 +145,9 @@ function build() {
     keys_per_exchange: ex.keys,
     // LSV 1v1 / 7v7 (cross_arena.js)
     cs_mail_hour: CA.MAIL_HOUR,
+    // LSV đóng đêm (vn_time.js CROSS_NIGHT_START_MIN/END_MIN) — chữ luật CS_PkExplain/CS_ShadowExplain
+    cs_night_from: clockOf(require("./vn_time").CROSS_NIGHT_START_MIN),
+    cs_night_to: clockOf(require("./vn_time").CROSS_NIGHT_END_MIN),
     // J304b: ngưỡng THẬT của luật cấm = chất lượng nhỏ nhất cấm được (12, đã thức tỉnh) —
     // client CrossPKSetView.js:496 chặn `quality <= Hero.QUALITY_LIUDAO (11)`.
     cs_arena_ban_q: num(CA.Q_BAN_MIN, 12),
