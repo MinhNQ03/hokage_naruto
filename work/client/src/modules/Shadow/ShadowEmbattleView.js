@@ -244,6 +244,8 @@ var ShadowArenaLocal = {
                     cc.log("dark arena next round error: " + e);
                     if (!m.wins[j]) { m.wins[j] = 2; m.replays[j] = ""; }
                 }
+                // J303: thoát giữa ván 1 mà ván 2 mô phỏng ra 2-0/0-2 thì DỪNG, không mô phỏng ván 3.
+                if (this.decided(m)) break;
             }
         }
         if (!this.report(m) && m.serverSettle) {
