@@ -1887,3 +1887,38 @@ QtyPicker.open = function(opts) {
     cc.director.getRunningScene().addChild(layer, 20000);
     return layer;
 };
+
+/**
+ * J316 — Cắt tỉa dòng ngoài khung nhìn của danh sách cuộn (web: mỗi dòng ngoài khung vẫn bị duyệt + vẽ ⇒ 38 dòng nạp
+ * = 1589 nút, 735 lệnh vẽ/khung). Dòng nằm ngoài [khung nhìn ± margin] bị setVisible(false); hiện lại khi cuộn tới.
+ * Chỉ đổi cờ hiển thị (không đổi toạ độ/kích thước ⇒ giao diện giống hệt); dùng được cả app lẫn web.
+ * @param scroll  ccui.ScrollView dọc
+ * @param Cls     chỉ cắt tỉa con của innerContainer thuộc lớp này (instanceof)
+ * @param rowH    chiều cao 1 dòng (px) — nửa trên + nửa dưới quanh toạ độ y của dòng
+ * @param margin  đệm px mỗi phía (mặc định = rowH)
+ */
+NumUnit.cullScroll = function(scroll, Cls, rowH, margin) {
+    if (!scroll || !Cls)
+        return;
+    var pad = margin == null ? rowH : margin;
+    var inner = scroll.getInnerContainer();
+    var lastY = null, lastN = -1, lastH = -1;
+    var tick = function() {
+        var y = inner.y, ch = inner.getChildren(), n = ch.length, vh = scroll.getContentSize().height;
+        if (y === lastY && n === lastN && vh === lastH)
+            return;
+        lastY = y; lastN = n; lastH = vh;
+        var lo = -y - pad, hi = -y + vh + pad;
+        for (var i = 0; i < n; i++)
+        {
+            var c = ch[i];
+            if (!(c instanceof Cls))
+                continue;
+            var show = c.y + rowH / 2 >= lo && c.y - rowH / 2 <= hi;
+            if (c.isVisible() !== show)
+                c.setVisible(show);
+        }
+    };
+    scroll.schedule(tick, 0);
+    tick();
+};

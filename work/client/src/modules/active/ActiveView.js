@@ -883,6 +883,9 @@ var ActiveView = BaseLayer.extend({
                 }
             }
 
+            // J316: dòng ngoài khung nhìn không duyệt/vẽ (danh sách nạp có tới 38 dòng)
+            NumUnit.cullScroll(this._activity_scroll, ActivityItemRender, 130);
+
             // 滚动到之前兑换
             if (index)
             {
@@ -1021,6 +1024,7 @@ var ActiveView = BaseLayer.extend({
                 item.setPosition(50 + (i % 5) * 100, heiAll - hei_1 - 40 - Math.floor(i / 5) * 110);
                 this._activity_scroll.addChild(item);
             }
+            NumUnit.cullScroll(this._activity_scroll, ActiveItem, 110);
 
             if (btn_get)
             {

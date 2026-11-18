@@ -436,8 +436,28 @@ var MainSceneLayer = cc.Layer.extend({
     },
 
     update: function(dt) {
-        juggler.update(dt);
-        departJuggler.update(dt);
+        // J316 (web): khi có popup toàn màn (Túi, Hoạt động…) hoạt ảnh làng phía sau chỉ cập nhật ~20 lần/s (dồn dt, tween/
+        // delayCall vẫn đúng giờ) — chiếm gần nửa thời gian JS mỗi khung lúc cuộn danh sách. App (JSB) giữ nguyên.
+        if (!cc.sys.isNative && this.getChildByTag(this.popupTag))
+        {
+            this._bgAcc = (this._bgAcc || 0) + dt;
+            if (this._bgAcc >= 0.05)
+            {
+                juggler.update(this._bgAcc);
+                departJuggler.update(this._bgAcc);
+                this._bgAcc = 0;
+            }
+        }
+        else
+        {
+            if (this._bgAcc)
+            {
+                dt += this._bgAcc;
+                this._bgAcc = 0;
+            }
+            juggler.update(dt);
+            departJuggler.update(dt);
+        }
         this.updateZhuanPanPos()
     },
 
