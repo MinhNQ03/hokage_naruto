@@ -25,12 +25,12 @@ TJ #100–#111, T10 #112). `playtest_log.md` giữ làm **nhật ký** (cách t�
 
 | Trạng thái | blocker | major | minor | Tổng |
 |---|---|---|---|---|
-| `fixed` | 9 | 97 | 33 | **139** |
+| `fixed` | 10 | 97 | 33 | **140** |
 | `open` | 0 | 0 | 14 | **14**\* |
 | `cần click` (chưa kết luận) | 0 | 0 | 8 | **8** |
 | `trùng #x` | 0 | 2 | 1 | **3** |
 | `chấp nhận` | 0 | 1 | 6 | **7** |
-| **Tổng** | **9** | **100** | **62** | **171** |
+| **Tổng** | **10** | **100** | **62** | **172** |
 
 \*\* `#121` được đánh số theo yêu cầu của job (job J34/#119 và J35/#120 chạy SONG SONG trên nhánh riêng):
 trong nhánh này bảng còn thiếu dòng #119/#120 nên `bugs_audit` báo "thiếu số hiệu bug: 119,120" cho tới
@@ -243,6 +243,7 @@ tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #12
 | 169 | Hoạt động → Single Recharge | Console **Chu kỳ → Lưu lịch sự kiện** xoá `pack_usd`/`pack_days` của 7 dòng kind 1830 (`cycNormalize` bản cũ chỉ giữ khoá UI biết) ⇒ mốc Single Recharge thành sự kiện types 14 thường, mua gói KC xong tiến độ vẫn **0/1** (17/11: account Eiji id 19 mua 25.000 KC $252 vẫn 0/1 dù 16/11 còn đúng). Dữ liệu VPS đã khôi phục bằng spec deploy; sửa console + lưới an toàn server để không tái diễn | major | 3 | fixed (J294, 03b95c91) | `tests/t295_cycle_keeps_pack.js` 9 PASS: GET /api/cycle có pack_usd, payload console cũ (thiếu khoá) vẫn giữ đủ 7 dòng, payload có giá trị thì tôn trọng; processOf: đơn 3003 $252 mở mốc $19.99/$149.99, không mở $299, thẻ 3101 KHÔNG tính |
 | 170 | Android không vào game (iOS/web vẫn vào) | Bản nóng 1.0.7.60 đóng bằng `--server 192.206.117.29:8899` ⇒ `version.manifest` phát ra `packageUrl`/`remoteManifestUrl` = **http://IP:8899** (cổng không mở ra Internet) ⇒ máy Android (chưa có bản nóng) tải asset thất bại, kẹt "Đang load..." + toast "Có lỗi khi hiển thị dữ liệu"; iOS đã có bản nóng nên vào bình thường | blocker | 3 | fixed (J297, 68413cf5) | Manifest đang phát đã vá sang https://hokage-naruto.duckdns.org (backup `*.bak-j297`), curl `version.manifest` + 1 asset = 200; `tools/hotfix/manifest.js` tự chọn https cho host công khai + giữ scheme ở make/rollback; t14_hotfix 242 PASS (server test cục bộ vẫn http) |
 | 171 | PK (Lôi Đài / Liên server nhiều ván) | Xem hết các ván THẮNG rồi bấm thoát ⇒ kết quả thành **THUA** và "xem lại" ra trận khác: client gặp cờ `server_settle` (hybrid) khi thoát liền gửi `ArenaFightQuit` ⇒ server chốt NGAY bằng mô phỏng nền của nó, `ArenaFightReport` (kết quả + biên bản trận vừa xem) không được gửi. Ảnh: 3 trạm đều "Bài" dù đã xem thắng | blocker | 3 | fixed (J298, d0a3d7c3) | `tests/t298_client_exit_report.js` 18 PASS (không còn nhánh Quit sớm; Lôi Đài/Liên server/1v1 đều báo kết quả trước, Quit chỉ khi không có biên bản; ES5 OK) + t45g_dark 13, t45g_cross 13, t45g_hybrid 17, t61 7, t45f 5 PASS; gói nóng 1.0.7.62 (174 tệp) |
+| 172 | Lôi Đài (hồi quy của #171) | Bản 1.0.7.62: ván 1 xong bấm "next" xem ván 2 ⇒ **đứng hình** (đồng hồ chạy, ninja không đánh). Nguyên nhân: `FightScene.onExit` gọi `finishArenaFight()` cả khi HỦY CẢNH để mở ván kế (darkLeft/crossLeft) ⇒ J298 mô phỏng nốt + report + destroy engine ngay giữa lúc dựng cảnh ván mới | blocker | 3 | fixed (J299, 39fccf70) | `finishArenaFight(sceneExit)`: sceneExit + darkLeft/crossLeft ⇒ KHÔNG chốt; `onExit` truyền true; t298 20 PASS (thêm 2 kiểm tra guard), ES5 OK; gói nóng 1.0.7.63 đã phát (174 tệp) + web cập nhật |
 
 ## Quy ước cột "Trạng thái" (đã kiểm chéo 48 hash, 2026-11-01)
 
