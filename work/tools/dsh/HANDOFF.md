@@ -442,3 +442,9 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
   4) Đường chắc chắn: build lại app test (không hotfix) từ client hiện tại rồi cài sạch.
 - Môi trường đang chạy: mock 33900 schema n39 (HOTFIX_DIR=/tmp/j209-native/hotfix), Waydroid session RUNNING,
   tài khoản test character id 1 đã set level 60 (nếu cần test lv1 thì tạo acc mới).
+
+## 18/11 chiều — hotfix 1.0.7.70 (J304 client) CHƯA build được — KẸT 3 lần, đừng build thẳng từ master
+- master chứa Huyết Nguyệt CHƯA phát (J279b2…J279l: Files.js, MainScene, CoBossHub, res/huyet_nguyet) ⇒ build từ master = phát nhầm (lặp lại J301).
+- Bản tối giản đã dựng: worktree /tmp/claude-1001/rel70 nhánh `release/1.0.7.70` = 29755c20 + toàn bộ tệp của hotfix-out/vn/1.0.7.69 + 2 tệp J304 (CrossPKSetHeroItem.js, RuleText.js) — so manifest với .69: đúng 2 tệp khác.
+- KẸT ở địa chỉ: make.js (bản master, J297) với base APK ⇒ packageUrl `http://192.206.117.29:8899` (.69 là `https://hokage-naruto.duckdns.org`) và Cache.js bị ghi `Cache.defaultHotfix = "http://http://192.206.117.29:8899/"` (thừa scheme — LỖI công cụ, mọi bản build từ máy này đều dính); `--server https://…` ⇒ `"http://https://…"`. Chưa rõ .69 được build bằng lệnh nào (STATUS_LOG không ghi). Cần: tìm chỗ make.js chèn defaultHotfix (không thấy chuỗi `defaultHotfix` trong work/tools — tìm "http://\" +" ở bước brand/effectiveTree) rồi sửa để không nhân đôi scheme + dùng https domain; test t14_hotfix.
+- J304 server (xu 7v7 + 1v1 cấm) đi riêng bằng update.sh, KHÔNG phụ thuộc hotfix (client gốc đã có biểu tượng 禁 BAN + chữ đỏ ninja bị cấm).
