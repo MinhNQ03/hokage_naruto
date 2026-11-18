@@ -65,8 +65,7 @@ var CrossPkView = BaseLayer.extend({
             this._myDataInfo = data.data;
             this._myRank = data.data.rank.rank;
             this._fightCount = data.data.fightCount;
-            // J304: 1v1 chỉ có MỘT đội hình (server trả team_num = 1); đọc số đội thay vì cứng 2.
-            this._teamNum = Number(this._myDataInfo.team_num) || 1
+            this._teamNum = 2//this._myDataInfo.team_num
 
             // 显示防守阵容
             gamePlayer.updateHerosSort();
@@ -221,8 +220,7 @@ var CrossPkView = BaseLayer.extend({
                 //     else
                 //         heroIds3 += this._def_id_arr[2][i] + ",";
                 // }
-                // J304: 1v1 chỉ 1 đội ⇒ heroIdsList[1] không tồn tại, gửi đội 2 rỗng (server bỏ qua).
-                Netty.shared().sendPackage(SVRCMD.CrossSetArenaLineup, [2, heroIdsList[0], heroIdsList[1] || "", ""]);
+                Netty.shared().sendPackage(SVRCMD.CrossSetArenaLineup, [2, heroIdsList[0], heroIdsList[1], ""]);
             }
 
             this.initBg();
@@ -458,10 +456,7 @@ var CrossPkView = BaseLayer.extend({
         scrollView.setDirection(ccui.ScrollView.DIR_VERTICAL);
         scrollView.setSize(cc.size(scroll_W, scroll_H));
         scrollView.setInnerContainerSize(cc.size(scroll_W, all_itemH));
-        // J304: 1v1 còn 1 đội ⇒ khối đội hình thấp hơn khung; canh GIỮA khung thay vì dồn xuống đáy
-        // (trước đây 2 đội luôn đầy khung nên không lộ).
-        var posY0 = 10 + Math.max(0, (scroll_H - all_itemH) / 2);
-        scrollView.setPosition(this._defend_bg.width/2, posY0);
+        scrollView.setPosition(this._defend_bg.width/2, 10);
         this._defend_bg.addChild(scrollView);
 
         var x = scroll_W / 2
