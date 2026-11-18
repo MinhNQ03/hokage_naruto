@@ -6,7 +6,7 @@
 //       Login nên thấy tên/quà mới KHÔNG cần build lại.
 //
 // Kiểm:
-//   (1) chưa sửa gì ⇒ Login KHÔNG có gói GoodsOverride;
+//   (1) chưa sửa gì ⇒ Login chỉ có ghi đè 3008 do migration 020 tạo (J310);
 //   (2) admin sửa tên + quà 3101 ⇒ 200; danh sách trang Nạp hiện tên/quà mới, gói thẻ CẤP TAY ĐƯỢC;
 //   (3) đăng nhập lại ⇒ GoodsOverride đúng tên/quà/quà ngày + task_type của thẻ;
 //   (4) cấp tay 3101 ⇒ thư quà trao ĐÚNG: thẻ +5 ngày, vật phẩm 10 ×7, KC nạp lần đầu 111;
@@ -79,8 +79,10 @@ const overridesOf = (ws) => (ws.messages || []).filter((m) => m.func_name === "G
     const p = await H.playAs(1, "t147");
 
     // ================= (1) chưa ghi đè: không gửi gói thừa =================
-    H.check("(1) chưa sửa gì: Login KHÔNG gửi gói GoodsOverride (không đẩy dữ liệu thừa)",
-      overridesOf(p.ws).length === 0, "số gói=" + overridesOf(p.ws).length);
+    // J310: migration 020 tạo SẴN ghi đè gói 3008 ($800, chỉ sống bằng goods_override) ⇒ chưa sửa gì
+    // thì Login chỉ gửi đúng dòng 3008, không dòng thừa nào khác.
+    H.check("(1) chưa sửa gì: Login chỉ gửi ghi đè gói 3008 có sẵn (không đẩy dữ liệu thừa)",
+      JSON.stringify(overridesOf(p.ws).map((x) => Number(x.id))) === "[3008]", "gói=" + JSON.stringify(overridesOf(p.ws).map((x) => x.id)));
 
     // ================= (2) admin sửa tên + quà thẻ 3101 =================
     const save = await H.api.post("/api/recharge/override", {

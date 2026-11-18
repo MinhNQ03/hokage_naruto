@@ -1,4 +1,6 @@
-// T218 — Single Recharge (kind 1830): 7 gói Diamond Pack mua bằng VÍ $ (14/11).
+// T218 — Single Recharge (kind 1830): 11 mốc Diamond Pack mua bằng VÍ $ (14/11; 18/11 thêm mốc $800).
+// J310 (18/11): gói $800 (goods 3008) là gói THẬT trong ví ⇒ mốc 8 = $799.99 mở bằng đơn 3008 (test riêng:
+// t310_pack_800.js). Ở đây chỉ cần dải mốc đúng 11 dòng và các mốc lớn vẫn khớp gói 3004–3007.
 // Dòng spec do deploy/events/set_recharge_tiers.py ghi vào BẢN SAO events.json (không đụng file thật).
 //   MOCK_PORT=62800 PGDATABASE=ninja_test node work/tools/tests/t218_single_recharge.js
 const path = require("path");
@@ -48,19 +50,19 @@ const ID = (n) => 1830100 + n; // gói n (1..7)
   const proc = (n) => ACT.processList().find((x) => x.event_id === ID(n));
   const claim = (n) => handlers.ReceivedEventAward([0, ID(n)]);
   const rowsOk = ACT.ALL.filter((a) => a.kind === 1830);
-  check(rowsOk.length === 10 && rowsOk.every((a) => a.types === 14 && a.pack_usd > 0 && a.pack_days === 30),
-    "t1 10 dòng kind 1830 types 14 có pack_usd/pack_days=30 (có " + rowsOk.length + ")");
+  check(rowsOk.length === 11 && rowsOk.every((a) => a.types === 14 && a.pack_usd > 0 && a.pack_days === 30),
+    "t1 11 dòng kind 1830 types 14 có pack_usd/pack_days=30 (có " + rowsOk.length + ")");
   // 18/11 (người chơi: "không có $800, mốc cao quá"): 1 gói $1.252 phải lời hơn 2 gói $500 cộng lại; tỉ lệ thưởng/$
   // của các gói lớn vẫn GIẢM dần (luật chống lạm phát 17/11); ghi chú nói rõ không có gói $800.
   {
     const kcOf = (a) => (a.rewards || []).filter((r) => Number(r.type) === 4).reduce((x, r) => x + Number(r.amount), 0);
     const cum = (usd) => rowsOk.filter((a) => a.pack_usd <= usd).reduce((x, a) => x + kcOf(a), 0);
-    const PK = [[499.75, 50000], [1249.75, 125000], [2499.75, 250000], [3749.75, 375000]];
+    const PK = [[499.75, 50000], [799.99, 80000], [1249.75, 125000], [2499.75, 250000], [3749.75, 375000]];
     const ratio = PK.map(([u, kc]) => cum(u) / kc);
     check(cum(1249.75) > 2 * cum(499.75), "t2b 1 gói $1.252 (" + cum(1249.75) + " KC) > 2 gói $500 (" + 2 * cum(499.75) + ")");
     check(ratio.every((r, i) => i === 0 || r < ratio[i - 1]), "t2c tỉ lệ thưởng/gói giảm dần " + ratio.map((r) => Math.round(r * 100) + "%").join(" > "));
     const r1252 = rowsOk.find((a) => a.pack_usd === 1249.75);
-    check(r1252 && /\$800/.test(r1252.content) && /2 gói \$500/.test(r1252.content), "t2d ghi chú mốc $1.252 nói rõ không có gói $800 + lời hơn 2 gói $500");
+    check(r1252 && /2 gói \$500/.test(r1252.content), "t2d ghi chú mốc $1.252 nói rõ lời hơn 2 gói $500");
   }
   check(LS.MISC_KINDS && LS.MISC_KINDS.packBuys && LS.MISC_KINDS.packBuys[0] === "progress", "t2 packBuys khai báo 'progress' (không bị xoá khi logout)");
 
@@ -75,7 +77,7 @@ const ID = (n) => 1830100 + n; // gói n (1..7)
   // nạp ví $200 rồi mua gói KC $124.75 (3002) + 2 gói $24.75 (3001) như người chơi Eiji
   W.setCents(S.getState(), 50000, { usd: 500, kind: "topup" });
   check(proc(1).process === 0, "t5 chỉ nạp ví (chưa mua gói) ⇒ chưa mở mốc");
-  // T225: mua THẺ (3104 Thẻ tuần vàng) KHÔNG mở mốc — chỉ gói kim cương lẻ 3001-3007.
+  // T225: mua THẺ (3104 Thẻ tuần vàng) KHÔNG mở mốc — chỉ gói kim cương lẻ 3001-3008.
   const oc = W.createOrder(S.getState(), 3104, {});
   check(oc && oc.paid === 1 && proc(1).process === 0, "t5c mua thẻ 3104 ⇒ KHÔNG mở mốc (" + JSON.stringify(oc).slice(0, 60) + ")");
   let o = W.createOrder(S.getState(), 3002, {});
@@ -83,7 +85,7 @@ const ID = (n) => 1830100 + n; // gói n (1..7)
   W.createOrder(S.getState(), 3001, {}); W.createOrder(S.getState(), 3001, {});
   const bal = W.balanceOf(S.getState());
   const open = [1, 2, 3, 4, 5, 6, 7].map((n) => proc(n).process);
-  check(open.join(",") === "1,1,1,1,1,0,0", "t6 đơn $124.75 mở mốc 0.99..99.99, không mở 149.99/299 (" + open + ")");
+  check(open.join(",") === "1,1,1,1,1,0,0", "t6 đơn $124.75 mở mốc 0.99..99.99, không mở 149.99 trở lên (" + open + ")");
   r = claim(1);
   check(r && !r.error && Array.isArray(r.process_list), "t7 nhận mốc 0.99" + (r && r.error ? " " + JSON.stringify(r.error) : ""));
   check(W.balanceOf(S.getState()) === bal, "t8 nhận mốc KHÔNG trừ ví (" + W.balanceOf(S.getState()) + ")");
@@ -138,19 +140,19 @@ const ID = (n) => 1830100 + n; // gói n (1..7)
   check(o4 && o4.paid === 1 && op4.join(",") === "1,1,0", "t24 đơn 3004 (50.000 KC) mở mốc $500, chưa mở $1.252 (" + op4 + ")");
   skew = 33 * 86400;
   const o7 = W.createOrder(S.getState(), 3007, {});
-  const op7 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => proc(n).process);
-  check(o7 && o7.paid === 1 && op7.every((x) => x === 1), "t25 đơn 3007 (375.000 KC) mở ĐỦ 10 mốc (" + op7 + ")");
+  const op7 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => proc(n).process);
+  check(o7 && o7.paid === 1 && op7.every((x) => x === 1), "t25 đơn 3007 (375.000 KC) mở ĐỦ 11 mốc (" + op7 + ")");
   const mq0 = S.items[10040] || 0, st0 = Number(S.attr.stone) || 0;
   const sec0 = S.secretsList().filter((x) => x.equip_id === 40108).length;
-  r = claim(10);
-  check(r && !r.error, "t26 nhận mốc $3.752" + (r && r.error ? " " + JSON.stringify(r.error) : ""));
+  r = claim(11);
+  check(r && !r.error, "t26 nhận mốc $3.752 (mốc 11)" + (r && r.error ? " " + JSON.stringify(r.error) : ""));
   check((S.items[10040] || 0) - mq0 === 15, "t27 Mật Quyển Ngày Lễ 10040 +15");
   check(Number(S.attr.stone) - st0 >= 40000, "t28 KC +40.000");
   check(S.secretsList().filter((x) => x.equip_id === 40108).length - sec0 === 2, "t29 Lục ngọc lv8 ×2");
-  // t30: GIÁ THẬT VPS (goods_override.price_cents 18/11: 2800/12800/25200/50000/125200/250000/375200) đi qua
+  // t30: GIÁ THẬT VPS (goods_override.price_cents 18/11: 2800/12800/25200/50000/80000/125200/250000/375200) đi qua
   // đúng đường người chơi bấm mua: handler CreateOrder → wallet.prepare (đọc override) → createOrder.
   const OV = require(path.join(SERVER, "goods_override"));
-  const VPS = { 3001: 2800, 3002: 12800, 3003: 25200, 3004: 50000, 3005: 125200, 3006: 250000, 3007: 375200 };
+  const VPS = { 3001: 2800, 3002: 12800, 3003: 25200, 3004: 50000, 3005: 125200, 3006: 250000, 3007: 375200, 3008: 80000 };
   for (const g of Object.keys(VPS)) {
     await sql("INSERT INTO goods_override(goods_id,name,drops,first_buy_stone,daily,price_cents) VALUES($1,'t218','[]',0,'[]',$2) " +
       "ON CONFLICT (goods_id) DO UPDATE SET price_cents=EXCLUDED.price_cents", [Number(g), VPS[g]], SCHEMA);
@@ -162,8 +164,8 @@ const ID = (n) => 1830100 + n; // gói n (1..7)
     return h.done(ctx, null);
   };
   // gói → [mốc phải MỞ cao nhất, mốc KẾ TIẾP phải còn đóng]
-  for (let n = 1; n <= 10; n++) if (proc(n).process === 1) claim(n); // dọn: nhận hết mốc đơn 3007 (t25) còn mở
-  const want = [[3004, 7, 8], [3005, 8, 9], [3006, 9, 10], [3007, 10, null]];
+  for (let n = 1; n <= 11; n++) if (proc(n).process === 1) claim(n); // dọn: nhận hết mốc đơn 3007 (t25) còn mở
+  const want = [[3004, 7, 8], [3008, 8, 9], [3005, 9, 10], [3006, 10, 11], [3007, 11, null]];
   let day = 40;
   for (const [g, top, next] of want) {
     skew = (day++) * 86400;
