@@ -72,6 +72,7 @@ function parseArgs(argv) {
     else if (a === "--base-tag") o.baseTag = val();
     else if (a === "--version") o.version = val();
     else if (a === "--server") o.server = val();
+    else if (a === "--rewrite-host") o.rewriteHost = val();
     else if (a === "--out") o.out = val();
     else if (a === "--lang") o.lang = val();
     else if (a === "--client") o.client = val();
@@ -152,6 +153,12 @@ function main() {
       ? (/^(https?:\/\/[^/]+)/i.exec(String(baseManifest.packageUrl)) || [])[1] || null
       : null);
     if (!server) die("không suy ra được địa chỉ máy chủ từ gói — truyền --server <host:port>");
+    // 18/11 (1.0.7.70): địa chỉ GHI VÀO TỆP GAME (Cache.defaultHotfix…) = host:port TRẦN — tệp gốc đã có sẵn
+    // "http://" trước 127.0.0.1:8899, nên chèn nguyên `server` (J297 mang scheme) ra "http://http://…". Lấy host
+    // của GÓI GỐC (máy đang cài trỏ đúng chỗ đó ⇒ Cache.js không đổi, không phát lại tệp khởi động); không có
+    // thì host của --server bỏ scheme. URL tải cập nhật trong manifest vẫn theo `server` (https domain).
+    const hostOf = (u) => String(u || "").replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+    const fileHost = o.rewriteHost || hostOf(baseManifest.packageUrl) || hostOf(server);
 
     if (!o.version) die("thiếu --version (dạng <version app>.<n>, vd 1.0.5.1)");
     if (!/^\d+\.\d+\.\d+(\.\d+)?$/.test(o.version)) die("--version phải dạng x.y.z hoặc x.y.z.n");
@@ -229,7 +236,7 @@ function main() {
       const s = sources.get(key);
       if (!s) return null;
       const buf = fs.readFileSync(s.abs);
-      return s.needsRewrite ? rewriteServer(buf, server) : buf;
+      return s.needsRewrite ? rewriteServer(buf, fileHost) : buf;
     }
 
     // ---- LỚP ĐÈ: khoá trong client nguồn mà nội dung KHÁC gói gốc (hoặc gói không có khoá đó)
