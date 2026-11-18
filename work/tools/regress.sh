@@ -599,6 +599,9 @@ T_I=0
 for t in "$HERE"/tests/*.js; do
   [ -e "$t" ] || continue
   if [ -n "$SHARD" ]; then T_I=$((T_I + 1)); [ $(( (T_I - 1) % ${SHARD#*/} + 1 )) = "${SHARD%/*}" ] || continue; fi
+  # TEST_ONLY="t218_single_recharge,t92_mail_box_frame" ⇒ chỉ chạy các test này (có mock như regress thật) — kiểm lại
+  # nhanh các mục đỏ, không chạy cả bộ (token-lean: --only).
+  if [ -n "${TEST_ONLY:-}" ]; then case ",$TEST_ONLY," in *",$(basename "$t" .js),"*) ;; *) continue ;; esac; fi
   T_OUT="$(node "$t" 2>&1)"; T_RC=$?
   log "---- $(basename "$t") ----"
   log "$T_OUT"
