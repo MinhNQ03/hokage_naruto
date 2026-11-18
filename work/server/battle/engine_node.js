@@ -426,5 +426,40 @@ const OPT_PATCHES = [
   };
 })();` },
 
+  // N2: BattleUnit.hasDebuff — 11,4% self + 8,7% getValByKey (đều nằm trong chuỗi này). Gọi sk.config.getValByKey
+  // MỘT lần cho mỗi action thay vì mỗi hiệu ứng; chuỗi 20 phép so sánh buffStatus thay bằng 2 bảng tra; gặp debuff
+  // là thoát ngay (kết quả y hệt: hàm chỉ trả true/false/null, getValByKey chỉ đọc + đệm cache).
+  { name: 'DEBUFF', code: `(function(){
+  var U = BattleUnit.prototype;
+  var ST = {}, NEG = {};
+  function set(o){ for (var i = 1; i < arguments.length; i++) { var v = arguments[i]; if (typeof v === 'number') o[v] = 1; } }
+  set(ST, SKILLEFFECT_STUN, SKILLEFFECT_SILENT, SKILLEFFECT_CHARM, SKILLEFFECT_DISSAPEAR, SKILLEFFECT_STOP,
+    SKILLEFFECT_FROG, SKILLEFFECT_SHUILAO, SKILLEFFECT_SLEEP, SKILLEFFECT_BUFFLIMIT);
+  set(NEG, SKILLEFFECT_MAXHP, SKILLEFFECT_MAGICDMGUP, SKILLEFFECT_PHYSICDMGUP, SKILLEFFECT_PHYSICDEFUP, SKILLEFFECT_MAGICDEFUP,
+    SKILLEFFECT_ATTACKSPEEDUP, SKILLEFFECT_PHYSICDAMAGEABSORB, SKILLEFFECT_MAGICDAMAGEABSORB, SKILLEFFECT_HEALEFFECT, SKILLEFFECT_POWERLIMIT);
+  U.hasDebuff = function() {
+    var acts = this.actions;
+    if (acts.length == 0) { return null; }
+    var self = this;
+    for (var i = 0; i < acts.length; i++) {
+      var sk = acts[i].skill;
+      var effs = sk.effects;
+      var passive = -1;
+      for (var j = 0; j < effs.length; j++) {
+        var ske = effs[j];
+        if (!ske.isactive) { continue; }
+        if (passive < 0) { passive = (sk.config.getValByKey("type") == SKILLTYPE_PASSIVE) ? 1 : 0; }
+        if (passive) { continue; }
+        if (ske.removePoint < _timemax_) {
+          var bs = ske.buffStatus;
+          if (ST[bs] === 1) { return true; }
+          if (NEG[bs] === 1 && ske.buffEffVal < 0) { return true; }
+          if (bs == SKILLEFFECT_DAMAGECOPY && ske.feedbackTarget === self) { return true; }
+        }
+      }
+    }
+    return false;
+  };
+})();` },
 ];
 module.exports = { OPT_PATCHES, load, simulate, buildBm, FILES, CLIENT, VENDOR, VENDOR_FILES, CONFIG_PATH, DESIGN_WIDTH: 1136 };
