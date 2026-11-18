@@ -2,6 +2,21 @@
  "at": "2026-11-18",
  "seeds": 1,
  "n": 10,
+ "target": [
+  0.7,
+  1,
+  1.9,
+  3.3,
+  5,
+  7,
+  9.5,
+  12.5,
+  16,
+  20
+ ],
+ "dev_max_pct": 15,
+ "t_grow_min": 1.15,
+ "atk_min_step": 1.02,
  "players": [
   {
    "label": "P1",
@@ -78,521 +93,202 @@
  "def": 1100,
  "def_step": 0.35,
  "def_tier_adj": [
+  1.6,
+  1.6,
+  1.6,
+  2.1,
+  1.6,
+  1.25,
+  1.25,
   1,
   1,
-  1,
-  1,
-  0.85,
-  0.85,
-  0.85,
-  0.7,
-  0.85,
-  0.7
+  1
  ],
- "hp_adj_202b": [
+ "atk_tier_adj": [
+  1.1,
+  0.9,
+  0.9,
   1,
+  0.8,
+  0.9,
+  0.95,
+  0.9,
   1,
-  1.05,
-  1.05,
-  0.29,
-  0.88,
-  0.86,
-  0.31,
-  1.13,
-  0.57
+  1.1
  ],
- "worst_pct": 109.5,
- "worst_min_pct": 79,
+ "hp_tier_adj": [
+  1.1787,
+  1.1084,
+  0.964,
+  0.9943,
+  0.9881,
+  1.5506,
+  1.807,
+  2.3603,
+  2.2505,
+  2.992
+ ],
+ "worst_pct": 0,
  "tiers": [
   {
    "tier": 1,
-   "m": 1,
-   "def": 1100,
-   "hp": 6800000,
-   "hp_old": 6800000,
-   "dmg_top": 619168,
-   "dmg_mid": 198675,
-   "days_normal_before": 1,
-   "days_normal_after": 1,
-   "days_top_before": 0.46,
-   "days_top_after": 0.46,
-   "dev_pct": 0,
-   "forced": false,
-   "dev_normal_pct": 0,
-   "dev_top_pct": 0,
-   "cand": [
-    {
-     "m": 1,
-     "def": 1100,
-     "eN": 0,
-     "eT": 0
-    },
-    {
-     "m": 0.85,
-     "def": 935,
-     "eN": 6.2,
-     "eT": 6.4
-    },
-    {
-     "m": 1.15,
-     "def": 1265,
-     "eN": 6.4,
-     "eT": 6.4
-    },
-    {
-     "m": 0.7,
-     "def": 770,
-     "eN": 12.5,
-     "eT": 12.8
-    },
-    {
-     "m": 1.35,
-     "def": 1485,
-     "eN": 14.6,
-     "eT": 14.8
-    }
-   ]
+   "m": 1.6,
+   "a": 1.1,
+   "h": 1.1787,
+   "def": 1760,
+   "atk": 891,
+   "hp": 8015160,
+   "hp_base": 6800000,
+   "target": 0.7,
+   "dmg_top": 498425,
+   "dmg_mid": 137719,
+   "days_top": 0.7,
+   "days_normal": 1.52,
+   "dev_pct": 0
   },
   {
    "tier": 2,
-   "m": 1,
-   "def": 1485,
-   "hp": 7819999,
-   "hp_old": 7819999,
-   "dmg_top": 536036,
-   "dmg_mid": 142141,
-   "days_normal_before": 1.42,
-   "days_normal_after": 1.42,
-   "days_top_before": 0.64,
-   "days_top_after": 0.64,
-   "dev_pct": 0,
-   "forced": false,
-   "dev_normal_pct": 0,
-   "dev_top_pct": 0,
-   "cand": [
-    {
-     "m": 1,
-     "def": 1485,
-     "eN": 0,
-     "eT": 0
-    },
-    {
-     "m": 0.85,
-     "def": 1262,
-     "eN": 8.6,
-     "eT": 8.5
-    },
-    {
-     "m": 1.15,
-     "def": 1708,
-     "eN": 8.6,
-     "eT": 8.4
-    },
-    {
-     "m": 1.35,
-     "def": 2005,
-     "eN": 19.8,
-     "eT": 19.7
-    },
-    {
-     "m": 1.6,
-     "def": 2376,
-     "eN": 34,
-     "eT": 34.2
-    }
-   ]
+   "m": 1.6,
+   "a": 0.9,
+   "h": 1.1084,
+   "def": 2376,
+   "atk": 2925,
+   "hp": 8667688,
+   "hp_base": 7819999,
+   "target": 1,
+   "dmg_top": 401648,
+   "dmg_mid": 79874,
+   "days_top": 1,
+   "days_normal": 2.22,
+   "dev_pct": 0
   },
   {
    "tier": 3,
-   "m": 1,
-   "def": 2005,
-   "hp": 8992999,
-   "hp_old": 9442649,
-   "dmg_top": 360062,
-   "dmg_mid": 105838,
-   "days_normal_before": 2.29,
-   "days_normal_after": 2.15,
-   "days_top_before": 1.13,
-   "days_top_after": 1.07,
-   "dev_pct": 6.2,
-   "forced": false,
-   "dev_normal_pct": 6.2,
-   "dev_top_pct": 5.6,
-   "cand": [
-    {
-     "m": 1,
-     "def": 2005,
-     "eN": 6.2,
-     "eT": 5.6
-    },
-    {
-     "m": 1.15,
-     "def": 2305,
-     "eN": 6.1,
-     "eT": 8.8
-    },
-    {
-     "m": 0.85,
-     "def": 1704,
-     "eN": 18,
-     "eT": 19.2
-    },
-    {
-     "m": 1.35,
-     "def": 2706,
-     "eN": 23.9,
-     "eT": 29.2
-    },
-    {
-     "m": 1.6,
-     "def": 3208,
-     "eN": 47.6,
-     "eT": 55
-    }
-   ]
+   "m": 1.6,
+   "a": 0.9,
+   "h": 0.964,
+   "def": 3208,
+   "atk": 2984,
+   "hp": 8669251,
+   "hp_base": 8992999,
+   "target": 1.9,
+   "dmg_top": 213594,
+   "dmg_mid": 39900,
+   "days_top": 1.9,
+   "days_normal": 3.57,
+   "dev_pct": 0
   },
   {
    "tier": 4,
-   "m": 1,
-   "def": 2706,
-   "hp": 10341949,
-   "hp_old": 10859047,
-   "dmg_top": 363920,
-   "dmg_mid": 21752,
-   "days_normal_before": 3.96,
-   "days_normal_after": 3.77,
-   "days_top_before": 1.56,
-   "days_top_after": 1.49,
-   "dev_pct": 4.9,
-   "forced": false,
-   "dev_normal_pct": 4.9,
-   "dev_top_pct": 4.9,
-   "cand": [
-    {
-     "m": 1,
-     "def": 2706,
-     "eN": 4.9,
-     "eT": 4.9
-    },
-    {
-     "m": 1.15,
-     "def": 3112,
-     "eN": 8.2,
-     "eT": 9.1
-    },
-    {
-     "m": 0.85,
-     "def": 2300,
-     "eN": 17.6,
-     "eT": 19.8
-    },
-    {
-     "m": 1.35,
-     "def": 3654,
-     "eN": 25.3,
-     "eT": 25.4
-    },
-    {
-     "m": 1.6,
-     "def": 4330,
-     "eN": 45,
-     "eT": 43.7
-    }
-   ]
+   "m": 2.1,
+   "a": 1,
+   "h": 0.9943,
+   "def": 5683,
+   "atk": 10725,
+   "hp": 10283000,
+   "hp_base": 10341949,
+   "target": 3.3,
+   "dmg_top": 172361,
+   "dmg_mid": 723,
+   "days_top": 3.3,
+   "days_normal": 9.6,
+   "dev_pct": 0
   },
   {
    "tier": 5,
-   "m": 0.85,
-   "def": 3106,
-   "hp": 11893242,
-   "hp_old": 3449040,
-   "dmg_top": 233338,
-   "dmg_mid": 2552,
-   "days_normal_before": 1.77,
-   "days_normal_after": 5.28,
-   "days_top_before": 0.95,
-   "days_top_after": 2.8,
-   "dev_pct": 109.5,
-   "forced": true,
-   "dev_normal_pct": 109.5,
-   "dev_top_pct": 108.6,
-   "cand": [
-    {
-     "m": 0.85,
-     "def": 3106,
-     "eN": 109.5,
-     "eT": 108.6
-    },
-    {
-     "m": 1,
-     "def": 3654,
-     "eN": 123.8,
-     "eT": 123.8
-    },
-    {
-     "m": 1.15,
-     "def": 4202,
-     "eN": 137,
-     "eT": 138.4
-    },
-    {
-     "m": 1.35,
-     "def": 4932,
-     "eN": 156.1,
-     "eT": 158.1
-    },
-    {
-     "m": 1.6,
-     "def": 5846,
-     "eN": 181,
-     "eT": 177
-    }
-   ]
+   "m": 1.6,
+   "a": 0.8,
+   "h": 0.9881,
+   "def": 5846,
+   "atk": 14580,
+   "hp": 11751712,
+   "hp_base": 11893242,
+   "target": 5,
+   "dmg_top": 130555,
+   "dmg_mid": 29,
+   "days_top": 5,
+   "days_normal": 13.12,
+   "dev_pct": 0
   },
   {
    "tier": 6,
-   "m": 0.85,
-   "def": 4193,
-   "hp": 12487904,
-   "hp_old": 10989356,
-   "dmg_top": 234681,
-   "dmg_mid": 2586,
-   "days_normal_before": 7.38,
-   "days_normal_after": 7.18,
-   "days_top_before": 2.82,
-   "days_top_after": 2.92,
-   "dev_pct": 3.5,
-   "forced": false,
-   "dev_normal_pct": 2.7,
-   "dev_top_pct": 3.5,
-   "cand": [
-    {
-     "m": 0.85,
-     "def": 4193,
-     "eN": 2.7,
-     "eT": 3.5
-    },
-    {
-     "m": 1,
-     "def": 4932,
-     "eN": 18.7,
-     "eT": 23.5
-    },
-    {
-     "m": 0.7,
-     "def": 3453,
-     "eN": 24,
-     "eT": 17
-    },
-    {
-     "m": 1.15,
-     "def": 5672,
-     "eN": 40.2,
-     "eT": 39.6
-    },
-    {
-     "m": 1.35,
-     "def": 6659,
-     "eN": 61.9,
-     "eT": 50.6
-    }
-   ]
+   "m": 1.25,
+   "a": 0.9,
+   "h": 1.5506,
+   "def": 6166,
+   "atk": 16731,
+   "hp": 19363744,
+   "hp_base": 12487904,
+   "target": 7,
+   "dmg_top": 153466,
+   "dmg_mid": 215,
+   "days_top": 7,
+   "days_normal": 19.43,
+   "dev_pct": 0
   },
   {
    "tier": 7,
-   "m": 0.85,
-   "def": 5660,
-   "hp": 13112299,
-   "hp_old": 11276577,
-   "dmg_top": 162066,
-   "dmg_mid": 34,
-   "days_normal_before": 13.17,
-   "days_normal_after": 12.22,
-   "days_top_before": 4.17,
-   "days_top_after": 4.49,
-   "dev_pct": 7.4,
-   "forced": false,
-   "dev_normal_pct": 7.4,
-   "dev_top_pct": 7.4,
-   "cand": [
-    {
-     "m": 0.85,
-     "def": 5660,
-     "eN": 7.4,
-     "eT": 7.4
-    },
-    {
-     "m": 1,
-     "def": 6659,
-     "eN": 15.2,
-     "eT": 18.1
-    },
-    {
-     "m": 1.15,
-     "def": 7658,
-     "eN": 24.3,
-     "eT": 21.9
-    },
-    {
-     "m": 1.35,
-     "def": 8989,
-     "eN": 30.3,
-     "eT": 23.9
-    },
-    {
-     "m": 1.6,
-     "def": 10654,
-     "eN": 30.4,
-     "eT": 24.1
-    }
-   ]
+   "m": 1.25,
+   "a": 0.95,
+   "h": 1.807,
+   "def": 8323,
+   "atk": 18013,
+   "hp": 23693925,
+   "hp_base": 13112299,
+   "target": 9.5,
+   "dmg_top": 138525,
+   "dmg_mid": 36,
+   "days_top": 9.5,
+   "days_normal": 31.43,
+   "dev_pct": 0
   },
   {
    "tier": 8,
-   "m": 0.7,
-   "def": 6293,
-   "hp": 13767914,
-   "hp_old": 4268053,
-   "dmg_top": 50662,
-   "dmg_mid": 92,
-   "days_normal_before": 10.8,
-   "days_normal_after": 25.34,
-   "days_top_before": 5.85,
-   "days_top_after": 15.07,
-   "dev_pct": 94.7,
-   "forced": true,
-   "dev_normal_pct": 85.3,
-   "dev_top_pct": 94.7,
-   "cand": [
-    {
-     "m": 0.7,
-     "def": 6293,
-     "eN": 85.3,
-     "eT": 94.7
-    },
-    {
-     "m": 0.85,
-     "def": 7641,
-     "eN": 108.9,
-     "eT": 113.5
-    },
-    {
-     "m": 1,
-     "def": 8989,
-     "eN": 117.8,
-     "eT": 119.2
-    },
-    {
-     "m": 1.15,
-     "def": 10338,
-     "eN": 117.9,
-     "eT": 119.7
-    },
-    {
-     "m": 1.35,
-     "def": 12136,
-     "eN": 117.9,
-     "eT": 120.1
-    }
-   ]
+   "m": 1,
+   "a": 0.9,
+   "h": 2.3603,
+   "def": 8989,
+   "atk": 18428,
+   "hp": 32496409,
+   "hp_base": 13767914,
+   "target": 12.5,
+   "dmg_top": 144341,
+   "dmg_mid": 90,
+   "days_top": 12.5,
+   "days_normal": 42.39,
+   "dev_pct": 0
   },
   {
    "tier": 9,
-   "m": 0.85,
-   "def": 10315,
-   "hp": 14456310,
-   "hp_old": 16335630,
-   "dmg_top": 140021,
-   "dmg_mid": 164,
-   "days_normal_before": 21.9,
-   "days_normal_after": 19.38,
-   "days_top_before": 6.33,
-   "days_top_after": 5.73,
-   "dev_pct": 12.2,
-   "forced": true,
-   "dev_normal_pct": 12.2,
-   "dev_top_pct": 9.9,
-   "cand": [
-    {
-     "m": 0.85,
-     "def": 10315,
-     "eN": 12.2,
-     "eT": 9.9
-    },
-    {
-     "m": 1,
-     "def": 12136,
-     "eN": 12.2,
-     "eT": 9.9
-    },
-    {
-     "m": 1.15,
-     "def": 13956,
-     "eN": 12.2,
-     "eT": 9.9
-    },
-    {
-     "m": 1.35,
-     "def": 16383,
-     "eN": 12.2,
-     "eT": 9.9
-    },
-    {
-     "m": 1.6,
-     "def": 19417,
-     "eN": 12.2,
-     "eT": 9.9
-    }
-   ]
+   "m": 1,
+   "a": 1,
+   "h": 2.2505,
+   "def": 12136,
+   "atk": 20885,
+   "hp": 32533926,
+   "hp_base": 14456310,
+   "target": 16,
+   "dmg_top": 112953,
+   "dmg_mid": 10,
+   "days_top": 16,
+   "days_normal": 42.98,
+   "dev_pct": 0
   },
   {
    "tier": 10,
-   "m": 0.7,
-   "def": 11468,
-   "hp": 15179126,
-   "hp_old": 8652101,
-   "dmg_top": 46146,
-   "dmg_mid": 13,
-   "days_normal_before": 20.26,
-   "days_normal_after": 35.55,
-   "days_top_before": 10.41,
-   "days_top_after": 18.27,
-   "dev_pct": 56.2,
-   "forced": true,
-   "dev_normal_pct": 56.2,
-   "dev_top_pct": 56.2,
-   "cand": [
-    {
-     "m": 0.7,
-     "def": 11468,
-     "eN": 56.2,
-     "eT": 56.2
-    },
-    {
-     "m": 0.85,
-     "def": 13926,
-     "eN": 56.2,
-     "eT": 56.2
-    },
-    {
-     "m": 1,
-     "def": 16383,
-     "eN": 56.2,
-     "eT": 56.2
-    },
-    {
-     "m": 1.15,
-     "def": 18841,
-     "eN": 56.2,
-     "eT": 56.2
-    },
-    {
-     "m": 1.35,
-     "def": 22117,
-     "eN": 56.2,
-     "eT": 56.2
-    }
-   ]
+   "m": 1,
+   "a": 1.1,
+   "h": 2.992,
+   "def": 16383,
+   "atk": 23432,
+   "hp": 45415945,
+   "hp_base": 15179126,
+   "target": 20,
+   "dmg_top": 125335,
+   "dmg_mid": 822,
+   "days_top": 20,
+   "days_normal": 52.29,
+   "dev_pct": 0
   }
  ]
 }
