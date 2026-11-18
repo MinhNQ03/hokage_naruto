@@ -55,6 +55,19 @@ async function pressFoeCard(c, nav, name) {
   return { ok: true, reaction: r.reaction, x: Math.round(btn.x), y: Math.round(btn.y) };
 }
 
+// Nút XEM CHI TIẾT đối thủ = vùng bấm TO (222x172, `foe_frame`) cùng cột x với tên trên thẻ.
+async function pressFoeDetail(c, nav, name) {
+  const labels = await lib.findNodes(c, name);
+  const tag = (labels || []).find((n) => n.type === "label" && String(n.text || "").trim() === name);
+  if (!tag) return { ok: false, why: "không thấy thẻ tên '" + name + "'" };
+  const bs = (await nav.buttons()).filter((b) => b.enabled !== false && Math.abs(b.x - tag.x) < 40 &&
+    b.w >= 170);
+  const btn = bs.sort((a, b) => Math.abs(a.x - tag.x) - Math.abs(b.x - tag.x))[0];
+  if (!btn) return { ok: false, why: "không thấy vùng xem chi tiết của thẻ '" + name + "'" };
+  const r = await nav.press({ x: btn.x, y: btn.y }, { wait: 2500 });
+  return { ok: true, reaction: r.reaction, x: Math.round(btn.x), y: Math.round(btn.y) };
+}
+
 (async () => {
   const { opt } = common.args();
   const acc = JSON.parse(fs.readFileSync(path.resolve(opt("acc")), "utf8"));
@@ -73,6 +86,14 @@ async function pressFoeCard(c, nav, name) {
     lib.dbSql(c, "UPDATE characters SET data = jsonb_set(data, '{misc,crossArena,lastFight}', '0'::jsonb, true) WHERE id = "
       + Number(who.character_id));
   }
+
+  // J304b: ninja bị CẤM phải ĐÃ THỨC TỈNH (quality ≥ 12 — cross_arena.setLineup kiểm quality > 11,
+  // client CrossPKSetView.js:496 chặn quality <= Hero.QUALITY_LIUDAO) ⇒ nâng phẩm chất trong DB TRƯỚC
+  // lần Login đầu tiên của Chrome (bước 2 đọc state từ DB).
+  lib.dbSql(c, "UPDATE character_heroes SET data = jsonb_set(COALESCE(data,'{}'::jsonb),'{quality}','13'::jsonb) "
+    + "WHERE character_id = $1 AND hero_id = 10020", [Number(b.character_id)]);
+  lib.dbSql(c, "UPDATE character_heroes SET data = jsonb_set(COALESCE(data,'{}'::jsonb),'{quality}','13'::jsonb) "
+    + "WHERE character_id = $1 AND hero_id IN (10140,10150)", [Number(acc.character_id)]);
 
   // Dựng lại mock xong Chrome có thể còn scene đăng nhập cũ ⇒ tải lại trang rồi mới đăng nhập
   // (ensureHome tự chọn server của hồ sơ).
@@ -95,11 +116,15 @@ async function pressFoeCard(c, nav, name) {
     // fixture để tên làng rỗng khi CreateRole lúc dựng tài khoản lỗi ⇒ đặt tên TẠI ĐÂY (thẻ đối thủ
     // hiện đúng tên, lịch sử ghi đúng def_name).
     await s.ask("CreateRole", [names[who.character_id]]);
-    // B giữ 2 đội thủ YẾU (1 ninja/đội) để trận click kiểm CHẮC CHẮN thắng ⇒ kiểm được luật đổi hạng
-    // (thắng + hạng công thấp hơn ⇒ tráo hạng). A giữ 2 đội 5 ninja.
-    const t2 = who === b ? ["10010", "10020"] : teams2(idsA);
+    // J304b: cột 2 của CrossSetArenaLineup là hàng CẤM (KHÔNG phải đội 2) — 1v1 chỉ có 1 đội thủ.
+    if (who === b) {
+      // B: 1 đội thủ YẾU (1 ninja, A chắc thắng) + CẤM 10020 ⇒ màn đội hình của A phải LÀM MỜ 10020.
+      await s.ask("CrossSetArenaLineup", [2, "10010", "10020", ""]);
+    } else {
+      // A: đội thủ 5 ninja + cấm 2 ninja (10140,10150) ⇒ màn chính của A có hàng CẤM thật để soi.
+      await s.ask("CrossSetArenaLineup", [2, teams2(idsA)[0], "10140,10150", ""]);
+    }
     const t7 = who === b ? ["10010", "10020", "10030", "10040", "10050", "10060", "10070"] : teams7(idsA);
-    await s.ask("CrossSetArenaLineup", [2, t2[0], t2[1], ""]);
     await s.ask("CrossSetDarkArenaLineup", [2].concat(t7));
     s.close();
   }
@@ -109,7 +134,12 @@ async function pressFoeCard(c, nav, name) {
   const open1 = await openMod.open(c, "cross", {});
   result.check("mở được màn Liên server 1v1", open1.ok, open1.how + (open1.why ? " — " + open1.why : ""));
   if (!open1.ok) { result.summary(); process.exit(1); }
-  await lib.shot(c, path.join(shots, "j109_01_mo_man.png"));
+  await lib.shot(c, path.join(shots, "j304b_01_mo_man_hang_cam.png"));
+  // J304b: hàng 1 = "Đội thủ", hàng 2 = hàng CẤM (khung đỏ) — KHÔNG được là "đội 2".
+  const lbMain = await common.labels(c);
+  result.check("màn chính: hàng 1 'Đội thủ' + hàng 2 'Ninja bị cấm (đối thủ không được dùng)'",
+    lbMain.some((t) => t === "Đội thủ") && lbMain.some((t) => /^Ninja bị cấm/.test(t)),
+    lbMain.filter((t) => /Đội thủ|bị cấm/.test(t)).join(" / ") || "(không có nhãn nào)");
 
   // 4. "Khiêu chiến" → 3 đối thủ, thẻ đầu là B (hạng 1).
   const khieu = await act.click(c, "Khiêu chiến", { wait: 3000, shot: path.join(shots, "j109_02_doi_thu.png") });
@@ -118,6 +148,18 @@ async function pressFoeCard(c, nav, name) {
   const bName = "LienSV2";
   result.check("3 ô đối thủ có ĐỘI BẠN B (tên làng B trên thẻ)", lb0.some((t) => t === bName),
     lb0.filter((t) => /LienSV/.test(t)).join(" / "));
+
+  // 4c. J304b: bấm vùng XEM CHI TIẾT của thẻ B ⇒ popup CrossPKFoeDetial cũng phải ghi rõ 2 hàng
+  // "Đội thủ" (đội thủ thật của B) và "Ninja bị cấm" (B cấm 10020), không vẽ như 2 đội.
+  const det = await pressFoeDetail(c, nav, bName);
+  result.check("bấm vùng xem chi tiết thẻ B mở popup", det.ok && det.reaction !== "dead", det.why || det.reaction);
+  await lib.sleep(1500);
+  await lib.shot(c, path.join(shots, "j304b_02_chi_tiet_doi_thu.png"));
+  const lbDet = await common.labels(c);
+  result.check("popup chi tiết: hàng 1 'Đội thủ' + hàng 2 'Ninja bị cấm…'",
+    lbDet.some((t) => t === "Đội thủ") && lbDet.some((t) => /^Ninja bị cấm/.test(t)),
+    lbDet.filter((t) => /Đội thủ|bị cấm/.test(t)).join(" / ") || "(không có nhãn nào)");
+  await openMod.closeAll(c, { max: 12 });
 
   const card = await pressFoeCard(c, nav, bName);
   result.check("bấm 'Khiêu chiến' ở THẺ của B", card.ok, card.why || "x=" + card.x + " y=" + card.y);

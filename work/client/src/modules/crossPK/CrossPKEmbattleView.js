@@ -785,6 +785,15 @@ var CrossPKEmbattleView = BaseLayer.extend({
         var def_txt = NumUnit.initLabel(this._team_one_img.x, this._team_one_img.y - 60, this, Cache.languageConfig.Shadow_duifang, LANSTR.ShadowEmbattleView_duifangzhenrong);
         this.npcArmy(); // 对手阵容
 
+        // J304b: 1v1 — đối thủ đã CẤM ninja nào (server gửi CSV ở `def_heros_2`, nạp vào `_limitTeam_1`
+        // ở trên) thì ô ninja đó bị làm mờ + bấm không chọn được. Hiện chữ nhắc để người chơi hiểu vì
+        // sao không chọn được; server cũng từ chối nếu đội đánh vẫn gửi ninja bị cấm.
+        if(this._limitTeam_1.length > 0) {
+            NumUnit.initLabel(this._def_bg.x + 60, this._def_bg.y - 58, this, 20,
+                "Đối thủ đã cấm " + this._limitTeam_1.length + " ninja — ô mờ không chọn được",
+                cc.color.RED, null, 0, 0, 0.5, 0.5);
+        }
+
         var innerWidth = this.scrollView.width;
         var innerHeight = (parseInt(arr_getHero.length / 5) + 1) * (100 + this.gap);
         this.scrollView.setInnerContainerSize(cc.size(innerWidth, innerHeight));

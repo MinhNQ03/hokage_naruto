@@ -70,6 +70,20 @@ var CrossPKFoeDetial = BaseLayer.extend({
         var image = this.getTeamRes(index+1) //"tean_" + (index+1)
         NumUnit.initImage(45, posy, ShadowRes[image], node);
 
+        // J304b: 1v1 chỉ có 1 ĐỘI THỦ, hàng thứ 2 là hàng CẤM (server gửi CSV cấm ở def_heros_2,
+        // xem cross_arena.js rowFromCard). Nói rõ bằng chữ + khung đỏ để không tưởng là "đội 2".
+        if(index > 0) {
+            var nw = node.getContentSize().width;
+            var frame = cc.LayerColor.create(cc.c4b(200, 30, 30, 70), nw, 90);
+            frame.setAnchorPoint(0.5, 0.5);
+            frame.setPosition(nw / 2, posy);
+            node.addChild(frame, -1);
+            NumUnit.initLabel(45, posy + 40, node, 18, "Ninja bị cấm (đối thủ không được dùng)",
+                cc.color.RED, null, 0, 0, 0, 0.5);
+        } else {
+            NumUnit.initLabel(45, posy + 40, node, 18, "Đội thủ", cc.color.WHITE, null, 0, 0, 0, 0.5);
+        }
+
         var showTeam = this._teamNum
 
         var def_heros = null;
