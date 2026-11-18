@@ -47,7 +47,7 @@ const MID_MAX_POWER = 50000;
 const MID_MIN_LEVEL = 40;
 
 const hpParams = () => ({ base: TUNE.get('guild_boss.hp_base'), mul: TUNE.get('guild_boss.hp_mul'),
-  mulAfter: TUNE.get('guild_boss.hp_mul_after9'), capTier: GB.TIERS_NAMED, adj: GB.HP_TIER_ADJ });
+  mulAfter: TUNE.get('guild_boss.hp_mul_after9'), capTier: GB.TIERS_NAMED });   // J305: bỏ adj (máu tăng ngặt)
 const hpOf = (tier, p) => SB.hpMaxOf(tier, p || hpParams());
 const armorOf = (n) => Math.min(Number(TUNE.get('guild_boss.armor_cap')) || 0,
   (Number(TUNE.get('guild_boss.armor_step')) || 0) * n);
@@ -118,7 +118,7 @@ function solve(meas, groups) {
   const base = snap(dayN(1) * 1.5);
   const hpWith = (mul, mulAfter) => {
     const h = {};
-    for (const tier of TIERS) h[tier] = SB.hpMaxOf(tier, { base, mul, mulAfter, capTier: GB.TIERS_NAMED });  // chốt mul theo công thức gốc; adj áp ở lượt 2 (tuned)
+    for (const tier of TIERS) h[tier] = SB.hpMaxOf(tier, { base, mul, mulAfter, capTier: GB.TIERS_NAMED });  // chốt mul theo công thức gốc (J305: không còn hệ số máu riêng bậc)
     return h;
   };
   const daysWith = (h) => {
@@ -157,10 +157,11 @@ function solve(meas, groups) {
 
 // ---- CLI ------------------------------------------------------------------------------------
 function parseArgs(argv) {
-  const o = { seeds: 3, top: 5, mid: 5, write: false };
+  const o = { seeds: 3, top: 5, mid: 5, write: false, fixed: false };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--write') o.write = true;
+    else if (a === '--fixed') o.fixed = true;
     else if (a === '--seeds') o.seeds = Math.max(1, Number(argv[++i]) || 3);
     else if (a === '--top') o.top = Math.max(1, Number(argv[++i]) || 5);
     else if (a === '--mid') o.mid = Math.max(1, Number(argv[++i]) || 5);
@@ -181,7 +182,11 @@ async function main() {
   const got = solve(meas, { top: topP, mid: midP });
 
   // Lượt 2: đo ĐÚNG đường thật (máu đơn vị = máu CHUNG của bậc) với bộ số vừa chốt.
-  const tuned = { base: got.base, mul: got.mul, mulAfter: got.mulAfter, capTier: GB.TIERS_NAMED, adj: GB.HP_TIER_ADJ };
+  // J305: `--fixed` = dùng ĐÚNG hp_base/hp_mul/hp_mul_after9 trong tunables (không giải lại) — dùng khi đo
+  // "sau" để so cùng một bộ số với bảng J202b (real_gboss_j202b.json).
+  const tuned = o.fixed
+    ? { base: TUNE.get('guild_boss.hp_base'), mul: TUNE.get('guild_boss.hp_mul'), mulAfter: TUNE.get('guild_boss.hp_mul_after9'), capTier: GB.TIERS_NAMED }
+    : { base: got.base, mul: got.mul, mulAfter: got.mulAfter, capTier: GB.TIERS_NAMED };
   const meas2 = await measure(players, o.seeds, (tier) => hpOf(tier, tuned));
 
   const dTop = {}, dMid = {}, dMax = {};

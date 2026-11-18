@@ -40,9 +40,24 @@ const KILL_LOG_KEEP = 20;      // J195: giữ 20 mốc hạ bậc gần nhất (
 // ---------------------------------------------------------------------------------------------
 // Thông số (tunables guild_boss.*)
 const T = (k) => TUNE.get("guild_boss." + k);
-// J202b (Claude 14/11): hệ số máu riêng bậc 1..10 (bậc > 10 dùng hệ số bậc 10) để số ngày guild top hạ bậc TĂNG ĐỀU (~0,7→1→1,9→3,3→5→7→9,5→12,5→16→20 ngày). Tính = ngày mục tiêu / ngày đo (tools/sim/real_gboss.js, đội hình thật 14/11): Kokuo (bậc 5/10) và Isobu+1 (bậc 8) chịu đòn tốt hơn hẳn các Vĩ thú khác.
-const HP_TIER_ADJ = [1, 1, 1.05, 1.05, 0.29, 0.88, 0.86, 0.31, 1.13, 0.57];
-const hpParams = () => ({ base: T("hp_base"), mul: T("hp_mul"), mulAfter: T("hp_mul_after9"), capTier: TIERS_NAMED, adj: HP_TIER_ADJ });
+// J305: máu KHÔNG còn hệ số riêng từng bậc ⇒ máu bậc k = hp_base × hp_mul^(k-1) (từ bậc 6 × hp_mul_after9),
+// TĂNG NGẶT theo bậc 1..30. J202b bù độ khó bằng cách BÓP MÁU bậc 5/8 (Kokuo, Isobu+1) nên thanh máu tụt
+// (10,9tr → 3,4tr) dù số ngày hạ bậc đúng. Nay phần bù chuyển sang PHÒNG THỦ riêng từng bậc: def boss =
+// boss_def × (1+boss_def_step)^(bậc-1) × DEF_TIER_ADJ[bậc] nên boss vẫn dai ĐÚNG số ngày J202b, còn sát
+// thương người chơi THẤY trong trận CHÍNH LÀ sát thương trừ vào thanh máu (engine đánh giá đúng def đó,
+// không có hệ số ẩn nào nằm giữa số hiện ra và thanh máu). Mảng đo bằng tools/sim/gboss_def_adj.js trên đội
+// hình THẬT (realcopy ẩn danh): mỗi bậc chọn hệ số def sao cho ngày hạ bậc của guild top và guild thường
+// lệch ≤10% so với bảng J202b (tools/sim/real_gboss_j202b.json) — xem tools/tests/t305_gboss_hp.js.
+// Vật lý/phép vẫn NGANG NHAU vì def và mp_def cùng nhân một hệ số.
+// (gboss_calib.js — đội GIẢ của J195 — không áp mảng này; số cân bằng lấy từ real_gboss.js.)
+const DEF_TIER_ADJ = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+const hpParams = () => ({ base: T("hp_base"), mul: T("hp_mul"), mulAfter: T("hp_mul_after9"), capTier: TIERS_NAMED });
+// Phòng thủ boss bậc `tier` (gán cho CẢ def và mp_def của đơn vị boss): boss_def × (1+step)^(bậc-1) × DEF_TIER_ADJ.
+function defAt(tier) {
+  const k = Math.max(1, Math.floor(Number(tier) || 1));
+  const adj = DEF_TIER_ADJ[Math.min(k, DEF_TIER_ADJ.length) - 1];
+  return Math.max(0, Math.round(T("boss_def") * Math.pow(1 + T("boss_def_step"), k - 1) * adj));
+}
 function rules() {
   return {
     open_guild_lv: T("open_guild_lv"), daily_fights: T("daily_fights"), max_hires: T("max_hires"),
@@ -71,18 +86,60 @@ const weeksBetween = (a, b) => Math.max(1, Math.round((new Date(b + "T00:00:00")
 // ---------------------------------------------------------------------------------------------
 // Tên/đội boss theo bậc
 const nameOf = (tier) => NAMES[beastIdx(tier) - 1] + (tier > TIERS_NAMED ? " +" + Math.floor((tier - 1) / TIERS_NAMED) : "");
-function teamFor(tier, hpPool) {   // T193: đội = ĐÚNG Vĩ thú của bậc (chapter_npc vĩ thú, cấp theo bậc, trần engine 270)
-  const lv = LV_STEP[Math.min(tier - 1, LV_STEP.length - 1)];
-  const id = HERO_BASE[beastIdx(tier) - 1];
+// J305 — SÁT THƯƠNG boss tăng NGẶT theo bậc 1..30: bậc 6+ lặp lại Vĩ thú bậc 1 (`beastIdx`) với LV_STEP
+// chạm trần 270 nên atk/mp THÔ của bản ghi TỤT (bậc 5 Kokuo 18.225 → bậc 6 Shukaku+1 4.335). Nhân atk
+// (công) và mp (công phép của engine) bằng hệ số bậc riêng, chỉ đủ để mỗi bậc ≥ bậc trước ×(1+ATK_MIN_STEP).
+// Hệ số TÍNH TỪ dữ liệu hero lúc chạy (không chép tay) nên đổi ConfigData/hero vẫn đơn điệu; đệm 1 lần.
+// Lấy trần theo CHUỖI ĐÃ NÂNG (không nhân dồn hệ số) nên bậc 30 chỉ ~+2%/bậc, boss không thành vô địch.
+const ATK_MIN_STEP = 0.02;      // mỗi bậc ≥ +2% sát thương so với bậc trước (sau làm tròn 1 đơn vị vẫn tăng)
+let STAT_MUL = null;
+function statMuls() {
+  if (STAT_MUL) return STAT_MUL;
+  const atk = [], mp = [];
+  let pa = 0, pm = 0;
+  for (let k = 1; k <= 30; k += 1) {
+    const lv = LV_STEP[Math.min(k - 1, LV_STEP.length - 1)];
+    const id = HERO_BASE[beastIdx(k) - 1];
+    const qs = (S.heroQualities && S.heroQualities[id]) || [];
+    if (!qs.length) { atk.push(1); mp.push(1); continue; }
+    const r = S.npcHeroQ(id, lv, Math.max(...qs));
+    const ra = Math.max(1, Number(r.atk) || 1), rm = Math.max(1, Number(r.mp) || 1);
+    const na = Math.max(ra, pa * (1 + ATK_MIN_STEP));     // trần = max(chỉ số thô, bậc trước +2%)
+    const nm = Math.max(rm, pm * (1 + ATK_MIN_STEP));
+    atk.push(na / ra);
+    mp.push(nm / rm);
+    pa = na;
+    pm = nm;
+  }
+  STAT_MUL = { atk, mp };
+  return STAT_MUL;
+}
+function statMulOf(tier) {
+  const s = statMuls();
+  const i = Math.min(Math.max(1, Math.floor(Number(tier) || 1)), s.atk.length) - 1;
+  return { atk: s.atk[i], mp: s.mp[i] };
+}
+// Bản ghi Vĩ thú THÔ (chưa thay def/máu/hệ số atk) — dùng chung cho teamFor và sim cân bằng.
+function rawUnit(tier) {
+  const k = Math.max(1, Math.floor(Number(tier) || 1));
+  const lv = LV_STEP[Math.min(k - 1, LV_STEP.length - 1)];
+  const id = HERO_BASE[beastIdx(k) - 1];
   const qs = (S.heroQualities && S.heroQualities[id]) || [];
-  if (!qs.length) return [];
-  const rec = S.npcHeroQ(id, lv, Math.max(...qs));     // phẩm cao nhất của Vĩ thú (11); engine cần Config.equip[0] rỗng (engine_node T193)
+  if (!qs.length) return null;
+  return { rec: S.npcHeroQ(id, lv, Math.max(...qs)), statMul: statMulOf(k) };   // phẩm cao nhất của Vĩ thú (11)
+}
+function teamFor(tier, hpPool) {   // T193: đội = ĐÚNG Vĩ thú của bậc (chapter_npc vĩ thú, cấp theo bậc, trần engine 270)
+  const u = rawUnit(tier);
+  if (!u) return [];
+  const { rec, statMul } = u;   // engine cần Config.equip[0] rỗng (engine_node T193)
   // J195 — CÂN BẰNG: def/mp_def của Vĩ thú trong engine lệch nhau ~1e5 (bậc lẻ def ~1e5, bậc chẵn mp_def
   // ~1e5) ⇒ một hệ gần như vô sát thương, bậc 3 chỉ ăn ~337/trận. Thay CẢ HAI bằng một số cân bằng
   // `guild_boss.boss_def` (× hệ số bậc) để đội vật lý và đội phép mạnh ngang nhau; chỉ số khác giữ nguyên.
-  const d = Math.round(T("boss_def") * Math.pow(1 + T("boss_def_step"), Math.max(0, tier - 1)));
+  const d = defAt(tier);         // J305: phòng thủ riêng từng bậc (bù độ khó thay cho hệ số máu của J202b)
   rec.def = d;
   rec.mp_def = d;
+  rec.atk = Math.round(rec.atk * statMul.atk);   // J305: hệ số sát thương theo bậc (atk/mp tăng ngặt 1..30)
+  rec.mp = Math.round(rec.mp * statMul.mp);
   // Máu ĐƠN VỊ boss trong trận = máu CÒN LẠI của thanh máu chung: máu Vĩ thú trong engine có bậc chỉ 290
   // ⇒ trận kết thúc sau 1 đòn (đo ra ~337). Để nguyên thanh máu chung trên đơn vị thì sát thương mỗi trận
   // mới là sức đánh thật và trận cuối vẫn khớp phần máu còn lại.
@@ -110,8 +167,12 @@ function bossOf(g) {
   if (!Number(b.tierSeen)) b.tierSeen = Number(b.tierAt) || nowSec();
   // Máu đã lưu có thể lớn hơn trần mới (bản cũ hp 2e9) ⇒ kẹp về máu bậc hiện tại, tránh thanh máu vô hạn.
   const hm = SB.hpMaxOf(b.tier, hpParams());
+  // J305: bản ghi cũ lưu `hpMax` theo công thức J202b (bậc 5/8 bị bóp máu). Trần MỚI LỚN HƠN ⇒ nâng trần,
+  // GIỮ nguyên máu còn lại (không hồi, không reset tiến độ). Trần mới NHỎ HƠN máu còn lại ⇒ kẹp về trần.
   if (!Number(b.hpMax)) b.hpMax = hm;
-  if (!Number(b.hp) || Number(b.hp) > hm) { b.hpMax = hm; b.hp = hm; }
+  else if (hm > Number(b.hpMax) && Number(b.hp) <= hm) b.hpMax = hm;
+  if (!Number(b.hp)) { b.hpMax = hm; b.hp = hm; }
+  if (Number(b.hp) > hm) { b.hpMax = hm; b.hp = hm; }
   return b;
 }
 function memOf(b, pid, name) {
@@ -497,5 +558,5 @@ async function dueMail(state, nowSecArg) {
 module.exports = {
   info, rally, startFight, applyFight, rank, rewardsView, dueMail,
   nameOf, teamFor, weekKey, dayKey, rules, bossOf, sync, mergeCells, TIERS_NAMED, killMsOf, cmpRank,
-  hpParams, HP_TIER_ADJ,
+  hpParams, defAt, DEF_TIER_ADJ, rawUnit, statMulOf,
 };
