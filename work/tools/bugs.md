@@ -306,3 +306,5 @@ tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #12
   - Lên cấp đội cộng thêm **+10 thể lực không có nguồn config** (`state.addTeamExp`) — đã ghi ở
     `game_spec/team_level.md`, chưa thành bug riêng.
   - 193 ninja trong config (không phải 287) đều có `awake_task_ids` ⇒ nhánh lỗi #79 không tái hiện.
+
+- [ĐỂ SAU 18/11] LSV 7v7 luật điều 1 (CS_ShadowExplain_rule, vn.json gốc): "người đứng đầu mỗi chiến trường + tất cả thành viên bang nhận thưởng đấu tay đôi bổ sung qua thư" — server CHƯA làm; chữ luật vẫn còn câu này. Người dùng: note lại làm sau (cần chốt quà).
