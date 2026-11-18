@@ -463,8 +463,7 @@ var CrossPkView = BaseLayer.extend({
         var posy = all_itemH  - itemH / 2
         for(var n = 0; n < this._teamNum; n++)
         {
-            // J304b: 1v1 chỉ có 1 đội thủ — hàng thứ 2 là hàng CẤM (def_heros_2 = CSV cấm), không phải đội 2.
-            var item = new CrossPkDefendItemRender(n, this._def_id_arr[n], n > 0);
+            var item = new CrossPkDefendItemRender(n, this._def_id_arr[n]);
             item.x = x
             item.y = posy
             posy = posy - tabgap - itemH
