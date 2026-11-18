@@ -81,7 +81,14 @@ const HOTFIX = require("./hotfix_store");
 process.on("unhandledRejection", (e) => {
   console.log("[fatal-guard] promise lỗi (vẫn chạy): " + (e && e.stack ? e.stack : String(e)));
 });
+// 18/11: stdout/stderr bị đóng (mock mồ côi của test, journald khởi động lại) ⇒ console.log ném EPIPE ⇒
+// bộ bắt lỗi dưới lại console.log ⇒ vòng lặp 100% CPU vô hạn (2 mock t294/t295 quay 2 giờ). Đường log
+// chết thì TẮT log, vẫn phục vụ người chơi.
+let logDead = false;
+const muteLog = () => { if (logDead) return; logDead = true; console.log = console.error = console.warn = console.info = () => {}; };
+for (const s of [process.stdout, process.stderr]) s.on("error", (e) => { if (e && e.code === "EPIPE") muteLog(); });
 process.on("uncaughtException", (e) => {
+  if (e && e.code === "EPIPE") { muteLog(); return; }
   console.log("[fatal-guard] lỗi không bắt (vẫn chạy): " + (e && e.stack ? e.stack : String(e)));
 });
 
