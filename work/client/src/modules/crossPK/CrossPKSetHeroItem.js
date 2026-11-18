@@ -157,6 +157,10 @@ var CrossPKSetHeroItem = ccui.Layout.extend({
     onClickFrame: function() {
         if(this._hero.isLimited)
         {
+            // J304b: ninja bị ĐỐI THỦ cấm (CrossPKEmbattleView.js:396-404 nạp `def_heros_2` vào
+            // `_limitTeam_1`) thì không chọn được — trước đây bấm không phản hồi nên người chơi tưởng
+            // game treo. Nói rõ lý do (server cũng chặn ở CrossArenaFight).
+            NumUnit.prompts("Ninja này đã bị đối thủ cấm — không dùng được trong trận này");
             return;
         }
         EventDispatcher.shared().dispatchEvent(EventConst.chooseHero, [this._hero]);

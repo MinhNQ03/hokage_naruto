@@ -43,9 +43,9 @@ module.exports = {
   CrossDarkArenaFightHistoryInfo: (params = []) => settle("crossDark", "lịch sử", () => CROSS.historyInfo(st(), "7v7", params)),
   CrossClearDarkArenaFightCD: () => CROSS.clearCd(st(), "7v7"),
   CrossDarkArenaFight: (params = []) => CROSS.fight(st(), "7v7", params),
-  // Điểm tích luỹ của chế độ 7v7 đến từ trận thắng; chưa có trận nào (không giả replay) ⇒ chưa có điểm
-  // để nhận. Bảng `cs_arenateam_rank_box` chỉ ánh xạ hạng → point, KHÔNG nói điểm tích luỹ thế nào.
-  CrossReceiceDarkArenaRecordPoint: () => ({ point: 0, left_point: 0 }),
+  // J304: bấm "Nhận" = nhận Duel Coin đã tích luỹ THEO GIỜ (CS_ShadowExplain_rule điều 8-10:
+  // top 200, mỗi giờ trong khung, tốc độ theo hạng, trần cs_max_point) — luật nằm ở cross_arena.claimPoint.
+  CrossReceiceDarkArenaRecordPoint: () => settle("crossDark", "nhận điểm", () => CROSS.claimPoint(st())),
 
   // ---- 3v3 (J274, modules/cross3v3 — bản Play 1.0.3.74): 3 đội x 5 ninja ĐÃ THỨC TỈNH, 5 lượt/ngày,
   // 10 phút chờ, thư hạng 22:00, đóng 00:00-08:00. Tên lệnh đúng như bytecode Play

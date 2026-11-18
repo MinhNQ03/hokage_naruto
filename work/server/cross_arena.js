@@ -3,8 +3,9 @@
 //
 // NGUỒN (đọc từ client + ConfigData + vn.json, không đoán):
 //  · CrossArenaInfo (CrossPkView.js:57-200): `data.rank.rank`, `data.fightCount`, `data.lastFightTime`;
-//    `data.rank.def_heros_1` = JSON bản ghi ninja đội thủ 1, `data.rank.def_heros_2` = CSV id đội thủ 2;
-//    1v1 client tự đặt 2 đội (CrossPkView.js:67 `this._teamNum = 2`).
+//    `data.rank.def_heros_1` = JSON bản ghi ĐỘI THỦ, `data.rank.def_heros_2` = CSV id NINJA BỊ CẤM
+//    (J304b — luật gốc điều 2-4: 1v1 chỉ 1 đội, hàng 2 là hàng CẤM; client CrossPkView.js:108-130 vẫn
+//    vẽ 2 hàng nên server phải gửi đủ `def_heros_1..3`, hàng 3 = "").
 //  · CrossDarkArenaInfo (CrossShadowView.js:57-130,551-604): như trên + `team_num` = 7
 //    (CrossShadowEmbattleView.js:71,85; CrossShadowView.js:205 gửi 7 cột đội hình).
 //  · CrossMatchArenaFighters (CrossPKChallengeView.js:54-95): reply là MAP hạng→dòng, client vẽ 3 ô
@@ -36,6 +37,8 @@ const MAIL = require("./mail_store");
 const MATCH = require("./arena_match");
 const persist = require("./db/persist");
 const LIVE = require("./live_state");
+// J304: 7v7 tích luỹ Duel Coin theo GIỜ — dùng CHUNG khung giờ + trần điểm của Lôi Đài (dark_arena), không chép lại.
+const DL = require("./dark_arena");
 const { E } = require("./errors");
 const { CROSS_NIGHT_END_MIN, crossMinuteVN } = require("./vn_time");
 
@@ -43,12 +46,20 @@ const NOW = () => Math.floor(Date.now() / 1000);
 const CROSS_SERVER = 0;
 const NAME = "crossArena";
 const MAIL_HOUR = 20;          // CS_PkExplain_rule điều 5: tổng kết lúc 20:00
-const Q_BAN = 11;              // CS_PkExplain_rule điều 4: chất lượng Lục đạo (11) trở lên mới được cấm
+// CS_PkExplain_rule điều 4: ninja đem cấm phải ĐÃ THỨC TỈNH (vn.json CS_PK_forbidden_tips). Client chặn
+// `quality <= Hero.QUALITY_LIUDAO` (CrossPKSetView.js:496 — LIUDAO = 11, Hero.js:1119) ⇒ ngưỡng ĐANG CHẠY
+// là 12 chứ không phải 11 như bản cũ (Q_BAN cũ vừa dùng làm mốc vừa dùng làm ngưỡng nhận).
+const Q_BAN = 11;              // mốc Lục đạo = mức BỊ CHẶN, phải TRÊN mốc này mới cấm được
+const Q_BAN_MIN = Q_BAN + 1;   // 12 = chất lượng nhỏ nhất cấm được (rule_vars.js: cs_arena_ban_q)
+const BAN_MAX = 5;             // vn.json CS_PK_SetView_onlyfive "Chỉ được cấm tối đa 5 ninja"
 
 const GV = S.GV || {};
 const KINDS = {
+  // J304b: 1v1 chỉ có MỘT đội hình (điều 3). Cột 2 của gói CrossSetArenaLineup là DANH SÁCH CẤM chứ
+  // KHÔNG phải đội thứ 2 (client CrossPKSetView.js:362 / CrossPkView.js:223 đều gửi [2, đội, cấm, ""])
+  // ⇒ teams = 1 cho mọi vòng đọc/ghi đội của chế độ này.
   "1v1": {
-    id: "1v1", teams: 2, teamSize: 5, daily: 5, cdSec: 600,
+    id: "1v1", teams: 1, teamSize: 5, daily: 5, cdSec: 600, banMax: BAN_MAX,
     openLv: () => Number(GV.CS_ARENA_OPEN_LV) || 70,
     cdCost: () => Number(GV.CS_ARENA_CD_COST_STONE) || 50,
     lineupBag: (st) => st.arena.cross_lineups,
@@ -88,14 +99,22 @@ const kindOf = (k) => KINDS[String(k)] || KINDS["1v1"];
 const kindByMatchKey = (key) => KINDS_ALL.map((id) => KINDS[id]).find((k) => k.matchKey === String(key)) || KINDS["1v1"];
 
 // ---------------------------------------------------------------- kho chung mọi server
+// J304: `points` = mốc + kho chốt tích luỹ 7v7 THEO NGƯỜI (`{at, bank}`), nằm trong kho CHUNG (server_state 0)
+// nên người đang offline vẫn được chốt đúng hạng cũ khi bị đẩy hạng — cùng cách dark_arena.js meta.acc/bank.
 function blank() {
   const boards = {};
   for (const kind of KINDS_ALL) boards[kind] = {};
-  return { boards: boards, defNotes: {} };
+  return { boards: boards, defNotes: {}, points: {} };
 }
 function normalize(d) {
   const out = blank();
   if (!d || typeof d !== "object") return out;
+  const pts = (d.points && typeof d.points === "object") ? d.points : {};
+  for (const [pid, rec] of Object.entries(pts)) {
+    const id = Number(pid);
+    if (!(id > 0) || !rec || typeof rec !== "object") continue;
+    out.points[String(id)] = { at: Number(rec.at) || 0, bank: Number(rec.bank) || 0 };
+  }
   for (const kind of KINDS_ALL) {
     const src = (d.boards && d.boards[kind]) || {};
     for (const [lv, b] of Object.entries(src)) {
@@ -203,8 +222,32 @@ function ensureRank(st, kind) {
 
 // ---------------------------------------------------------------- đội thủ của một nhân vật
 const idsOf = (s) => String(s || "").split(",").map(Number).filter(Boolean);
+// J304b — LUẬT CẤM của 1v1 (CS_PkExplain_rule điều 2-4). Gói client gửi là
+// [type, đội, DANH SÁCH CẤM, ""] (CrossPKSetView.js:362, CrossPkView.js:223) ⇒ cột 2 là CẤM, không phải
+// đội 2. Client vẽ hàng cấm từ `def_heros_2` dạng CSV (CrossPkView.js:112-130, CrossPKFoeDetial.js:96).
+const csvOfIds = (ids) => (Array.isArray(ids) ? ids : []).map(Number).filter((x) => x > 0).join(",");
+function banOf(st, kind) {
+  const k = kindOf(kind);
+  if (k.id !== "1v1") return [];
+  const bag = k.lineupBag(st) || {};
+  if (Array.isArray(bag.ban)) return bag.ban.map(Number).filter((x) => x > 0);
+  // DỮ LIỆU CŨ (người chơi đã đặt đội trước bản sửa): bản cũ cắt gói thành [đội, cấm] rồi lưu nguyên vào
+  // `bag["2"]` ⇒ cột 2 chính là danh sách cấm. Đọc ra, KHÔNG cần migrate/ghi lại.
+  const cols = Array.isArray(bag[2]) ? bag[2] : [];
+  return Array.isArray(cols[1]) ? cols[1].map(Number).filter((x) => x > 0) : [];
+}
+// Tên ninja để câu từ chối đọc được ("Nhẫn giả A bị đối thủ cấm", không phải id thô) — cùng bảng
+// ConfigData.hero mà client hiện tên (hero_busy.js:35-39 làm y hệt cho cứ điểm).
+let BAN_NAMES = null;
+function heroNameOf(heroId) {
+  if (!BAN_NAMES) {
+    BAN_NAMES = {};
+    for (const r of (S.CONFIG || {}).hero || []) BAN_NAMES[Number(r.id)] = String(r.name || "");
+  }
+  return BAN_NAMES[Number(heroId)] || ("Ninja " + heroId);
+}
 // client gửi CrossSetArenaLineup [2, đội 1, đội 2, …] (CrossPKSetView.js:362, CrossShadowView.js:205)
-// ⇒ cột 1..N của `bag[2]` là N đội thủ (N = 2 với 1v1, 7 với 7v7).
+// ⇒ cột 1..N của `bag[2]` là N đội thủ (N = 1 với 1v1, 7 với 7v7).
 function lineupsOf(st, kind, fallback) {
   const k = kindOf(kind);
   const bag = k.lineupBag(st) || {};
@@ -216,6 +259,12 @@ function lineupsOf(st, kind, fallback) {
     // fallback = false: KHÔNG bịa đội thủ cho tài khoản chưa đặt đội hình (client tự gửi
     // CrossSetArenaLineup khi thấy def_heros_1 rỗng — CrossPkView.js:190-215).
     out.push(ids.length || fallback === false ? ids : own.slice(i * k.teamSize, (i + 1) * k.teamSize));
+  }
+  // Điều 3: ninja mình cấm thì KHÔNG được dùng để THỦ (đội CÔNG không bị luật này trói — điều 2 chỉ nói
+  // đối thủ không được dùng ninja đó để ĐÁNH mình). Lọc ở đây để dữ liệu cũ lưu lẫn cũng thành đúng.
+  if (k.id === "1v1" && out.length) {
+    const banned = new Set(banOf(st, k.id));
+    if (banned.size) out[0] = out[0].filter((id) => !banned.has(id));
   }
   return out;
 }
@@ -232,6 +281,8 @@ function cardOfState(st, kind, fallback) {
     player_lv: Number(p.team_lv) || 1, icon: Number(p.icon) || 10010,
     server_id: Number(st.server_id) || 1, win_count: Number((st.arena && st.arena.win_count) || 0),
     fight_value: SNAP.totalPower(teams[0] || []), teams, team_num: k.teams,
+    // J304b: danh sách CẤM đi theo THẺ (kho chung) để người server khác thấy được khi mình offline.
+    ban: k.id === "1v1" ? banOf(st, k.id) : [],
     arena_lv: levelOf(p.team_lv),
   };
 }
@@ -283,6 +334,16 @@ function rowFromCard(card, rank, kind) {
     const recs = SNAP.snapshotTeam(teams[i] || [], null);
     out["def_heros_" + (i + 1)] = recs.length ? JSON.stringify(recs) : "";
   }
+  // J304b: 1v1 hàng 2 = DANH SÁCH CẤM dạng CSV (client CrossPkView.js:112-130 tách ","), hàng 3 = "" để
+  // màn nào đọc `.length` tới hàng 3 cũng không văng. Thẻ CŨ có 2 phần tử teams: teams[1] chính là cấm bị
+  // lưu nhầm ⇒ đọc ra, không mất tính năng cấm của người chơi đã đặt trước bản sửa.
+  if (k.id === "1v1") {
+    // Thẻ cũ có thể lưu cấm dạng ID (bag cũ) hoặc dạng bản ghi đã chụp (cardOfState cũ) ⇒ nhận cả hai.
+    const raw = Array.isArray(card.ban) ? card.ban
+      : (Array.isArray(card.teams) && card.teams.length > 1 ? card.teams[1] : []);
+    out.def_heros_2 = csvOfIds(raw.map((x) => (x && typeof x === "object" ? x.hero_id : x)));
+    out.def_heros_3 = "";
+  }
   return out;
 }
 // Hạng trống = NPC, sinh bằng CHÍNH hàm của Đấu trường (arena_ladder.npcRow/npcTeam).
@@ -293,6 +354,8 @@ function npcRow(rank, kind) {
   const json = JSON.stringify(recs);
   row.team_num = k.teams;
   for (let i = 0; i < k.teams; i += 1) row["def_heros_" + (i + 1)] = json;
+  // NPC KHÔNG có cấm (điều 2-4 chỉ áp cho người chơi) nhưng vẫn phải gửi đủ hàng để client đọc.
+  if (k.id === "1v1") { row.def_heros_2 = ""; row.def_heros_3 = ""; }
   row.fight_value = SNAP.totalPower(recs);
   return row;
 }
@@ -306,15 +369,16 @@ function rowAtLv(st, kind, lv, rank) {
   const card = board.cards[pid];
   return card ? rowFromCard(card, rank, k.id) : npcRow(rank, k.id);
 }
-// Dòng của CHÍNH mình trong CrossArenaInfo: `def_heros_1` = JSON bản ghi, `def_heros_2` = CSV id
+// Dòng của CHÍNH mình trong CrossArenaInfo: `def_heros_1` = JSON bản ghi, `def_heros_2` = CSV id CẤM
 // (CrossPkView.js:108-130 đọc đúng hai dạng đó); 7v7 JSON.parse MỌI cột (CrossShadowView.js:122-135).
 function selfRow(st, kind) {
   const k = kindOf(kind);
   const board = boardFor(k.id, myLevel(st));
   const teams = lineupsOf(st, k.id, false);
   const row = rowFromCard(cardOfState(st, k.id, false), rankIn(board, S.currentPlayerId()), k.id);
-  // 1v1: cột 2 là CSV id (CrossPkView.js:108-130); cột 3 luôn có mặt (một số màn đọc .length).
-  if (k.id === "1v1") { row["def_heros_2"] = teams[1].join(","); row["def_heros_3"] = ""; }
+  // 1v1: cột 2 là CSV DANH SÁCH CẤM (là đội mình cấm đối thủ, không phải đội 2); cột 3 luôn có mặt vì
+  // một số màn đọc `.length` tới cột 3 (CrossPKFoeDetial.js:34 cứng _teamNum = 2 nhưng tab khác đọc 3).
+  if (k.id === "1v1") { row["def_heros_2"] = csvOfIds(banOf(st, k.id)); row["def_heros_3"] = ""; }
   row.team_num = k.teams;
   row.arena_lv = myLevel(st);
   // J109: 7v7 `CrossShadowEmbattleView.js:102-123` nạp SẴN 7 đội CÔNG từ `rank.atk_heros_N` (CSV id
@@ -438,6 +502,51 @@ function hourRate(kind, rank) {
   return row ? row.point : 0;
 }
 
+// ------------------------------------------------- J304: tích luỹ Duel Coin 7v7 THEO GIỜ (từng người)
+// Luật: `RuleText.js:80` CS_ShadowExplain_rule điều 8-10 — top 200 tích luỹ mỗi giờ trong khung
+// `dark_accrue_from`..`dark_accrue_to`, tốc độ theo HẠNG, dừng khi chạm `cs_max_point`. Mốc giờ + khung +
+// trần dùng CHUNG dark_arena (windowHours/maxPoint) ⇒ Lôi Đài và LSV 7v7 không bao giờ lệch nhau.
+// Mốc `at` + `bank` lưu trong kho CHUNG theo pid ⇒ người offline vẫn được chốt đúng hạng CŨ (bankAt).
+function pointRec(pid) {
+  const id = Number(pid) || 0;
+  const pts = data().points || (data().points = {});
+  let rec = pts[String(id)];
+  if (!rec || typeof rec !== "object") rec = pts[String(id)] = { at: 0, bank: 0 };
+  rec.at = Number(rec.at) || 0;
+  rec.bank = Number(rec.bank) || 0;
+  return rec;
+}
+// Cộng phần [mốc, now) theo `rank` (hạng đang giữ) rồi dời mốc; trả số ĐÃ TÍCH nhưng CHƯA nhận.
+function accruePoint(pid, rank, nowSec) {
+  const id = Number(pid) || 0;
+  if (!(id > 0)) return 0;
+  const now = Number(nowSec) || NOW();
+  const rec = pointRec(id);
+  if (!rec.at) { rec.at = now; dirty(); return rec.bank; }
+  if (now > rec.at) {
+    const gain = DL.windowHours(rec.at, now) * hourRate("7v7", rank);
+    if (gain > 0) rec.bank = Math.min(DL.maxPoint(), rec.bank + gain);
+    rec.at = now;
+    dirty();
+  }
+  return rec.bank;
+}
+// Hạng đổi (mình thắng đè hạng trên, hoặc bị người khác đẩy khi offline) ⇒ chốt phần đã tích tới `t` theo
+// hạng CŨ rồi dời mốc để phần sau tính hạng MỚI (cùng luật dark_arena.bankAt, T63).
+function bankAt(pid, oldRank, t) {
+  const id = Number(pid) || 0;
+  if (!(id > 0)) return;
+  const now = Number(t) || NOW();
+  const rec = pointRec(id);
+  if (!rec.at) { rec.at = now; dirty(); return; }
+  if (now > rec.at) {
+    const gain = DL.windowHours(rec.at, now) * hourRate("7v7", oldRank);
+    if (gain > 0) rec.bank = Math.min(DL.maxPoint(), rec.bank + gain);
+    rec.at = now;
+    dirty();
+  }
+}
+
 function info(st, kind) {
   const k = kindOf(kind);
   const fail = open(st, k.id);
@@ -446,7 +555,10 @@ function info(st, kind) {
   // J137: client CrossShadowView.js:304 in `cc.formatStr(LANSTR.ShadowView_xiaoshi, hour_point)`,
   // dòng 310 in `total_point`; server thiếu 2 trường ⇒ màn 7v7 liên server hiện "undefined".
   // total_point = điểm Bóng Tối liên server đã nhận (currency 14 = `attr.cs_dark_arena_point`,
-  // state.js:204,632; receivePoint cộng dồn ở dòng 521) — KHÔNG bịa nguồn điểm khác.
+  // state.js:204,632; claimPoint cộng dồn) — KHÔNG bịa nguồn điểm khác.
+  // J304: mở màn cũng là một mốc tích luỹ của chính mình (dark_arena.info accrue ở lệnh ĐỌC màn);
+  // 1v1/3v3 không có thưởng giờ nên KHÔNG ghi mốc.
+  if (k.id === "7v7") accruePoint(S.currentPlayerId(), row.rank, NOW());
   return {
     rank: row, fightCount: fightCount(st, k.id),
     lastFightTime: LIVE.cdAt(st, k.liveKind),
@@ -532,10 +644,9 @@ function playerInfo(st, kind, params) {
   }
   return E.arenaFoe();
 }
-// Luật cấm (vn.json CS_PkExplain_rule điều 2-4): client hiện gửi CHUỖI RỖNG ở cột cuối
-// ([type, đội 1, đội 2, cấm] — CrossPKSetView.js:362, CrossPkView.js:223) và KHÔNG có lệnh CrossPKBan*
-// ⇒ danh sách cấm "chưa xác định" từ client. Server chỉ nhận nếu client gửi: chỉ ninja MÌNH sở hữu,
-// chất lượng ≥ 11 (điều 4), và không dùng ninja bị cấm để thủ (điều 3).
+// Luật cấm (CS_PkExplain_rule điều 2-4). J304b: gói của client là [type, đội, DANH SÁCH CẤM, ""]
+// (CrossPKSetView.js:362, CrossPkView.js:223) ⇒ cột 2 = cấm. Bản cũ đọc nhầm `p[1 + teams]` (cột 3, luôn
+// rỗng) nên KHÔNG BAO GIỜ lưu cấm; đồng thời coi cột 2 là đội 2 nên mất luôn đội thủ. Xem banOf().
 function setLineup(st, kind, params) {
   const k = kindOf(kind);
   const p = Array.isArray(params) ? params : [];
@@ -556,18 +667,21 @@ function setLineup(st, kind, params) {
     }
   }
   if (k.id === "1v1" && type === 2) {
+    // teams = 1 ⇒ cột cấm là p[2] = đúng cột client gửi.
     const ban = idsOf(p[1 + k.teams]);
-    if (ban.length) {
-      for (const id of ban) {
-        const h = st.heroes[id];
-        if (!h) return E.invalid("Ninja bị cấm không thuộc quyền sở hữu của bạn");
-        if (Number(h.quality) < Q_BAN) return E.invalid("Chỉ cấm được ninja chất lượng " + Q_BAN + " trở lên");
-      }
-      bag.ban = ban;
-      // Không dùng ninja bị cấm để thủ / để đánh (điều 3)
-      const banned = new Set(ban);
-      for (const team of ["1", "2"]) if (Array.isArray(bag[team])) bag[team] = bag[team].map((col) => col.filter((id) => !banned.has(id)));
+    if (ban.length > k.banMax) return E.invalid("Chỉ được cấm tối đa " + k.banMax + " ninja");
+    for (const id of ban) {
+      const h = st.heroes[id];
+      if (!h) return E.invalid("Ninja bị cấm không thuộc quyền sở hữu của bạn");
+      // Điều 4: phải ĐÃ THỨC TỈNH ⇒ chất lượng TRÊN mốc Lục đạo (client chặn đúng mức này).
+      if (Number(h.quality) <= Q_BAN) return E.invalid("Ninja " + heroNameOf(id) + " chưa thức tỉnh nên không cấm được (phải đạt chất lượng " + Q_BAN_MIN + " trở lên)");
     }
+    bag.ban = ban;
+    // Điều 3: KHÔNG dùng ninja mình cấm để THỦ ⇒ lọc ngay trên cột vừa gửi (bản cũ lọc `bag` rồi mới gán
+    // đè `bag[type] = cols` nên ninja bị cấm vẫn nằm trong đội thủ). Đội CÔNG không bị lọc.
+    const banned = new Set(ban);
+    for (let i = 0; i < cols.length; i += 1) cols[i] = cols[i].filter((id) => !banned.has(id));
+    if (Array.isArray(bag[2])) bag[2] = bag[2].map((col) => (Array.isArray(col) ? col.filter((id) => !banned.has(id)) : col));
   }
   bag[type] = cols;
   saveMyCard(st, k.id);
@@ -601,25 +715,25 @@ function clearCd(st, kind) {
   LIVE.setCd(st, k.liveKind, 0);
   return {};
 }
-// CrossReceiceDarkArenaRecordPoint: điểm của dải hạng trong bảng riêng của 7v7
-// (`cs_arenateam_rank_box`: point/bonus_rate), cộng vào điểm Bóng Tối liên server (currency 14 —
-// errors.js bảng tiền tệ gọi 14 là "điểm Bóng Tối liên server"). Mỗi ngày một lần.
-function receivePoint(st, kind) {
-  const k = kindOf(kind);
-  const m = miscOf(st, k.id);
-  const day = mailDayAt(NOW(), 5);  // cùng mốc reset ngày 05:00 với bộ đếm ngày
-  if (m.pointDay === day) return { point: 0, left_point: 0 };
-  const rank = rankIn(boardFor(k.id, myLevel(st)), S.currentPlayerId());
-  // J159: điểm hạng của 7vs7 do admin sửa (server_state 'rankRewards') ⇒ cộng ĐIỂM MỚI; không có
-  // khoá ⇒ đọc `cs_arenateam_rank_box.point` như cũ.
-  const ov = k.id === "7v7" ? require("./rank_rewards").rewardFor("cross_7v7", rank) : null;
-  const table = (S.CONFIG || {})[k.boxTable] || [];
-  const row = table.find((b) => rank >= Number(b.rank_start) && rank <= Number(b.rank_end)) || null;
-  const point = typeof ov === "number" ? ov : (row ? Number(row.point) || 0 : 0);
-  if (!point) return { point: 0, left_point: 0 };
-  m.pointDay = day;
-  st.attr.cs_dark_arena_point = (Number(st.attr.cs_dark_arena_point) || 0) + point;
-  return { point, left_point: 0 };
+// CrossReceiceDarkArenaRecordPoint — J304: NHẬN Duel Coin 7v7 đã tích luỹ THEO GIỜ (trước đây là stub
+// `{point:0,left_point:0}` nên bấm "Nhận" không bao giờ được gì, và bản 1 lần/ngày ở đây đã bị bỏ).
+// Luật: CS_ShadowExplain_rule điều 8-10 (RuleText.js:80), tốc độ = hourRate("7v7", hạng) — CÙNG nguồn với
+// `hour_point` trên màn và bảng `cs7_point_table` trong chữ luật. Trần `cs_max_point` (dark_arena.maxPoint).
+// Reply: `point` = số vừa cộng (CrossShadowView.js:651 mở popup), `left_point` = số còn lại chưa nhận
+// (CrossShadowView.js:660 ghi vào ô tổng) — nhận hết nên 0, cùng ngữ nghĩa ShadowView.js:555-577.
+function claimPoint(st) {
+  const max = DL.maxPoint();
+  if ((Number(st.attr.cs_dark_arena_point) || 0) >= max) return E.darkArenaMaxPoint();
+  const pid = S.currentPlayerId();
+  const rank = rankIn(boardFor("7v7", myLevel(st)), pid);
+  const point = Math.min(max, Math.floor(accruePoint(pid, rank, NOW())));
+  if (point <= 0) return { point: 0, left_point: 0 };
+  // currency 14 = `attr.cs_dark_arena_point` (state.js:980); ActiveItem type 11 cộng đúng ô này
+  // (state.js:896) ⇒ dùng grantActive để "số hứa = số vào ví".
+  S.grantActive([{ type: 11, item_id: 0, amount: point }]);
+  pointRec(pid).bank = 0;
+  dirty();
+  return { point: point, left_point: 0 };
 }
 
 
@@ -651,6 +765,13 @@ function swapWin(st, kind, foeRank) {
   const fr = Number(foeRank) || 0;
   if (!myRank || !fr || fr >= myRank) return null;
   const foePid = Number(board.byRank[fr]) || 0;
+  // J304: hạng ĐỔI ⇒ chốt phần Duel Coin đã tích tới giờ theo hạng CŨ của CẢ HAI người (người bị đẩy có
+  // thể đang OFFLINE; mốc của họ nằm trong kho chung nên vẫn chốt được), rồi mới đặt hạng mới.
+  if (k.id === "7v7") {
+    const t = NOW();
+    bankAt(pid, myRank, t);
+    if (foePid) bankAt(foePid, fr, t);
+  }
   place(board, fr, pid);
   if (foePid) place(board, myRank, foePid);
   dirty();
@@ -708,6 +829,19 @@ function fight(st, kind, params) {
     if (!atkRecs[i].length) return E.invalid("Đội " + (i + 1) + " chưa có người");
     if (!defRecs[i].length) return E.arenaFoe();
   }
+  // J304b (CS_PkExplain_rule điều 2): ninja ĐỐI THỦ đã cấm thì mình KHÔNG được dùng để đánh họ. Đọc cấm
+  // của đối thủ từ `def_heros_2` (CSV, xem rowFromCard/npcRow). NPC / người chưa cấm ⇒ danh sách rỗng ⇒
+  // KHÔNG chặn. Câu từ chối nêu TÊN ninja (heroNameOf) để người chơi biết bỏ ai.
+  if (k.id === "1v1") {
+    const banned = new Set(idsOf(foe["def_heros_2"]));
+    if (banned.size) {
+      const hit = atkRecs[0].map((r) => Number(r.hero_id)).filter((id) => banned.has(id));
+      if (hit.length) {
+        return E.invalidMsg("Không thể dùng ninja bị đối thủ cấm: " + hit.map(heroNameOf).join(", ") +
+          " — hãy chọn đội đánh khác");
+      }
+    }
+  }
   MATCH.take(st, key);
   const board = boardFor(k.id, myLevel(st));
   const seeds = [];
@@ -730,6 +864,9 @@ function fight(st, kind, params) {
       team_num: k.teams,
     };
     for (let i = 1; i <= k.teams; i += 1) { out["def_heros_" + i] = foe["def_heros_" + i] || "[]"; out["seed_" + i] = seeds[0]; }
+    // J304b: 1v1 — hàng 2 là danh sách CẤM của đối thủ (CrossPKEmbattleView.js:396-401 đọc CSV này để
+    // làm mờ + chặn ninja), hàng 3 rỗng cho màn đọc tới hàng 3.
+    if (k.id === "1v1") { out.def_heros_2 = String(foe.def_heros_2 || ""); out.def_heros_3 = ""; }
     out.def_heros = out["def_heros_1"];
     return out;
   };
@@ -974,9 +1111,10 @@ async function dueAll(nowSec) {
 }
 
 module.exports = {
-  MAIL_HOUR, Q_BAN, hourRate, rateRows,   // T181: rule_vars.js đọc đúng hằng/bảng đang chạy
+  MAIL_HOUR, Q_BAN, Q_BAN_MIN, BAN_MAX, hourRate, rateRows,   // T181: rule_vars.js đọc đúng hằng/bảng đang chạy
   NAME, CROSS_SERVER, KINDS, LEVELS, levelOf, maxLvOf, idle, data, save: dirty, ensureLoaded, saveAllCards, refreshCards, saveMyCard,
   open, status, info, matchFighters, ranks, allRankInfo, playerInfo, setLineup, history, historyInfo, clearCd,
-  receivePoint, due, dueAll, fightAllowed, shownFoes, fight, report, pendingKind, mergeDefNotes, swapWin,
+  claimPoint, accruePoint, bankAt,   // J304: tích luỹ Duel Coin 7v7 theo giờ (bỏ receivePoint 1 lần/ngày)
+  due, dueAll, fightAllowed, shownFoes, fight, report, pendingKind, mergeDefNotes, swapWin,
   rankOf: (st, kind) => rankIn(boardFor(kindOf(kind).id, myLevel(st)), S.currentPlayerId()),
 };

@@ -1,0 +1,7 @@
+PASS  2 tài khoản KHÁC server, đúng dải cấp 70 (A=S3, B=S1) — A=1 B=2
+PASS  mở được màn Liên server 1v1 — gọi hàm mở màn của client
+PASS  màn chính: hàng 1 'Đội thủ' + hàng 2 'Ninja bị cấm (đối thủ không được dùng)' — Đội thủ / Ninja bị cấm (đối thủ không được dùng)
+FAIL  màn chính: đọc được hình học 2 hàng — khong thay hang CAM tren man main
+PASS  không lỗi JS/listener (main)
+
+FAIL  kịch bản cross_1v1_flow: 4 kiểm tra đạt, 1 lỗi, 2.3 s

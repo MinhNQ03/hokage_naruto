@@ -74,7 +74,9 @@ var RuleText = (function () {
             "1. Quy tắc chiến đấu cơ bản giống như quy tắc trong đấu trường thông thường.\n" +
             "2. Trong Đấu trường 1v1 liên server, bạn có thể cấm một số ninja nhất định và đối thủ của bạn không thể thực hiện các cuộc tấn công bằng cách sử dụng những ninja này để chống lại bạn.\n" +
             "3. Tương tự, bạn không thể sử dụng ninja bị cấm để phòng thủ.\n" +
-            "4. Các ninja mà bạn cấm phải thuộc quyền sở hữu của bạn và ít nhất phải đạt chất lượng Lục đạo (Chất lượng {cs_arena_ban_q}) thì bạn mới có thể cấm họ.\n" +
+            // J304b: ngưỡng là "đã thức tỉnh" (chất lượng TRÊN Lục đạo 11 = từ {cs_arena_ban_q} trở lên),
+            // đúng như client chặn ở CrossPKSetView.js:496 và vn.json CS_PK_forbidden_tips.
+            "4. Các ninja mà bạn cấm phải thuộc quyền sở hữu của bạn và phải là ninja đã thức tỉnh (chất lượng từ {cs_arena_ban_q} trở lên) thì bạn mới có thể cấm họ.\n" +
             "5. Xếp hạng được giải quyết hàng ngày vào lúc {cs_mail_hour}:00 và phần thưởng được gửi qua hộp thư trong game.\n",
         // LSV 7v7 (CrossShadowExplain.js:26). Bỏ các câu server không có luật: giờ khoá 0h-8h, "tỷ lệ mua lại" 40/50/60%.
         CS_ShadowExplain_rule:
