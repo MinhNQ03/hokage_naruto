@@ -58,6 +58,7 @@ var CoBoss = {
     // Icon làng (thay icon "RAID BOSS" cũ — thiết kế: MỘT lối vào duy nhất).
     installEntry: function (layer) {
         // Chưa đủ cấp 40: KHÔNG hiện lối vào (server cũng chặn 43003).
+        if (Number(CoBoss.rv('cb_enabled', 0)) !== 1) return;   // J324: công tắc phát hành (server coboss.enabled), chưa mở ⇒ ẩn lối vào
         var host = layer && layer.zhuangPanMenu;
         if (!host || host._cobossEntry) return;
         var children = host.getChildren();
@@ -377,7 +378,7 @@ var CoBossHub = BaseLayer.extend({
         this.showMsg();
         var self = this;
         var timeout = function () {
-            if (!self._pending) return;
+            if (self._closed || !self._pending) return;
             self._pending = false;
             EventDispatcher.shared().removeListenerByDelgate(self, cmd);
             self._msg = 'Mất kết nối — thử lại.';
@@ -385,6 +386,7 @@ var CoBossHub = BaseLayer.extend({
         };
         EventDispatcher.shared().addListener(cmd, function (command, packet) {
             EventDispatcher.shared().removeListenerByDelgate(self, cmd);
+            if (self._closed) return;   // JSB: hub đã đóng khi gói về ⇒ không đụng node đã free
             self.unschedule(timeout);
             self._pending = false;
             if (pkgReader.getPkgError(packet)) {
@@ -510,12 +512,13 @@ var CoBossHub = BaseLayer.extend({
             'res/character/texture_' + key + '.png'], function () {
             try {
                 var arm = DragonBonesNode.create('skeleton_' + key, 'texture_' + key, 'character_' + key);
-                if (!arm || !self._content) return;
+                if (!arm || self._closed || !self._content) return;
                 arm.setScale(scale || 0.5);
                 arm.setPosition(x, y);
                 // Bounding box của DragonBones chỉ đúng SAU khi animation "wait" áp khung đầu ⇒ căn lại 2 nhịp.
                 var recenter = function () {
                     try {
+                        if (self._closed || !arm.getParent || !arm.getParent()) return false;
                         var bb = arm.getBoundingBox ? arm.getBoundingBox() : null;
                         if (bb && bb.width > 1 && bb.height > 1) {
                             arm.setPosition(x - (bb.x + bb.width / 2), y - (bb.y + bb.height / 2));
@@ -847,6 +850,7 @@ var CoBossHub = BaseLayer.extend({
 
     openPicker: function () {
         var self = this;
+        if (this._closed) return;
         var room = this._info && this._info.room;
         if (!room) return;
         var me = this.meOf(room);
@@ -910,6 +914,7 @@ var CoBossHub = BaseLayer.extend({
     },
 
     close: function () {
+        this._closed = true;
         if (this._picker) { this._picker.removeFromParent(true); this._picker = null; }
         try { EventDispatcher.shared().removeListenerByDelgate(this); } catch (e) { /* chưa đăng ký */ }
         this.unscheduleAllCallbacks();
@@ -918,6 +923,7 @@ var CoBossHub = BaseLayer.extend({
     },
 
     onExit: function () {
+        this._closed = true;
         try { EventDispatcher.shared().removeListenerByDelgate(this); } catch (e) { /* bỏ */ }
         this.unscheduleAllCallbacks();
         this._super();
@@ -985,7 +991,7 @@ CoBoss.openResult = function (d) {
     board.addChild(hpTxt);
     var rows = d.rows || [];
     for (var i = 0; i < Math.min(CoBoss.roomSize(null), rows.length); i++) {
-        var r = rows[i], y = 356 - i * 52;
+        var r = rows[i], y = 356 - i * 48;   // J324: bước 48 + dòng phụ ở y-22 (trước: 52 / y-33 đè dòng kế)
         var line = new cc.LabelTTF((r.mvp ? '' : '#' + (i + 1) + '  ') + (r.name || '') + '  ·  ' + CoBoss.num(r.dmg) + ' sát thương  ·  ' + (r.pct || 0) + '%'
             + (r.mode === 'help' ? '  ·  trợ giúp (không tốn chìa)' : ''), 'Arial', 17);
         line.setAnchorPoint(0, 0.5);
@@ -1000,7 +1006,7 @@ CoBoss.openResult = function (d) {
         if (note) {
             var nl = new cc.LabelTTF(note, 'Arial', 13);
             nl.setAnchorPoint(0, 0.5);
-            nl.setPosition(340, y - 33);
+            nl.setPosition(340, y - 22);
             nl.setColor(cc.color(255, 170, 130));
             board.addChild(nl);
         }
@@ -1015,7 +1021,7 @@ CoBoss.openResult = function (d) {
             }).join(' · ');
             var pl = new cc.LabelTTF('+ ' + perText, 'Arial', 13);
             pl.setAnchorPoint(0, 0.5);
-            pl.setPosition(340, y - 18);
+            pl.setPosition(340, y - 22);
             pl.setColor(cc.color(186, 206, 190));
             board.addChild(pl);
         }

@@ -280,6 +280,7 @@ function build() {
     gboss_point_day_cap: tune["guild_boss.point_day_cap"],
     // T279a — Hợp Kích "Huyết Nguyệt Thảo Phạt" (tunables coboss.*). Màn Thể lệ của tính năng đọc các
     // trường `cb_*` này; mọi khoá coboss.* đều xuất hiện ở đây (test t181 bắt buộc).
+    cb_enabled: tune["coboss.enabled"],
     cb_open_lv: tune["coboss.open_lv"],
     cb_room_size: tune["coboss.room_size"],
     cb_slots: tune["coboss.slots"],

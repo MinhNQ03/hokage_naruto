@@ -771,6 +771,13 @@ const DEFS = {
   //   · `coboss.diff_hp` / `coboss.diff_atk` là MẢNG 4 độ khó ⇒ tách thành diff_hp_1..4 / diff_atk_1..4.
   //   · `coboss.week_heroes` (6-9 ninja) và `coboss.boss_rotation` (dãy boss) là danh sách id cấu hình
   //     ⇒ là HẰNG SỐ trong coboss.js (kèm nguồn ConfigData), xoay theo tuần; không đổi được từ console.
+  "coboss.enabled": {
+    // Chạy thật = 0. Bộ test (MOCK_TEST=1) mặc định mở để các test coboss cũ chạy; test cổng dùng COBOSS_GATE_TEST=1.
+    def: (process.env.MOCK_TEST === "1" && process.env.COBOSS_GATE_TEST !== "1") ? 1 : 0, min: 0, max: 1, unit: "0/1",
+    desc: "Hợp Kích: CÔNG TẮC phát hành (0 = đóng: server từ chối mọi lệnh CoBoss*, CoBossInfo báo closed, client ẩn lối vào làng; 1 = mở). Mặc định 0 tới khi người dùng cho mở.",
+    src: "J324 — cổng phát hành Huyết Nguyệt",
+    warn: null,
+  },
   "coboss.open_lv": {
     def: 40, min: 1, max: 999, unit: "cấp",
     desc: "Hợp Kích: cấp nhân vật tối thiểu để mở tính năng.",

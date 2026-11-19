@@ -4009,6 +4009,8 @@ var RaidTeamView=BaseLayer.extend({
         // zhuangPanMenu có thể được dựng SAU onEnter ⇒ thử lại vài nhịp (idempotent, không nhân đôi icon).
         this.scheduleOnce(function(){CoBoss.installEntry(self);},0.6);
         this.scheduleOnce(function(){CoBoss.installEntry(self);},1.8);
+        this.scheduleOnce(function(){CoBoss.installEntry(self);},4);
+        this.scheduleOnce(function(){CoBoss.installEntry(self);},8);
         if(RaidTeam._reopen){RaidTeam._reopen=false;this.scheduleOnce(function(){RaidTeam.open();},.3);}};
 })();
 
