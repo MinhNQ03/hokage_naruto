@@ -155,7 +155,18 @@ module.exports = {
       const locked = shopLevelFail(REFRESH_SHOP[id]);
       if (locked) return locked;
     }
-    const fail = S.charge(row.price_type, row.price);
+    // J338b (người dùng 19/11): làm mới tháp KHÔNG bán theo dòng giá của ConfigData. Tháp Vô Cực (10,
+    // 17001) miễn phí; Tháp Mở rộng (11-14, 19001-19004) TỐN `tower_ex.refresh_kc` Kim cương (price_type
+    // 2) MỖI lần — nguồn: RuleText.js:137 "Tháp mở rộng chỉ làm mới bằng kim cương … không có lượt làm
+    // mới miễn phí" + người dùng 19/11. Giá chỉ đọc từ tunable, không hardcode. Trừ tiền TRƯỚC khi trừ
+    // lượt/làm mới: thiếu kim cương ⇒ E.money, KHÔNG mất lượt tháng (client chặn y hệt ở onRefresh).
+    let priceType = row.price_type;
+    let price = row.price;
+    if (monthly) {
+      priceType = 2; // kim cương (currency["stone"]) — cùng price_type của goods2 dòng 2
+      price = TR.towerOf(id) === 10 ? 0 : TUNE.get("tower_ex.refresh_kc");
+    }
+    const fail = S.charge(priceType, price);
     if (fail) return fail;
     const n = Number(row.value) || 0;
     // Mua vàng bằng kim cương (goods2 2001, màn ShopGold): có tỉ lệ BẠO KÍCH ×2 tính theo

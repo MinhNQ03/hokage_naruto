@@ -9,6 +9,7 @@
 const path = require("path");
 const S = require(path.join(__dirname, "../../server/state"));
 const SIDE = require(path.join(__dirname, "../../server/side_effects"));
+const TUNE = require(path.join(__dirname, "../../server/tunables"));
 const H = require(path.join(__dirname, "../../server/rpc_handlers")).loadHandlers();
 let TR = null;
 try { TR = require(path.join(__dirname, "../../server/tower_refresh")); } catch (e) { TR = null; }
@@ -122,5 +123,50 @@ pi(17001); daily(17001); info(10); H.ServerInfo([]);
 check(noTimes(), "[chỉ đọc] ServerInfo/DailyGet/NoEndTowerInfo không tạo khoá thời điểm");
 check(Number(S.goods2Count[17001]) === 1, "[chỉ đọc] giá trị goods2Count giữ nguyên");
 
-console.log(fails ? ("=== FAIL " + fails + " mục ===") : "=== ALL PASS ===");
-process.exit(fails ? 1 : 0);
+// ---- 9) J338b: PHÍ làm mới — tháp 11-14 tốn `tower_ex.refresh_kc` Kim cương MỖI lần; tháp 10 vẫn 0 ----
+// Nguồn: RuleText.js:137 "Tháp mở rộng chỉ làm mới bằng kim cương … (không có lượt làm mới miễn phí)"
+// + người dùng 19/11 (5.000 KC). Trước J338b: BuyGoods2 [19001] trừ 0 KC vì bán dòng 1 price 0.
+clearMonthly();
+S.attr.stone = 30000;
+S.misc.noEnd = { 10: { layer: 4, max_layer: 7, chest: 1 }, 11: { layer: 6, max_layer: 8, chest: 2 } };
+let kc0 = stone();
+r = buy(19001);
+check(!(r && r.error), "[phí] tháp 11 đủ KC ⇒ làm mới được (" + JSON.stringify(r) + ")");
+check(kc0 - stone() === 5000, "[phí] trừ ĐÚNG 5000 KC (delta túi " + (kc0 - stone()) + ")");
+check(info(11).layer === 0 && Number(info(11).max_layer) === 8, "[phí] tháp 11 về tầng 1, GIỮ max_layer 8");
+d0 = stone();
+r = buy(19001);
+check(!!(r && r.error) && stone() === d0, "[phí] lần 2 cùng tháng bị từ chối, KC không đổi");
+
+// Thiếu KC ⇒ từ chối, KHÔNG trừ lượt (lượt còn nguyên), giá KHÔNG trừ ví.
+clearMonthly();
+S.attr.stone = 4999;
+S.misc.noEnd = { 11: { layer: 5, max_layer: 5, chest: 0 } };
+d0 = stone();
+r = buy(19001);
+check(!!(r && r.error) && stone() === d0, "[thiếu KC] bị từ chối, không trừ KC (" + JSON.stringify(r && r.error) + ")");
+check(pi(19001).count === 0 && info(11).layer === 5, "[thiếu KC] KHÔNG mất lượt, tháp không đổi (layer=" + info(11).layer + ")");
+
+// Tháp Vô Cực (10) KHÔNG đổi hành vi: miễn phí.
+S.attr.stone = 30000;
+d0 = stone();
+r = buy(17001);
+check(!(r && r.error) && stone() === d0, "[tháp 10] vẫn MIỄN PHÍ, KC không đổi (" + stone() + ")");
+
+// ---- 10) Đổi tunable tower_ex.refresh_kc = 7000 ⇒ server trừ 7000 + RuleVars gửi 7000 (một nguồn giá) ----
+(async () => {
+  await TUNE.reload({ query: async () => ({ rows: [{ key: "tower_ex.refresh_kc", value: "7000" }] }) });
+  clearMonthly();
+  S.attr.stone = 30000;
+  S.misc.noEnd = { 12: { layer: 2, max_layer: 2, chest: 0 } };
+  d0 = stone();
+  r = buy(19002);
+  check(!(r && r.error) && (d0 - stone()) === 7000, "[tunable 7000] server trừ 7000 KC (delta " + (d0 - stone()) + ")");
+  const rv = H.RuleVars([]);
+  check(Number(rv.tower_ex_refresh_kc) === 7000, "[tunable 7000] RuleVars gửi tower_ex_refresh_kc = " + rv.tower_ex_refresh_kc);
+  await TUNE.reload({ query: async () => ({ rows: [] }) });
+  check(Number(H.RuleVars([]).tower_ex_refresh_kc) === 5000, "[tunable mặc định] trả lại 5000");
+
+  console.log(fails ? ("=== FAIL " + fails + " mục ===") : "=== ALL PASS ===");
+  process.exit(fails ? 1 : 0);
+})();

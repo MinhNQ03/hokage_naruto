@@ -535,6 +535,12 @@ const DEFS = {
     src: "work/server/handlers/zz_modes.js towerExRows; luật người dùng 13/11",
     warn: null,
   },
+  "tower_ex.refresh_kc": {
+    def: 5000, min: 0, max: 1000000, step: 100, unit: "Kim cương / lần",
+    desc: "Giá MỘT lần làm mới tháp của Tháp mở rộng (độ khó 11-14, goods2 19001-19004). Tháp Vô Cực (tháp 10, 17001) vẫn miễn phí. Thiếu kim cương ⇒ từ chối, KHÔNG mất lượt tháng.",
+    src: "work/client/src/mainCtrl/RuleText.js:137 (Tháp mở rộng chỉ làm mới bằng kim cương, không có lượt làm mới miễn phí); người dùng 19/11",
+    warn: null,
+  },
   "tower_ex.silver_key": {
     def: 10, min: 0, max: 100000, unit: "Chìa bạc / ải",
     desc: "Số Chìa bạc (item 10420) ở các ải Tháp mở rộng (11-14) vốn đã có Chìa bạc (không thêm vào ải không có). 0 = giữ số gốc trong config.",
