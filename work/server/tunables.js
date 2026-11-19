@@ -839,19 +839,19 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_hp_2": {
-    def: 3, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 2, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 2.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
   },
   "coboss.diff_hp_3": {
-    def: 0.5, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 3, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 3.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
   },
   "coboss.diff_hp_4": {
-    def: 4, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 5, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 4.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,

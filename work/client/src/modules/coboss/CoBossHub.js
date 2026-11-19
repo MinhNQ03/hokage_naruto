@@ -414,7 +414,12 @@ var CoBossHub = BaseLayer.extend({
         }, this);
     },
 
-    showMsg: function () { if (this._msgLabel) this._msgLabel.setString(String(this._msg || '')); },
+    showMsg: function () {
+        var t = String(this._msg || '');
+        // Thông báo "thiếu người" giữ 6 giây dù nhịp làm mới phòng xoá _msg.
+        if (!t && this._stickyMsg && Date.now() - this._stickyMsg.at < 6000) t = this._stickyMsg.text;
+        if (this._msgLabel) this._msgLabel.setString(t);
+    },
 
     // ---------- render ----------
     render: function () {
@@ -793,6 +798,7 @@ var CoBossHub = BaseLayer.extend({
             this.button(few ? 'CẦN ≥' + need + ' NGƯỜI' : 'BẮT ĐẦU', 840, 360, 160, 42, function () {
                 if (few) {
                     self._msg = 'Độ khó ' + room.diff + ' cần ít nhất ' + need + ' người (phòng đang có ' + room.members.length + ').';
+                    self._stickyMsg = { at: Date.now(), text: self._msg };
                     self.showMsg();
                     return;
                 }
