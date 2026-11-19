@@ -742,6 +742,7 @@ async function loadGiftcodeList() {
   const q = $("#gcFilter").value.trim();
   const d = await api("/api/giftcodes?q=" + encodeURIComponent(q) + "&limit=100");
   if (!d.rows.length) { box.innerHTML = '<div class="empty">Chưa có mã nào.</div>'; return; }
+  gcRows = new Map(d.rows.map((r) => [r.code, r]));
   box.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Mã</th><th>Phần thưởng</th><th class="num">Đã dùng</th>' +
     "<th>Giới hạn</th><th>Server</th><th>Hạn</th><th>Trạng thái</th><th></th></tr></thead><tbody>" +
     d.rows.map((r) => "<tr><td><b class=\"mono\">" + esc(r.code) + "</b>" + (r.note ? '<br><span class="muted">' + esc(r.note) + "</span>" : "") +
@@ -752,10 +753,89 @@ async function loadGiftcodeList() {
       '<button type="button" class="btn btn-sm" data-uses="' + esc(r.code) + '">Ai đã dùng</button> ' +
       (r.enabled ? '<button type="button" class="btn btn-sm btn-danger" data-off="' + esc(r.code) + '">Khoá</button>'
         : '<button type="button" class="btn btn-sm" data-on="' + esc(r.code) + '">Mở</button>') +
+      ' <button type="button" class="btn btn-sm" data-edit="' + esc(r.code) + '">Sửa</button>' +
+      ' <button type="button" class="btn btn-sm btn-danger" data-del="' + esc(r.code) + '">Xoá</button>' +
       "</td></tr>").join("") + "</tbody></table></div>";
   $$("#gcList [data-uses]").forEach((b) => b.addEventListener("click", () => showGiftUses(b.dataset.uses)));
   $$("#gcList [data-off]").forEach((b) => b.addEventListener("click", () => toggleGift(b.dataset.off, false)));
   $$("#gcList [data-on]").forEach((b) => b.addEventListener("click", () => toggleGift(b.dataset.on, true)));
+  $$("#gcList [data-edit]").forEach((b) => b.addEventListener("click", () => editGift(b.dataset.edit)));
+  $$("#gcList [data-del]").forEach((b) => b.addEventListener("click", () => deleteGift(b.dataset.del)));
+}
+
+let gcRows = new Map();
+// ISO → giá trị ô datetime-local theo giờ máy.
+function gcLocalInput(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+
+// Sửa cài đặt một mã (không đổi tên — lượt dùng đã ghi gắn theo tên mã).
+function editGift(code) {
+  if (!guardWrite()) return;
+  const r = gcRows.get(code);
+  if (!r) return toast("Không thấy mã " + code + ", bấm Xem để tải lại", true);
+  openModal({
+    title: "Sửa mã " + code,
+    body: '<p class="card-sub">Tên mã không đổi được (lượt đã dùng gắn theo tên). Muốn đổi tên: tạo mã mới rồi xoá mã này. ' +
+        "Đã dùng: " + fmt(r.used) + " lượt.</p>" +
+      '<div class="field-row">' +
+        '<div class="field"><label for="geMax">Tổng lượt dùng (0 = không giới hạn)</label><input id="geMax" type="number" min="0" value="' + r.max_uses + '"></div>' +
+        '<div class="field"><label for="gePer">Mỗi tài khoản (lần)</label><input id="gePer" type="number" min="1" max="1000" value="' + r.per_account + '"></div>' +
+        '<div class="field"><label for="geServer">Server áp dụng</label><select id="geServer"><option value="0">Mọi server</option>' +
+          state.servers.map((s) => '<option value="' + s.id + '"' + (Number(r.server_id) === Number(s.id) ? " selected" : "") + ">" + esc(s.name) + "</option>").join("") + "</select></div>" +
+      "</div>" +
+      '<div class="field-row" style="margin-top:10px">' +
+        '<div class="field"><label for="geStart">Bắt đầu (bỏ trống = ngay)</label><input id="geStart" type="datetime-local" value="' + gcLocalInput(r.starts_at) + '"></div>' +
+        '<div class="field"><label for="geEnd">Hạn dùng (bỏ trống = không hạn)</label><input id="geEnd" type="datetime-local" value="' + gcLocalInput(r.expires_at) + '"></div>' +
+      "</div>" +
+      '<div class="field" style="margin-top:10px"><label for="geNote">Ghi chú</label><input id="geNote" maxlength="200" value="' + esc(r.note || "") + '"></div>' +
+      '<div class="section-label" style="margin-top:10px">Phần thưởng</div><div id="geRewards"></div>' +
+      '<div class="field" style="margin-top:10px"><label for="geReason">Lý do (bắt buộc)</label><input id="geReason" maxlength="300" placeholder="vd: thêm quà theo sự kiện"></div>',
+    okLabel: "Lưu",
+    onOk: async () => {
+      const reason = $("#geReason").value.trim();
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      await api("/api/giftcodes/" + encodeURIComponent(code) + "/update", { method: "POST", body: {
+        max_uses: Number($("#geMax").value || 0),
+        per_account: Number($("#gePer").value || 1),
+        server_id: Number($("#geServer").value || 0),
+        starts_at: $("#geStart").value ? new Date($("#geStart").value).toISOString() : "",
+        expires_at: $("#geEnd").value ? new Date($("#geEnd").value).toISOString() : "",
+        note: $("#geNote").value.trim(),
+        rewards: collectRewards("geRewards"),
+        reason,
+      } });
+      toast("Đã lưu mã " + code);
+      await loadGiftcodeList();
+    },
+  });
+  mountRewards("geRewards", r.rewards || [], {});
+}
+
+// Xoá hẳn một mã (kèm lịch sử ai đã dùng; bản chụp nằm trong nhật ký GM).
+function deleteGift(code) {
+  if (!guardWrite()) return;
+  const r = gcRows.get(code) || {};
+  openModal({
+    title: "Xoá mã " + code,
+    body: '<p class="card-sub">Xoá hẳn mã này' + (r.used ? " và lịch sử " + fmt(r.used) + " lượt đã dùng" : "") +
+        ". Người chơi nhập mã sẽ báo không tồn tại. Chỉ muốn tạm dừng thì dùng <b>Khoá</b>.</p>" +
+      '<div class="field"><label for="delReason">Lý do (bắt buộc)</label>' +
+      '<input id="delReason" maxlength="300" placeholder="vd: tạo nhầm mã"></div>',
+    okLabel: "Xoá mã",
+    danger: true,
+    onOk: async () => {
+      const reason = $("#delReason").value.trim();
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      await api("/api/giftcodes/" + encodeURIComponent(code) + "/delete", { method: "POST", body: { reason } });
+      toast("Đã xoá " + code);
+      await loadGiftcodeList();
+    },
+  });
 }
 
 async function toggleGift(code, enable) {

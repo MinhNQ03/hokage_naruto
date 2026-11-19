@@ -79,6 +79,40 @@ async function list(ctx) {
   };
 }
 
+// Mã trên URL: đã encodeURIComponent ở trang (mã tự nhập có dấu cách / chữ có dấu).
+function codeParam(ctx) {
+  let raw = String(ctx.params[0] || "");
+  try { raw = decodeURIComponent(raw); } catch (e) { throw httpError(400, "Mã trên đường dẫn không hợp lệ"); }
+  return raw.trim().toUpperCase();
+}
+
+// Cài đặt chung của một mã (dùng cho Tạo và Sửa): giới hạn, server, thời gian, ghi chú, phần thưởng.
+function readSettings(body) {
+  const maxUses = bodyInt(body, "max_uses", 1e9);
+  const perAccount = bodyInt(body, "per_account", 1000) || 1;
+  const serverId = bodyInt(body, "server_id", 1e6);
+  const note = bodyText(body, "note", 200);
+  const startsAt = bodyText(body, "starts_at", 40);
+  const expiresAt = bodyText(body, "expires_at", 40);
+  if (maxUses < 0) throw httpError(400, "Giới hạn lượt dùng không được âm");
+  if (perAccount < 1 || perAccount > 1000) throw httpError(400, "Số lần mỗi tài khoản phải trong 1..1000");
+  if (maxUses > 0 && perAccount > maxUses) throw httpError(400, "Số lần mỗi tài khoản không được lớn hơn tổng lượt dùng");
+  const norm = normalize(body.rewards);
+  if (norm.error) throw httpError(400, norm.error);
+  const start = startsAt ? new Date(startsAt) : null;
+  const end = expiresAt ? new Date(expiresAt) : null;
+  if (start && Number.isNaN(start.getTime())) throw httpError(400, "Thời gian bắt đầu không hợp lệ");
+  if (end && Number.isNaN(end.getTime())) throw httpError(400, "Hạn dùng không hợp lệ");
+  if (start && end && end.getTime() <= start.getTime()) throw httpError(400, "Hạn dùng phải sau thời gian bắt đầu");
+  return { maxUses, perAccount, serverId, note, start, end, rewards: norm.rewards };
+}
+
+async function checkServer(client, serverId) {
+  if (!serverId) return;
+  const sv = await client.query("SELECT id FROM servers WHERE id = $1", [serverId]);
+  if (!sv.rows.length) throw httpError(404, "Không tìm thấy server");
+}
+
 async function create(ctx) {
   const reason = bodyText(ctx.body, "reason", 300);
   const note = bodyText(ctx.body, "note", 200);
@@ -173,7 +207,7 @@ async function create(ctx) {
 
 // Bật/khoá một mã (không xoá: lịch sử dùng vẫn còn trong gift_code_uses + ledger).
 async function setEnabled(ctx, enabled) {
-  const code = String(ctx.params[0] || "").toUpperCase();
+  const code = codeParam(ctx);
   const reason = bodyText(ctx.body, "reason", 300);
   if (reason.length < 3) throw httpError(400, "Bắt buộc nhập lý do (ít nhất 3 ký tự)");
   return tx(async (client) => {
@@ -197,7 +231,7 @@ const enable = (ctx) => setEnabled(ctx, true);
 
 // Ai đã dùng mã này (đọc gift_code_uses — bảng do game ghi).
 async function uses(ctx) {
-  const code = String(ctx.params[0] || "").toUpperCase();
+  const code = codeParam(ctx);
   const { rows } = await pool.query(
     `SELECT u.character_id, c.name AS character_name, c.server_id, s.name AS server_name,
             a.username, u.uses, u.used_at, u.last_used_at
@@ -221,4 +255,58 @@ async function uses(ctx) {
   };
 }
 
-module.exports = { list, create, disable, enable, uses };
+const ROW_COLS = "code, rewards, max_uses, per_account, server_id, starts_at, expires_at, note, enabled";
+
+// Sửa cài đặt một mã (KHÔNG đổi tên mã: lượt dùng đã ghi gắn theo tên; muốn đổi tên ⇒ tạo mã mới + xoá mã cũ).
+async function update(ctx) {
+  const code = codeParam(ctx);
+  const reason = bodyText(ctx.body, "reason", 300);
+  if (reason.length < 3) throw httpError(400, "Bắt buộc nhập lý do (ít nhất 3 ký tự)");
+  const v = readSettings(ctx.body);
+  return tx(async (client) => {
+    const cur = await client.query("SELECT " + ROW_COLS + " FROM gift_codes WHERE code = $1 FOR UPDATE", [code]);
+    if (!cur.rows.length) throw httpError(404, "Không tìm thấy mã quà tặng");
+    await checkServer(client, v.serverId);
+    await client.query(
+      `UPDATE gift_codes SET rewards = $2::jsonb, max_uses = $3, per_account = $4, server_id = $5,
+              starts_at = $6::timestamptz, expires_at = $7::timestamptz, note = $8
+        WHERE code = $1`,
+      [code, JSON.stringify(v.rewards), v.maxUses, v.perAccount, v.serverId || null, v.start, v.end, v.note || null]
+    );
+    const after = {
+      code, max_uses: v.maxUses, per_account: v.perAccount, server_id: v.serverId || null,
+      starts_at: v.start, expires_at: v.end, note: v.note || null,
+      rewards: v.rewards.map(viewReward),
+    };
+    const audit = await writeAudit(client, {
+      adminId: ctx.admin.id, ip: ctx.ip, action: "giftcode_update", targetType: "giftcode",
+      targetId: null, before: cur.rows[0], after, reason,
+    });
+    await notify(client, { type: "gift_codes", audit_id: audit.id });
+    return Object.assign({ audit, summary: describe(v.rewards) }, after);
+  });
+}
+
+// Xoá hẳn một mã. Lượt dùng (gift_code_uses) bị xoá theo (FK ON DELETE CASCADE); bản chụp mã + số lượt
+// nằm lại trong nhật ký GM. Game bỏ mã khỏi bộ nhớ ngay khi nhận NOTIFY.
+async function remove(ctx) {
+  const code = codeParam(ctx);
+  const reason = bodyText(ctx.body, "reason", 300);
+  if (reason.length < 3) throw httpError(400, "Bắt buộc nhập lý do (ít nhất 3 ký tự)");
+  return tx(async (client) => {
+    const cur = await client.query("SELECT " + ROW_COLS + " FROM gift_codes WHERE code = $1 FOR UPDATE", [code]);
+    if (!cur.rows.length) throw httpError(404, "Không tìm thấy mã quà tặng");
+    const u = await client.query(
+      "SELECT COALESCE(SUM(uses), 0)::int AS uses, count(*)::int AS players FROM gift_code_uses WHERE code = $1", [code]);
+    await client.query("DELETE FROM gift_code_uses WHERE code = $1", [code]);
+    await client.query("DELETE FROM gift_codes WHERE code = $1", [code]);
+    const audit = await writeAudit(client, {
+      adminId: ctx.admin.id, ip: ctx.ip, action: "giftcode_delete", targetType: "giftcode",
+      targetId: null, before: Object.assign({}, cur.rows[0], u.rows[0]), after: null, reason,
+    });
+    await notify(client, { type: "gift_codes", audit_id: audit.id });
+    return { code, deleted: true, uses: u.rows[0].uses, audit };
+  });
+}
+
+module.exports = { list, create, update, remove, disable, enable, uses };
