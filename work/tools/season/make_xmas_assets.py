@@ -105,7 +105,8 @@ def comps(F, cells, W, H, nc, nr):
     for i, c in cell_of.items(): res.setdefault(c, []).append(i)
     return lab, res
 
-manifest = {}; report = []; used = []
+ONLY3 = os.environ.get('XMAS_ONLY3') == '1'   # J342: chỉ chạy sheet 3, giữ manifest cũ
+manifest = json.load(open(OUT + '/manifest.json')) if ONLY3 and os.path.exists(OUT + '/manifest.json') else {}; report = []; used = []
 def emit(name, snow, orig_path, tag):
     orig = load_orig(orig_path); cv, sc = fit(snow, orig)
     ok = sc >= 0.8
@@ -127,26 +128,37 @@ def sheet(path, grid, names, wm=None):
         sp = rgba.copy(); sp[..., 3] = np.where(reg, sp[..., 3], 0)
         emit(names[nm][0], sp, BLD + '/' + names[nm][1], names[nm][2])
 
-N1 = {'bang_hoi_guild': ('huo', 'bang_hoi_guild.png', 'main_scene_union/huo'),
-      'cot_truyen_gate_house': ('sdfsd', 'cot_truyen_gate_house.png', 'main_scene_main/sdfsd'),
-      'dau_truong_arena': ('mainbg_fight', 'dau_truong_arena.png', 'mainbg_fight'),
-      'hoc_vien_ninja': ('mainbg_school', 'hoc_vien_ninja.png', 'mainbg_school'),
-      'nhiem_vu_mission': ('mainbg_mission', 'nhiem_vu_mission.png', 'mainbg_mission')}
-sheet(BLD + '/snow/Gemini_Generated_Image_3v980e3v980e3v98.png',
-      [['bang_hoi_guild', 'cot_truyen_gate_house', 'dau_truong_arena'], [None, 'hoc_vien_ninja', 'nhiem_vu_mission']], N1)
-N2 = {'thu_mailbox': ('mainbg_mail', 'thu_mailbox.png', 'mainbg_mail'),
-      'bi_bao': ('asdvsdaxcvads', 'bi_bao_treasure_stone_platform.png', 'main_scene_treasure/asdvsdaxcvads'),
-      'torii': ('dfgdffshh_torii', 'tranh_ba_torii_gate.png', 'tranh_ba_torii_gate'),
-      'tails': ('mainscenetails_dfgdgf', 'vi_thu_tails_a.png', 'mainscenetails/dfgdgf'),
-      'tower': ('Bitmap 1', 'thap_tower.png', 'main_scene_tower/Bitmap 1'),
-      'lost': ('biulding', 'that_lac_losttower_building.png', 'mainSceneLostTower/biulding'),
-      'shadow': ('mainbg_shadow', 'dau_truong_shadow.png', 'mainbg_shadow'),
-      'mine': ('sdvdsdasd', 'khoang_san_mine.png', 'main_scene_mine/sdvdsdasd.png'),
-      'mat': ('luc_dao_shop_mat', 'luc_dao_shop_mat.png', 'luc_dao_shop_mat')}
-sheet(BLD + '/snow/Gemini_Generated_Image_i5xltbi5xltbi5xl.png',
-      [['thu_mailbox', 'bi_bao', 'torii'], ['tails', 'tower', 'lost'], ['shadow', 'mine', 'mat']], N2, wm=(1040, 745, 1110, 795))
+if not ONLY3:
+    N1 = {'bang_hoi_guild': ('huo', 'bang_hoi_guild.png', 'main_scene_union/huo'),
+          'cot_truyen_gate_house': ('sdfsd', 'cot_truyen_gate_house.png', 'main_scene_main/sdfsd'),
+          'dau_truong_arena': ('mainbg_fight', 'dau_truong_arena.png', 'mainbg_fight'),
+          'hoc_vien_ninja': ('mainbg_school', 'hoc_vien_ninja.png', 'mainbg_school'),
+          'nhiem_vu_mission': ('mainbg_mission', 'nhiem_vu_mission.png', 'mainbg_mission')}
+    sheet(BLD + '/snow/Gemini_Generated_Image_3v980e3v980e3v98.png',
+          [['bang_hoi_guild', 'cot_truyen_gate_house', 'dau_truong_arena'], [None, 'hoc_vien_ninja', 'nhiem_vu_mission']], N1)
+    N2 = {'thu_mailbox': ('mainbg_mail', 'thu_mailbox.png', 'mainbg_mail'),
+          'bi_bao': ('asdvsdaxcvads', 'bi_bao_treasure_stone_platform.png', 'main_scene_treasure/asdvsdaxcvads'),
+          'torii': ('dfgdffshh_torii', 'tranh_ba_torii_gate.png', 'tranh_ba_torii_gate'),
+          'tails': ('mainscenetails_dfgdgf', 'vi_thu_tails_a.png', 'mainscenetails/dfgdgf'),
+          'tower': ('Bitmap 1', 'thap_tower.png', 'main_scene_tower/Bitmap 1'),
+          'lost': ('biulding', 'that_lac_losttower_building.png', 'mainSceneLostTower/biulding'),
+          'shadow': ('mainbg_shadow', 'dau_truong_shadow.png', 'mainbg_shadow'),
+          'mine': ('sdvdsdasd', 'khoang_san_mine.png', 'main_scene_mine/sdvdsdasd.png'),
+          'mat': ('luc_dao_shop_mat', 'luc_dao_shop_mat.png', 'luc_dao_shop_mat')}
+    sheet(BLD + '/snow/Gemini_Generated_Image_i5xltbi5xltbi5xl.png',
+          [['thu_mailbox', 'bi_bao', 'torii'], ['tails', 'tower', 'lost'], ['shadow', 'mine', 'mat']], N2, wm=(1040, 745, 1110, 795))
 
+# J342: sheet 3 (cây Săn Bắt / cổng Tranh Bá / Vĩ thú) — cả 3 là part DragonBones
+N3 = {'tree': ('main_tree', 'rung_forest_tree.png', 'main_scene_tree/main_tree.png'),
+      'torii': ('men', 'tranh_ba_torii_gate.png', 'main_scene_door/men'),
+      'tails': ('dfgdgf_tails', 'vi_thu_tails_a.png', 'mainscenetails/dfgdgf')}
+if os.environ.get('XMAS_V1') == '1': sheet(BLD + '/snow/tree_torii_vithu_snow.png', [['tree', 'torii', 'tails']], N3, wm=(1220, 640, 1290, 690))
+else: sheet(BLD + '/snow/tree_torii_vithu_snow_v2.png', [['tree', 'torii', 'tails']], N3, wm=(905, 465, 965, 510))  # v2 (1024x572)
 # ---- terrain
+if ONLY3:
+    for r in report: print(*r, sep=' | ')
+    json.dump(manifest, open(OUT + '/manifest.json', 'w'), indent=1, sort_keys=True, ensure_ascii=False)
+    exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'make_xmas_atlas.py')).read()); sys.exit(0)
 def terrain(f, name, orig, crop_row=None, wm=True):
     rgb = np.asarray(Image.open(BG + '/' + f).convert('RGB'))
     if wm: rgb = inpaint(rgb, (1500, 620, 1584, 672))

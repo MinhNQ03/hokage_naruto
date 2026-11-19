@@ -1,0 +1,130 @@
+{
+ "modeRes": {
+  "off": {
+   "Săn Bắt": [
+    {
+     "overlay": 1,
+     "top": "TrainMainLayer",
+     "cmds": [
+      "HasSepcialChapterOpenInEvent"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Cứ Điểm|Tháp Thất Lạc"
+    },
+    {
+     "overlay": 1,
+     "top": "TrainMainLayer",
+     "cmds": [
+      "HasSepcialChapterOpenInEvent",
+      "SpInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Cứ Điểm|Tháp Thất Lạc"
+    },
+    {
+     "overlay": 1,
+     "top": "TrainMainLayer",
+     "cmds": [
+      "HasSepcialChapterOpenInEvent"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Cứ Điểm|Tháp Thất Lạc"
+    }
+   ],
+   "Tranh Bá": [
+    {
+     "overlay": 1,
+     "top": "ExpeditionMainLayer",
+     "cmds": [
+      "DailyGet",
+      "NinjaFightInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Cứ Điểm|Tháp Thất Lạc"
+    },
+    {
+     "overlay": 1,
+     "top": "ExpeditionMainLayer",
+     "cmds": [
+      "DailyGet",
+      "NinjaFightInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Cứ Điểm|Tháp Thất Lạc"
+    },
+    {
+     "overlay": 1,
+     "top": "ExpeditionMainLayer",
+     "cmds": [
+      "DailyGet",
+      "NinjaFightInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Cứ Điểm|Tháp Thất Lạc"
+    }
+   ]
+  },
+  "snow": {
+   "Săn Bắt": [
+    {
+     "overlay": 1,
+     "top": "TrainMainLayer",
+     "cmds": [
+      "HasSepcialChapterOpenInEvent"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Cứ Điểm|Tháp Thất Lạc"
+    },
+    {
+     "overlay": 1,
+     "top": "TrainMainLayer",
+     "cmds": [
+      "HasSepcialChapterOpenInEvent"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Cứ Điểm|Tháp Thất Lạc"
+    },
+    {
+     "overlay": 1,
+     "top": "TrainMainLayer",
+     "cmds": [
+      "HasSepcialChapterOpenInEvent",
+      "SpInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Cứ Điểm|Tháp Thất Lạc"
+    }
+   ],
+   "Tranh Bá": [
+    {
+     "overlay": 1,
+     "top": "ExpeditionMainLayer",
+     "cmds": [
+      "DailyGet",
+      "NinjaFightInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Cứ Điểm|Tháp Thất Lạc"
+    },
+    {
+     "overlay": 1,
+     "top": "ExpeditionMainLayer",
+     "cmds": [
+      "DailyGet",
+      "NinjaFightInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Cứ Điểm|Tháp Thất Lạc"
+    },
+    {
+     "overlay": 1,
+     "top": "ExpeditionMainLayer",
+     "cmds": [
+      "DailyGet",
+      "NinjaFightInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Cứ Điểm|Tháp Thất Lạc"
+    }
+   ]
+  }
+ },
+ "dg": {
+  "diff_pct": 6.2611,
+  "px": 35563,
+  "masked_pct": 0
+ },
+ "dgm": {
+  "diff_pct": 0.0725,
+  "px": 300,
+  "masked_pct": 27.15
+ }
+}
