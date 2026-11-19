@@ -1014,9 +1014,17 @@ NumUnit.initButtonUI = function(normal, selected, callback, targe, disabled) {
     if (texType === ccui.Widget.PLIST_TEXTURE && typeof LbReward !== "undefined" && LbReward.byAlias && LbReward.byAlias(normal)) {
         try {
             var dynSp = cc.Sprite.create("#" + normal);
-            var vr = uiButton.getVirtualRenderer ? uiButton.getVirtualRenderer() : null;
-            if (dynSp && vr) {
-                vr.setOpacity(0);
+            // T305: ẩn CẢ 3 ảnh của nút (thường / đang bấm / khoá). Trước chỉ ẩn ảnh đang hiện ⇒ giữ tay trên khung, ccui.Button
+            // (UIButton.js _onPressStateChangedToPressed) đổi sang ảnh "đang bấm" = khung tĩnh CỠ GỐC ⇒ khung to ra, thả mới co lại.
+            // JSB: getRendererNormal/Clicked/Disabled; web: trường _button*Renderer. Thiếu hết ⇒ ảnh đang hiện (cách cũ).
+            var rs = [], fns = ["getRendererNormal", "getRendererClicked", "getRendererDisabled"], ri;
+            for (ri = 0; ri < fns.length; ri++) if (typeof uiButton[fns[ri]] === "function") { try { rs.push(uiButton[fns[ri]]()); } catch (eR) { /* bản cũ */ } }
+            if (!rs.length) rs = [uiButton._buttonNormalRenderer, uiButton._buttonClickedRenderer, uiButton._buttonDisableRenderer];
+            if (!rs[0] && uiButton.getVirtualRenderer) rs = [uiButton.getVirtualRenderer()];
+            var hid = 0;
+            // _lbVeilOp = 0: ảnh nút cũng được LbReward gắn cờ khung ⇒ lần "hiện lại sau khi khớp" (T304 _unveil) phải giữ 0.
+            for (ri = 0; ri < rs.length; ri++) if (rs[ri] && rs[ri].setOpacity) { rs[ri].setOpacity(0); rs[ri]._lbVeilOp = 0; rs[ri]._lbHidden = true; hid++; }
+            if (dynSp && hid) {
                 dynSp.setPosition(uiButton.width / 2, uiButton.height / 2);
                 uiButton.addChild(dynSp, 1);
             }

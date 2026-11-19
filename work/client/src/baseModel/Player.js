@@ -398,6 +398,7 @@ var LbReward = {
     _unveil: function (sp) {
         if (!sp || !sp._lbVeil) return;
         sp._lbVeil = 0;
+        if (sp._lbHidden) return;   // T305: ảnh của nút bị NumUnit.initButtonUI cố ý ẩn (khung động vẽ bằng sprite con) ⇒ giữ ẩn
         try { sp.setOpacity(sp._lbVeilOp === undefined ? 255 : sp._lbVeilOp); } catch (e) { LbReward._err(e); }
     },
     _fit: function (sp) {
