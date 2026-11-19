@@ -35,7 +35,15 @@ var CoBoss = {
         code = String(code || '').replace(/\D/g, '');
         if (code.length !== 6) { this.flash('Mã phòng không hợp lệ'); return; }
         var hub = this.open();
-        if (hub) hub.request('CoBossJoin', [code]);
+        if (!hub) return;
+        var tries = 0;
+        var go = function () {   // hub vừa mở còn đang tải CoBossInfo ⇒ chờ xong lệnh đó rồi mới vào
+            if (CoBoss.view !== hub) return;
+            if (hub._pending && tries++ < 20) { hub.scheduleOnce(go, 0.4); return; }
+            hub._pending = false;
+            hub.request('CoBossJoin', [code]);
+        };
+        hub.scheduleOnce(go, 0.2);
     },
     flash: function (msg) {
         var scene = cc.director.getRunningScene();

@@ -71,7 +71,11 @@ var ChatContentItemRender = ccui.Layout.extend({
         {
             // Keep the message directly below the sender header.
             var msgY = 2;
-            var msg = NumUnit.initLabel(-this.width/2 + 115, msgY, this, 22, this._obj.msg, cc.color.WHITE, null, 540, 0, 0, 1);
+            var shown = this._obj.msg;
+            if (this._obj.coboss_room) {   // dòng mời Huyết Nguyệt: rút gọn cho vừa ô chat (2 dòng)
+                shown = "[Huyết Nguyệt] Phòng " + this._obj.coboss_room + " - " + (this._obj.coboss_boss || "Boss") + " độ khó " + (this._obj.coboss_diff || 1) + " - cần thêm người";
+            }
+            var msg = NumUnit.initLabel(-this.width/2 + 115, msgY, this, 22, shown, cc.color.WHITE, null, 540, 0, 0, 1);
             ChatConst.applyVipTextEffect(msg, this._obj);
             this.initCoBossInviteTap(String(this._obj.msg || ""));
         }
@@ -124,7 +128,7 @@ var ChatContentItemRender = ccui.Layout.extend({
         }
         if (!code || typeof CoBoss === "undefined") return;
         var _this = this;
-        NumUnit.initLabel(this.width/2 - 150, -this.height/2 + 14, this, 18, "[Bấm để vào phòng]", cc.color(120, 230, 170), null, 0, 0, 0, 0.5);
+        NumUnit.initLabel(this.width/2 - 150, -this.height/2 + 14, this, 18, "[Bấm để vào]", cc.color(120, 230, 170), null, 0, 0, 0, 0.5);
         var begun = false;
         cc.eventManager.addListener(cc.EventListener.create({
             event : cc.EventListener.TOUCH_ONE_BY_ONE,
