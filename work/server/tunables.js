@@ -834,13 +834,13 @@ const DEFS = {
     warn: null,
   },
   "coboss.help_reward_gold": {
-    def: 50000, min: 0, max: 100000000, unit: "vàng/lượt",
+    def: 150000, min: 0, max: 100000000, unit: "vàng/lượt",
     desc: "Hợp Kích: vàng mỗi lượt trợ giúp.",
     src: "work/tools/reports/T279_coboss_design.md §3 (help_reward_*)",
     warn: null,
   },
   "coboss.help_reward_stone": {
-    def: 5, min: 0, max: 100000, unit: "kim cương/lượt",
+    def: 15, min: 0, max: 100000, unit: "kim cương/lượt",
     desc: "Hợp Kích: kim cương mỗi lượt trợ giúp.",
     src: "work/tools/reports/T279_coboss_design.md §3 (help_reward_*)",
     warn: null,
@@ -937,19 +937,19 @@ const DEFS = {
     warn: null,
   },
   "coboss.reward_gold_base": {
-    def: 300000, min: 0, max: 100000000, unit: "vàng",
+    def: 1000000, min: 0, max: 100000000, unit: "vàng",
     desc: "Hợp Kích: vàng cơ bản độ khó 1 (nhân với số độ khó và hệ số cống hiến).",
     src: "work/tools/reports/T279_coboss_design.md §3 (reward_*)",
     warn: null,
   },
   "coboss.reward_stone_base": {
-    def: 30, min: 0, max: 100000, unit: "kim cương",
+    def: 60, min: 0, max: 100000, unit: "kim cương",
     desc: "Hợp Kích: kim cương cơ bản độ khó 1 (nhân với số độ khó và hệ số cống hiến).",
     src: "work/tools/reports/T279_coboss_design.md §3 (reward_*)",
     warn: null,
   },
   "coboss.reward_rose_base": {
-    def: 2, min: 0, max: 10000, unit: "Hoa Hồng",
+    def: 5, min: 0, max: 10000, unit: "Hoa Hồng",
     desc: "Hợp Kích: số Hoa Hồng (vật phẩm 10120) cơ bản độ khó 1.",
     src: "work/server/gb_rewards.js (rose = 10120) + work/tools/reports/T279_coboss_design.md §3",
     warn: null,
