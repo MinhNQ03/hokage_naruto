@@ -4262,3 +4262,27 @@ var UiConfigView = (function () {
         if (typeof RuleText !== "undefined") { RuleText.listen(); RuleText.refresh(true); }
     };
 })();
+
+/* J339 — hiệu ứng mùa ở làng (modules/season/SeasonFx.js): tuyết Giáng sinh / cánh hoa Tết, bật tắt bằng
+   tunables `season.*`. RuleVars (RuleText.vars) có thể về SAU onEnter ⇒ thử lại vài nhịp, idempotent
+   (cùng cấu hình thì không dựng thêm layer). Rời màn ⇒ gỡ sạch + unschedule. */
+(function () {
+    var ent = MainSceneLayer.prototype.onEnter;
+    MainSceneLayer.prototype.onEnter = function () {
+        if (ent) ent.apply(this, arguments);
+        var self = this;
+        var tryInstall = function () {
+            try { SeasonFx.install(self); } catch (e) { cc.log("SeasonFx.install: " + e); }
+        };
+        tryInstall();
+        this.scheduleOnce(tryInstall, 0.6);
+        this.scheduleOnce(tryInstall, 1.8);
+        this.scheduleOnce(tryInstall, 4);
+        this.scheduleOnce(tryInstall, 8);
+    };
+    var ext = MainSceneLayer.prototype.onExit;
+    MainSceneLayer.prototype.onExit = function () {
+        try { SeasonFx.teardown(this); } catch (e2) { cc.log("SeasonFx.teardown: " + e2); }
+        if (ext) ext.apply(this, arguments);
+    };
+})();
