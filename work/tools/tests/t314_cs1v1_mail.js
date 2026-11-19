@@ -29,9 +29,11 @@ function mkPlayer(pid) {
   S.setState(st); S.setPlayerId(Number(pid)); st.player.name = "P" + pid;
   return st;
 }
-const mailsOf = async (st) => (await MAIL.refresh(st)).filter((m) => Number(m.message_type) === 18);
-const prm = (m) => (typeof m.params === "string" ? JSON.parse(m.params) : m.params) || {};
-const att = (m) => prm(m).items || [];
+const coinOf = (m) => ((typeof m.params === "string" ? JSON.parse(m.params) : m.params).items || []).filter((a) => Number(a.type) === 11).reduce((s, a) => s + a.amount, 0);
+// T316: client chỉ vẽ thư 18 bằng bonus_point/box ⇒ view() đổi thư có quà sang loại 3 (items + ActiveItem 11 = Duel Coin).
+const mailsOf = async (st) => (await MAIL.refresh(st)).filter((m) => /^cross_1v1_/.test(JSON.parse(m.params).kind || "") && (check(Number(m.message_type) === 3 && JSON.parse(m.params).bonus_point === undefined && /Xếp hạng Liên server 1v1 ngày \d\d\/\d\d: hạng \d+/.test(JSON.parse(m.params).intro), "thư render loại 3 + intro hạng, không bonus_point"), true));
+const prm = (m) => { const o = (typeof m.params === "string" ? JSON.parse(m.params) : m.params) || {}; const c = coinOf(m); return c > 0 ? Object.assign({}, o, { bonus_point: c }) : o; };
+const att = (m) => (prm(m).items || []).filter((a) => Number(a.type) !== 11);
 const bag = (id) => Number((S.getState().items || {})[id]) || 0;
 
 (async () => {

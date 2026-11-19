@@ -34,8 +34,10 @@ function seedBoard(kind, pairs) {
   for (const [rank, pid] of pairs) d.boards[kind][String(LV)].byRank[rank] = pid;
   d.snap = {}; d.points = {};
 }
-const mailsOf = async (st, type) => (await MAIL.refresh(st)).filter((m) => Number(m.message_type) === type);
-const prm = (m) => (typeof m.params === "string" ? JSON.parse(m.params) : m.params) || {};
+const coinOf = (m) => ((typeof m.params === "string" ? JSON.parse(m.params) : m.params).items || []).filter((a) => Number(a.type) === 11).reduce((s, a) => s + a.amount, 0);
+// T316: view() đổi thư 16/18 có quà sang loại 3 (items ActiveItem 11) để client vẽ đủ.
+const mailsOf = async (st, type) => (await MAIL.refresh(st)).filter((m) => (JSON.parse(m.params).kind || "").startsWith(type === 16 ? "cross_7v7_" : "cross_1v1_") && Number(m.message_type) === 3 && /Xếp hạng Liên server/.test(JSON.parse(m.params).intro || ""));
+const prm = (m) => { const o = (typeof m.params === "string" ? JSON.parse(m.params) : m.params) || {}; const c = coinOf(m); return c > 0 ? Object.assign({}, o, { bonus_point: c }) : o; };
 
 (async () => {
   await sql("CREATE SCHEMA IF NOT EXISTS " + SCHEMA, [], SCHEMA);

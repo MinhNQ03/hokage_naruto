@@ -136,6 +136,10 @@ const keyIn = (att) => (att || []).filter((x) => Number(x.item_id) === 10410 && 
   const m1 = await mailRows(P1.playerId), m2 = await mailRows(P2.playerId);
   check(m1.length === 1 && Number(m1[0].box_id) === 0 && keyIn(m1[0].attachments) === 10 && flIn(m1[0].attachments) === 89, "hạng 1: thư KHÔNG rương, 89 Hoa Hồng + 10 Chìa sắt");
   check(m2.length === 1 && Number(m2[0].box_id) === 0 && keyIn(m2[0].attachments) === 8 && flIn(m2[0].attachments) === 55, "hạng 2: thư KHÔNG rương, 55 Hoa Hồng + 8 Chìa sắt");
+  // T316: client vẽ thư 19 chỉ bằng box_id/bonus_point ⇒ view() đổi sang loại 3 (items + intro hạng) để hiện đủ quà.
+  { const MS = require(path.join(SERVER, "mail_store")); const full = await sql("SELECT * FROM mail WHERE character_id = $1 AND message_type = 19", [P1.playerId], SCHEMA);
+    const v = MS.view(full[0]), pv = JSON.parse(v.params);
+    check(v.message_type === 3 && Array.isArray(pv.items) && pv.items.length === 2 && /Xếp hạng Boss Liên server ngày \d\d\/\d\d: hạng 1/.test(pv.intro), "view thư boss: loại 3, 2 dòng quà (hoa + chìa), intro hạng"); }
   // nhận thư thật: danh sách thư rồi ReadMessage; túi tăng ≥ đúng số chìa (rương 81951 không chứa chìa 10410 ⇒ bằng)
   for (const [P, want, k] of [[P1, 10, 1], [P2, 8, 2]]) {
     const rows = await mailRows(P.playerId);

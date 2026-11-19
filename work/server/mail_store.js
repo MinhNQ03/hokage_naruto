@@ -40,7 +40,28 @@ function view(row) {
   // không vẽ chúng bằng bảng số hiệu ActiveItem (sai món) và để ReadMessage trao bằng quy tắc gói.
   const goodsRows = items.filter((r) => r && Number(r.goods) === 1);
   const activeRows = goodsRows.length ? items.filter((r) => !(r && Number(r.goods) === 1)) : items;
-  if (activeRows.length) params.items = activeRows;
+  let outType = n(row.message_type) || 3;
+  let outItems = activeRows;
+  // T316 (LIVE): client vẽ thư loại 16/18/19 CHỈ bằng `bonus_point` + rương `box_id` (MailReward.js:218-255),
+  // KHÔNG vẽ attachments ⇒ thư hạng LSV có chìa/hoa/coin hiện TRỐNG. Thư KHÔNG rương mà có quà đổi sang
+  // loại 3 (TYPE_SYS, nhánh GM MailReward.js:427 vẽ mọi ActiveItem kể cả 11 = Duel Coin, đúng icon) và
+  // `bonus_point` thành dòng ActiveItem 11 (ReadMessage trao qua giveRewards "active" ⇒ số hiện = số nhận).
+  // Làm ở view() nên thư cũ trong DB cũng đúng; `params.kind` (chống trùng) giữ nguyên.
+  if ([16, 18, 19].includes(outType) && !(n(row.box_id) > 0) && !(Number(params.box_id) > 0)) {
+    const coin = Math.max(0, n(params.bonus_point));
+    if (coin > 0 || activeRows.length) {
+      outItems = (coin > 0 && outType !== 19 ? [{ type: 11, item_id: 0, amount: coin }] : []).concat(activeRows);
+      delete params.bonus_point;
+      const kind = String(params.kind || "");
+      const m = /(\d{4})-(\d{2})-(\d{2})$/.exec(kind);
+      const day = m ? " ngày " + m[3] + "/" + m[2] : "";
+      const name = outType === 19 ? "Boss Liên server" : (/_7v7_/.test(kind) || (outType === 16) ? "Liên server 7v7" : "Liên server 1v1");
+      params.intro = (n(params.rank) > 0 ? "Xếp hạng " + name + day + ": hạng " + n(params.rank) : "Phần thưởng " + name + day)
+        + (storedIntro ? "\n" + storedIntro : "");
+      outType = 3;
+    }
+  }
+  if (outItems.length) params.items = outItems;
   if (goodsRows.length) params.goods = goodsRows;
   // T92: thư LIÊN SERVER (14/16/18/19/22) có rương ở CỘT `mail.box_id`, nhưng màn thư chỉ vẽ đính kèm
   // khi `data.params.box_id > 0` (MailReward.js:245 → Config.box_drop) ⇒ thư hiện "đính kèm TRỐNG".
@@ -54,7 +75,7 @@ function view(row) {
     // (MailReward.js:321-345) và lệnh nhận thư trao cả rương đó.
     box_id: n(row.box_id),
     has_read: row.read_at ? 1 : 0,
-    message_type: n(row.message_type) || 3,
+    message_type: outType,
     send_name: row.send_name || "Hệ thống",
     create_time: epoch(row.created_at),
     expires_at: epoch(row.expires_at),       // 0 = không hết hạn; MessageInfo lọc lại theo giờ thật
