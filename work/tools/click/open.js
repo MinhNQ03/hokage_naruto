@@ -10,6 +10,7 @@
 //   battlepass      bảng BATTLE PASS (badge ở làng)
 //   lottery         vòng quay "Số rút thưởng" (Hoạt động → vòng quay)
 //   arena           Đấu Trường (PkView)
+//   noend           Tháp Vô Cực (NOEndTowerView, tháp vô hạn 10)
 //   shadow          Lôi Đài Kage (ShadowView — bóng tối, mở ở cấp 52 + >=15 ninja)
 //   shop[:tab]      shop Ninja; tab: ninja|mystery|gold|sp|stone|boruto  (mặc định ninja)
 //   bag             balô (BagMainLayer)
@@ -50,6 +51,12 @@ const SCREENS = {
   lottery: {
     markers: ["Quy tắc", "Số rút thưởng", "Vòng quay"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.goItemZhuan();`),
+  },
+  // Tháp Vô Cực (tháp vô hạn số 10): MainScene.goWujinTower mở thẳng NOEndTowerView
+  // (MainScene.js:2623-2645), không qua màn chọn độ khó ⇒ gọi đúng hàm mở màn của client.
+  noend: {
+    markers: ["Làm mới", "Quy tắc"],
+    js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.goWujinTower();`),
   },
   // Đấu trường: làng → màn CHỌN CHẾ ĐỘ → "VÀO ĐẤU TRƯỜNG" (PkView xếp hạng)
   arena: {
