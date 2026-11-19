@@ -343,9 +343,22 @@ const noCobossKey = async (pid) => {
     }
     return [];
   })();
-  check(mailD.length >= 1 && (JSON.parse(JSON.stringify(mailD[0].attachments)) || []).length > 0,
-    "D rớt mạng sau khi bắt đầu ⇒ thưởng vẫn vào THƯ (không mất)",
-    mailD.length + " thư " + (mailD[0] && mailD[0].kind) + " | win " + resD.win + " hp " + resD.bossHpPct + " | rew " + JSON.stringify(rewMap));
+  // J318: quà vào THƯ ngay lúc chốt, kind = coboss_<trận>_<pid>; người dưới mức sát thương tối thiểu (reason low_share)
+  // KHÔNG có quà và KHÔNG có thư. Kiểm cả hai nhánh cho từng người trong trận (D đã rớt mạng).
+  const kindsAll = await pg("SELECT character_id, attachments, params->>'kind' AS kind FROM mail WHERE params->>'kind' LIKE $1", ["coboss_" + BATTLE2 + "_%"]);
+  const rowsD = resD.rows || [];
+  let okMail = rowsD.length === 2;
+  const detail = [];
+  for (const row of rowsD) {
+    const cells = (resD.rewards || {})[String(row.pid)] || [];
+    const m = kindsAll.filter((x) => Number(x.character_id) === Number(row.pid) && x.kind === "coboss_" + BATTLE2 + "_" + row.pid);
+    if (cells.length) okMail = okMail && m.length === 1 && (JSON.parse(JSON.stringify(m[0].attachments)) || []).length === cells.length && row.reason === "";
+    else okMail = okMail && m.length === 0 && row.reason === "low_share";
+    detail.push(row.pid + ":" + cells.length + "/" + m.length + "/" + row.reason);
+  }
+  check(okMail && kindsAll.some((x) => Number(x.character_id) === Number(Dd.characterId)) === (((resD.rewards || {})[String(Dd.characterId)] || []).length > 0),
+    "thư quà đúng kind coboss_<trận>_<pid> khi có quà (kể cả D rớt mạng); low_share ⇒ không quà, không thư",
+    detail.join(" ") + " | win " + resD.win + " hp " + resD.bossHpPct);
   await relogin(Dd);
 
   // ===== 11. Hết lượt thưởng ⇒ đánh "trợ giúp", thưởng nhỏ, tối đa help_daily =======================
@@ -404,8 +417,11 @@ const noCobossKey = async (pid) => {
   const m1 = await pg("SELECT attachments, params->>'kind' AS kind FROM mail WHERE character_id = $1 AND params->>'kind' LIKE 'coboss_rank_%'", [A.characterId]);
   check(m1.length === 1, "qua mốc rank_close ⇒ thư thưởng hạng gửi ĐÚNG 1 lần", m1.length + " " + (m1[0] && m1[0].kind));
   const mB = await pg("SELECT params->>'kind' AS kind FROM mail WHERE character_id = $1 AND params->>'kind' LIKE 'coboss_rank_%'", [B.characterId]);
-  check(mB.length === 1 && String(mB[0].kind).split("_").slice(0, 3).join("_") === String(m1[0].kind).split("_").slice(0, 3).join("_"),
-    "người khác trong top cũng nhận thư CÙNG KỲ", mB.length + " " + (mB[0] && mB[0].kind));
+  // J318: BXH CHỈ có người có trận THẮNG ⇒ mọi người có hạng đều có ≥1 trận thắng và nhận thư CÙNG KỲ.
+  const prevRows = D(await rpc(A, "CoBossRank", [-1])).rows || [];
+  check(mB.length === 1 && prevRows.some((x) => x.pid === B.characterId) && prevRows.every((x) => x.wins >= 1)
+    && String(mB[0].kind).split("_").slice(0, 3).join("_") === String(m1[0].kind).split("_").slice(0, 3).join("_"),
+    "người khác trong top (có trận thắng) nhận thư CÙNG KỲ; mọi dòng BXH có ≥1 trận thắng", mB.length + " " + prevRows.map((x) => x.pid + ":" + x.wins).join(","));
   const rankPrev = D(await rpc(A, "CoBossRank", [-1]));
   check(!!rankPrev && Array.isArray(rankPrev.rows) && rankPrev.rows.length >= 1, "CoBossRank -1 = BXH tuần trước đã chốt", rankPrev && rankPrev.rows.length);
   await tick(NOW() + 9 * 86400 + 3600);

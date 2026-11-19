@@ -44,7 +44,7 @@ async function solo(p, heroes) {
   let r = await rpc(p, "CoBossLeave"); await sleep(200);
   let room = D(await rpc(p, "CoBossCreate", [1, 0])).room;
   if (!room) return { fail: "create" };
-  room = D(await rpc(p, "CoBossSelect", [heroes[0]])).room || room;
+  room = D(await rpc(p, "CoBossSelect", heroes.slice(0, 5))).room || room;
   room = D(await rpc(p, "CoBossReady", [1, room.version])).room || room;
   const s = await rpc(p, "CoBossStart", ["k" + STAMP + Math.random().toString(36).slice(2, 6)]);
   if (errOf(s)) return { fail: errOf(s) };
@@ -63,7 +63,12 @@ async function solo(p, heroes) {
   try { A.ws.close(); } catch (e) { /* đóng */ }
   await sleep(1300);
   await pg("UPDATE characters SET level = 60 WHERE id = $1", [A.characterId]);
+  // Ninja khởi đầu 10070 là ninja hỗ trợ (gây 0 sát thương ⇒ đúng luật J318 không thưởng): tặng thêm 10010 để có sát thương thật.
+  const ADJUST = require(path.join(__dirname, "../../admin/api/adjust"));
+  await ADJUST.grantBag({ params: [A.accountId], body: { kind: "hero", ref_id: 10010, delta: 1, reason: "T294 ninja" }, admin: { id: ADMIN_ID }, ip: "127.0.0.1" });
+  for (let i = 0; i < 80; i += 1) { const rows = await pg("SELECT status FROM admin_pending_changes WHERE character_id = $1", [A.accountId]); if (!rows.length || !rows.some((r) => r.status !== "applied")) break; await sleep(150); }
   await relogin(A);
+  heroes.splice(0, heroes.length, ...(await heroIds(A)));
   check(heroes.length >= 1, "tài khoản thật có ninja", heroes.length);
 
   // 1) chìa ngày: 3, cấp 1 lần
@@ -75,7 +80,7 @@ async function solo(p, heroes) {
   // 2) trận thưởng trừ 1 chìa (chưa nhận quà ⇒ chưa cộng chìa thắng lần đầu)
   let r = await rpc(A, "CoBossLeave"); await sleep(200);
   let room = D(await rpc(A, "CoBossCreate", [1, 0])).room;
-  room = D(await rpc(A, "CoBossSelect", [heroes[0]])).room || room;
+  room = D(await rpc(A, "CoBossSelect", heroes.slice(0, 5))).room || room;
   room = D(await rpc(A, "CoBossReady", [1, room.version])).room || room;
   const s1 = await rpc(A, "CoBossStart", ["a" + STAMP]);
   check(!errOf(s1) && !!D(s1).battle, "đủ chìa ⇒ bắt đầu trận nhận thưởng", JSON.stringify(errOf(s1)));

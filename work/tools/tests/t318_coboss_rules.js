@@ -39,7 +39,7 @@ function mkJob(members, o) {
     id: b.seq, sid, code: "T318", diff: o.diff || 1, at: Math.floor(Date.now() / 1000), playAt: 0, room: null,
     atk: members.map((m) => ({ id: 10010 })), def: [{ hp: 1000000 }],
     spans: members.map((m, i) => ({ pid: m.p.id, name: m.p.name, mode: m.mode || "reward", from: i, n: 1, winBefore: m.winBefore || {}, helpNo: 0, pay: "" })),
-    plan: [], mode: {}, bossHp: 1000000, bossName: "Shukaku", fightData: "",
+    plan: [], mode: {}, bossHp: 1000, bossName: "Shukaku", fightData: "",
   };
   b.battles[job.id] = job;
   const out = CB.finish(job, { fightData: JSON.stringify({ d }), result: o.win ? 1 : 0 }, null);

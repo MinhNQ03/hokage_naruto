@@ -741,7 +741,7 @@ function prepare(room, reqId) {
     const wk = weekInfo(t);
     const k = 1 + Math.max(0, T("week_bonus_pct")) / 100;
     for (const r of recs) {
-      if (wk.heroes.indexOf(Number(r.id)) < 0) continue;
+      if (wk.heroes.indexOf(Number(r.hero_id || r.id)) < 0) continue;
       for (const f of ["hp", "atk", "def", "mp", "mp_def"]) if (Number(r[f])) r[f] = Math.round(Number(r[f]) * k);
     }
     const pay = mode === "reward" ? (tt.free > 0 ? "free" : "bag") : "";
@@ -910,12 +910,13 @@ function finish(job, res, err) {
   job.win = Number(res.result) === 1 || res.result === true;
   job.ms = Number(res.ms) || 0;
   const u = unitsOf(job, res);
-  job.bossHpPct = job.win ? 100 : Math.min(99, Math.round((u.boss / job.bossHp) * 1000) / 10);
+  // `fightData.d[unit]` = TỔNG SÁT THƯƠNG GÂY RA của unit đó (ReplayData.js:215, dmgTotal) ⇒ máu boss mất = tổng của đội công, KHÔNG phải d của boss.
+  job.bossHpPct = job.win ? 100 : Math.min(99, Math.round((u.units.reduce((a, c) => a + c, 0) / job.bossHp) * 1000) / 10);
   const rows = [];
   for (const sp of job.spans) {
     const mine = u.units.slice(sp.from, sp.from + sp.n);
     const dmg = mine.reduce((a, c) => a + c, 0);
-    rows.push({ pid: sp.pid, name: sp.name, dmg, mode: sp.mode, heroes: mine.map((d, i) => ({ id: Number(job.atk[sp.from + i] && job.atk[sp.from + i].id) || 0, dmg: d })) });
+    rows.push({ pid: sp.pid, name: sp.name, dmg, mode: sp.mode, heroes: mine.map((d, i) => ({ id: Number(job.atk[sp.from + i] && (job.atk[sp.from + i].hero_id || job.atk[sp.from + i].id)) || 0, dmg: d })) });
   }
   const total = rows.reduce((a, r) => a + r.dmg, 0);
   const outc = rulesOf({
