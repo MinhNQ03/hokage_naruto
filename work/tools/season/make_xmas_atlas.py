@@ -47,7 +47,10 @@ def atlas():
         if pasted:
             Image.fromarray(atl).save(f'{OUT}/texture_mainscene_{n}.png'); shutil.copy(jp, f'{OUT}/texture_mainscene_{n}.json'); done[n] = pasted
         print(n, pasted)
-    json.dump(sorted(done), open(OUT + '/atlas_list.json', 'w'))
+    # atlas_list.json = tên đầy đủ (mainscene_x, tails_9…); giữ mục không phải mainscene do frost_atlas.py thêm
+    try: keep = [x for x in json.load(open(OUT + '/atlas_list.json')) if not x.startswith('mainscene_')]
+    except Exception: keep = []
+    json.dump(sorted(['mainscene_' + n for n in done] + keep), open(OUT + '/atlas_list.json', 'w'))
 despill()
 if os.environ.get('XMAS_ONLY3') == '1': despill_strong()
 atlas()

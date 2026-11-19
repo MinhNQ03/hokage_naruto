@@ -144,7 +144,7 @@ var SeasonFx = {
         cc.loader.loadJson(D + "atlas_list.json", function (err, list) {
             if (err || !list || !list.length) { self._atlState = 0; return; }
             var files = [], i;
-            for (i = 0; i < list.length; i++) files.push(D + "texture_mainscene_" + list[i] + ".json", D + "texture_mainscene_" + list[i] + ".png");
+            for (i = 0; i < list.length; i++) files.push(D + "texture_" + list[i] + ".json", D + "texture_" + list[i] + ".png");
             cc.loader.load(files, function () {
                 for (var j = 0; j < list.length; j++) self._atlReady[list[j]] = 1;
                 self._atlState = 2;
@@ -155,8 +155,8 @@ var SeasonFx = {
     atlasFor: function (textureFile) {
         if (!this.atlasWanted()) return textureFile;
         if (this._atlState !== 2) { this.preloadAtlas(); return textureFile; }
-        var m = /texture_mainscene_([a-z_]+)\.json$/.exec(textureFile);
-        if (m && this._atlReady[m[1]]) { this._atlUsed = (this._atlUsed || 0) + 1; return this.dirFor(1) + "texture_mainscene_" + m[1] + ".json"; }
+        var m = /texture_((?:mainscene_)?[a-z0-9_]+)\.json$/.exec(textureFile);   // khoá = tên đầy đủ; chỉ stem có trong atlas_list.json mới được đổi
+        if (m && this._atlReady[m[1]]) { this._atlUsed = (this._atlUsed || 0) + 1; return this.dirFor(1) + "texture_" + m[1] + ".json"; }
         return textureFile;
     },
     applySnow: function (host, layer) {
