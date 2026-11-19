@@ -744,12 +744,23 @@ var CoBossHub = BaseLayer.extend({
         this.label('MÃ PHÒNG: ' + room.code, 400, 400, 26, cc.color(255, 208, 120));
         this.button('SAO CHÉP', 640, 400, 130, 34, function () {
             try {
-                if (navigator && navigator.clipboard) navigator.clipboard.writeText(String(room.code));
-                self._msg = 'Đã sao chép mã phòng ' + room.code;
+                // J329: JSB không có navigator.clipboard ⇒ dùng WalletClipboard (Android ClipHelper / web execCommand, J143).
+                var copied = (typeof WalletClipboard !== 'undefined' && WalletClipboard.supported() && WalletClipboard.copy(String(room.code)));
+                if (!copied && typeof navigator !== 'undefined' && navigator && navigator.clipboard) { navigator.clipboard.writeText(String(room.code)); copied = true; }
+                self._msg = copied ? 'Đã sao chép mã phòng ' + room.code : 'Mã phòng: ' + room.code;
             } catch (e) { self._msg = 'Mã phòng: ' + room.code; }
             self.showMsg();
         });
         var myKeys = (this._info && this._info.keys) || 0;
+        // J332: hết chìa + hết lượt miễn phí ⇒ trận này là TRỢ GIÚP (server: mode=help khi keys < key_cost và còn lượt trợ giúp).
+        var inf = this._info || {};
+        var kc = Number(inf.key_cost) || 1, hMax = Number((inf.rules || {}).help_daily) || Number(CoBoss.rv('cb_help_daily', 10)) || 10;
+        var hLeft = Number((inf.turns || {}).help) || 0;
+        if (inf.keys !== undefined && Number(inf.keys) < kc) {
+            this.label(hLeft > 0
+                ? 'Hết chìa: trận này là TRỢ GIÚP (còn ' + hLeft + '/' + hMax + ' lượt) — quà nhỏ, cần góp ≥' + CoBoss.rv('cb_min_share_pct', '5%')
+                : 'Hết chìa và hết lượt trợ giúp hôm nay (0/' + hMax + ') — không thể đánh', 512, 152, 15, cc.color(255, 176, 120));
+        }
         this.label('Độ khó mức ' + room.diff + ' · ' + (room.open ? 'Công khai' : 'Riêng') + ' · ' + room.members.length + '/' + (CoBoss.roomSize(this._info)) + ' người'
             , 512, 368, 15, cc.color(226, 190, 158));
         // Ghế theo room_size (luật server).
@@ -946,6 +957,20 @@ CoBoss.reasonText = function (r, d) {
     if (r.points) parts.push('Điểm BXH +' + r.points);
     return parts.join('  ·  ');
 };
+// J332: tên quà theo config game (Activity.getRewardName: Config.item/…); thiếu ⇒ chữ cũ.
+CoBoss.rewardName = function (x) {
+    var t = Number(x.type), nm = '';
+    try { nm = Activity.getRewardName(x, 'active') || ''; } catch (e) { nm = ''; }
+    if (!nm) {
+        var it = (typeof Config !== 'undefined' && Config.item) ? Config.item[x.item_id] : null;
+        nm = (it && it.name) || '';
+    }
+    if (!nm) nm = (t === 3 ? 'Vàng' : (t === 4 ? 'KC' : (t === 12 ? 'Bí kíp #' + x.item_id : (x.item_id ? 'Vật phẩm #' + x.item_id : 'Vật phẩm'))));
+    return nm;
+};
+CoBoss.rewardText = function (list, sep) {
+    return (list || []).map(function (x) { return CoBoss.rewardName(x) + ' ' + (Number(x.type) === 3 || Number(x.type) === 4 ? '' : '×') + CoBoss.num(x.amount); }).join(sep).replace(/ {2,}/g, ' ');
+};
 CoBoss.openResult = function (d) {
     if (!d || d.fail) return;
     var IMG = CoBossHub.prototype.IMG;
@@ -990,10 +1015,16 @@ CoBoss.openResult = function (d) {
     hpTxt.setPosition(470, 392);
     hpTxt.setColor(cc.color(244, 220, 176));
     board.addChild(hpTxt);
-    var rows = d.rows || [];
-    for (var i = 0; i < Math.min(CoBoss.roomSize(null), rows.length); i++) {
-        var r = rows[i], y = 356 - i * 48;   // J324: bước 48 + dòng phụ ở y-22 (trước: 52 / y-33 đè dòng kế)
-        var line = new cc.LabelTTF((r.mvp ? '' : '#' + (i + 1) + '  ') + (r.name || '') + '  ·  ' + CoBoss.num(r.dmg) + ' sát thương  ·  ' + (r.pct || 0) + '%'
+    // J332: xếp theo sát thương giảm dần (MVP lên đầu khi bằng nhau); mọi dòng có số hạng.
+    var rows = (d.rows || []).map(function (x, ix) { return { r: x, ix: ix }; }).sort(function (A, B) {
+        var da = Number(A.r.dmg) || 0, db = Number(B.r.dmg) || 0;
+        if (db !== da) return db - da;
+        if (!!B.r.mvp !== !!A.r.mvp) return B.r.mvp ? 1 : -1;
+        return A.ix - B.ix;
+    }).map(function (o) { return o.r; });
+    for (var i = 0; i < rows.length; i++) {
+        var r = rows[i], y = 356 - i * 58;   // J324: bước 48 + dòng phụ ở y-22 (trước: 52 / y-33 đè dòng kế)
+        var line = new cc.LabelTTF('#' + (i + 1) + '  ' + (r.name || '') + '  ·  ' + CoBoss.num(r.dmg) + ' sát thương  ·  ' + (r.pct || 0) + '%'
             + (r.mode === 'help' ? '  ·  trợ giúp (không tốn chìa)' : ''), 'Arial', 17);
         line.setAnchorPoint(0, 0.5);
         line.setPosition(320, y);
@@ -1004,44 +1035,42 @@ CoBoss.openResult = function (d) {
         line.setColor(r.mvp ? cc.color(255, 214, 140) : cc.color(236, 220, 200));
         board.addChild(line);
         var note = CoBoss.reasonText(r, d);
-        var perHas = !!((d.rewards && (d.rewards[String(r.pid)] || d.rewards[Number(r.pid)]) || []).length);
-        if (note && !perHas) {
-            var nl = new cc.LabelTTF(note, 'Arial', 13);
-            nl.setAnchorPoint(0, 0.5);
-            nl.setPosition(340, y - 22);
-            nl.setColor(cc.color(255, 170, 130));
-            board.addChild(nl);
-        }
         var per = (d.rewards && (d.rewards[String(r.pid)] || d.rewards[Number(r.pid)])) || [];
-        if (per.length) {
-            var perText = per.map(function (x) {
-                var t = Number(x.type);
-                if (t === 3) return 'Vàng ' + CoBoss.num(x.amount);
-                if (t === 4) return 'KC ' + CoBoss.num(x.amount);
-                if (t === 12) return 'Bí kíp #' + x.item_id + ' ×' + x.amount;
-                return (x.item_id ? '#' + x.item_id : 'Vật phẩm') + ' ×' + x.amount;
-            }).join(' · ');
-            var pl = new cc.LabelTTF('+ ' + perText + (note ? '   ·   ' + note : ''), 'Arial', 13);
-            pl.setAnchorPoint(0, 0.5);
-            pl.setPosition(340, y - 22);
-            pl.setColor(cc.color(186, 206, 190));
+        // J332: quà theo TÊN, xuống dòng trong khung (rộng 540) — không tràn mép phải.
+        var sub = (per.length ? '+ ' + CoBoss.rewardText(per, ' · ') + (note ? '\n' : '') : '') + (note || '');
+        if (sub) {
+            var pl = new cc.LabelTTF(sub, 'Arial', 13, cc.size(540, 0), cc.TEXT_ALIGNMENT_LEFT);
+            pl.setAnchorPoint(0, 1);
+            pl.setPosition(340, y - 13);
+            pl.setColor(per.length ? cc.color(186, 206, 190) : cc.color(255, 170, 130));
             board.addChild(pl);
         }
     }
     var rw = (d.rewards && (d.rewards[gamePlayer.id] || d.rewards[String(gamePlayer.id)])) || [];
-    var text = rw.map(function (x) {
-        var t = Number(x.type);
-        if (t === 3) return 'Vàng ×' + CoBoss.num(x.amount);
-        if (t === 4) return 'Kim cương ×' + CoBoss.num(x.amount);
-        if (t === 5) return 'Thể lực ×' + CoBoss.num(x.amount);
-        if (t === 6) return 'Điểm đấu trường ×' + CoBoss.num(x.amount);
-        if (t === 12) return 'Bí kíp #' + x.item_id + ' ×' + x.amount;
-        return 'Vật phẩm #' + x.item_id + ' ×' + x.amount;
-    }).join('  ');
+    var text = CoBoss.rewardText(rw, '  ·  ');
     var reward = new cc.LabelTTF('Thưởng của bạn: ' + (text || 'không có'), 'Arial', 16);
     reward.setPosition(470, 108);
     reward.setColor(cc.color(255, 206, 148));
     board.addChild(reward);
+    // J332: lượt trợ giúp còn lại sau trận (CoBossInfo: turns.help, rules.help_daily) — chỉ hiện khi trận của mình là trợ giúp.
+    CoBoss._resClosed = false;
+    var meRow = null;
+    for (var mi = 0; mi < rows.length; mi++) if (Number(rows[mi].pid) === Number(gamePlayer.id)) meRow = rows[mi];
+    if (meRow && meRow.mode === 'help') {
+        var hl = new cc.LabelTTF('Trận TRỢ GIÚP (không tốn chìa) — quà nhỏ', 'Arial', 15, cc.size(760, 0), cc.TEXT_ALIGNMENT_CENTER);
+        hl.setPosition(470, 140);
+        hl.setColor(cc.color(255, 176, 120));
+        board.addChild(hl);
+        var infoL = function (cmd, packet) {
+            EventDispatcher.shared().removeListenerByDelgate(CoBoss, 'CoBossInfo');
+            if (pkgReader.getPkgError(packet) || CoBoss._resClosed) return;   // JSB: bảng đã đóng ⇒ không đụng node đã free
+            var di = (packet && packet.data) || {};
+            var mx = Number((di.rules || {}).help_daily) || Number(CoBoss.rv('cb_help_daily', 10)) || 10;
+            hl.setString('Trận TRỢ GIÚP (không tốn chìa) — quà nhỏ · còn ' + (Number((di.turns || {}).help) || 0) + '/' + mx + ' lượt trợ giúp hôm nay');
+        };
+        EventDispatcher.shared().addListener('CoBossInfo', infoL, CoBoss);
+        Netty.shared().sendPackage('CoBossInfo', []);
+    }
     function btn(label, x, cb, kind) {
         window.__resButtons = window.__resButtons || [];
         var file = kind === 'phu' ? 'nut_phu.png' : 'nut_chinh.png';
@@ -1063,6 +1092,7 @@ CoBoss.openResult = function (d) {
         var sc = cc.director.getRunningScene();
         var inVillage = false;
         try { inVillage = (typeof MainScene !== 'undefined') && (sc instanceof MainScene); } catch (e) { inVillage = false; }
+        CoBoss._resClosed = true;
         dim.removeFromParent(true);
         if (inVillage) { if (reopen) CoBoss.open(); return; }
         CoBoss._reopen = !!reopen;
