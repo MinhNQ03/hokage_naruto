@@ -101,6 +101,20 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   const hc = cellsOf(r.job, F);
   check(hc.length >= 2 && sum(hc, 3) === Math.round(CB_T("help_reward_gold")) && r.job.rows[0].points === 0 && !r.job.rows[0].unlock && !(await winsOf(F.id))["1"], "c) help share 30% ⇒ thưởng cố định, 0 điểm, không mở độ khó");
 
+  // ---- c2) J328b: lượt trợ giúp chỉ tính khi nhận quà (phòng 2 người). editOther chỉ chạm người ONLINE ⇒ F đăng ký online giả.
+  const fState = (await CH.getOrCreate(F.accountId, 1, F.username)).state;
+  S.registerOnline(fState);
+  const setHelpCount = (n) => { S.onlineState(F.id).misc.dayCounts.coboss_help = n; };
+  const helpCount = () => Number(S.onlineState(F.id).misc.dayCounts.coboss_help) || 0;
+  setHelpCount(1);                                   // = đã trừ 1 lượt lúc chuẩn bị trận
+  r = mkJob([{ p: F, dmg: 20, mode: "help" }, { p: B, dmg: 980 }], { win: true, diff: 1 });
+  await settleWait(r.job);
+  check(r.job.rows[0].reason === "low_share" && !cellsOf(r.job, F).length && helpCount() === 1 - 1, "t318 help share 2% (2 người) ⇒ không nhận quà, lượt trợ giúp được hoàn (không bị đốt)", "count=" + helpCount());
+  setHelpCount(1);
+  r = mkJob([{ p: F, dmg: 300, mode: "help" }, { p: B, dmg: 700 }], { win: true, diff: 1 });
+  await settleWait(r.job);
+  check(cellsOf(r.job, F).length > 0 && helpCount() === 1, "t318 help share 30% (2 người) ⇒ có quà, lượt trợ giúp giữ nguyên (đã +1 lúc chuẩn bị)", "count=" + helpCount());
+
   // ---- d) 10 trận thắng 1 ngày ⇒ chỉ 3 tốt nhất; ngày sau tính lại
   const board = { scores: {}, days: {} };
   const pts = [5, 50, 20, 100, 1, 70, 30, 2, 60, 10];

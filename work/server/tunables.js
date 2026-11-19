@@ -997,19 +997,19 @@ const DEFS = {
     warn: null,
   },
   "coboss.invite_ttl_sec": {
-    def: 60, min: 1, max: 86400, unit: "giây",
+    def: 180, min: 1, max: 86400, unit: "giây",
     desc: "Hợp Kích: hạn của một lời mời vào phòng.",
     src: "work/tools/reports/T279_coboss_design.md §3 + §2 (popup 60 s)",
     warn: null,
   },
   "coboss.invite_cd_sec": {
-    def: 30, min: 0, max: 86400, unit: "giây",
+    def: 10, min: 0, max: 86400, unit: "giây",
     desc: "Hợp Kích: giãn cách giữa 2 lần mời của một người (chống spam).",
     src: "work/tools/reports/T279_coboss_design.md §3 (1 lời mời/người/30 s)",
     warn: null,
   },
   "coboss.room_idle_sec": {
-    def: 600, min: 1, max: 86400, unit: "giây",
+    def: 1800, min: 1, max: 86400, unit: "giây",
     desc: "Hợp Kích: phòng không ai thao tác quá lâu thì tự giải tán.",
     src: "work/tools/reports/T279_coboss_design.md §3 (idle room disband 10 min)",
     warn: null,
@@ -1057,7 +1057,7 @@ const DEFS = {
     warn: null,
   },
   "coboss.rank_reward_stone": {
-    def: 50, min: 0, max: 100000, unit: "kim cương",
+    def: 200, min: 0, max: 100000, unit: "kim cương",
     desc: "Hợp Kích: kim cương nhóm quà 1 khi chốt BXH tuần.",
     src: "work/tools/reports/T279_coboss_design.md §3 (reward_*)",
     warn: null,

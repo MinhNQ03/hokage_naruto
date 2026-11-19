@@ -975,6 +975,14 @@ function finish(job, res, err) {
   });
   job.rows = rows;
   job.rewards = rewards;
+  // J328b: lượt trợ giúp chỉ tính khi người đó THỰC SỰ nhận quà. Lúc chuẩn bị đã trừ 1 lượt; low_share / dmg 0 ⇒ hoàn lại (không đốt lượt, không tính mốc chìa 3 lượt).
+  for (const r of rows) {
+    if (r.mode !== "help" || (rewards[r.pid] || []).length) continue;
+    PERSIST.editOther(r.pid, "coboss_help_refund", [job.code], () => {
+      const dc = ((S.getState().misc || {}).dayCounts) || {};
+      dc.coboss_help = Math.max(0, (Number(dc.coboss_help) || 0) - 1);
+    });
+  }
   job.claimed = {};
   job.mailDone = {};
   job.mailP = {};
