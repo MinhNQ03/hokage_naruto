@@ -197,6 +197,9 @@ function resetDayCounters(st) {
   if (st.misc) st.misc.specialFight = {};
   // Bộ đếm ngày dùng chung (state.dayCount: "Bắt đầu lại" Tranh Bá…).
   if (st.misc) st.misc.dayCounts = {};
+  // T308 (người dùng 19/11): "Số rút thưởng" của vòng quay vàng / kim cương / vật phẩm (PlayerLuckyInfo,
+  // zz_events.js luckyUsed) là lượt quay TRONG NGÀY — trước đây không reset nên cộng dồn mãi (401…).
+  if (st.misc) st.misc.evLuckyUsed = {};
   // Bộ đếm của các lệnh trả phí trong ngày (làm mới nhiệm vụ bằng vàng — TASK_GOLD_REFRESH_PER_DAY_COUNT,
   // mua lượt loa thế giới) — work/server/day_counters.js.
   if (st.misc && st.misc.chargesCounters) { st.misc.chargesCounters.taskGold = 0; st.misc.chargesCounters.chat = 0; }

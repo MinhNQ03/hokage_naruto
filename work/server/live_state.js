@@ -183,7 +183,7 @@ const MISC_KINDS = {
   evSignIn: ["progress", "ngày đã điểm danh trong tháng"],
   evLuckyLogs: ["progress", "lịch sử quay"],
   wheelShardsConverted: ["progress", "J235: đã đổi đồ vòng KC tồn túi sang mảnh một lần lúc Login"],
-  evLuckyUsed: ["progress", "số lượt quay đã dùng"],
+  evLuckyUsed: ["progress", "số lượt quay đã dùng TRONG NGÀY (vòng quay vàng/KC/vật phẩm) — reset 05:00 (T308)"],
   evKeyValues: ["progress", "LAST_RECHARGE_TIME / DAILY_RECHARGE"],
   arenaLast: ["transient", "biên nhận trận Đấu Trường vừa áp, chờ ArenaFightReport", "arena_settle"],
   arenaPending: ["transient", "trận Đấu Trường do client chạy: đã tiêu lượt, chờ kết quả (quá hạn/rớt mạng thì BỎ, không bịa kết quả)", "arena_pending"],
