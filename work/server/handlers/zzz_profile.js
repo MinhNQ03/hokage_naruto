@@ -58,6 +58,12 @@ module.exports = {
   ChangeIcon: (params = []) => {
     const id = Number(params[0]);
     if (!id) return E.invalidMsg("Ảnh đại diện không hợp lệ");
+    // T303 (19/11): client gốc MainScene.checkPlayerHead tự gửi ChangeIcon(10020) MỖI LẦN dựng MainScene khi id avatar
+    // không có trong ConfigData ⇒ avatar động (9001+) bị đổi về Naruto sau mỗi lần đăng nhập/về làng. Đang mang avatar
+    // động CÒN QUYỀN ⇒ bỏ qua lệnh tự động đó (vá ngay cho mọi bản client, kể cả máy chưa nhận cập nhật nóng).
+    // params[1] === 1 = người chơi TỰ CHỌN ở màn Đổi avatar (SelectHeadView, client từ T303) ⇒ vẫn đổi bình thường.
+    const curHead = (Number(S.attr.icon) || 0) % 100000;
+    if (id === 10020 && Number(params[1]) !== 1 && LBR.isLbId(curHead) && LBR.owns(S, curHead)) return {};
     // Đang dùng ảnh này rồi thì không cần kiểm lại (client gửi lại ảnh cũ sau khi đổi khung).
     if (id === (Number(S.attr.icon) || 0) % 100000) return {};
     // T185: avatar động quà top 1 BXH Lực chiến (9001/9002) — không có trong ConfigData, chỉ chủ quà được đổi.

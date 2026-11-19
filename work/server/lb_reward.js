@@ -82,12 +82,14 @@ function applyHold(x, want) {
   // J290: khung 903 = quà hạng 2–3 (hoặc quyền vĩnh viễn từ sự kiện $800) ⇒ rớt khỏi top 3 mới thu hồi.
   if (frame === FRAME_TOP && !(next.napRank === 2 || next.napRank === 3) && !perm(FRAME_TOP)) frame = 0;
   if (frame === FRAME_SRV && !next.pow && !perm(FRAME_SRV)) frame = 0;
-  if ((head === HEAD_NARUTO || head === HEAD_SASUKE || head === HEAD_ITACHI) && !next.pow) {
+  // T303 (19/11): avatar động có quyền VĨNH VIỄN (misc.headsOwned, J286) KHÔNG bị thu hồi khi không còn hạng —
+  // trước đây chỉ khung kiểm perm() ⇒ mỗi lần đăng nhập (side_effects.due) avatar động tặng/sự kiện bị trả về hero đầu.
+  if ((head === HEAD_NARUTO || head === HEAD_SASUKE || head === HEAD_ITACHI) && !next.pow && !perm(head)) {
     const ids = Object.keys(x.heroes || {}).map(Number).filter((v) => v > 0).sort((a, b) => a - b);
     head = ids[0] || 10020;
   }
   // J285: avatar động 9004 thuộc quà TOP 1 BXH NẠP ⇒ mất hạng Nạp thì trả avatar về avatar hero đầu.
-  if (head === HEAD_KURAMA && !next.nap) {
+  if (head === HEAD_KURAMA && !next.nap && !perm(head)) {
     const ids = Object.keys(x.heroes || {}).map(Number).filter((v) => v > 0).sort((a, b) => a - b);
     head = ids[0] || 10020;
   }

@@ -121,6 +121,9 @@ async function main() {
     check("GM tặng #9004 (offline, số lượng 3) -> 200, ghi thẳng, delta=1",
       g9004.status === 200 && g9004.body.mode === "on-login" && g9004.body.change.delta === 1 && !g9004.body.change.pending_id,
       JSON.stringify(g9004.body).slice(0, 160));
+    // T303: người chơi thật có hero Naruto 10020 ⇒ lệnh tự động ChangeIcon(10020) của client gốc được server cũ CHẤP NHẬN.
+    const gHero = await api.post("/api/characters/" + charId + "/bag", { items: [{ kind: "hero", ref_id: 10020, delta: 1 }], reason });
+    check("[T303] tặng hero Naruto 10020 (như người chơi thật)", gHero.status === 200, JSON.stringify(gHero.body).slice(0, 120));
     const miscRow = await sql("SELECT data->'misc' AS m FROM characters WHERE id=$1", [charId], SCHEMA);
     check("misc.headsOwned có 9004 (ghi thẳng khi offline)", (await owned(charId, "headsOwned")).indexOf(9004) >= 0,
       JSON.stringify(((miscRow[0] || {}).m || {}).headsOwned) + " body=" + JSON.stringify(g9004.body.changes));
@@ -135,6 +138,34 @@ async function main() {
     check("trong game đổi được avatar động #9004", !head.error, JSON.stringify(head).slice(0, 140));
     check("sau khi đăng nhập lại, quyền #9004 vẫn còn trong DB", (await owned(charId, "headsOwned")).indexOf(9004) >= 0,
       JSON.stringify(await owned(charId, "headsOwned")));
+    // T303 (19/11, người chơi báo): đang MANG avatar động tặng vĩnh viễn, thoát game vào lại ⇒ bị trả về avatar hero đầu.
+    // T303: client gốc (MainScene.checkPlayerHead) gửi ChangeIcon(10020) mỗi lần vào làng ⇒ server phải bỏ qua khi
+    // đang mang avatar động còn quyền; người chơi TỰ CHỌN (tham số 2 = 1, màn Đổi avatar) thì vẫn đổi.
+    await H.rpc("ChangeIcon", [10020], p.ws).catch(() => null);      // đúng lệnh tự động của client gốc
+    // Lần 1 (sau ChangeIcon) + 2 lần thoát/vào lại: mỗi lần OFFLINE (đã lưu DB) icon phải còn 9004.
+    for (let round = 1; round <= 3; round += 1) {
+      try { p.ws.close(); } catch (e) { /* đã đóng */ }
+      await waitSql("SELECT online_at FROM characters WHERE id=$1", [charId], (r) => r[0] && !r[0].online_at, 8000);
+      const dbIcon = Number(((await sql("SELECT data->'attr'->>'icon' AS i FROM characters WHERE id=$1", [charId], SCHEMA))[0] || {}).i);
+      check("[T303] thoát game lần " + round + ": DB vẫn mang avatar động #9004 (icon " + dbIcon + ")", dbIcon % 100000 === 9004);
+      if (round === 3) break;
+      const si = await (await fetch(H.mock + "/auth?api=signin", { method: "POST", body: JSON.stringify([p.username, p.password]) })).json();
+      p.ws = await H.connect();
+      p.ws.send(JSON.stringify({ func_name: "Login", params: [Number(si[0]), si[1], 1] }));
+      await H.waitFor((x) => x.func_name === "Login", "reply Login lần " + (round + 1), 8000, p.ws);
+      await new Promise((r) => setTimeout(r, 2000));      // side_effects.due (lb_reward.due) chạy sau Login
+    }
+    {
+      const si = await (await fetch(H.mock + "/auth?api=signin", { method: "POST", body: JSON.stringify([p.username, p.password]) })).json();
+      p.ws = await H.connect();
+      p.ws.send(JSON.stringify({ func_name: "Login", params: [Number(si[0]), si[1], 1] }));
+      await H.waitFor((x) => x.func_name === "Login", "reply Login (tự chọn)", 8000, p.ws);
+      const pick = await H.rpc("ChangeIcon", [10020, 1], p.ws).catch((e) => ({ error: e.message }));
+      try { p.ws.close(); } catch (e) { /* đã đóng */ }
+      await waitSql("SELECT online_at FROM characters WHERE id=$1", [charId], (r) => r[0] && !r[0].online_at, 8000);
+      const ic = Number(((await sql("SELECT data->'attr'->>'icon' AS i FROM characters WHERE id=$1", [charId], SCHEMA))[0] || {}).i);
+      check("[T303] người chơi TỰ CHỌN Naruto 10020 ở màn Đổi avatar (tham số 1) vẫn đổi được — icon " + ic, !pick.error && ic % 100000 === 10020, JSON.stringify(pick).slice(0, 100));
+    }
   } finally {
     await H.finish();
   }

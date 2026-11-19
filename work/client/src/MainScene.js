@@ -1373,6 +1373,9 @@ var MainSceneLayer = cc.Layer.extend({
     checkPlayerHead: function()
     {
         var icon = Math.round(this._player_icon % 100000)
+        // T303: avatar động quà BXH/tặng (9001+, LbReward.CFG) KHÔNG có trong ConfigData ⇒ bản gốc đổi về 10020 mỗi lần
+        // dựng MainScene (đăng nhập, đánh xong về làng). Quyền dùng do server giữ (lb_reward.applyHold) ⇒ ở đây bỏ qua.
+        if (typeof LbReward !== "undefined" && LbReward._cfgOf && LbReward._cfgOf("head", icon)) return;
         if(!Config.player_head[icon] )
         {
              Netty.shared().sendPackage(SVRCMD.ChangeIcon, [10020]);

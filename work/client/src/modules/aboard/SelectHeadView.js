@@ -151,7 +151,7 @@ var SelectHeadView = BaseLayer.extend({
         }, this);
 
         Loading.add();
-        Netty.shared().sendPackage(SVRCMD.ChangeIcon, [parseInt(targe.tag)]);
+        Netty.shared().sendPackage(SVRCMD.ChangeIcon, [parseInt(targe.tag), 1]);   // T303: 1 = người chơi tự chọn (server phân biệt với lệnh tự động của MainScene.checkPlayerHead)
     },
 
     onExit : function() {
