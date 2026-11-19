@@ -119,6 +119,7 @@ ConfigGoods2.Month = 3101;              // 月卡
 ConfigGoods2.Month_gold = 3103;         // 黄金月卡
 ConfigGoods2.Month_platina = 3103;      // 白金月卡
 ConfigGoods2.Week_card = 3104;      // 白金周卡
+ConfigGoods2.Key_card = 3106;      // J334 Thẻ tháng Chìa
 ConfigGoods2.Week_card_bo = 3105;      // 铂金金周卡
 ConfigGoods2.ForeverCard = 3102;      // 终身卡
 ConfigGoods2.Daily_money = 3001;        // 6块钱的 180钻

@@ -29,7 +29,7 @@ const GOODS_PER_DAY = 1;
 
 // Giá VND cố định của thẻ (người dùng chốt 10/11). Không suy từ goods.price: client bán thẻ bằng
 // VND, còn goods.price là giá cent USD của kênh SDK cũ.
-const CARD_VND = { 3101: 30000, 3102: 100000, 3103: 50000, 3104: 30000, 3105: 50000 };
+const CARD_VND = { 3101: 30000, 3102: 100000, 3103: 50000, 3104: 30000, 3105: 50000, 3106: 200000 };
 const CARD_IDS = Object.keys(CARD_VND).map(Number);
 
 // Cấu hình nhận chuyển khoản của admin (server_state server_id 0). Không ghi cứng trong code.

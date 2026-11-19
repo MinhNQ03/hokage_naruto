@@ -186,7 +186,7 @@ function parseParams(p) {
 
 // ---------------- Daily tasks ----------------
 const CARD_KEYS = ["PLAYER_CARD_EXPIRE_TIME", "PLAYER_GOLD_CARD_EXPIRE_TIME", "PLAYER_WHITE_GOLD_EXPIRE_TIME",
-  "PLAYER_WEEK_CARD_EXPIRE_TIME", "PLAYER_PLATINUM_WEEK_CARD_EXPIRE_TIME"];
+  "PLAYER_WEEK_CARD_EXPIRE_TIME", "PLAYER_PLATINUM_WEEK_CARD_EXPIRE_TIME", "PLAYER_KEY_CARD_EXPIRE_TIME"];
 function dailyCount() {
   // Month cards / first recharge only exist on the MOCK_ADMIN profile; a new account has none.
   const out = S.ADMIN ? { MONTH_CARD_FOREVER: 1, FIRST_RECHARGE: 1 } : {};
@@ -588,7 +588,7 @@ module.exports = {
     if (ovDaily) {
       for (const r of ovDaily) rewards.push({ type: r.type, item_id: r.item_id, amount: r.amount + vipBonus });
     } else {
-    for (let i = 1; i <= 3; i++) {
+    for (let i = 1; i <= 4; i++) { // J334: thẻ Chìa có 4 dòng quà ngày
       if (t["award_type_" + i]) rewards.push({ type: t["award_type_" + i], item_id: t["award_id_" + i], amount: (Number(t["award_amount_" + i]) || 0) + vipBonus });
     }
     }

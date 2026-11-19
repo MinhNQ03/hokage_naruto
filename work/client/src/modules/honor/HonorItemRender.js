@@ -29,7 +29,7 @@ var HonorItemRender = ccui.Layout.extend({
         {
             itemBg = NumUnit.initImageUI(0, 0, resPlist.mission_panel, this, 0, 0, 0);
 
-            if (this._data.config.amount > 0 || data.id == Mission.TYPE_CARD || data.id == Mission.TYPE_GOLD || data.id == Mission.TYPE_CARD_FOREVER || data.id == Mission.TYPE_PLATINA || data.id == Mission.TYPE_WEEK_CARD || data.id == Mission.TYPE_WEEK_CARD_BO)
+            if (this._data.config.amount > 0 || data.id == Mission.TYPE_CARD || data.id == Mission.TYPE_GOLD || data.id == Mission.TYPE_CARD_FOREVER || data.id == Mission.TYPE_PLATINA || data.id == Mission.TYPE_WEEK_CARD || data.id == Mission.TYPE_WEEK_CARD_BO || data.id == Mission.TYPE_KEY_CARD)
             {
                 var btn_go = NumUnit.initButtonUI(UiRes.button_small_up, UiRes.button_small_down, this.toDone, this);
 

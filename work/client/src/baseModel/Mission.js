@@ -36,6 +36,13 @@ var Mission = cc.Class.extend({
             reward.item_type = config.award_type_3;
             this.rewards.push(reward);
         }
+        if(config.award_type_4 > 0) { // J334: thẻ Chìa có 4 dòng quà ngày
+            var reward = new MissionReward();
+            reward.item_id = config.award_id_4;
+            reward.amount = config.award_amount_4;
+            reward.item_type = config.award_type_4;
+            this.rewards.push(reward);
+        }
     }
 });
 
@@ -118,4 +125,5 @@ Mission.TYPE_SP = 12;       // 领体力的type
 Mission.TYPE_VIP = 13;      // VIP领扫荡卷
 Mission.TYPE_CARD_FOREVER = 19; // 永久月卡
 Mission.TYPE_WEEK_CARD = 21; // 白金周卡
+Mission.TYPE_KEY_CARD = 24; // J334 Thẻ tháng Chìa
 Mission.TYPE_WEEK_CARD_BO = 23; // 铂金周卡

@@ -18,5 +18,8 @@ var ConfigMission = cc.Class.extend({
     award_amount_2:0,
     award_type_3:0,
     award_id_3:0,
-    award_amount_3:0
+    award_amount_3:0,
+    award_type_4:0,
+    award_id_4:0,
+    award_amount_4:0
 });
