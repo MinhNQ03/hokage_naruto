@@ -834,15 +834,21 @@ const DEFS = {
     warn: null,
   },
   "coboss.help_reward_gold": {
-    def: 150000, min: 0, max: 100000000, unit: "vàng/lượt",
+    def: 200000, min: 0, max: 100000000, unit: "vàng/lượt",
     desc: "Hợp Kích: vàng mỗi lượt trợ giúp.",
     src: "work/tools/reports/T279_coboss_design.md §3 (help_reward_*)",
     warn: null,
   },
   "coboss.help_reward_stone": {
-    def: 15, min: 0, max: 100000, unit: "kim cương/lượt",
+    def: 20, min: 0, max: 100000, unit: "kim cương/lượt",
     desc: "Hợp Kích: kim cương mỗi lượt trợ giúp.",
     src: "work/tools/reports/T279_coboss_design.md §3 (help_reward_*)",
+    warn: null,
+  },
+  "coboss.help_reward_rose": {
+    def: 1, min: 0, max: 10000, unit: "Hoa Hồng/lượt",
+    desc: "Hợp Kích: Hoa Hồng (10120) mỗi lượt trợ giúp.",
+    src: "J335 (người dùng 19/11: quà Huyết Nguyệt còn nhỏ)",
     warn: null,
   },
   "coboss.diff_hp_1": {
@@ -949,9 +955,39 @@ const DEFS = {
     warn: null,
   },
   "coboss.reward_rose_base": {
-    def: 5, min: 0, max: 10000, unit: "Hoa Hồng",
+    def: 8, min: 0, max: 10000, unit: "Hoa Hồng",
     desc: "Hợp Kích: số Hoa Hồng (vật phẩm 10120) cơ bản độ khó 1.",
     src: "work/server/gb_rewards.js (rose = 10120) + work/tools/reports/T279_coboss_design.md §3",
+    warn: null,
+  },
+  "coboss.reward_silver_key_1": {
+    def: 1, min: 0, max: 100, unit: "Chìa bạc",
+    desc: "Hợp Kích: Chìa bạc (10420) mỗi trận THẮNG độ khó 1 (nhân hệ số cống hiến/đội/MVP, làm tròn xuống, tối thiểu 1).",
+    src: "J335 (người dùng 19/11: quà Huyết Nguyệt còn nhỏ)",
+    warn: null,
+  },
+  "coboss.reward_silver_key_2": {
+    def: 2, min: 0, max: 100, unit: "Chìa bạc",
+    desc: "Hợp Kích: Chìa bạc (10420) mỗi trận THẮNG độ khó 2 (nhân hệ số cống hiến/đội/MVP, làm tròn xuống, tối thiểu 1).",
+    src: "J335 (người dùng 19/11: quà Huyết Nguyệt còn nhỏ)",
+    warn: null,
+  },
+  "coboss.reward_silver_key_3": {
+    def: 3, min: 0, max: 100, unit: "Chìa bạc",
+    desc: "Hợp Kích: Chìa bạc (10420) mỗi trận THẮNG độ khó 3 (nhân hệ số cống hiến/đội/MVP, làm tròn xuống, tối thiểu 1).",
+    src: "J335 (người dùng 19/11: quà Huyết Nguyệt còn nhỏ)",
+    warn: null,
+  },
+  "coboss.reward_silver_key_4": {
+    def: 5, min: 0, max: 100, unit: "Chìa bạc",
+    desc: "Hợp Kích: Chìa bạc (10420) mỗi trận THẮNG độ khó 4 (nhân hệ số cống hiến/đội/MVP, làm tròn xuống, tối thiểu 1).",
+    src: "J335 (người dùng 19/11: quà Huyết Nguyệt còn nhỏ)",
+    warn: null,
+  },
+  "coboss.first_win_silver_mul": {
+    def: 1, min: 0, max: 100, unit: "×độ khó",
+    desc: "Hợp Kích: thắng lần đầu mỗi độ khó thêm (số này × độ khó) Chìa bạc.",
+    src: "J335 (người dùng 19/11: quà Huyết Nguyệt còn nhỏ)",
     warn: null,
   },
   "coboss.reward_key_base": {
@@ -1051,15 +1087,39 @@ const DEFS = {
     warn: null,
   },
   "coboss.rank_reward_gold": {
-    def: 500000, min: 0, max: 100000000, unit: "vàng",
+    def: 2000000, min: 0, max: 100000000, unit: "vàng",
     desc: "Hợp Kích: vàng nhóm quà 1 khi chốt BXH tuần (nhóm 2/3 nhân theo rank_band2_pct / rank_band3_pct).",
     src: "work/tools/reports/T279_coboss_design.md §3 (reward_*)",
     warn: null,
   },
   "coboss.rank_reward_stone": {
-    def: 200, min: 0, max: 100000, unit: "kim cương",
+    def: 300, min: 0, max: 100000, unit: "kim cương",
     desc: "Hợp Kích: kim cương nhóm quà 1 khi chốt BXH tuần.",
     src: "work/tools/reports/T279_coboss_design.md §3 (reward_*)",
+    warn: null,
+  },
+  "coboss.rank_reward_rose": {
+    def: 100, min: 0, max: 10000, unit: "Hoa Hồng",
+    desc: "Hợp Kích: Hoa Hồng nhóm quà 1 khi chốt BXH tuần (nhóm 2/3 nhân theo %).",
+    src: "J335 (người dùng 19/11: quà Huyết Nguyệt còn nhỏ)",
+    warn: null,
+  },
+  "coboss.rank_silver_key_1": {
+    def: 30, min: 0, max: 1000, unit: "Chìa bạc",
+    desc: "Hợp Kích: Chìa bạc thưởng BXH tuần cho dải hạng 1 (không nhân %).",
+    src: "J335 (người dùng 19/11: quà Huyết Nguyệt còn nhỏ)",
+    warn: null,
+  },
+  "coboss.rank_silver_key_2": {
+    def: 20, min: 0, max: 1000, unit: "Chìa bạc",
+    desc: "Hợp Kích: Chìa bạc thưởng BXH tuần cho dải hạng 2 (không nhân %).",
+    src: "J335 (người dùng 19/11: quà Huyết Nguyệt còn nhỏ)",
+    warn: null,
+  },
+  "coboss.rank_silver_key_3": {
+    def: 10, min: 0, max: 1000, unit: "Chìa bạc",
+    desc: "Hợp Kích: Chìa bạc thưởng BXH tuần cho dải hạng 3 (không nhân %).",
+    src: "J335 (người dùng 19/11: quà Huyết Nguyệt còn nhỏ)",
     warn: null,
   },
   "coboss.rank_band2_pct": {

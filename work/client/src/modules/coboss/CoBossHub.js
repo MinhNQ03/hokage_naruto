@@ -575,7 +575,7 @@ var CoBossHub = BaseLayer.extend({
                     self.label('HP ×' + df.hp_mul + ' · ATK ×' + df.atk_mul, x, y + 10, 11, cc.color(240, 228, 212));
                     var rw = df.reward || {};
                     self.label('Vàng ' + (rw.gold || 0) + ' · KC ' + (rw.stone || 0), x, y - 12, 10, cc.color(255, 228, 176));
-                    if (rw.key) self.label('+ Chìa khóa ×' + rw.key, x, y - 28, 10, cc.color(255, 228, 176));
+                    if (rw.key || rw.silver) self.label((rw.key ? 'Chìa khóa ×' + rw.key + ' · ' : '') + 'Chìa bạc ×' + (rw.silver || 0), x, y - 28, 10, cc.color(255, 228, 176));
                     self.label('Cần ≥' + (Number(df.min_members) || 1) + ' người', x, y - 44, 11, cc.color(255, 206, 150));
                     var touch = cc.Sprite.create(res.Touming_png);
                     var btn = new cc.MenuItemSprite(touch, touch, function () {
@@ -713,7 +713,7 @@ var CoBossHub = BaseLayer.extend({
         this.label(this.rv('cb_rank_band2_pct', '50%') + ' mức trên', 830, 336, 14, cc.color(238, 214, 180));
         this.label(bands.b2 + 1 + '–' + bands.b3, 690, 306, 14, cc.color(214, 196, 176));
         this.label(this.rv('cb_rank_band3_pct', '20%') + ' mức trên', 830, 306, 14, cc.color(214, 196, 176));
-        this.label('Kèm Chìa sắt: 5 / 3 / 1 theo dải hạng.', 760, 286, 12, cc.color(214, 196, 172));
+        this.label(this.rv('cb_rank_reward_rose', '100') + ' Hoa Hồng · Chìa sắt ' + this.rv('cb_rank_keys_text', '5 / 3 / 1') + ' · Chìa bạc ' + this.rv('cb_rank_silver_text', '30 / 20 / 10'), 760, 286, 12, cc.color(214, 196, 172));
         this.label('Quà gửi qua thư sau khi chốt kỳ.', 760, 266, 12, cc.color(200, 180, 166));
         // Hạng của tôi.
         this.label('Hạng của bạn: #' + (self.rank || 0) + '  ·  ' + CoBoss.num(self.score || 0) + ' điểm  ·  Mức ' + (self.diff || 1),
@@ -1220,9 +1220,9 @@ CoBoss.RULE_TEXT =
     "3. Có {cb_diff_count} độ khó: máu boss ×{cb_diff_hp_text}, công ×{cb_diff_atk_text}. Vào được phòng độ khó cao hơn mức mình đã mở; thắng và đóng góp ≥ {cb_min_share_pct} thì mở luôn độ khó đó.\n" +
     "4. Mỗi tuần đổi boss và +{cb_week_bonus_pct} sát thương cho nhóm ninja cường hoá. Máu boss gốc {cb_boss_hp}.\n" +
     "5. Trận do server chốt; cả phòng xem chung sau {cb_play_delay_sec} giây. Bấm BỎ QUA vẫn nhận đủ thưởng.\n" +
-    "6. Thắng: thưởng = gốc × tỉ lệ đóng góp ({cb_reward_contrib}). Phòng từ 2 người: đóng góp dưới {cb_min_share_pct} tổng sát thương thì không nhận quà, không tính BXH, không mở độ khó. Thua: thưởng = gốc × {cb_loss_pct} × % máu boss đã phá × tỉ lệ đóng góp; không có thưởng đồng đội, MVP hay thắng lần đầu; phá dưới {cb_reward_min_hp_pct} máu boss thì không có thưởng.\n" +
-    "7. MVP +{cb_reward_mvp_pct} thưởng; lần đầu thắng mỗi độ khó +{cb_reward_first_pct}. Mỗi người chơi thêm trong phòng +{cb_team_bonus_pct} thưởng; phòng đủ người và ai cũng đạt phần tối thiểu +{cb_full_room_bonus_pct} nữa. Quà gửi vào thư.\n" +
-    "8. Điểm BXH mỗi trận thắng = {cb_rank_point_per_diff} (độ khó 1 / 2 / 3 / 4) × tỉ lệ đóng góp; mỗi ngày chỉ tính {cb_rank_daily_count} trận thắng điểm cao nhất (làm mới {cb_day_reset_text}). BXH chốt {cb_rank_close_text}. Quà gốc {cb_rank_reward_gold} vàng + {cb_rank_reward_stone} kim cương + Chìa sắt (hạng 1 / 2 / 3: {cb_rank_keys_text}); hạng {cb_rank_bands} nhận 100% / {cb_rank_band2_pct} / {cb_rank_band3_pct} quà gốc.\n" +
+    "6. Thắng: thưởng = gốc (vàng, kim cương, Hoa Hồng, Chìa bạc theo độ khó 1 / 2 / 3 / 4: {cb_reward_silver_text}) × tỉ lệ đóng góp ({cb_reward_contrib}); Chìa bạc chỉ có khi thắng. Phòng từ 2 người: đóng góp dưới {cb_min_share_pct} tổng sát thương thì không nhận quà, không tính BXH, không mở độ khó. Thua: thưởng = gốc × {cb_loss_pct} × % máu boss đã phá × tỉ lệ đóng góp; không có thưởng đồng đội, MVP hay thắng lần đầu; phá dưới {cb_reward_min_hp_pct} máu boss thì không có thưởng.\n" +
+    "7. MVP +{cb_reward_mvp_pct} thưởng; lần đầu thắng mỗi độ khó +{cb_reward_first_pct} và +{cb_first_win_silver} Chìa bạc × độ khó. Mỗi người chơi thêm trong phòng +{cb_team_bonus_pct} thưởng; phòng đủ người và ai cũng đạt phần tối thiểu +{cb_full_room_bonus_pct} nữa. Quà gửi vào thư.\n" +
+    "8. Điểm BXH mỗi trận thắng = {cb_rank_point_per_diff} (độ khó 1 / 2 / 3 / 4) × tỉ lệ đóng góp; mỗi ngày chỉ tính {cb_rank_daily_count} trận thắng điểm cao nhất (làm mới {cb_day_reset_text}). BXH chốt {cb_rank_close_text}. Quà gốc {cb_rank_reward_gold} vàng + {cb_rank_reward_stone} kim cương + {cb_rank_reward_rose} Hoa Hồng + Chìa sắt (dải hạng 1 / 2 / 3: {cb_rank_keys_text}) + Chìa bạc ({cb_rank_silver_text}); hạng {cb_rank_bands} nhận 100% / {cb_rank_band2_pct} / {cb_rank_band3_pct} quà gốc.\n" +
     "9. Chỉ mời qua kênh Bang hoặc Thế giới (tối đa 1 lần/{cb_invite_cd_sec} giây); bấm vào dòng mời trong chat để vào phòng. Lời mời hết hạn sau {cb_invite_ttl_sec} giây. Phòng không hoạt động {cb_room_idle_sec} giây tự giải tán.\n" +
     "10. Mỗi người chỉ ở MỘT phòng; không trùng ninja trong phòng.\n" +
     "11. KIẾM CHÌA SẮT: {cb_daily_reward} miễn phí/ngày · cứ {cb_key_help_every} lượt trợ giúp +1 chìa · thắng lần đầu mỗi độ khó +{cb_key_first_clear} chìa · quà BXH tuần · sự kiện/giftcode/admin.";

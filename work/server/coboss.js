@@ -57,6 +57,7 @@ const capOf = () => Math.max(1, Math.min(5, Math.floor(T("slots")) || 5, Math.ro
 // Ninja được buff tuần: id CÓ trong ConfigData.hero (7 id mở đầu — trong khoảng 6..9 theo thiết kế §3).
 const WEEK_HEROES = [10020, 10030, 10040, 10050, 10060, 10070, 10080];
 const ROSE = 10120;          // Hoa Hồng — work/server/gb_rewards.js rose()
+const SILVER_ITEM = 10420;  // Chìa bạc
 const KEY_ITEM = 10430;      // Chìa khoá — work/server/gb_rewards.js key()
 const MAIL_TYPE = 19;        // thư hệ thống — work/server/cs_boss.js MAIL_TYPE
 
@@ -256,7 +257,7 @@ const unlockedOf = (st, diff) => {
   for (let i = 1; i < d; i += 1) if (!w[i]) return false;
   return true;
 }
-function rewardView(d) { return { gold: Math.round(T("reward_gold_base") * d), stone: Math.round(T("reward_stone_base") * d), rose: Math.round(T("reward_rose_base") * d), key: d >= Math.round(T("reward_key_min_diff")) ? Math.round(T("reward_key_base")) : 0 }; }
+function rewardView(d) { return { gold: Math.round(T("reward_gold_base") * d), stone: Math.round(T("reward_stone_base") * d), rose: Math.round(T("reward_rose_base") * d), silver: Math.round(T("reward_silver_key_" + d)), key: d >= Math.round(T("reward_key_min_diff")) ? Math.round(T("reward_key_base")) : 0 }; }
 
 // ---------------------------------------------------------------------------------------------
 // Phòng
@@ -843,15 +844,17 @@ function baseCells(diff, win) {
     { type: 1, item_id: ROSE, amount: Math.round(T("reward_rose_base") * d) },
   ];
   if (win && d >= Math.round(T("reward_key_min_diff"))) cells.push({ type: 1, item_id: KEY_ITEM, amount: Math.round(T("reward_key_base")) });
+  if (win) cells.push({ type: 1, item_id: SILVER_ITEM, amount: Math.round(T("reward_silver_key_" + d)) });   // J335: nhân k rồi làm tròn xuống ở rulesOf
   return cells;
 }
 function mulCells(cells, k) {
-  return cells.map((c) => ({ type: c.type, item_id: c.item_id, amount: Math.max(0, Math.round(c.amount * k)) })).filter((c) => c.amount > 0);
+  return cells.map((c) => ({ type: c.type, item_id: c.item_id, amount: Math.max(0, c.item_id === SILVER_ITEM ? Math.max(c.amount > 0 ? 1 : 0, Math.floor(c.amount * k)) : Math.round(c.amount * k)) })).filter((c) => c.amount > 0);
 }
 const helpCells = () => [
   { type: 3, item_id: 0, amount: Math.round(T("help_reward_gold")) },
   { type: 4, item_id: 0, amount: Math.round(T("help_reward_stone")) },
-];
+  { type: 1, item_id: ROSE, amount: Math.round(T("help_reward_rose")) },
+].filter((c) => c.amount > 0);
 
 
 // J318 — LUẬT THƯỞNG THUẦN (test được, không đụng DB). Vào: {win, diff, bossHpPct (% máu boss đã mất),
@@ -902,6 +905,7 @@ function rulesOf(inp) {
     k *= 1 + (teamPct + fullPct) / 100;
     o.cells = mulCells(baseCells(d, true), k);
     if (first) o.cells.push({ type: 1, item_id: KEY_SAT_ITEM, amount: Math.max(1, Math.round(T("key_first_clear"))) });
+    if (first) { const fs = Math.round(T("first_win_silver_mul") * d); if (fs > 0) { const sc = o.cells.find((c) => c.item_id === SILVER_ITEM); if (sc) sc.amount += fs; else o.cells.push({ type: 1, item_id: SILVER_ITEM, amount: fs }); } }
     o.first_win = first;
     o.unlock = true;
     o.points = Math.round(Math.max(0, T("diff_points_" + d)) * contrib);
@@ -1226,10 +1230,13 @@ function rankCells(rank) {
   const cells = mulCells([
     { type: 3, item_id: 0, amount: Math.round(T("rank_reward_gold")) },
     { type: 4, item_id: 0, amount: Math.round(T("rank_reward_stone")) },
+    { type: 1, item_id: ROSE, amount: Math.round(T("rank_reward_rose")) },
   ], pct / 100);
   // J279d: thêm Chìa sắt theo dải hạng (nguồn chìa hằng tuần) — KHÔNG nhân theo pct như vàng/KC.
   const keys = Math.round(T(rank <= b1 ? "rank_key_1" : (rank <= b2 ? "rank_key_2" : "rank_key_3")));
   if (keys > 0) cells.push({ type: 1, item_id: KEY_SAT_ITEM, amount: keys });
+  const sk = Math.round(T(rank <= b1 ? "rank_silver_key_1" : (rank <= b2 ? "rank_silver_key_2" : "rank_silver_key_3")));
+  if (sk > 0) cells.push({ type: 1, item_id: SILVER_ITEM, amount: sk });
   return cells;
 }
 
@@ -1336,5 +1343,5 @@ module.exports = {
   ensureLoaded, initAll, idle, dirty, rulesOf, addPoints, rankDay, finish, capOf, diffList, dueAll, sweep, settle, socketClosed, bossTeam, weekInfo, closeAt, periodKey, quotasOf,
   TURN_KEYS: { reward: "coboss_reward", help: "coboss_help" },
   BOSS_NAMES, WEEK_HEROES, DIFFS,
-  _bag: bag, _prepare: prepare, minMembers,
+  _bag: bag, rankCells, _prepare: prepare, minMembers,
 };

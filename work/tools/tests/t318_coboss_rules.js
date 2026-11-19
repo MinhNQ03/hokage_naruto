@@ -368,6 +368,29 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   check(!/cần ít nhất/.test(tryPrep(3, 3)) && !/cần ít nhất/.test(tryPrep(3, 4)), "J321) độ khó 3/4 với 3 người ⇒ qua cổng số người", tryPrep(3, 3).slice(0, 80));
   check(!/cần ít nhất/.test(tryPrep(1, 1)) && /cần ít nhất 2 người/.test(tryPrep(1, 2)) && !/cần ít nhất/.test(tryPrep(2, 2)), "J321) độ khó 1 một mình được; độ khó 2 cần 2 người", tryPrep(1, 1).slice(0, 80));
 
+  // ---- J335) quà Hoa Hồng 8×d + Chìa bạc theo độ khó; promised = received
+  {
+    const one = (win, diff, first, extra) => CB.rulesOf({ win, diff, bossHpPct: win ? 100 : 50, rows: [Object.assign({ pid: 1, dmg: 100, mode: "reward", winBefore: !first, helpNo: 0 }, extra || {})] })[0];
+    const SK = [0, 1, 2, 3, 5];
+    for (const dd of [1, 4]) {
+      const w = one(true, dd, false), ck = Math.min(1.5, Math.max(0.25, 1));
+      check(sum(w.cells, 1, 10120) === Math.round(8 * dd * ck) && sum(w.cells, 1, 10420) === SK[dd] && sum(w.cells, 3) === Math.round(CB_T("reward_gold_base") * dd * ck), "J335) thắng độ khó " + dd + ": Hoa Hồng 8×d, Chìa bạc " + SK[dd], JSON.stringify(w.cells));
+    }
+    const f = one(true, 4, true);
+    check(sum(f.cells, 1, 10420) === Math.floor(5 * 1.5) + 4 && sum(f.cells, 1, 10410) >= 1 && f.cells.filter((c) => c.item_id === 10420).length === 1, "J335) thắng lần đầu độ khó 4: Chìa bạc ⌊5×1.5⌋ + 4, vẫn có Chìa sắt", JSON.stringify(f.cells));
+    const lo = one(false, 4, false);
+    check(sum(lo.cells, 1, 10420) === 0 && sum(lo.cells, 1, 10120) > 0, "J335) thua: không Chìa bạc, vẫn có Hoa Hồng theo công thức thua", JSON.stringify(lo.cells));
+    const h = one(true, 1, false, { mode: "help" });
+    check(sum(h.cells, 3) === 200000 && sum(h.cells, 4) === 20 && sum(h.cells, 1, 10120) === 1 && !sum(h.cells, 1, 10420), "J335) trợ giúp: 200k + 20 KC + 1 Hoa Hồng, không Chìa bạc", JSON.stringify(h.cells));
+    const sm = CB.rulesOf({ win: true, diff: 1, bossHpPct: 100, rows: [{ pid: 1, dmg: 20, mode: "reward", winBefore: true, helpNo: 0 }, { pid: 2, dmg: 80, mode: "reward", winBefore: true, helpNo: 0 }] });
+    check(sum(sm[0].cells, 1, 10420) >= 1 && Number.isInteger(sum(sm[0].cells, 1, 10420)), "J335) hệ số nhỏ vẫn tối thiểu 1 Chìa bạc", JSON.stringify(sm[0].cells));
+    const r1 = CB.rankCells(1), r5 = CB.rankCells(5), r20 = CB.rankCells(20);
+    check(sum(r1, 3) === 2000000 && sum(r1, 4) === 300 && sum(r1, 1, 10120) === 100 && sum(r1, 1, 10420) === 30 && sum(r1, 1, 10410) === 5, "J335) BXH hạng 1: 2tr + 300 KC + 100 hoa + 30 Chìa bạc + 5 Chìa sắt", JSON.stringify(r1));
+    check(sum(r5, 3) === 1000000 && sum(r5, 1, 10120) === 50 && sum(r5, 1, 10420) === 20 && sum(r20, 1, 10120) === 20 && sum(r20, 1, 10420) === 10, "J335) BXH 4-10 (50%) / 11-50 (20%): hoa theo %, Chìa bạc 20 / 10", JSON.stringify([r5, r20]));
+    const items = require(path.join(SRV, "rank_rewards")).mailItems ? 1 : 0;
+    check(items === 1 && r1.every((c) => c.type && c.amount > 0), "J335) ô BXH hợp lệ để gửi thư (type + amount > 0)");
+  }
+
   console.log("TỔNG: " + passes + " PASS, " + fails + " FAIL");
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log("LỖI: " + (e && e.stack || e)); process.exit(2); });
