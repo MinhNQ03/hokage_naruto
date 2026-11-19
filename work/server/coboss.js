@@ -1115,11 +1115,12 @@ const kindOf = (job, pid) => "coboss_" + job.id + "_" + pid;
 function mailReward(sid, job, row, cells) {
   const pid = Number(row.pid);
   if (!cells || !cells.length) { job.claimed[pid] = true; return; }
-  job.mailP[pid] = MAIL.sendSystem(pid, {
+  const testDelay = Number(process.env.COBOSS_TEST_MAIL_DELAY_MS) || 0;   // chỉ test: làm chậm lần ghi thư để tái hiện đua
+  job.mailP[pid] = (testDelay ? new Promise((r) => setTimeout(r, testDelay)) : Promise.resolve()).then(() => MAIL.sendSystem(pid, {
     message_type: 3, box_id: 0, attachments: plainCells(cells),
     params: { kind: kindOf(job, pid), intro: mailIntro(job, row), battle: job.id, diff: job.diff, win: !!job.win },
     title: "", body: "", send_name: "Hệ thống", source: "coboss",
-  }).then(async () => {
+  })).then(async () => {
     job.mailDone[pid] = true;
     if (job.claimed[pid]) { await MAIL.markClaimedByKind(pid, kindOf(job, pid)); return; }   // đã nhận ở màn kết quả trước khi thư kịp ghi
     const st = S.onlineState(pid);
@@ -1156,7 +1157,9 @@ function result(params) {
       if (m) { m.has_read = 1; list.splice(mi, 1); }
       if (cells.length) S.grantActive(cells);
       granted = true;
-      if (job.mailDone[pid]) MAIL.markClaimedByKind(pid, kind).catch(() => {});   // chưa xong thì then() của mailReward tự đánh dấu
+      // luôn xếp SAU lần ghi thư (nếu còn đang chạy) ⇒ thứ tự nào cũng ra thư "đã nhận"; test chờ job.claimP
+      job.claimP = job.claimP || {};
+      job.claimP[pid] = (job.mailP[pid] || Promise.resolve()).then(() => MAIL.markClaimedByKind(pid, kind)).catch(() => {});
     }
     if (!(b.last[pid] === job.id)) b.last[pid] = job.id;
   }

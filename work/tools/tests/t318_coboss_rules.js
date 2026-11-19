@@ -229,6 +229,7 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   s0 = bagSnap();
   const res1b = CB.result([r.job.id]);
   check(same(delta(s0, bagSnap()), { g: 0, s: 0, r: 0, k: 0, kk: 0 }) && res1b.self.claimed === false, "f) gọi lại màn kết quả ⇒ không trao thêm");
+  await Promise.all(Object.values(r.job.claimP || {}));
   const mailRows = await kindsOf(mine.id);
   const kindWin = "coboss_" + r.job.id + "_" + mine.id;
   const mw = mailRows.find((x) => x.k === kindWin);
@@ -256,6 +257,24 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   s0 = bagSnap();
   const res3 = CB.result([r.job.id]);
   check(same(delta(s0, bagSnap()), { g: 0, s: 0, r: 0, k: 0, kk: 0 }) && res3.self.claimed === false, "f) nhận Thư rồi → màn kết quả KHÔNG trao lần hai");
+
+  // đua: result() TRƯỚC khi thư kịp ghi (làm chậm lần ghi 400 ms) ⇒ thư vẫn phải thành "đã nhận", Thư không trao lại
+  process.env.COBOSS_TEST_MAIL_DELAY_MS = "400";
+  r = mkJob([{ p: { id: mine.id, name: mine.name }, dmg: 500 }, { p: B, dmg: 500 }], { win: true, diff: 2 });
+  delete process.env.COBOSS_TEST_MAIL_DELAY_MS;
+  await CB.idle(); await sleep(50);
+  s0 = bagSnap();
+  const resR = CB.result([r.job.id]);
+  check(resR.self.claimed === true && same(delta(s0, bagSnap()), promised(cellsOf(r.job, mine))), "f) đua: result trước khi thư ghi ⇒ trao đúng 1 lần");
+  await Promise.all(Object.values(r.job.mailP || {})); await Promise.all(Object.values(r.job.claimP || {}));
+  const kRace = "coboss_" + r.job.id + "_" + mine.id;
+  const mr = (await kindsOf(mine.id)).find((x) => x.k === kRace);
+  check(!!mr && !!mr.claimed_at, "f) đua: thư ghi muộn được đánh dấu đã nhận");
+  await MAIL.refresh(mine.state);
+  const lateMail = (mine.state.mails || []).find((m) => JSON.stringify(m.params).indexOf(kRace) >= 0);
+  s0 = bagSnap();
+  if (lateMail) { EV.ReadMessage([lateMail.id]); await sleep(300); }
+  check(!lateMail && same(delta(s0, bagSnap()), { g: 0, s: 0, r: 0, k: 0, kk: 0 }), "f) đua: ReadMessage trao 0 (không nhận đúp)");
 
   // khởi động lại: BXH còn + thư còn
   const canon = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, Object.keys(o[k]).sort().map((f) => [f, o[k][f]])]));
