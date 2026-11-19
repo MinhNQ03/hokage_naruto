@@ -12,6 +12,7 @@
 const S = require("../state");
 const CRIT = require("../gold_crit");
 const MINERAL = require("../mineral_state");
+const TR = require("../tower_refresh");
 const { E } = require("../errors");
 const GIFTS = require("../recharge_gifts");
 // Bang hội: số lần lễ bái hôm nay (client tự chặn ở 1 — UnionMemberItemRender.js:61-72).
@@ -134,11 +135,20 @@ function offeredDrop(row) {
 module.exports = {
   BuyGoods2: (params = []) => {
     const id = Number(params[0]);
-    const row = goodsRow(id);
+    // J338: 5 id goods2 có `reset_type` 1 = làm mới Tháp Vô Cực (17001) / Tháp Mở rộng (19001-19004),
+    // 1 lượt/THÁNG mỗi tháp, bộ đếm riêng theo id (tower_refresh.js). Dòng giá chọn theo số lượt ĐÃ
+    // DÙNG TRONG THÁNG (dòng 1 price 0, dòng 2 price 15000), không theo goods2Count thô — bộ đếm của
+    // tháng trước còn nằm trong state nên đọc thô sẽ bán dòng 15000 cho lượt miễn phí.
+    const monthly = TR.isMonthly(id);
+    const used = monthly ? TR.usedInMonth(S.getState(), id) : 0;
+    if (monthly && used >= 1) return E.buyLimit(); // client chặn y hệt: left <= 0 (NOEndTowerView.js:497)
+    const row = monthly ? (goodsRows[id] || [])[used] : goodsRow(id);
     if (!row) return (goodsRows[id] || []).length ? E.buyLimit() : E.shopItemMissing();
     if (Number(row.need_vip_lv) > (Number(S.attr.vip_lv) || 0)) return E.noVip("VIP " + row.need_vip_lv);
     const type = Number(row.type);
-    if (!GOODS_SUPPORTED.has(type) && !REFRESH_SHOP[id]) return E.unsupported("mua mục này");
+    if (!GOODS_SUPPORTED.has(type) && !REFRESH_SHOP[id] && !monthly) return E.unsupported("mua mục này");
+    // Làm mới tháp mà id không ứng với tháp nào ⇒ từ chối TRƯỚC khi trừ tiền.
+    if (monthly && !TR.towerOf(id)) return E.unsupported("làm mới tháp này");
     // Làm mới shop: shop đó phải đã mở với cấp đội hiện tại (cùng mốc client kiểm ở tab) — nếu không thì
     // không trả tiền cho một danh sách mà người chơi không được xem (#121).
     if (REFRESH_SHOP[id]) {
@@ -173,7 +183,14 @@ module.exports = {
     else if (type === 17 || type === 20) { const CA = require("../cross_arena"); CA.addFights(S.getState(), CA.buyKind(S.getState(), id), n); }
     else if (type === 12) MINERAL.addPlunderTurns(n);
     else if (type === 10) require("./zz_hero").addSkillPoints(n);
+    // J338: làm mới tháp — "Trở về cấp 1 sau khi làm mới, cấp tối đa giữ nguyên"
+    // (LANSTR LostTowerView_Remind_Tips) ⇒ layer/chest về tầng 1 chưa đánh, max_layer GIỮ nguyên.
+    else if (monthly) TR.refreshTower(S.getState(), id);
     else { rerollShop(REFRESH_SHOP[id]); refreshed()[REFRESH_SHOP[id]] = (refreshed()[REFRESH_SHOP[id]] || 0) + 1; }
+    if (monthly) {
+      TR.markUsed(S.getState(), id);
+      return { value: 0, count: 1 };
+    }
     S.goods2Count[id] = (S.goods2Count[id] || 0) + 1;
     return { value: n, count: S.goods2Count[id] };
   },
@@ -271,6 +288,9 @@ module.exports = {
     // lễ bái hôm nay đã hết") ⇒ trả số lần ĐÃ lễ bái trong ngày, cùng bộ đếm với GetWorShipGold.count2.
     // Đọc KHÔNG tạo khoá (DailyGet là lệnh đọc, chạy trong audit với state khác).
     if (key === "WORSHIP_COUNT") return { key, value: GUILD.worshipCount() };
+    // J338: 5 id làm mới tháp (reset_type 1) đếm THEO THÁNG — trả số lượt ĐÃ dùng TRONG THÁNG NÀY
+    // (tháng cũ ⇒ 0). Đọc KHÔNG ghi state, không tạo khoá.
+    if (m && TR.isMonthly(m[1])) return { key, value: TR.usedInMonth(S.getState(), Number(m[1])) };
     return { key, value: m ? S.goods2Count[Number(m[1])] || 0 : 0 };
   },
 };

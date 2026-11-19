@@ -23,6 +23,8 @@ const ACTIVITY = require("./activity_store");
 const mailStore = require("./mail_store");
 // Bang hội: state chung của server (guild_store.js) — tài nguyên bang + lượt trong ngày.
 const GUILD = require("./guild_store");
+// J338: bảng id goods2 có reset_type 1 (làm mới tháp theo THÁNG) — dùng ở resetDayCounters.
+const TR = require("./tower_refresh");
 // Lôi Đài: hạng của nhân vật (server/dark_arena.js) — nguồn duy nhất của thư hạng Lôi Đài.
 const DARK = require("./dark_arena");
 // J159: quà xếp hạng do admin sửa (server_state 'rankRewards') — hỏi TRƯỚC khi đọc rương ConfigData.
@@ -189,7 +191,12 @@ function resetDayCounters(st) {
   // Lôi Đài (J63/#137): 5 lượt miễn phí/ngày, "5h sáng sẽ làm mới" — ShadowExplain_rule điều 9.
   // Hạng + Xu Kage đã tích là TIẾN ĐỘ nên KHÔNG reset.
   if (st.misc && st.misc.darkArena) st.misc.darkArena.fightCount = 0;
-  if (st.goods2Count) for (const k of Object.keys(st.goods2Count)) st.goods2Count[k] = 0;
+  // J338: 5 id goods2 có reset_type 1 (làm mới Tháp Vô Cực 17001 / Tháp Mở rộng 19001-19004) là hạn
+  // mức THEO THÁNG, không phải theo ngày — xoá ở mốc 05:00 thì mỗi NGÀY lại có lượt mới (sai luật
+  // tháng). Bản ghi CŨ (count > 0, chưa có thời điểm) được đóng dấu thời điểm ở đây (đường GHI) để
+  // "coi như đã dùng trong tháng hiện tại" mà tháng sau vẫn trả lại lượt.
+  if (st.goods2Count) for (const k of Object.keys(st.goods2Count)) if (!TR.isMonthly(k)) st.goods2Count[k] = 0;
+  TR.adoptLegacy(st);
   // shopSold KHÔNG reset ở mốc 05:00: shop tự làm mới theo giờ riêng (zzz_shop.js ensureFresh) và xoá "đã bán" lúc đó.
   // Cứ Điểm: lượt chiếm / lượt cướp trong ngày (MineralExplain_5 "làm mới mỗi ngày").
   if (st.misc && st.misc.minerals) { st.misc.minerals.dug = 0; st.misc.minerals.plunder = 0; }
