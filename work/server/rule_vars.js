@@ -284,12 +284,14 @@ function build() {
     cb_room_size: tune["coboss.room_size"],
     cb_slots: tune["coboss.slots"],
     cb_slots_text: (() => {
-      const n = Math.max(1, Math.floor(Number(tune["coboss.room_size"]) || 3));
-      const s = Math.max(1, Math.floor(Number(tune["coboss.slots"]) || 5));
-      if (n === 1) return String(s);
-      if (n === 2) return Math.ceil(s / 2) + "+" + Math.floor(s / 2);
-      const big = Math.ceil(s / 3), rest = s - big, b2 = Math.ceil(rest / 2);
-      return big + "+" + b2 + "+" + (rest - b2);
+      const s = Math.max(1, Math.min(5, Math.floor(Number(tune["coboss.slots"]) || 5)));
+      const cap = Math.max(1, Math.min(s, Math.floor(Number(tune["coboss.room_size"]) || 5)));
+      const out = [];
+      for (let n = 1; n <= cap; n += 1) {
+        const q = []; for (let i = 0; i < n; i += 1) q.push(Math.floor(s / n) + (i < s % n ? 1 : 0));
+        out.push(q.join("+"));
+      }
+      return out.join(" / ");
     })(),
     cb_daily_reward: tune["coboss.daily_reward"] + " chìa sắt",
     cb_key_cost: tune["coboss.key_cost"],
@@ -328,7 +330,18 @@ function build() {
     cb_rank_reward_stone: tune["coboss.rank_reward_stone"],
     cb_rank_band2_pct: tune["coboss.rank_band2_pct"] + "%",
     cb_rank_band3_pct: tune["coboss.rank_band3_pct"] + "%",
-    cb_rank_point_per_diff: tune["coboss.rank_point_per_diff"],
+    cb_rank_point_per_diff: tune["coboss.diff_points_1"] + " / " + tune["coboss.diff_points_2"] + " / " + tune["coboss.diff_points_3"] + " / " + tune["coboss.diff_points_4"],
+    cb_team_bonus_pct: tune["coboss.team_bonus_pct"] + "%",
+    cb_full_room_bonus_pct: tune["coboss.full_room_bonus_pct"] + "%",
+    cb_min_share_pct: tune["coboss.min_share_pct"] + "%",
+    cb_loss_pct: tune["coboss.loss_pct"] + "%",
+    cb_rank_daily_count: tune["coboss.rank_daily_count"],
+    cb_rank_keys_text: tune["coboss.rank_key_1"] + " / " + tune["coboss.rank_key_2"] + " / " + tune["coboss.rank_key_3"],
+    cb_day_reset_text: String(Math.round(Number(tune["coboss.day_reset_hour"]))).padStart(2, "0") + ":00",
+    cb_diff_count: tune["coboss.diff_count"],
+    cb_invite_max: tune["coboss.invite_max"],
+    cb_battle_keep: tune["coboss.battle_keep"],
+    cb_week_heroes_count: tune["coboss.week_heroes_count"],
   };
   return v;
 }
