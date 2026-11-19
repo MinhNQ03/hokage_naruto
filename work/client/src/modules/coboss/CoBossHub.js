@@ -888,6 +888,7 @@ CoBoss.reasonText = function (r, d) {
     var parts = [], sh = r.share !== undefined ? Math.round(Number(r.share) * 10) / 10 : null;
     var minPct = CoBoss.rv('cb_min_share_pct', '5%');
     if (r.reason === 'low_share') parts.push('Đóng góp ' + (sh === null ? '' : sh + '% ') + '< ' + minPct + ': không nhận quà');
+    else if (r.reason === 'low_hp') parts.push('Trận thua, phá quá ít máu boss: không nhận quà');
     else if (r.reason) parts.push(String(r.reason));
     var bn = r.bonus || {};
     if (Number(bn.team_pct) > 0) parts.push('Thưởng đồng đội +' + bn.team_pct + '%');
