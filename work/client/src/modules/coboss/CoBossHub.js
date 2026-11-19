@@ -759,7 +759,7 @@ var CoBossHub = BaseLayer.extend({
         if (inf.keys !== undefined && Number(inf.keys) < kc) {
             this.label(hLeft > 0
                 ? 'Hết chìa: trận này là TRỢ GIÚP (còn ' + hLeft + '/' + hMax + ' lượt) — quà nhỏ, cần góp ≥' + CoBoss.rv('cb_min_share_pct', '5%')
-                : 'Hết chìa và hết lượt trợ giúp hôm nay (0/' + hMax + ') — không thể đánh', 512, 152, 15, cc.color(255, 176, 120));
+                : 'Hết chìa và hết lượt trợ giúp hôm nay (0/' + hMax + ') — không thể đánh', 512, 142, 15, cc.color(255, 176, 120));
         }
         this.label('Độ khó mức ' + room.diff + ' · ' + (room.open ? 'Công khai' : 'Riêng') + ' · ' + room.members.length + '/' + (CoBoss.roomSize(this._info)) + ' người'
             , 512, 368, 15, cc.color(226, 190, 158));
