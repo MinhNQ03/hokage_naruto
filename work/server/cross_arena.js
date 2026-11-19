@@ -600,7 +600,7 @@ function info(st, kind) {
   // state.js:204,632; claimPoint cộng dồn) — KHÔNG bịa nguồn điểm khác.
   // J304: mở màn cũng là một mốc tích luỹ của chính mình (dark_arena.info accrue ở lệnh ĐỌC màn);
   // 1v1/3v3 không có thưởng giờ nên KHÔNG ghi mốc.
-  if (k.id === "7v7") accruePoint(S.currentPlayerId(), row.rank, NOW());
+  const pending = k.id === "7v7" ? Math.floor(accruePoint(S.currentPlayerId(), row.rank, NOW())) : 0;
   if (k.id !== "1v1" && st.misc) st.misc.crossBuyCtx = k.id;
   return {
     rank: row, fightCount: fightCount(st, k.id),
@@ -609,7 +609,10 @@ function info(st, kind) {
     // 3v3 KHÔNG có thưởng điểm theo giờ (CS_3v3Explain_rule chỉ có thư hạng 22:00, bảng thưởng không
     // có cột point) ⇒ trả 0, không đọc điểm Bóng Tối của chế độ khác.
     hour_point: k.id === "3v3" ? 0 : hourRate(k.id, row.rank),
-    total_point: k.id === "3v3" ? 0 : Number(st && st.attr && st.attr.cs_dark_arena_point) || 0,
+    // T306: ô cạnh nút Nhận = xu ĐANG TÍCH chưa nhận (client đặt lại bằng left_point sau khi nhận,
+    // CrossShadowView.js:661 — cùng nghĩa Lôi Đài dark_arena.info totalPoint). Trước đây gửi SỐ DƯ VÍ
+    // (cs_dark_arena_point) ⇒ nhận xong mở lại vẫn hiện số cũ "hiện hoài" (ID25 7200, 19/11).
+    total_point: pending,
   };
 }
 // Bốc đối thủ bằng CHUNG arena_ladder.matchRanks (top 4 + dải ⌊r/2⌋ J97/J99); client vẽ 3 ô
@@ -651,7 +654,7 @@ function allRankInfo(st, kind) {
     my_info: {
       lv: lvNow, cur_rank: curRank, min_lv: lvNow, max_lv: maxLvOf(lvNow), arena_lv: lvNow, team_num: k.teams,
       hour_point: hourRate(k.id, curRank),
-      total_point: Number(st && st.attr && st.attr.cs_dark_arena_point) || 0,
+      total_point: k.id === "7v7" ? Math.floor(accruePoint(S.currentPlayerId(), curRank, NOW())) : 0,   // T306: như info()
     },
   };
   for (const lv of LEVELS) {

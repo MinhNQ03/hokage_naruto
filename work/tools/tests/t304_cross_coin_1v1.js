@@ -100,11 +100,17 @@ async function partA() {
   clock = at(12, 0);
   CA.info(st1, "7v7");                       // mở màn = mốc bắt đầu tích luỹ
   clock = at(15, 0);
+  const pre = CA.info(st1, "7v7");
+  check(pre.total_point === 3 * RATE1, "T306 ô cạnh Nhận = xu ĐANG TÍCH chưa nhận: " + pre.total_point + " = 3 x " + RATE1);
   const r1 = CA.claimPoint(st1);
   check(r1.point === 3 * RATE1, "A1 hạng 1 sau 3 giờ khung 12h ⇒ point = " + r1.point + " = 3 x " + RATE1);
   check(Number(st1.attr.cs_dark_arena_point) === r1.point,
     "A7 ví tăng ĐÚNG bằng số hứa: " + st1.attr.cs_dark_arena_point + " = " + r1.point);
   check(r1.left_point === 0, "A1b left_point = 0 (đã nhận hết)");
+  const post = CA.info(st1, "7v7"), postAll = CA.allRankInfo(st1, "7v7");
+  check(post.total_point === 0 && Number(st1.attr.cs_dark_arena_point) > 0,
+    "T306 nhận xong mở lại: ô = 0 (không hiện số dư ví " + st1.attr.cs_dark_arena_point + " — lỗi 'hiện hoài' ID25)");
+  check((postAll.my_info || {}).total_point === 0, "T306 màn chọn dải 7v7 cũng = 0 sau khi nhận");
 
   // A1 âm bản — chạy mã CŨ trên cùng dữ liệu: handler cũ trả 0, receivePoint cũ chỉ 500/ngày.
   const oldCA = loadOld("work/server/cross_arena.js", SERVER);
