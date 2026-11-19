@@ -66,7 +66,7 @@ var SeasonFx = {
         st.overlay = overlay;
         st.paused = false;
         if (overlay) this.attachOverlay(host, layer, theme);
-        if (theme === 1 && overlay === 1) this.applySnow(host, layer);
+        if (theme === 1 && overlay === 1) { this.applySnow(host, layer); this.preloadAtlas(); }
         return layer;
     },
 
@@ -109,6 +109,46 @@ var SeasonFx = {
             { key: "mainbg_land_2", node: host.scene_land_2, btn: 0 },
             { key: "scene_mountain", node: host._scene_sea, btn: 0 }
         ];
+    },
+    // ---------- J341: atlas DragonBones bản tuyết (res/season/xmas/texture_mainscene_<x>.json + .png) ----------
+    // Dựng armature ĐỌC atlas lúc tạo ⇒ đổi mùa khi đang ở làng chỉ có tác dụng ở lần vào làng kế tiếp.
+    // Native: MainScene.onEnter huỷ Cocos2dxFactory ⇒ cache sạch, buildArmature đọc đúng json/png ở đường dẫn truyền vào.
+    // Chưa có RuleVars (đầu phiên) ⇒ dùng cờ lần chơi trước trong localStorage để nạp sớm, kịp lần vào làng ĐẦU TIÊN.
+    FLAG: "season_snow_atlas",
+    atlasWanted: function () {
+        var v = null;
+        try { v = RuleText.vars; } catch (e) { v = null; }
+        if (v && v.season_theme !== undefined) return Number(v.season_theme) === 1 && Number(v.season_overlay) === 1;
+        try { return cc.sys.localStorage.getItem(this.FLAG) === "1"; } catch (e2) { return false; }
+    },
+    saveFlag: function () {
+        try {
+            var v = RuleText.vars;
+            if (v && v.season_theme !== undefined) cc.sys.localStorage.setItem(this.FLAG, (Number(v.season_theme) === 1 && Number(v.season_overlay) === 1) ? "1" : "0");
+        } catch (e) { /* không có localStorage */ }
+    },
+    preloadAtlas: function () {
+        this.saveFlag();
+        if (!this.atlasWanted() || this._atlState) return;
+        this._atlState = 1; this._atlReady = {};
+        var self = this, D = this.DIR;
+        cc.loader.loadJson(D + "atlas_list.json", function (err, list) {
+            if (err || !list || !list.length) { self._atlState = 0; return; }
+            var files = [], i;
+            for (i = 0; i < list.length; i++) files.push(D + "texture_mainscene_" + list[i] + ".json", D + "texture_mainscene_" + list[i] + ".png");
+            cc.loader.load(files, function () {
+                for (var j = 0; j < list.length; j++) self._atlReady[list[j]] = 1;
+                self._atlState = 2;
+            });
+        });
+    },
+    // textureFile dạng "res/character/texture_mainscene_<x>.json" ⇒ bản tuyết nếu bật và đã nạp xong.
+    atlasFor: function (textureFile) {
+        if (!this.atlasWanted()) return textureFile;
+        if (this._atlState !== 2) { this.preloadAtlas(); return textureFile; }
+        var m = /texture_mainscene_([a-z_]+)\.json$/.exec(textureFile);
+        if (m && this._atlReady[m[1]]) { this._atlUsed = (this._atlUsed || 0) + 1; return this.DIR + "texture_mainscene_" + m[1] + ".json"; }
+        return textureFile;
     },
     applySnow: function (host, layer) {
         var st = host._seasonFx, self = this;

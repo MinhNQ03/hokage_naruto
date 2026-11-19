@@ -177,3 +177,4 @@ if os.path.exists(p1) and os.path.exists(p2):
     report.append(('seam', 'land_1|land_2', 0, 'blend %d px' % W))
 json.dump(manifest, open(OUT + '/manifest.json', 'w'), indent=1, sort_keys=True, ensure_ascii=False)
 for r in report: print(*r, sep=' | ')
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'make_xmas_atlas.py')).read())  # J341: despill + atlas DragonBones

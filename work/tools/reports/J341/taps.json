@@ -1,0 +1,322 @@
+{
+ "modeRes": {
+  "off": {
+   "Thư": [
+    {
+     "overlay": 1,
+     "top": "MailView",
+     "cmds": [
+      "MessageInfo",
+      "DailyGet"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Học Viện Ninja|Shop Bí K"
+    },
+    {
+     "overlay": 1,
+     "top": "MailView",
+     "cmds": [
+      "MessageInfo",
+      "DailyGet"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Học Viện Ninja|Shop Bí K"
+    },
+    {
+     "overlay": 1,
+     "top": "MailView",
+     "cmds": [
+      "MessageInfo",
+      "DailyGet"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Học Viện Ninja|Shop Bí K"
+    }
+   ],
+   "Học Viện": [
+    {
+     "overlay": 1,
+     "top": "SchoolView",
+     "cmds": [
+      "PlayerSchoolInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Học Viện Ninja|Đấu Trườn"
+    },
+    {
+     "overlay": 1,
+     "top": "SchoolView",
+     "cmds": [
+      "PlayerSchoolInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Học Viện Ninja|Đấu Trườn"
+    },
+    {
+     "overlay": 1,
+     "top": "SchoolView",
+     "cmds": [
+      "PlayerSchoolInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Học Viện Ninja|Đấu Trườn"
+    }
+   ],
+   "Đấu Trường": [
+    {
+     "overlay": 1,
+     "top": "ArenaModeView",
+     "cmds": [
+      "Time"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    },
+    {
+     "overlay": 1,
+     "top": "ArenaModeView",
+     "cmds": [],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    },
+    {
+     "overlay": 1,
+     "top": "ArenaModeView",
+     "cmds": [],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    }
+   ],
+   "Bang Hội": [
+    {
+     "overlay": 1,
+     "top": "UnionView",
+     "cmds": [
+      "PlayerGroupInfo",
+      "BestMatchGroups"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    },
+    {
+     "overlay": 1,
+     "top": "UnionView",
+     "cmds": [
+      "PlayerGroupInfo",
+      "BestMatchGroups"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    },
+    {
+     "overlay": 1,
+     "top": "UnionView",
+     "cmds": [
+      "PlayerGroupInfo",
+      "BestMatchGroups"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    }
+   ],
+   "Nhiệm vụ": [
+    {
+     "overlay": 1,
+     "top": "MissionView",
+     "cmds": [
+      "TaskInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    },
+    {
+     "overlay": 1,
+     "top": "MissionView",
+     "cmds": [
+      "TaskInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    },
+    {
+     "overlay": 1,
+     "top": "MissionView",
+     "cmds": [
+      "TaskInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    }
+   ],
+   "Cốt Truyện": [
+    {
+     "overlay": 0,
+     "top": "",
+     "cmds": [],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Shop Bí Kíp|Cứ Điểm"
+    },
+    {
+     "overlay": 0,
+     "top": "",
+     "cmds": [
+      "SpInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Shop Bí Kíp|Cứ Điểm"
+    },
+    {
+     "overlay": 0,
+     "top": "",
+     "cmds": [],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Shop Bí Kíp|Cứ Điểm"
+    }
+   ]
+  },
+  "snow": {
+   "Thư": [
+    {
+     "overlay": 1,
+     "top": "MailView",
+     "cmds": [
+      "MessageInfo",
+      "DailyGet"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Học Viện Ninja|Shop Bí K"
+    },
+    {
+     "overlay": 1,
+     "top": "MailView",
+     "cmds": [
+      "MessageInfo",
+      "DailyGet"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Học Viện Ninja|Shop Bí K"
+    },
+    {
+     "overlay": 1,
+     "top": "MailView",
+     "cmds": [
+      "MessageInfo",
+      "DailyGet"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Học Viện Ninja|Shop Bí K"
+    }
+   ],
+   "Học Viện": [
+    {
+     "overlay": 1,
+     "top": "SchoolView",
+     "cmds": [
+      "PlayerSchoolInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Học Viện Ninja|Đấu Trườn"
+    },
+    {
+     "overlay": 1,
+     "top": "SchoolView",
+     "cmds": [
+      "PlayerSchoolInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Học Viện Ninja|Đấu Trườn"
+    },
+    {
+     "overlay": 1,
+     "top": "SchoolView",
+     "cmds": [
+      "PlayerSchoolInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Học Viện Ninja|Đấu Trườn"
+    }
+   ],
+   "Đấu Trường": [
+    {
+     "overlay": 1,
+     "top": "ArenaModeView",
+     "cmds": [],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    },
+    {
+     "overlay": 1,
+     "top": "ArenaModeView",
+     "cmds": [],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    },
+    {
+     "overlay": 1,
+     "top": "ArenaModeView",
+     "cmds": [],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    }
+   ],
+   "Bang Hội": [
+    {
+     "overlay": 1,
+     "top": "UnionView",
+     "cmds": [
+      "PlayerGroupInfo",
+      "BestMatchGroups"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    },
+    {
+     "overlay": 1,
+     "top": "UnionView",
+     "cmds": [
+      "PlayerGroupInfo",
+      "BestMatchGroups"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    },
+    {
+     "overlay": 1,
+     "top": "UnionView",
+     "cmds": [
+      "PlayerGroupInfo",
+      "BestMatchGroups"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    }
+   ],
+   "Nhiệm vụ": [
+    {
+     "overlay": 1,
+     "top": "MissionView",
+     "cmds": [
+      "TaskInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    },
+    {
+     "overlay": 1,
+     "top": "MissionView",
+     "cmds": [
+      "TaskInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    },
+    {
+     "overlay": 1,
+     "top": "MissionView",
+     "cmds": [
+      "TaskInfo"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Học Viện Ninja|Đấu Trường|Lô"
+    }
+   ],
+   "Cốt Truyện": [
+    {
+     "overlay": 0,
+     "top": "",
+     "cmds": [],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Shop Bí Kíp|Cứ Điểm"
+    },
+    {
+     "overlay": 0,
+     "top": "",
+     "cmds": [],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Shop Bí Kíp|Cứ Điểm"
+    },
+    {
+     "overlay": 0,
+     "top": "",
+     "cmds": [],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Shop Bí Kíp|Cứ Điểm"
+    }
+   ]
+  }
+ },
+ "dg": {
+  "diff_pct": 11.0393,
+  "px": 62703,
+  "masked_pct": 0
+ },
+ "dgm": {
+  "diff_pct": 0.0593,
+  "px": 245,
+  "masked_pct": 27.24
+ }
+}
