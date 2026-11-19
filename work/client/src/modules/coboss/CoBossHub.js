@@ -705,16 +705,18 @@ var CoBossHub = BaseLayer.extend({
         if (!rows.length) this.label('Chưa ai ghi điểm tuần này — đánh boss để lên bảng.', 300, 300, 15, cc.color(206, 190, 176));
         // Khung thưởng theo hạng (phải).
         this.label('THƯỞNG THEO HẠNG', 760, 400, 16, cc.color(255, 218, 158));
-        var gold = this.rv('cb_rank_reward_gold', '500.000');
-        var stone = this.rv('cb_rank_reward_stone', '50');
-        this.label('Top 1–' + bands.b1, 690, 366, 14, cc.color(255, 226, 160));
-        this.label(gold + ' vàng + ' + stone + ' KC', 830, 366, 14, cc.color(255, 240, 200));
-        this.label(bands.b1 + 1 + '–' + bands.b2, 690, 336, 14, cc.color(238, 214, 180));
-        this.label(this.rv('cb_rank_band2_pct', '50%') + ' mức trên', 830, 336, 14, cc.color(238, 214, 180));
-        this.label(bands.b2 + 1 + '–' + bands.b3, 690, 306, 14, cc.color(214, 196, 176));
-        this.label(this.rv('cb_rank_band3_pct', '20%') + ' mức trên', 830, 306, 14, cc.color(214, 196, 176));
-        this.label(this.rv('cb_rank_reward_rose', '100') + ' Hoa Hồng · Chìa sắt ' + this.rv('cb_rank_keys_text', '5 / 3 / 1') + ' · Chìa bạc ' + this.rv('cb_rank_silver_text', '30 / 20 / 10'), 760, 286, 12, cc.color(214, 196, 172));
-        this.label('Quà gửi qua thư sau khi chốt kỳ.', 760, 266, 12, cc.color(200, 180, 166));
+        var rows5 = [
+            ['Hạng 1', 'cb_rank1_text', cc.color(255, 226, 160)],
+            ['Hạng 2', 'cb_rank2_text', cc.color(255, 226, 160)],
+            ['Hạng 3', 'cb_rank3_text', cc.color(255, 226, 160)],
+            ['Hạng ' + this.rv('cb_rank_range4', '4–10'), 'cb_rank4_text', cc.color(238, 214, 180)],
+            ['Hạng ' + this.rv('cb_rank_range5', '11–50'), 'cb_rank5_text', cc.color(214, 196, 176)]
+        ];
+        for (var ri = 0; ri < rows5.length; ri++) {
+            this.label(rows5[ri][0], 650, 372 - ri * 26, 13, rows5[ri][2]);
+            this.label(this.rv(rows5[ri][1], ''), 790, 372 - ri * 26, 11, rows5[ri][2]);
+        }
+        this.label('Quà gửi qua thư sau khi chốt kỳ.', 760, 236, 12, cc.color(200, 180, 166));
         // Hạng của tôi.
         this.label('Hạng của bạn: #' + (self.rank || 0) + '  ·  ' + CoBoss.num(self.score || 0) + ' điểm  ·  Mức ' + (self.diff || 1),
             512, 148, 17, cc.color(255, 180, 140));
@@ -1222,10 +1224,10 @@ CoBoss.RULE_TEXT =
     "5. Trận do server chốt; cả phòng xem chung sau {cb_play_delay_sec} giây. Bấm BỎ QUA vẫn nhận đủ thưởng.\n" +
     "6. Thắng: thưởng = gốc (vàng, kim cương, Hoa Hồng, Chìa bạc theo độ khó 1 / 2 / 3 / 4: {cb_reward_silver_text}) × tỉ lệ đóng góp ({cb_reward_contrib}); Chìa bạc chỉ có khi thắng. Phòng từ 2 người: đóng góp dưới {cb_min_share_pct} tổng sát thương thì không nhận quà, không tính BXH, không mở độ khó. Thua: thưởng = gốc × {cb_loss_pct} × % máu boss đã phá × tỉ lệ đóng góp; không có thưởng đồng đội, MVP hay thắng lần đầu; phá dưới {cb_reward_min_hp_pct} máu boss thì không có thưởng.\n" +
     "7. MVP +{cb_reward_mvp_pct} thưởng; lần đầu thắng mỗi độ khó +{cb_reward_first_pct} và +{cb_first_win_silver} Chìa bạc × độ khó. Mỗi người chơi thêm trong phòng +{cb_team_bonus_pct} thưởng; phòng đủ người và ai cũng đạt phần tối thiểu +{cb_full_room_bonus_pct} nữa. Quà gửi vào thư.\n" +
-    "8. Điểm BXH mỗi trận thắng = {cb_rank_point_per_diff} (độ khó 1 / 2 / 3 / 4) × tỉ lệ đóng góp; mỗi ngày chỉ tính {cb_rank_daily_count} trận thắng điểm cao nhất (làm mới {cb_day_reset_text}). BXH chốt {cb_rank_close_text}. Quà gốc {cb_rank_reward_gold} vàng + {cb_rank_reward_stone} kim cương + {cb_rank_reward_rose} Hoa Hồng + Chìa sắt (dải hạng 1 / 2 / 3: {cb_rank_keys_text}) + Chìa bạc ({cb_rank_silver_text}); hạng {cb_rank_bands} nhận 100% / {cb_rank_band2_pct} / {cb_rank_band3_pct} quà gốc.\n" +
+    "8. Điểm BXH mỗi trận thắng = {cb_rank_point_per_diff} (độ khó 1 / 2 / 3 / 4) × tỉ lệ đóng góp; mỗi ngày chỉ tính {cb_rank_daily_count} trận thắng điểm cao nhất (làm mới {cb_day_reset_text}). BXH chốt {cb_rank_close_text}. Quà theo hạng (vàng + KC + Hoa Hồng + Chìa bạc): hạng 1: {cb_rank1_text}; hạng 2: {cb_rank2_text}; hạng 3: {cb_rank3_text}; hạng {cb_rank_range4}: {cb_rank4_text}; hạng {cb_rank_range5}: {cb_rank5_text}.\n" +
     "9. Chỉ mời qua kênh Bang hoặc Thế giới (tối đa 1 lần/{cb_invite_cd_sec} giây); bấm vào dòng mời trong chat để vào phòng. Lời mời hết hạn sau {cb_invite_ttl_sec} giây. Phòng không hoạt động {cb_room_idle_sec} giây tự giải tán.\n" +
     "10. Mỗi người chỉ ở MỘT phòng; không trùng ninja trong phòng.\n" +
-    "11. KIẾM CHÌA SẮT: {cb_daily_reward} miễn phí/ngày · cứ {cb_key_help_every} lượt trợ giúp +1 chìa · thắng lần đầu mỗi độ khó +{cb_key_first_clear} chìa · quà BXH tuần · sự kiện/giftcode/admin.";
+    "11. KIẾM CHÌA SẮT: {cb_daily_reward} miễn phí/ngày · cứ {cb_key_help_every} lượt trợ giúp +1 chìa · sự kiện/giftcode/admin.";
 CoBoss.openRule = function () {
     var scene = cc.director.getRunningScene();
     var dim = new cc.LayerColor(cc.color(0, 0, 0, 190), cc.winSize.width, cc.winSize.height);

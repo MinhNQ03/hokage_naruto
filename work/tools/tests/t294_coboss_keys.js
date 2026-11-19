@@ -94,7 +94,7 @@ async function solo(p, heroes) {
   const res1 = D(await rpc(A, "CoBossResult", [bid]));
   const firstWinKey = (res1.rewards || {})[String(A.characterId)] || [];
   const gotFirst = firstWinKey.filter((c) => Number(c.item_id) === 10410 && Number(c.type) === 1).length > 0;
-  check(!!res1 && (gotFirst || res1.rows[0].first_win === false), "thắng lần đầu (nếu có) ⇒ quà kèm Chìa sắt", JSON.stringify(firstWinKey.filter((c) => Number(c.item_id) === 10410)));
+  check(!!res1 && !gotFirst, "J336: thắng lần đầu KHÔNG có Chìa sắt trong quà", JSON.stringify(firstWinKey.filter((c) => Number(c.item_id) === 10410)));
   await rpc(A, "CoBossLeave");
 
   // 3) không đủ chìa (key_cost cao) ⇒ trợ giúp, không trừ chìa
@@ -116,8 +116,8 @@ async function solo(p, heroes) {
 
   // 5) RuleVars
   const rv = D(await rpc(A, "RuleVars"));
-  check(rv && rv.cb_key_cost !== undefined && rv.cb_key_help_every !== undefined && rv.cb_key_first_clear !== undefined,
-    "RuleVars có cb_key_cost / cb_key_help_every / cb_key_first_clear", JSON.stringify({ a: rv && rv.cb_key_cost, b: rv && rv.cb_key_help_every, c: rv && rv.cb_key_first_clear }));
+  check(rv && rv.cb_key_cost !== undefined && rv.cb_key_help_every !== undefined,
+    "RuleVars có cb_key_cost / cb_key_help_every", JSON.stringify({ a: rv && rv.cb_key_cost, b: rv && rv.cb_key_help_every, c: rv && rv.cb_key_first_clear }));
 
   await setTune("key_cost", 1); await setTune("help_daily", 10);
   console.log("TỔNG: " + passes + " PASS / " + fails + " FAIL");

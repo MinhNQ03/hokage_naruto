@@ -904,7 +904,6 @@ function rulesOf(inp) {
     if (first) k *= 1 + Math.max(0, T("reward_first_pct")) / 100;
     k *= 1 + (teamPct + fullPct) / 100;
     o.cells = mulCells(baseCells(d, true), k);
-    if (first) o.cells.push({ type: 1, item_id: KEY_SAT_ITEM, amount: Math.max(1, Math.round(T("key_first_clear"))) });
     if (first) { const fs = Math.round(T("first_win_silver_mul") * d); if (fs > 0) { const sc = o.cells.find((c) => c.item_id === SILVER_ITEM); if (sc) sc.amount += fs; else o.cells.push({ type: 1, item_id: SILVER_ITEM, amount: fs }); } }
     o.first_win = first;
     o.unlock = true;
@@ -1221,22 +1220,18 @@ function rankView(params) {
   };
 }
 
-// Quà BXH tuần: 1..band1 100%, band1+1..band2 `rank_band2_pct`, band2+1..band3 `rank_band3_pct`.
+// J336 — Quà BXH tuần: hạng 1, 2, 3 mỗi hạng một bảng riêng; 4..band2_to chung; ..band3_to chung (tunables
+// coboss.rank_r1..r5_{gold,stone,rose,silver}). KHÔNG có Chìa sắt (không phải quà boss).
 function rankCells(rank) {
-  const b1 = Math.round(T("rank_band1_to")), b2 = Math.round(T("rank_band2_to")), b3 = Math.round(T("rank_band3_to"));
-  let pct = 0;
-  if (rank <= b1) pct = 100; else if (rank <= b2) pct = Math.max(0, T("rank_band2_pct")); else if (rank <= b3) pct = Math.max(0, T("rank_band3_pct"));
-  if (!pct) return [];
-  const cells = mulCells([
-    { type: 3, item_id: 0, amount: Math.round(T("rank_reward_gold")) },
-    { type: 4, item_id: 0, amount: Math.round(T("rank_reward_stone")) },
-    { type: 1, item_id: ROSE, amount: Math.round(T("rank_reward_rose")) },
-  ], pct / 100);
-  // J279d: thêm Chìa sắt theo dải hạng (nguồn chìa hằng tuần) — KHÔNG nhân theo pct như vàng/KC.
-  const keys = Math.round(T(rank <= b1 ? "rank_key_1" : (rank <= b2 ? "rank_key_2" : "rank_key_3")));
-  if (keys > 0) cells.push({ type: 1, item_id: KEY_SAT_ITEM, amount: keys });
-  const sk = Math.round(T(rank <= b1 ? "rank_silver_key_1" : (rank <= b2 ? "rank_silver_key_2" : "rank_silver_key_3")));
-  if (sk > 0) cells.push({ type: 1, item_id: SILVER_ITEM, amount: sk });
+  const b2 = Math.round(T("rank_band2_to")), b3 = Math.round(T("rank_band3_to"));
+  const tier = rank <= 3 ? rank : (rank <= b2 ? 4 : (rank <= b3 ? 5 : 0));
+  if (!tier || rank < 1) return [];
+  const g = (k) => Math.max(0, Math.round(T("rank_r" + tier + "_" + k)));
+  const cells = [];
+  if (g("gold") > 0) cells.push({ type: 3, item_id: 0, amount: g("gold") });
+  if (g("stone") > 0) cells.push({ type: 4, item_id: 0, amount: g("stone") });
+  if (g("rose") > 0) cells.push({ type: 1, item_id: ROSE, amount: g("rose") });
+  if (g("silver") > 0) cells.push({ type: 1, item_id: SILVER_ITEM, amount: g("silver") });
   return cells;
 }
 

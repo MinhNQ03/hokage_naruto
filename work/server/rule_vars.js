@@ -298,7 +298,6 @@ function build() {
     cb_daily_reward: tune["coboss.daily_reward"] + " chìa sắt",
     cb_key_cost: tune["coboss.key_cost"],
     cb_key_help_every: tune["coboss.key_help_every"],
-    cb_key_first_clear: tune["coboss.key_first_clear"],
     cb_help_daily: tune["coboss.help_daily"],
     cb_help_reward: thousands(tune["coboss.help_reward_gold"]) + " vàng + " + tune["coboss.help_reward_stone"] + " kim cương + " + tune["coboss.help_reward_rose"] + " Hoa Hồng mỗi lượt trợ giúp",
     cb_diff_hp_text: tune["coboss.diff_hp_1"] + " / " + tune["coboss.diff_hp_2"] + " / " + tune["coboss.diff_hp_3"] + " / " + tune["coboss.diff_hp_4"],
@@ -331,19 +330,25 @@ function build() {
       return names[d] + " " + (h < 10 ? "0" + h : h) + ":00 (UTC+7)";
     })(),
     cb_rank_bands: "1–" + tune["coboss.rank_band1_to"] + ", " + (tune["coboss.rank_band1_to"] + 1) + "–" + tune["coboss.rank_band2_to"] + ", " + (tune["coboss.rank_band2_to"] + 1) + "–" + tune["coboss.rank_band3_to"],
-    cb_rank_reward_gold: thousands(tune["coboss.rank_reward_gold"]),
-    cb_rank_reward_stone: tune["coboss.rank_reward_stone"],
-    cb_rank_reward_rose: tune["coboss.rank_reward_rose"],
-    cb_rank_silver_text: tune["coboss.rank_silver_key_1"] + " / " + tune["coboss.rank_silver_key_2"] + " / " + tune["coboss.rank_silver_key_3"],
-    cb_rank_band2_pct: tune["coboss.rank_band2_pct"] + "%",
-    cb_rank_band3_pct: tune["coboss.rank_band3_pct"] + "%",
+    cb_rank_table_text: (() => {
+      const t = (n, k) => thousands(tune["coboss.rank_r" + n + "_" + k]);
+      const b2 = tune["coboss.rank_band2_to"], b3 = tune["coboss.rank_band3_to"];
+      const lab = ["Hạng 1", "Hạng 2", "Hạng 3", "Hạng 4–" + b2, "Hạng " + (b2 + 1) + "–" + b3];
+      return lab.map((l, i) => l + ": " + t(i + 1, "gold") + " vàng + " + t(i + 1, "stone") + " KC + " + t(i + 1, "rose") + " Hoa Hồng + " + t(i + 1, "silver") + " Chìa bạc").join("\n");
+    })(),
+    cb_rank1_text: thousands(tune["coboss.rank_r1_gold"]) + " vàng + " + thousands(tune["coboss.rank_r1_stone"]) + " KC + " + thousands(tune["coboss.rank_r1_rose"]) + " Hoa Hồng + " + thousands(tune["coboss.rank_r1_silver"]) + " Chìa bạc",
+    cb_rank2_text: thousands(tune["coboss.rank_r2_gold"]) + " vàng + " + thousands(tune["coboss.rank_r2_stone"]) + " KC + " + thousands(tune["coboss.rank_r2_rose"]) + " Hoa Hồng + " + thousands(tune["coboss.rank_r2_silver"]) + " Chìa bạc",
+    cb_rank3_text: thousands(tune["coboss.rank_r3_gold"]) + " vàng + " + thousands(tune["coboss.rank_r3_stone"]) + " KC + " + thousands(tune["coboss.rank_r3_rose"]) + " Hoa Hồng + " + thousands(tune["coboss.rank_r3_silver"]) + " Chìa bạc",
+    cb_rank4_text: thousands(tune["coboss.rank_r4_gold"]) + " vàng + " + thousands(tune["coboss.rank_r4_stone"]) + " KC + " + thousands(tune["coboss.rank_r4_rose"]) + " Hoa Hồng + " + thousands(tune["coboss.rank_r4_silver"]) + " Chìa bạc",
+    cb_rank5_text: thousands(tune["coboss.rank_r5_gold"]) + " vàng + " + thousands(tune["coboss.rank_r5_stone"]) + " KC + " + thousands(tune["coboss.rank_r5_rose"]) + " Hoa Hồng + " + thousands(tune["coboss.rank_r5_silver"]) + " Chìa bạc",
+    cb_rank_range4: "4–" + tune["coboss.rank_band2_to"],
+    cb_rank_range5: (tune["coboss.rank_band2_to"] + 1) + "–" + tune["coboss.rank_band3_to"],
     cb_rank_point_per_diff: tune["coboss.diff_points_1"] + " / " + tune["coboss.diff_points_2"] + " / " + tune["coboss.diff_points_3"] + " / " + tune["coboss.diff_points_4"],
     cb_team_bonus_pct: tune["coboss.team_bonus_pct"] + "%",
     cb_full_room_bonus_pct: tune["coboss.full_room_bonus_pct"] + "%",
     cb_min_share_pct: tune["coboss.min_share_pct"] + "%",
     cb_loss_pct: tune["coboss.loss_pct"] + "%",
     cb_rank_daily_count: tune["coboss.rank_daily_count"],
-    cb_rank_keys_text: tune["coboss.rank_key_1"] + " / " + tune["coboss.rank_key_2"] + " / " + tune["coboss.rank_key_3"],
     cb_day_reset_text: String(Math.round(Number(tune["coboss.day_reset_hour"]))).padStart(2, "0") + ":00",
     cb_diff_count: tune["coboss.diff_count"],
     cb_invite_max: tune["coboss.invite_max"],
@@ -356,6 +361,18 @@ function build() {
 // T184 — tunable KHÔNG xuất hiện trong chữ luật nào (người chơi không đọc số này ở màn Quy tắc/giải thích).
 // Test t181 bắt: key tunables.js phải được build() dùng HOẶC có ở đây (kèm lý do). Thêm tunable mới ⇒ quyết định.
 const NOT_RULE_TEXT = [
+  ["coboss.key_first_clear", "J336: khoá cũ không còn dùng (quà BXH/thắng lần đầu theo bảng hạng rank_r1..r5_*, không còn Chìa sắt)"],
+  ["coboss.rank_reward_gold", "J336: khoá cũ không còn dùng (quà BXH/thắng lần đầu theo bảng hạng rank_r1..r5_*, không còn Chìa sắt)"],
+  ["coboss.rank_reward_stone", "J336: khoá cũ không còn dùng (quà BXH/thắng lần đầu theo bảng hạng rank_r1..r5_*, không còn Chìa sắt)"],
+  ["coboss.rank_reward_rose", "J336: khoá cũ không còn dùng (quà BXH/thắng lần đầu theo bảng hạng rank_r1..r5_*, không còn Chìa sắt)"],
+  ["coboss.rank_silver_key_1", "J336: khoá cũ không còn dùng (quà BXH/thắng lần đầu theo bảng hạng rank_r1..r5_*, không còn Chìa sắt)"],
+  ["coboss.rank_silver_key_2", "J336: khoá cũ không còn dùng (quà BXH/thắng lần đầu theo bảng hạng rank_r1..r5_*, không còn Chìa sắt)"],
+  ["coboss.rank_silver_key_3", "J336: khoá cũ không còn dùng (quà BXH/thắng lần đầu theo bảng hạng rank_r1..r5_*, không còn Chìa sắt)"],
+  ["coboss.rank_band2_pct", "J336: khoá cũ không còn dùng (quà BXH/thắng lần đầu theo bảng hạng rank_r1..r5_*, không còn Chìa sắt)"],
+  ["coboss.rank_band3_pct", "J336: khoá cũ không còn dùng (quà BXH/thắng lần đầu theo bảng hạng rank_r1..r5_*, không còn Chìa sắt)"],
+  ["coboss.rank_key_1", "J336: khoá cũ không còn dùng (quà BXH/thắng lần đầu theo bảng hạng rank_r1..r5_*, không còn Chìa sắt)"],
+  ["coboss.rank_key_2", "J336: khoá cũ không còn dùng (quà BXH/thắng lần đầu theo bảng hạng rank_r1..r5_*, không còn Chìa sắt)"],
+  ["coboss.rank_key_3", "J336: khoá cũ không còn dùng (quà BXH/thắng lần đầu theo bảng hạng rank_r1..r5_*, không còn Chìa sắt)"],
   ["box.myster_extra_draws", "T281: số món kèm rương Chiến Thuật; client không có chữ luật cho rương này (popup chỉ liệt kê món nhận)"],
   ["gear_swap.cost_stone", "J277: popup Hoán đổi Gem/Equip không có chữ luật; phí (mặc định 0) server tự trừ, thiếu KC thì báo lỗi E.stone"],
   ["replay.keep_days", "J242: hạn lưu kỹ thuật của kho replay, không phải chữ luật game"],
