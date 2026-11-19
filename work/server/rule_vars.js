@@ -187,6 +187,8 @@ function build() {
     tower_n_boss_quality_bonus: tune["tower_n.boss_quality_bonus"],
     // Tháp mở rộng (tunables tower_ex.*)
     tower_ex_pumpkin: tune["tower_ex.pumpkin"],
+    // J338b: giá 1 lần làm mới Tháp mở rộng (11-14) — MỘT nguồn giá duy nhất (tunables tower_ex.refresh_kc).
+    tower_ex_refresh_kc: tune["tower_ex.refresh_kc"],
     tower_ex_silver_key: tune["tower_ex.silver_key"],
     tower_ex_fight_sec: tune["tower_ex.fight_sec"],
     // Tranh Bá (global_var NINJA_FIGHT_OPEN_LV, tunable ninja_hard.vip10_extra)

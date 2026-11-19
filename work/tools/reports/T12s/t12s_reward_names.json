@@ -1,9 +1,11 @@
 {
- "fails": 0,
+ "fails": 2,
  "static": [
   {
    "label": "A",
-   "rowNames": [],
+   "rowNames": [
+    "modules/ninjas/SkinView.js:382  this._description.setString(isDefault ? \"Skin mặc định · \" + heroName : slot ? String(slot.name || \"Skin\") : \""
+   ],
    "itemLookups": []
   },
   {
@@ -38,7 +40,7 @@
    "row": {
     "type": 3,
     "item_id": 0,
-    "amount": 10000
+    "amount": 100000
    },
    "numbering": "active",
    "name": "Vàng",
@@ -48,125 +50,41 @@
    "cmd": "BattlePassClaim",
    "where": ".tiers[0].premium",
    "row": {
-    "type": 3,
+    "type": 4,
     "item_id": 0,
-    "amount": 50000
+    "amount": 300
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassClaim",
    "where": ".tiers[1].free",
    "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
    },
    "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
   },
   {
    "cmd": "BattlePassClaim",
    "where": ".tiers[1].premium",
    "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 100000
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
   },
   {
    "cmd": "BattlePassClaim",
    "where": ".tiers[2].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 30000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[2].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 150000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[3].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[3].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 200000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[4].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 50000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[4].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 250000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[5].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[5].premium",
    "row": {
     "type": 3,
     "item_id": 0,
@@ -178,187 +96,91 @@
   },
   {
    "cmd": "BattlePassClaim",
+   "where": ".tiers[2].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[3].free",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[3].premium",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[4].free",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 500
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[4].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[5].free",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[5].premium",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassClaim",
    "where": ".tiers[6].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 70000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[6].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 350000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[7].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[7].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 400000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[8].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 90000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[8].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 450000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[9].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[9].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 500000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[10].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 110000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[10].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 550000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[11].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[11].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 600000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[12].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 130000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[12].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 650000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[13].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[13].premium",
    "row": {
     "type": 3,
     "item_id": 0,
@@ -370,91 +192,43 @@
   },
   {
    "cmd": "BattlePassClaim",
-   "where": ".tiers[14].free",
+   "where": ".tiers[6].premium",
    "row": {
-    "type": 3,
+    "type": 4,
     "item_id": 0,
-    "amount": 150000
+    "amount": 300
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassClaim",
-   "where": ".tiers[14].premium",
+   "where": ".tiers[7].free",
    "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 750000
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
   },
   {
    "cmd": "BattlePassClaim",
-   "where": ".tiers[15].free",
+   "where": ".tiers[7].premium",
    "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
    },
    "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
   },
   {
    "cmd": "BattlePassClaim",
-   "where": ".tiers[15].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 800000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[16].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 170000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[16].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 850000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[17].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[17].premium",
+   "where": ".tiers[8].free",
    "row": {
     "type": 3,
     "item_id": 0,
@@ -466,91 +240,43 @@
   },
   {
    "cmd": "BattlePassClaim",
-   "where": ".tiers[18].free",
+   "where": ".tiers[8].premium",
    "row": {
-    "type": 3,
+    "type": 4,
     "item_id": 0,
-    "amount": 190000
+    "amount": 300
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassClaim",
-   "where": ".tiers[18].premium",
+   "where": ".tiers[9].free",
    "row": {
-    "type": 3,
+    "type": 4,
     "item_id": 0,
-    "amount": 950000
+    "amount": 500
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassClaim",
-   "where": ".tiers[19].free",
+   "where": ".tiers[9].premium",
    "row": {
-    "type": 5,
+    "type": 4,
     "item_id": 0,
-    "amount": 50
+    "amount": 2000
    },
    "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassClaim",
-   "where": ".tiers[19].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 1000000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[20].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 210000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[20].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 1050000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[21].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[21].premium",
+   "where": ".tiers[10].free",
    "row": {
     "type": 3,
     "item_id": 0,
@@ -562,91 +288,43 @@
   },
   {
    "cmd": "BattlePassClaim",
-   "where": ".tiers[22].free",
+   "where": ".tiers[10].premium",
    "row": {
-    "type": 3,
+    "type": 4,
     "item_id": 0,
-    "amount": 230000
+    "amount": 300
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassClaim",
-   "where": ".tiers[22].premium",
+   "where": ".tiers[11].free",
    "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 1150000
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
   },
   {
    "cmd": "BattlePassClaim",
-   "where": ".tiers[23].free",
+   "where": ".tiers[11].premium",
    "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
    },
    "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
   },
   {
    "cmd": "BattlePassClaim",
-   "where": ".tiers[23].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 1200000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[24].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 250000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[24].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 1250000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[25].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassClaim",
-   "where": ".tiers[25].premium",
+   "where": ".tiers[12].free",
    "row": {
     "type": 3,
     "item_id": 0,
@@ -658,11 +336,335 @@
   },
   {
    "cmd": "BattlePassClaim",
+   "where": ".tiers[12].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[13].free",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[13].premium",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[14].free",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 500
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[14].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[15].free",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[15].premium",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[16].free",
+   "row": {
+    "type": 3,
+    "item_id": 0,
+    "amount": 1700000
+   },
+   "numbering": "active",
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[16].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[17].free",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[17].premium",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[18].free",
+   "row": {
+    "type": 3,
+    "item_id": 0,
+    "amount": 1900000
+   },
+   "numbering": "active",
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[18].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[19].free",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 500
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[19].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 2000
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[20].free",
+   "row": {
+    "type": 3,
+    "item_id": 0,
+    "amount": 2100000
+   },
+   "numbering": "active",
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[20].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[21].free",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[21].premium",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[22].free",
+   "row": {
+    "type": 3,
+    "item_id": 0,
+    "amount": 2300000
+   },
+   "numbering": "active",
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[22].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[23].free",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[23].premium",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[24].free",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 500
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[24].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[25].free",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassClaim",
+   "where": ".tiers[25].premium",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassClaim",
    "where": ".tiers[26].free",
    "row": {
     "type": 3,
     "item_id": 0,
-    "amount": 270000
+    "amount": 2700000
    },
    "numbering": "active",
    "name": "Vàng",
@@ -672,37 +674,37 @@
    "cmd": "BattlePassClaim",
    "where": ".tiers[26].premium",
    "row": {
-    "type": 3,
+    "type": 4,
     "item_id": 0,
-    "amount": 1350000
+    "amount": 300
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassClaim",
    "where": ".tiers[27].free",
    "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
    },
    "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
   },
   {
    "cmd": "BattlePassClaim",
    "where": ".tiers[27].premium",
    "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 1400000
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
   },
   {
    "cmd": "BattlePassClaim",
@@ -710,7 +712,7 @@
    "row": {
     "type": 3,
     "item_id": 0,
-    "amount": 290000
+    "amount": 2900000
    },
    "numbering": "active",
    "name": "Vàng",
@@ -720,37 +722,37 @@
    "cmd": "BattlePassClaim",
    "where": ".tiers[28].premium",
    "row": {
-    "type": 3,
+    "type": 4,
     "item_id": 0,
-    "amount": 1450000
+    "amount": 300
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassClaim",
    "where": ".tiers[29].free",
    "row": {
-    "type": 5,
+    "type": 4,
     "item_id": 0,
-    "amount": 50
+    "amount": 500
    },
    "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassClaim",
    "where": ".tiers[29].premium",
    "row": {
-    "type": 3,
+    "type": 4,
     "item_id": 0,
-    "amount": 1500000
+    "amount": 2000
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassInfo",
@@ -758,7 +760,7 @@
    "row": {
     "type": 3,
     "item_id": 0,
-    "amount": 10000
+    "amount": 100000
    },
    "numbering": "active",
    "name": "Vàng",
@@ -768,125 +770,41 @@
    "cmd": "BattlePassInfo",
    "where": ".tiers[0].premium",
    "row": {
-    "type": 3,
+    "type": 4,
     "item_id": 0,
-    "amount": 50000
+    "amount": 300
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassInfo",
    "where": ".tiers[1].free",
    "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
    },
    "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
   },
   {
    "cmd": "BattlePassInfo",
    "where": ".tiers[1].premium",
    "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 100000
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
   },
   {
    "cmd": "BattlePassInfo",
    "where": ".tiers[2].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 30000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[2].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 150000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[3].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[3].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 200000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[4].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 50000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[4].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 250000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[5].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[5].premium",
    "row": {
     "type": 3,
     "item_id": 0,
@@ -898,187 +816,91 @@
   },
   {
    "cmd": "BattlePassInfo",
+   "where": ".tiers[2].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[3].free",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[3].premium",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[4].free",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 500
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[4].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[5].free",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[5].premium",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassInfo",
    "where": ".tiers[6].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 70000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[6].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 350000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[7].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[7].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 400000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[8].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 90000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[8].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 450000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[9].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[9].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 500000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[10].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 110000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[10].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 550000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[11].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[11].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 600000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[12].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 130000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[12].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 650000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[13].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[13].premium",
    "row": {
     "type": 3,
     "item_id": 0,
@@ -1090,91 +912,43 @@
   },
   {
    "cmd": "BattlePassInfo",
-   "where": ".tiers[14].free",
+   "where": ".tiers[6].premium",
    "row": {
-    "type": 3,
+    "type": 4,
     "item_id": 0,
-    "amount": 150000
+    "amount": 300
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassInfo",
-   "where": ".tiers[14].premium",
+   "where": ".tiers[7].free",
    "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 750000
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
   },
   {
    "cmd": "BattlePassInfo",
-   "where": ".tiers[15].free",
+   "where": ".tiers[7].premium",
    "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
    },
    "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
   },
   {
    "cmd": "BattlePassInfo",
-   "where": ".tiers[15].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 800000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[16].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 170000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[16].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 850000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[17].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[17].premium",
+   "where": ".tiers[8].free",
    "row": {
     "type": 3,
     "item_id": 0,
@@ -1186,91 +960,43 @@
   },
   {
    "cmd": "BattlePassInfo",
-   "where": ".tiers[18].free",
+   "where": ".tiers[8].premium",
    "row": {
-    "type": 3,
+    "type": 4,
     "item_id": 0,
-    "amount": 190000
+    "amount": 300
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassInfo",
-   "where": ".tiers[18].premium",
+   "where": ".tiers[9].free",
    "row": {
-    "type": 3,
+    "type": 4,
     "item_id": 0,
-    "amount": 950000
+    "amount": 500
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassInfo",
-   "where": ".tiers[19].free",
+   "where": ".tiers[9].premium",
    "row": {
-    "type": 5,
+    "type": 4,
     "item_id": 0,
-    "amount": 50
+    "amount": 2000
    },
    "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassInfo",
-   "where": ".tiers[19].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 1000000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[20].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 210000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[20].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 1050000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[21].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[21].premium",
+   "where": ".tiers[10].free",
    "row": {
     "type": 3,
     "item_id": 0,
@@ -1282,91 +1008,43 @@
   },
   {
    "cmd": "BattlePassInfo",
-   "where": ".tiers[22].free",
+   "where": ".tiers[10].premium",
    "row": {
-    "type": 3,
+    "type": 4,
     "item_id": 0,
-    "amount": 230000
+    "amount": 300
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassInfo",
-   "where": ".tiers[22].premium",
+   "where": ".tiers[11].free",
    "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 1150000
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
   },
   {
    "cmd": "BattlePassInfo",
-   "where": ".tiers[23].free",
+   "where": ".tiers[11].premium",
    "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
    },
    "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
   },
   {
    "cmd": "BattlePassInfo",
-   "where": ".tiers[23].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 1200000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[24].free",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 250000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[24].premium",
-   "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 1250000
-   },
-   "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[25].free",
-   "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
-   },
-   "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
-  },
-  {
-   "cmd": "BattlePassInfo",
-   "where": ".tiers[25].premium",
+   "where": ".tiers[12].free",
    "row": {
     "type": 3,
     "item_id": 0,
@@ -1378,11 +1056,335 @@
   },
   {
    "cmd": "BattlePassInfo",
+   "where": ".tiers[12].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[13].free",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[13].premium",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[14].free",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 500
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[14].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[15].free",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[15].premium",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[16].free",
+   "row": {
+    "type": 3,
+    "item_id": 0,
+    "amount": 1700000
+   },
+   "numbering": "active",
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[16].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[17].free",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[17].premium",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[18].free",
+   "row": {
+    "type": 3,
+    "item_id": 0,
+    "amount": 1900000
+   },
+   "numbering": "active",
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[18].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[19].free",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 500
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[19].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 2000
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[20].free",
+   "row": {
+    "type": 3,
+    "item_id": 0,
+    "amount": 2100000
+   },
+   "numbering": "active",
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[20].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[21].free",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[21].premium",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[22].free",
+   "row": {
+    "type": 3,
+    "item_id": 0,
+    "amount": 2300000
+   },
+   "numbering": "active",
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[22].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[23].free",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[23].premium",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[24].free",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 500
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[24].premium",
+   "row": {
+    "type": 4,
+    "item_id": 0,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[25].free",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassInfo",
+   "where": ".tiers[25].premium",
+   "row": {
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
+  },
+  {
+   "cmd": "BattlePassInfo",
    "where": ".tiers[26].free",
    "row": {
     "type": 3,
     "item_id": 0,
-    "amount": 270000
+    "amount": 2700000
    },
    "numbering": "active",
    "name": "Vàng",
@@ -1392,37 +1394,37 @@
    "cmd": "BattlePassInfo",
    "where": ".tiers[26].premium",
    "row": {
-    "type": 3,
+    "type": 4,
     "item_id": 0,
-    "amount": 1350000
+    "amount": 300
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassInfo",
    "where": ".tiers[27].free",
    "row": {
-    "type": 5,
-    "item_id": 0,
-    "amount": 50
+    "type": 1,
+    "item_id": 10050,
+    "amount": 3
    },
    "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
   },
   {
    "cmd": "BattlePassInfo",
    "where": ".tiers[27].premium",
    "row": {
-    "type": 3,
-    "item_id": 0,
-    "amount": 1400000
+    "type": 1,
+    "item_id": 10050,
+    "amount": 10
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Huân Chương",
+   "icon": "#item_1005.jpg"
   },
   {
    "cmd": "BattlePassInfo",
@@ -1430,7 +1432,7 @@
    "row": {
     "type": 3,
     "item_id": 0,
-    "amount": 290000
+    "amount": 2900000
    },
    "numbering": "active",
    "name": "Vàng",
@@ -1440,37 +1442,37 @@
    "cmd": "BattlePassInfo",
    "where": ".tiers[28].premium",
    "row": {
-    "type": 3,
+    "type": 4,
     "item_id": 0,
-    "amount": 1450000
+    "amount": 300
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassInfo",
    "where": ".tiers[29].free",
    "row": {
-    "type": 5,
+    "type": 4,
     "item_id": 0,
-    "amount": 50
+    "amount": 500
    },
    "numbering": "active",
-   "name": "Thể lực",
-   "icon": "#icon_food.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BattlePassInfo",
    "where": ".tiers[29].premium",
    "row": {
-    "type": 3,
+    "type": 4,
     "item_id": 0,
-    "amount": 1500000
+    "amount": 2000
    },
    "numbering": "active",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
+   "name": "Kim cương",
+   "icon": "#icon_money.png"
   },
   {
    "cmd": "BuyBox",
@@ -1533,526 +1535,6 @@
    "icon": "#equip_20001.jpg"
   },
   {
-   "cmd": "SweepNinja",
-   "where": ".allItems[0][0]",
-   "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 5000,
-    "box_id": 60011
-   },
-   "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[0][1]",
-   "row": {
-    "type": 2,
-    "item_id": 20003,
-    "amount": 1,
-    "box_id": 60012
-   },
-   "numbering": "box",
-   "name": "Thể-Liệt Phong",
-   "icon": "#equip_20003.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[1][0]",
-   "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 5000,
-    "box_id": 60021
-   },
-   "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[1][1]",
-   "row": {
-    "type": 2,
-    "item_id": 20008,
-    "amount": 1,
-    "box_id": 60022
-   },
-   "numbering": "box",
-   "name": "Tuyệt-Thiên Sát",
-   "icon": "#equip_20008.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[2][0]",
-   "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 5000,
-    "box_id": 60031
-   },
-   "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[2][1]",
-   "row": {
-    "type": 2,
-    "item_id": 20105,
-    "amount": 1,
-    "box_id": 60032
-   },
-   "numbering": "box",
-   "name": "Thổ Thế Thân",
-   "icon": "#equip_20105.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[2][2]",
-   "row": {
-    "type": 6,
-    "item_id": 20070,
-    "amount": 1,
-    "box_id": 60033
-   },
-   "numbering": "box",
-   "name": "Rock Lee (Hồn)",
-   "icon": "#head_10070.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[2][3]",
-   "row": {
-    "type": 8,
-    "item_id": 0,
-    "amount": 50,
-    "box_id": 60034
-   },
-   "numbering": "box",
-   "name": "Điểm Tranh Bá",
-   "icon": "#icon_arena.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[3][0]",
-   "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 7500,
-    "box_id": 60041
-   },
-   "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[3][1]",
-   "row": {
-    "type": 7,
-    "item_id": 30305,
-    "amount": 3,
-    "box_id": 60042
-   },
-   "numbering": "box",
-   "name": "Phân Thân (Mảnh)",
-   "icon": "#equip_20305.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[4][0]",
-   "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 7500,
-    "box_id": 60051
-   },
-   "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[4][1]",
-   "row": {
-    "type": 7,
-    "item_id": 30305,
-    "amount": 3,
-    "box_id": 60052
-   },
-   "numbering": "box",
-   "name": "Phân Thân (Mảnh)",
-   "icon": "#equip_20305.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[5][0]",
-   "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 7500,
-    "box_id": 60061
-   },
-   "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[5][1]",
-   "row": {
-    "type": 7,
-    "item_id": 30301,
-    "amount": 3,
-    "box_id": 60062
-   },
-   "numbering": "box",
-   "name": "Toàn Phong Chưởng (Mảnh)",
-   "icon": "#equip_20301.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[5][2]",
-   "row": {
-    "type": 6,
-    "item_id": 20220,
-    "amount": 1,
-    "box_id": 60063
-   },
-   "numbering": "box",
-   "name": "Neji (Hồn)",
-   "icon": "#head_10220.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[5][3]",
-   "row": {
-    "type": 8,
-    "item_id": 0,
-    "amount": 75,
-    "box_id": 60064
-   },
-   "numbering": "box",
-   "name": "Điểm Tranh Bá",
-   "icon": "#icon_arena.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[6][0]",
-   "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 10000,
-    "box_id": 60071
-   },
-   "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[6][1]",
-   "row": {
-    "type": 7,
-    "item_id": 30401,
-    "amount": 3,
-    "box_id": 60072
-   },
-   "numbering": "box",
-   "name": "Chuyên Hỏa Độn (Mảnh)",
-   "icon": "#equip_20401.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[7][0]",
-   "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 10000,
-    "box_id": 60081
-   },
-   "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[7][1]",
-   "row": {
-    "type": 7,
-    "item_id": 30413,
-    "amount": 3,
-    "box_id": 60082
-   },
-   "numbering": "box",
-   "name": "Ảnh Mô Phỏng (Mảnh)",
-   "icon": "#equip_20413.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[8][0]",
-   "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 10000,
-    "box_id": 60091
-   },
-   "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[8][1]",
-   "row": {
-    "type": 7,
-    "item_id": 30410,
-    "amount": 3,
-    "box_id": 60092
-   },
-   "numbering": "box",
-   "name": "Shikotsumyaku (Mảnh)",
-   "icon": "#equip_20410.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[8][2]",
-   "row": {
-    "type": 6,
-    "item_id": 20070,
-    "amount": 1,
-    "box_id": 60093
-   },
-   "numbering": "box",
-   "name": "Rock Lee (Hồn)",
-   "icon": "#head_10070.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[8][3]",
-   "row": {
-    "type": 8,
-    "item_id": 0,
-    "amount": 100,
-    "box_id": 60094
-   },
-   "numbering": "box",
-   "name": "Điểm Tranh Bá",
-   "icon": "#icon_arena.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[9][0]",
-   "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 12500,
-    "box_id": 60101
-   },
-   "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[9][1]",
-   "row": {
-    "type": 7,
-    "item_id": 30502,
-    "amount": 3,
-    "box_id": 60102
-   },
-   "numbering": "box",
-   "name": "Thể-Lý Liên Hoa (Mảnh)",
-   "icon": "#equip_20502.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[10][0]",
-   "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 12500,
-    "box_id": 60111
-   },
-   "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[10][1]",
-   "row": {
-    "type": 7,
-    "item_id": 30503,
-    "amount": 3,
-    "box_id": 60112
-   },
-   "numbering": "box",
-   "name": "Hỏa-Goukakyuu (Mảnh)",
-   "icon": "#equip_20503.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[11][0]",
-   "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 12500,
-    "box_id": 60121
-   },
-   "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[11][1]",
-   "row": {
-    "type": 7,
-    "item_id": 30501,
-    "amount": 3,
-    "box_id": 60122
-   },
-   "numbering": "box",
-   "name": "Thể-Thương Môn (Mảnh)",
-   "icon": "#equip_20501.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[11][2]",
-   "row": {
-    "type": 6,
-    "item_id": 20030,
-    "amount": 1,
-    "box_id": 60123
-   },
-   "numbering": "box",
-   "name": "Sasuke (Hồn)",
-   "icon": "#head_10030.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[11][3]",
-   "row": {
-    "type": 8,
-    "item_id": 0,
-    "amount": 150,
-    "box_id": 60124
-   },
-   "numbering": "box",
-   "name": "Điểm Tranh Bá",
-   "icon": "#icon_arena.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[12][0]",
-   "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 15000,
-    "box_id": 60131
-   },
-   "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[12][1]",
-   "row": {
-    "type": 7,
-    "item_id": 30603,
-    "amount": 3,
-    "box_id": 60132
-   },
-   "numbering": "box",
-   "name": "Phong-Rasengan (Mảnh)",
-   "icon": "#equip_20603.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[13][0]",
-   "row": {
-    "type": 4,
-    "item_id": 0,
-    "amount": 15000,
-    "box_id": 60141
-   },
-   "numbering": "box",
-   "name": "Vàng",
-   "icon": "#icon_gold.png"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[13][1]",
-   "row": {
-    "type": 7,
-    "item_id": 30604,
-    "amount": 3,
-    "box_id": 60142
-   },
-   "numbering": "box",
-   "name": "Thổ-Suna no Tate (Mảnh)",
-   "icon": "#equip_20604.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[14][0]",
-   "row": {
-    "type": 1,
-    "item_id": 10120,
-    "amount": 2,
-    "box_id": 60151
-   },
-   "numbering": "box",
-   "name": "Hoa Hồng",
-   "icon": "#item_1012.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[14][1]",
-   "row": {
-    "type": 7,
-    "item_id": 30605,
-    "amount": 3,
-    "box_id": 60152
-   },
-   "numbering": "box",
-   "name": "Ảnh Phân Thân (Mảnh)",
-   "icon": "#equip_20605.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[14][2]",
-   "row": {
-    "type": 6,
-    "item_id": 20040,
-    "amount": 1,
-    "box_id": 60153
-   },
-   "numbering": "box",
-   "name": "Sakura (Hồn)",
-   "icon": "#head_10040.jpg"
-  },
-  {
-   "cmd": "SweepNinja",
-   "where": ".allItems[14][3]",
-   "row": {
-    "type": 8,
-    "item_id": 0,
-    "amount": 200,
-    "box_id": 60154
-   },
-   "numbering": "box",
-   "name": "Điểm Tranh Bá",
-   "icon": "#icon_arena.png"
-  },
-  {
    "cmd": "TaskSweep",
    "where": ".items[0]",
    "row": {
@@ -2100,8 +1582,10 @@
   {
    "table": "daily_task",
    "numbering": "task",
-   "rows": 59,
-   "bad": [],
+   "rows": 62,
+   "bad": [
+    "Thẻ Tháng Bạch Kim #3 {\"type\":1,\"item_id\":10410,\"amount\":1}"
+   ],
    "knownGap": 0
   },
   {
@@ -2114,7 +1598,7 @@
   {
    "table": "box_drop",
    "numbering": "box",
-   "rows": 11950,
+   "rows": 11974,
    "bad": [
     "box 97421 {\"type\":7,\"item_id\":30902,\"amount\":3}",
     "box 97431 {\"type\":7,\"item_id\":30902,\"amount\":3}",
@@ -2127,7 +1611,7 @@
     "box 141205 {\"type\":13,\"item_id\":111206,\"amount\":1}",
     "box 151201 {\"type\":13,\"item_id\":121202,\"amount\":1}"
    ],
-   "knownGap": 14
+   "knownGap": 15
   }
  ],
  "negative": [

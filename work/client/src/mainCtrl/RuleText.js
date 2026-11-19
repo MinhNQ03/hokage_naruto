@@ -31,6 +31,9 @@ var RuleText = (function () {
         ninja_apple_d3: 1, ninja_apple_d4: 11, ninja_apple_d5: 14,
         tower_n_milestone_pumpkin: 2, tower_n_milestone_pumpkin_last: 5,
         tower_n_milestone_key_last: 1, tower_n_boss_quality_bonus: 1,
+        // J338b: giá 1 lần làm mới Tháp mở rộng (11-14) — gương của tunables tower_ex.refresh_kc
+        // (server/rule_vars.js tower_ex_refresh_kc); dùng khi chưa nhận được RuleVars.
+        tower_ex_refresh_kc: 5000,
         // J274 — Liên server 3v3 (server/rule_vars.js: cs3_*)
         cs3_teams: 3, cs3_team_size: 5, cs3_awake_need: 15, cs3_daily: 5,
         cs3_cd_min: 10, cs3_mail_hour: 22, cs7_mail_hour: 22, cs3_open_lv: 70, cs3_clear_cd_stone: 100,
@@ -134,19 +137,19 @@ var RuleText = (function () {
         // Tháp mở rộng (NoEndRuleView.js:45-57): bỏ mâu thuẫn "không làm mới miễn phí/chỉ kim cương" vs "1 lần mỗi tháng".
         NoEndTowerEX_Rule1:
             "Chỉ những ninja bình thường mới có thể thách thức Tháp thường, nhưng đừng đánh giá thấp họ!\n" +
-            "Tháp mở rộng chỉ làm mới bằng kim cương, mỗi tháp tối đa 1 lần mỗi tháng (không có lượt làm mới miễn phí).\n" +
+            "Tháp mở rộng chỉ làm mới bằng kim cương ({tower_ex_refresh_kc} Kim cương mỗi lần), mỗi tháp tối đa 1 lần mỗi tháng (không có lượt làm mới miễn phí).\n" +
             "Tháp mở rộng có độ khó cao hơn và phần thưởng tốt hơn: mỗi ải thưởng {tower_ex_pumpkin} Bí đỏ; mỗi trận tối đa {tower_ex_fight_sec} giây.",
         NoEndTowerEX_Rule2:
             "Các ninja ưu tú có thể thách thức tòa tháp này với độ khó cao hơn.\n" +
-            "Tháp mở rộng chỉ làm mới bằng kim cương, mỗi tháp tối đa 1 lần mỗi tháng (không có lượt làm mới miễn phí).\n" +
+            "Tháp mở rộng chỉ làm mới bằng kim cương ({tower_ex_refresh_kc} Kim cương mỗi lần), mỗi tháp tối đa 1 lần mỗi tháng (không có lượt làm mới miễn phí).\n" +
             "Tháp mở rộng có độ khó cao hơn và phần thưởng tốt hơn: mỗi ải thưởng {tower_ex_pumpkin} Bí đỏ; mỗi trận tối đa {tower_ex_fight_sec} giây.",
         NoEndTowerEX_Rule3:
             "Chỉ những ninja ở dạng cao cấp mới có thể thách thức tòa tháp này.\n" +
-            "Tháp mở rộng chỉ làm mới bằng kim cương, mỗi tháp tối đa 1 lần mỗi tháng (không có lượt làm mới miễn phí).\n" +
+            "Tháp mở rộng chỉ làm mới bằng kim cương ({tower_ex_refresh_kc} Kim cương mỗi lần), mỗi tháp tối đa 1 lần mỗi tháng (không có lượt làm mới miễn phí).\n" +
             "Tháp mở rộng có độ khó cao hơn và phần thưởng tốt hơn: mỗi ải thưởng {tower_ex_pumpkin} Bí đỏ; mỗi trận tối đa {tower_ex_fight_sec} giây.",
         NoEndTowerEX_Rule4:
             "Chỉ các ninja nữ mới có thể thách thức tòa tháp này, nhưng kẻ thù không chỉ giới hạn ở các ninja nữ.\n" +
-            "Tháp mở rộng chỉ làm mới bằng kim cương, mỗi tháp tối đa 1 lần mỗi tháng (không có lượt làm mới miễn phí).\n" +
+            "Tháp mở rộng chỉ làm mới bằng kim cương ({tower_ex_refresh_kc} Kim cương mỗi lần), mỗi tháp tối đa 1 lần mỗi tháng (không có lượt làm mới miễn phí).\n" +
             "Tháp mở rộng có độ khó cao hơn và phần thưởng tốt hơn: mỗi ải thưởng {tower_ex_pumpkin} Bí đỏ; mỗi trận tối đa {tower_ex_fight_sec} giây."
     };
 

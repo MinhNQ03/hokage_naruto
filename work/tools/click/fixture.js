@@ -282,6 +282,23 @@ async function build(opts) {
     lib.dbSql(c, "UPDATE characters SET data = $1::jsonb WHERE id = $2", [JSON.stringify(data), characterId]);
   }
 
+  // 6d. Tháp vô hạn (J338, tuỳ chọn): đặt sẵn tiến độ trong `misc.noEnd` — đúng key server đọc
+  // (server/handlers/zz_modes.js:687-689 `noEnd()`; hình dạng {layer, max_layer, chest}, :683-684).
+  // Ghi SAU khi phiên fixture đóng VÀ persist đã ghi xong (chờ `online_at` về NULL như mục 6b; không
+  // chờ thì persist của phiên đóng đè lại, gặp thật ở J338: DB có noEnd nhưng Login nạp lại rỗng).
+  if (o.noEnd) {
+    for (let i = 0; i < 80; i += 1) {
+      const rows = lib.dbSql(c, "SELECT online_at FROM characters WHERE id = $1", [characterId]);
+      if (!rows.length || rows[0].online_at === null) break;
+      await lib.sleep(200);
+    }
+    const rows = lib.dbSql(c, "SELECT data FROM characters WHERE id = $1", [characterId]);
+    const data = rows.length ? (typeof rows[0].data === "string" ? JSON.parse(rows[0].data) : rows[0].data) : {};
+    data.misc = data.misc || {};
+    data.misc.noEnd = Object.assign({}, data.misc.noEnd || {}, o.noEnd);
+    lib.dbSql(c, "UPDATE characters SET data = $1::jsonb WHERE id = $2", [JSON.stringify(data), characterId]);
+  }
+
   // 7. Đọc lại ĐÚNG những gì DB/state có, để kịch bản biết chắc tài khoản đã đúng hồ sơ.
   const finalInfo = { player_attr: attr1 };
   const out = {

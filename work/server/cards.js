@@ -194,6 +194,10 @@ function dailyKeys(st, now) {
 // (ShopStone.js:107-113, ShopStoneItemRender.js:17-20: đã mua ⇒ bonus = 0).
 function serverInfoKeys(st, now) {
   const out = dailyKeys(st, now);
+  // J338: 5 id goods2 reset_type 1 (làm mới Tháp Vô Cực / Tháp Mở rộng) — gửi đúng số lượt ĐÃ DÙNG
+  // trong THÁNG NÀY + thời điểm mua để client NOEndTowerView biết còn lượt hay không
+  // (NOEndTowerView.js:188-210, chặn ở :497). Lazy require: tower_refresh đọc state.js.
+  Object.assign(out, require("./tower_refresh").playerInfoKeys(st, now));
   const misc = (st && st.misc) || {};
   const log = misc.wallet && Array.isArray(misc.wallet.log) ? misc.wallet.log : [];
   const seen = Object.create(null);

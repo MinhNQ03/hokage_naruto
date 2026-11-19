@@ -1,6 +1,15 @@
 {
- "fails": 0,
- "staticWrites": [],
+ "fails": 2,
+ "staticWrites": [
+  {
+   "where": "leaderboard.js:223",
+   "code": "for (const h of heroRows) heroes[Number(h.hero_id)] = h.data;"
+  },
+  {
+   "where": "leaderboard.js:225",
+   "code": "for (const it of (charRow && charRow.items) || []) items[Number(it.item_id)] = num(it.amount);"
+  }
+ ],
  "rewardTypes": [
   {
    "numbering": "active",
@@ -297,7 +306,7 @@
  "commandPushes": [],
  "missingPush": [],
  "badPush": [],
- "cases": 4640,
+ "cases": 5472,
  "clientListenedPushes": [
   "Item",
   "Equip",
