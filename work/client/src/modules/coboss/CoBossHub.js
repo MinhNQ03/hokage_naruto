@@ -924,6 +924,7 @@ var CoBossHub = BaseLayer.extend({
 
     onExit: function () {
         this._closed = true;
+        if (CoBoss.view === this) CoBoss.view = null;   // đổi cảnh (vào replay) ⇒ không giữ tham chiếu node đã rời cảnh
         try { EventDispatcher.shared().removeListenerByDelgate(this); } catch (e) { /* bỏ */ }
         this.unscheduleAllCallbacks();
         this._super();
@@ -1003,7 +1004,8 @@ CoBoss.openResult = function (d) {
         line.setColor(r.mvp ? cc.color(255, 214, 140) : cc.color(236, 220, 200));
         board.addChild(line);
         var note = CoBoss.reasonText(r, d);
-        if (note) {
+        var perHas = !!((d.rewards && (d.rewards[String(r.pid)] || d.rewards[Number(r.pid)]) || []).length);
+        if (note && !perHas) {
             var nl = new cc.LabelTTF(note, 'Arial', 13);
             nl.setAnchorPoint(0, 0.5);
             nl.setPosition(340, y - 22);
@@ -1019,7 +1021,7 @@ CoBoss.openResult = function (d) {
                 if (t === 12) return 'Bí kíp #' + x.item_id + ' ×' + x.amount;
                 return (x.item_id ? '#' + x.item_id : 'Vật phẩm') + ' ×' + x.amount;
             }).join(' · ');
-            var pl = new cc.LabelTTF('+ ' + perText, 'Arial', 13);
+            var pl = new cc.LabelTTF('+ ' + perText + (note ? '   ·   ' + note : ''), 'Arial', 13);
             pl.setAnchorPoint(0, 0.5);
             pl.setPosition(340, y - 22);
             pl.setColor(cc.color(186, 206, 190));
@@ -1056,8 +1058,18 @@ CoBoss.openResult = function (d) {
         menu.setPosition(x, 62);
         board.addChild(menu, 2);
     }
-    btn('VỀ PHÒNG', 360, function () { dim.removeFromParent(true); CoBoss.open(); });
-    btn('ĐÓNG', 580, function () { dim.removeFromParent(true); }, 'phu');
+    // J324b: kết quả mở trong ReplayScene ⇒ ĐÓNG / VỀ PHÒNG phải đưa người chơi về LÀNG (MainScene), không để kẹt ở cảnh replay.
+    var goVillage = function (reopen) {
+        var sc = cc.director.getRunningScene();
+        var inVillage = false;
+        try { inVillage = (typeof MainScene !== 'undefined') && (sc instanceof MainScene); } catch (e) { inVillage = false; }
+        dim.removeFromParent(true);
+        if (inVillage) { if (reopen) CoBoss.open(); return; }
+        CoBoss._reopen = !!reopen;
+        Loading.loadRes(res_main, function () { cc.director.runScene(new MainScene()); });
+    };
+    btn('VỀ PHÒNG', 360, function () { goVillage(true); });
+    btn('ĐÓNG', 580, function () { goVillage(false); }, 'phu');
     cc.director.getRunningScene().addChild(dim, 10010);
 };
 
@@ -1212,9 +1224,9 @@ CoBoss.openRule = function () {
     board.addChild(title);
     var text = CoBoss.RULE_TEXT;
     try { if (typeof RuleText !== 'undefined' && RuleText.fmt) text = RuleText.fmt(text); } catch (e) { /* dùng chuỗi gốc */ }
-    var body = new cc.LabelTTF(text, 'Arial', 17, cc.size(800, 380), cc.TEXT_ALIGNMENT_LEFT);
+    var body = new cc.LabelTTF(text, 'Arial', 13, cc.size(870, 340), cc.TEXT_ALIGNMENT_LEFT);
     body.setAnchorPoint(0.5, 1);
-    body.setPosition(450, 420);
+    body.setPosition(450, 424);
     body.setColor(cc.color(238, 224, 206));
     board.addChild(body);
     // Badge chìa sắt (icon + chữ) cạnh nút ĐÓNG — đồng bộ với Hub/Phòng.
