@@ -304,9 +304,14 @@ var BagMainLayer = BaseLayer.extend({
     },
 
     // Chỉ dựng các ô trong [firstRow, lastRow]; ô thừa ẩn đi nhưng giữ lại để dùng lại
+    // J317: ô gắn theo SỐ THỨ TỰ vật phẩm (slot = (dòng mod số dòng đệm)*4 + cột) ⇒ cuộn 1 dòng chỉ đổi ô của
+    // dòng mới vào, các ô còn lại giữ nguyên vật phẩm (không dựng lại ClippingNode hồn/mảnh, không nạp lại ảnh nút).
     showCells: function(firstRow, lastRow) {
         var len = this._now_all.length;
-        var used = 0;
+        var poolRows = Math.max(lastRow - firstRow + 1, this._poolRows || 0);
+        this._poolRows = poolRows;
+        var live = {};
+        var maxSlot = 0;
         for (var r = firstRow; r <= lastRow; r++)
         {
             for (var c = 0; c < 4; c++)
@@ -314,13 +319,29 @@ var BagMainLayer = BaseLayer.extend({
                 var idx = r * 4 + c;
                 if (idx >= len)
                     break;
-                this.fillCell(this.cellAt(used), idx);
-                used++;
+                var slot = (r % poolRows) * 4 + c;
+                live[slot] = true;
+                if (slot >= maxSlot)
+                    maxSlot = slot + 1;
+                var cell = this.cellAt(slot);
+                var it = this._now_all[idx];
+                if (cell.idx === idx && cell.it === it && cell.amount === it.amount && cell.shown)
+                    continue;
+                this.fillCell(cell, idx);
+                cell.idx = idx;
+                cell.it = it;
+                cell.shown = true;
             }
         }
-        for (var i = used; i < this._cellUsed; i++)
-            this.hideCell(this._cells[i]);
-        this._cellUsed = used;
+        for (var i = 0; i < this._cells.length; i++)
+        {
+            if (this._cells[i] && !live[i] && this._cells[i].shown)
+            {
+                this.hideCell(this._cells[i]);
+                this._cells[i].shown = false;
+            }
+        }
+        this._cellUsed = maxSlot;
     },
 
     // Ẩn ô (giữ lại node để dùng lại)

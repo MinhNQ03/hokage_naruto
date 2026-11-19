@@ -149,9 +149,10 @@ async function measure(c, label, fn, shots) {
 (async () => {
   const { opt } = common.args();
   const only = String(opt("only", "bag")), tag = String(opt("tag", "before"));
-  const itemsArg = IDS.ITEMS.split(",").map((id) => "item:" + id + ":3")
-    .concat(IDS.EQUIPS.split(",").map((id) => "equip:" + id + ":1")).join(",");
-  const { c, acc, shots, result } = await common.prepare({ name: "J316 " + only + " " + tag, fixture: { lv: 60, vip: 8, items: itemsArg } });
+  const itemsA = IDS.ITEMS.split(",").map((id) => "item:" + id + ":3"), equipsA = IDS.EQUIPS.split(",").map((id) => "equip:" + id + ":1");
+  const nItems = Number(opt("n", 0)); // J317: --n 40 / --n 400 = số loại vật phẩm trong túi (3/4 vật phẩm + 1/4 nhẫn thuật)
+  const itemsList = nItems > 0 ? itemsA.slice(0, Math.round(nItems * 0.75)).concat(equipsA.slice(0, nItems - Math.round(nItems * 0.75))) : itemsA.concat(equipsA);
+  const { c, acc, shots, result } = await common.prepare({ name: "J316 " + only + " " + tag, fixture: { lv: 60, vip: 8, items: itemsList.join(",") } });
   if (opt("reload", false)) { await lib.nav(c).get("/reload"); await lib.sleep(4000); await openMod.ensureHome(c, acc, {}); await lib.sleep(4000); }
   const hk = await peval(c, HOOK);
   result.check("cài hook đo", !!(hk && hk.ok), JSON.stringify(hk));
@@ -174,7 +175,47 @@ async function measure(c, label, fn, shots) {
     }, shots);
     const info = await peval(c, "window.__j316.bagInfo()");
     console.log("túi:", JSON.stringify(info));
-    result.check("túi có ô", info && info.items > 100, JSON.stringify(info));
+    result.check("túi có ô", info && info.items >= Math.min(nItems || 100, 100) - 0, JSON.stringify(info));
+    if (opt("tab", 0)) { await peval(c, "(function(){ var L = window.__j316.find(BagMainLayer); L.onTableSelect({tag: " + Number(opt("tab", 0)) + "}); return 1; })()"); await lib.sleep(1200); console.log("tab", opt("tab", 0), JSON.stringify(await peval(c, "window.__j316.bagInfo()"))); }
+    if (opt("verify", false)) {
+      // J317: ô gắn theo số thứ tự — sau mỗi lần kéo THẬT, mọi ô đang thấy phải đúng vật phẩm/vị trí/số lượng; bấm ô; đổi tab; đóng/mở lại
+      const CHK = "(function(){ var L = window.__j316.find(BagMainLayer); if (!L) return {ok:false, why:'no bag'}; var bad = [], shown = 0, errs = window.__errs || [];" +
+        "var sv = L._scrollView, inner = sv.getInnerContainer(), rowH = L._itemH + L._gap;" +
+        "for (var i = 0; i < L._cells.length; i++) { var k = L._cells[i]; if (!k || !k.btn.isVisible() && !k.shown) continue; if (!k.shown) continue; shown++; var it = L._now_all[k.btn.tag];" +
+        " if (!it || k.it !== it || k.idx !== k.btn.tag) bad.push('map' + i); else { var py = L._bag_height - L._itemH/2 - rowH*parseInt(k.btn.tag/4) + L._gap/2 - 10; if (Math.abs(k.btn.y - py) > 0.5) bad.push('pos' + i);" +
+        " if (k.label.isVisible() != (it.amount > 1) || (it.amount > 1 && k.label.getString() != ('' + it.amount))) bad.push('amt' + i); } }" +
+        "var seen = {}; for (var j = 0; j < L._cells.length; j++) { var q = L._cells[j]; if (q && q.shown) { if (seen[q.idx]) bad.push('dup' + q.idx); seen[q.idx] = 1; } }" +
+        "var inv = sv.getInnerContainerPosition(), vis = 0; for (var t = 0; t < L._cells.length; t++) { var m = L._cells[t]; if (m && m.shown) { var yy = m.btn.y + inv.y; if (yy > -rowH && yy < L._scroll_H + rowH) vis++; } }" +
+        "return {ok: bad.length == 0, bad: bad.slice(0, 5), shown: shown, items: L._now_all.length, tab: L._select, inView: vis}; })()";
+      for (const tab of [0, 1, 3, 5, 0]) {
+        await peval(c, "(function(){ var L = window.__j316.find(BagMainLayer); L.onTableSelect({tag: " + tab + "}); return 1; })()"); await lib.sleep(800);
+        const rr = await peval(c, "window.__j316.bagRect()"), vx = Math.round((rr.x1 + rr.x2) / 2), vy = Math.round((rr.y1 + rr.y2) / 2);
+        for (let k = 0; k < 4; k++) {
+          await drag(c, vx, vy + 130, vx, vy - 130, 24, 14); await lib.sleep(1200);
+          const a = await peval(c, CHK); result.check("tab " + tab + " kéo xuống #" + (k + 1) + ": ô đúng vật phẩm/vị trí/số lượng", a && a.ok, JSON.stringify(a));
+        }
+        for (let k = 0; k < 3; k++) {
+          await drag(c, vx, vy - 130, vx, vy + 130, 24, 14); await lib.sleep(1200);
+          const a = await peval(c, CHK); result.check("tab " + tab + " kéo lên #" + (k + 1), a && a.ok, JSON.stringify(a));
+        }
+      }
+      // bấm ô thật (3 lần) → có popup chi tiết; số lượng đổi khi dùng/nhận thêm
+      for (let k = 0; k < 3; k++) {
+        const tp = await peval(c, "(function(){ var L = window.__j316.find(BagMainLayer), sv = L._scrollView, inv = sv.getInnerContainerPosition(); for (var i = 0; i < L._cells.length; i++) { var m = L._cells[i]; if (m && m.shown) { var y = m.btn.y + inv.y; if (y > 80 && y < L._scroll_H - 80) { var p = window.__j316.toS(m.btn.convertToWorldSpace(cc.p(m.btn.width/2, m.btn.height/2))); return {x: Math.round(p.x), y: Math.round(p.y), idx: m.idx}; } } } return null; })()");
+        result.check("tìm ô để bấm #" + (k + 1), !!tp, JSON.stringify(tp));
+        if (!tp) continue;
+        const before = await peval(c, "(function(){ var n = 0; (function w(x,d){ if (d>6||!x.getChildren) return; n += x instanceof BagMainLayer ? 0 : 0; x.getChildren().forEach(function(y){ w(y,d+1); }); })(cc.director.getRunningScene(),0); return window.__j316.nodeCount(); })()");
+        await act.click(c, null, { at: [tp.x, tp.y], wait: 1000, shot: path.join(shots, "tap" + k + ".png") });
+        const after = await peval(c, "window.__j316.nodeCount()");
+        result.check("bấm ô #" + (k + 1) + " → có popup mới (số node " + before + "→" + after + ")", after > before + 3, "");
+        await lib.getJson("http://127.0.0.1:" + c.player + "/key?seq=Escape").catch(() => {}); await lib.sleep(600);
+      }
+      const am = await peval(c, "(function(){ var L = window.__j316.find(BagMainLayer); var it = L._now_all[0]; var old = it.amount; var d = {item: {item_id: it.id, amount: old + 7}, equip: {equip_id: it.id, amount: old + 7}}; if (it.bag_type == ITEMTYPE_EQUIP) L.updateBagEquip(d); else L.updateBagItem(d); var k = null; L._cells.forEach(function(m){ if (m && m.shown && m.idx === 0) k = m; }); return {old: old, now: L._now_all[0].amount, label: k && k.label.getString()}; })()");
+      result.check("đổi số lượng → nhãn ô cập nhật", am && String(am.label) == String(am.now) && am.now == am.old + 7, JSON.stringify(am));
+      await lib.getJson("http://127.0.0.1:" + c.player + "/key?seq=Escape").catch(() => {}); await lib.sleep(800);
+      const cl = await peval(c, "(function(){ return !window.__j316.find(BagMainLayer); })()");
+      result.check("đóng túi (Esc) → BagMainLayer biến mất", cl, "");
+    }
     const r = await peval(c, "window.__j316.bagRect()");
     const cx = Math.round((r.x1 + r.x2) / 2), cy = Math.round((r.y1 + r.y2) / 2);
     await measure(c, "bag_scroll", async () => {
