@@ -282,6 +282,9 @@ var BagItemPopup = cc.Layer.extend({
                     this._ownTxt.setString(cc.formatStr(LANSTR.BagItemPopup_own, num));
                 else
                     EventDispatcher.shared().dispatchEvent(EventConst.delBagPopup);
+                // J320: BagMain bỏ qua push Item/Equip khi USE_ITEM ⇒ phải làm mới túi NGAY khi có kết quả
+                // (trước đây chỉ làm mới khi bấm OK trên TreasurePopup ⇒ nhãn các ô nhận thêm đồ bị cũ)
+                EventDispatcher.shared().dispatchEvent(EventConst.updateBag);
                 var popup = new TreasurePopup(data.data.items, this._heroHad, box_type, null, true);
                 cc.director.getRunningScene().addChild(popup, 20);
             }

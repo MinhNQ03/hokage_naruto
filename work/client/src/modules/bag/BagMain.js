@@ -325,7 +325,8 @@ var BagMainLayer = BaseLayer.extend({
                     maxSlot = slot + 1;
                 var cell = this.cellAt(slot);
                 var it = this._now_all[idx];
-                if (cell.idx === idx && cell.it === it && cell.amount === it.amount && cell.shown)
+                // J320: so với số ĐÃ VẼ (nguyên thuỷ) và chiều cao túi đã dùng để đặt toạ độ (số dòng đổi ⇒ mọi ô phải đặt lại)
+                if (cell.idx === idx && cell.it === it && cell.amount === it.amount && cell.bagH === this._bag_height && cell.shown)
                     continue;
                 this.fillCell(cell, idx);
                 cell.idx = idx;
@@ -439,6 +440,7 @@ var BagMainLayer = BaseLayer.extend({
         var it = this._now_all[idx];
         var btn = cell.btn;
         btn.tag = idx;
+        cell.bagH = this._bag_height;
 
         // Vị trí: 4 ô 1 dòng — giữ nguyên công thức bản cũ
         var index = idx % 4;
