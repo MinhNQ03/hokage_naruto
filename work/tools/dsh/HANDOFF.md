@@ -460,4 +460,4 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 1. TRƯỚC: `cd ~/Downloads/ninja-worktrees/rel70 && bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.7.83` (server cũ + client mới = nút làm mới Mở Rộng chỉ báo lỗi như cũ, vô hại).
 2. SAU: `cd ~/Downloads/ninja-worktrees/master && NINJA_VPS=192.206.117.29 bash work/deploy/update.sh` (ngược thứ tự ⇒ client cũ hiện hộp miễn phí mà server trừ 5.000 KC).
 - Bù Hoa Hồng top 1v1 19/11: người dùng ĐÃ chạy send_cs1_rose_comp.js (scp lên VPS) 20/11.
-- Chưa xác định: rương tháp chưa nhận khi làm mới (đang mất) — đã hỏi người dùng.
+- Rương chưa nhận khi làm mới: giữ như client gốc (onRefresh gốc không kiểm rương) — người dùng chốt 20/11.
