@@ -886,7 +886,7 @@ var CoBossHub = BaseLayer.extend({
 // Lý do không nhận quà / thưởng đồng đội (trường server: reason, share, team_bonus_pct).
 CoBoss.reasonText = function (r, d) {
     var parts = [], sh = r.share !== undefined ? Number(r.share) : (r.pct !== undefined ? Number(r.pct) : null);
-    var minPct = Number(CoBoss.rv('cb_min_share_pct', 5));
+    var minPct = Number(parseFloat(CoBoss.rv('cb_min_share_pct', '5%')));
     if (r.reason === 'low_share') parts.push('Đóng góp ' + (sh === null ? '' : sh + '% ') + '< ' + minPct + '%: không nhận quà');
     else if (r.reason) parts.push(String(r.reason_text || r.reason));
     var tb = Number(r.team_bonus_pct !== undefined ? r.team_bonus_pct : (d && d.teamBonusPct)) || 0;
@@ -1121,14 +1121,14 @@ CoBoss.showNextInvite = function () {
 
 // ---------- LUẬT (chữ + số lấy từ RuleVars: cb_*) ----------
 CoBoss.RULE_TEXT =
-    "1. Mở từ cấp {cb_open_lv}. Phòng tối đa {cb_room_size} người, chơi một mình cũng được. Số ninja mỗi người được đưa vào trận chia theo số người trong phòng: {cb_slots_text}.\n" +
-    "2. Mỗi trận NHẬN THƯỞNG tốn {cb_key_cost} Chìa sắt. Mỗi ngày có {cb_daily_reward} miễn phí + {cb_help_daily} lượt trợ giúp ({cb_help_reward}); làm mới lúc 05:00.\n" +
-    "3. Có bốn độ khó: máu boss ×{cb_diff_hp_text}, công ×{cb_diff_atk_text}. Thắng mức trước mới mở mức sau.\n" +
+    "1. Mở từ cấp {cb_open_lv}. Phòng tối đa {cb_room_size} người, chơi một mình cũng được. Tổng {cb_slots} ô ninja chia đều cho người trong phòng (1 người / 2 / 3 ...): {cb_slots_text}.\n" +
+    "2. Mỗi trận NHẬN THƯỞNG tốn {cb_key_cost} Chìa sắt. Mỗi ngày có {cb_daily_reward} miễn phí + {cb_help_daily} lượt trợ giúp ({cb_help_reward}); làm mới lúc {cb_day_reset_text}.\n" +
+    "3. Có {cb_diff_count} độ khó: máu boss ×{cb_diff_hp_text}, công ×{cb_diff_atk_text}. Thắng mức trước mới mở mức sau.\n" +
     "4. Mỗi tuần đổi boss và +{cb_week_bonus_pct} sát thương cho nhóm ninja cường hoá. Máu boss gốc {cb_boss_hp}.\n" +
     "5. Trận do server chốt; cả phòng xem chung sau {cb_play_delay_sec} giây. Bấm BỎ QUA vẫn nhận đủ thưởng.\n" +
-    "6. Thưởng = gốc × tỉ lệ đóng góp ({cb_reward_contrib}). Đóng góp dưới {cb_min_share_pct} tổng sát thương của phòng thì không nhận quà. Thua vẫn có thưởng nếu cả đội phá ≥ {cb_reward_min_hp_pct} máu boss.\n" +
-    "7. MVP +{cb_reward_mvp_pct} thưởng; lần đầu thắng mỗi độ khó +{cb_reward_first_pct}. Phòng đông người được thưởng đồng đội +{cb_team_bonus_text}. Quà gửi vào thư.\n" +
-    "8. Mỗi ngày chỉ tính {cb_daily_best} trận thắng tốt nhất vào BXH; làm mới 05:00. BXH chốt {cb_rank_close_text}; mốc hạng {cb_rank_bands}, thưởng {cb_rank_reward_gold} vàng + {cb_rank_reward_stone} kim cương + Chìa sắt ({cb_rank_keys_text}).\n" +
+    "6. Thưởng = gốc × tỉ lệ đóng góp ({cb_reward_contrib}). Phòng từ 2 người: ai đóng góp dưới {cb_min_share_pct} tổng sát thương thì không nhận quà, không tính BXH, không mở độ khó. Thua thì thưởng = thưởng gốc × {cb_loss_pct} × % máu boss đã phá.\n" +
+    "7. MVP +{cb_reward_mvp_pct} thưởng; lần đầu thắng mỗi độ khó +{cb_reward_first_pct}. Mỗi người chơi thêm trong phòng +{cb_team_bonus_pct} thưởng; phòng đủ người và ai cũng đạt phần tối thiểu +{cb_full_room_bonus_pct} nữa. Quà gửi vào thư.\n" +
+    "8. Mỗi ngày chỉ tính {cb_rank_daily_count} trận thắng điểm cao nhất vào BXH (làm mới {cb_day_reset_text}). BXH chốt {cb_rank_close_text}; mốc hạng {cb_rank_bands}, thưởng {cb_rank_reward_gold} vàng + {cb_rank_reward_stone} kim cương + Chìa sắt (hạng 1 / 2 / 3: {cb_rank_keys_text}).\n" +
     "9. Chỉ mời qua kênh Bang hoặc Thế giới (tối đa 1 lần/{cb_invite_cd_sec} giây); bấm vào dòng mời trong chat để vào phòng. Lời mời hết hạn sau {cb_invite_ttl_sec} giây. Phòng không hoạt động {cb_room_idle_sec} giây tự giải tán.\n" +
     "10. Mỗi người chỉ ở MỘT phòng; không trùng ninja trong phòng.\n" +
     "11. KIẾM CHÌA SẮT: {cb_daily_reward} miễn phí/ngày · cứ {cb_key_help_every} lượt trợ giúp +1 chìa · thắng lần đầu mỗi độ khó +{cb_key_first_clear} chìa · quà BXH tuần · sự kiện/giftcode/admin.";
