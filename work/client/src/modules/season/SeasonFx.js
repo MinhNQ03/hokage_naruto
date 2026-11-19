@@ -1,4 +1,7 @@
 // J339 — HIỆU ỨNG MÙA Ở LÀNG (SeasonFx): mùa đông tuyết trắng rơi; mùa sau (Tết) chỉ đổi preset cánh hoa.
+// CẤU TRÚC FILE: (1) hằng/bảng theme→thư mục (DIRS); (2) install/teardown dựng & gỡ layer; (3) J340/J341 tuyết đổi
+// texture công trình + atlas DragonBones (snowTargets…restoreSnow); (4) hạt 3 lớp xa/giữa/gần + gió + lấp lánh
+// (LAYERS, makeParticle, stepWind, tick); (5) covered = ẩn khi có popup; (6) attachOverlay = ảnh phủ làng.
 // Điều khiển từ server: tunables nhóm `season.*` ⇒ RuleVars `season_theme` (0 tắt / 1 Giáng sinh / 2 Tết,
 // ĐÃ tính theo khung ngày server), `season_density` (0…120 hạt), `season_overlay` (0/1 lớp ảnh phủ làng).
 //
@@ -14,7 +17,10 @@
 // removeFromParent (đặt null ngay).
 var SeasonFx = {
     Z: 7,               // trên nền làng, dưới HUD (tagMain.PLAYER_ICON = 8)
-    FILES: { 1: "res/season/xmas_overlay.png", 2: "res/season/tet_overlay.png" },
+    ROOT: "res/season/",
+    DIRS: { 1: "xmas", 2: "tet" },   // theme ⇒ thư mục tài nguyên res/season/<tên>/ và <tên>_overlay.png
+    dirFor: function (theme) { return this.ROOT + this.DIRS[theme] + "/"; },
+    overlayFor: function (theme) { return this.DIRS[theme] ? this.ROOT + this.DIRS[theme] + "_overlay.png" : null; },
 
     // Số luật đang chạy (RuleVars), thiếu ⇒ mặc định.
     rv: function (k, def) {
@@ -54,7 +60,9 @@ var SeasonFx = {
 
         var win = cc.winSize;
         var n = Math.min(120, density);
-        for (var i = 0; i < n; i++) layer._parts.push(this.makeParticle(layer, theme, win, i));
+        layer._wind = { cur: 0, from: 0, to: 0, t: 0, dur: 2 + Math.random() * 3 };
+        layer._tex = this.bakeAtlas(layer, theme);
+        for (var i = 0; i < n; i++) layer._parts.push(this.makeParticle(layer, theme, win, i, n));
 
         layer.update = function (dt) { self.tick(layer, dt); };
         layer.scheduleUpdate();
@@ -87,6 +95,8 @@ var SeasonFx = {
         if (layer) {
             try { layer.unscheduleUpdate(); } catch (e2) { /* chưa schedule */ }
             layer._parts = null;
+            layer._tex = null;
+            layer._rt = null;
             layer.update = null;
             layer._host = null;
             try { layer.removeFromParent(); } catch (e3) { /* đã gỡ */ }
@@ -97,7 +107,6 @@ var SeasonFx = {
     // ---------- J340: ảnh tuyết thay texture công trình/nền (cùng cỡ ảnh gốc ⇒ vùng bấm không đổi) ----------
     // manifest.json: { "<khung gốc>": "<file>.png" }. Chỉ công trình là cc.Sprite/ccui.Button thường; công trình
     // DragonBones (Bang Hội, Cột Truyền, Tháp, Thất Lạc, Khoáng Sản, Bí Bảo, Lục Đạo…) bỏ qua: JSB dùng C++ dgb, không đổi slot được từ JS.
-    DIR: "res/season/xmas/",
     snowTargets: function (host) {
         return [
             { key: "mainbg_mail", node: host.mail_area, btn: 1, frame: "mainbg_mail.png" },
@@ -131,7 +140,7 @@ var SeasonFx = {
         this.saveFlag();
         if (!this.atlasWanted() || this._atlState) return;
         this._atlState = 1; this._atlReady = {};
-        var self = this, D = this.DIR;
+        var self = this, D = this.dirFor(1);
         cc.loader.loadJson(D + "atlas_list.json", function (err, list) {
             if (err || !list || !list.length) { self._atlState = 0; return; }
             var files = [], i;
@@ -147,7 +156,7 @@ var SeasonFx = {
         if (!this.atlasWanted()) return textureFile;
         if (this._atlState !== 2) { this.preloadAtlas(); return textureFile; }
         var m = /texture_mainscene_([a-z_]+)\.json$/.exec(textureFile);
-        if (m && this._atlReady[m[1]]) { this._atlUsed = (this._atlUsed || 0) + 1; return this.DIR + "texture_mainscene_" + m[1] + ".json"; }
+        if (m && this._atlReady[m[1]]) { this._atlUsed = (this._atlUsed || 0) + 1; return this.dirFor(1) + "texture_mainscene_" + m[1] + ".json"; }
         return textureFile;
     },
     applySnow: function (host, layer) {
@@ -155,16 +164,16 @@ var SeasonFx = {
         if (!st || st.snow) return;
         st.snow = { items: [], gone: false };
         var snow = st.snow;
-        cc.loader.loadJson(this.DIR + "manifest.json", function (err, man) {
+        cc.loader.loadJson(this.dirFor(1) + "manifest.json", function (err, man) {
             if (err || !man || snow.gone || st.layer !== layer) return;
             var targets = self.snowTargets(host), files = [], i;
-            for (i = 0; i < targets.length; i++) if (man[targets[i].key]) files.push(self.DIR + man[targets[i].key]);
+            for (i = 0; i < targets.length; i++) if (man[targets[i].key]) files.push(self.dirFor(1) + man[targets[i].key]);
             if (!files.length) return;
             cc.loader.load(files, function () {
                 if (snow.gone || st.layer !== layer) return;   // đã tắt/rời màn trong lúc nạp
                 for (var j = 0; j < targets.length; j++) {
                     var t = targets[j];
-                    if (man[t.key]) self.swapOne(snow, t, self.DIR + man[t.key]);
+                    if (man[t.key]) self.swapOne(snow, t, self.dirFor(1) + man[t.key]);
                 }
             });
         });
@@ -202,53 +211,126 @@ var SeasonFx = {
         }
     },
 
-    // ---------- hạt ----------
-    makeParticle: function (layer, theme, win, idx) {
-        var r = 2.2 + (idx % 3) * 1.3;                        // 3 cỡ: 2.2 / 3.5 / 4.8
-        var alpha = 120 + Math.floor(Math.random() * 111);    // 120…230
-        var node = cc.DrawNode.create();
-        if (theme === 2) {
-            // Tết: cánh mai vàng / đào hồng nhạt — vẽ bằng code, không cần ảnh.
-            var petal = Math.random() < 0.5 ? cc.color(255, 214, 64, alpha) : cc.color(255, 176, 200, alpha);
-            this.drawPetal(node, r * 1.3, petal);
-        } else {
+    // ---------- hạt: 3 lớp chiều sâu (xa/giữa/gần) ----------
+    // LAYERS: tỉ lệ số hạt, cỡ, vận tốc rơi (px/s), alpha, biên lắc, hệ số gió (lớp gần bị gió cuốn mạnh hơn).
+    LAYERS: [
+        { share: 0.40, r: [2.0, 3.2], vy: [16, 32],  a: [80, 140],  amp: [4, 9],   wind: 0.5, halo: 0 },
+        { share: 0.35, r: [3.6, 5.4], vy: [38, 65],  a: [140, 210], amp: [8, 16],  wind: 1.0, halo: 0 },
+        { share: 0.25, r: [6.0, 9.0], vy: [85, 130], a: [110, 190], amp: [12, 24], wind: 1.5, halo: 1 }
+    ],
+    rnd: function (r) { return r[0] + Math.random() * (r[1] - r[0]); },
+
+    // Dựng sẵn hình hạt MỘT LẦN vào 1 RenderTexture (dải 5 ô 32x32) ⇒ mỗi hạt là cc.Sprite cùng texture (tự gộp
+    // draw call), thay vì mỗi hạt một DrawNode. Lỗi/không hỗ trợ ⇒ trả null, makeParticle quay về DrawNode.
+    // Ô: 0 bông 6 cánh (r=14) | 1 hạt mềm (quầng 14, lõi 6) | 2 lấp lánh (tia 14) | 3 cánh vàng | 4 cánh hồng.
+    CELL: 32,
+    bakeAtlas: function (layer, theme) {
+        try {
+            var C = this.CELL, i, dn, rt = cc.RenderTexture.create(C * 5, C);
+            if (!rt || !rt.getSprite) return null;
+            var cells = [];
+            for (i = 0; i < 5; i++) {
+                dn = cc.DrawNode.create();
+                dn.setPosition(C * i + C / 2, C / 2);
+                if (i === 0) this.drawFlake(dn, 14, cc.color(255, 255, 255, 255));
+                else if (i === 1) { dn.drawDot(cc.p(0, 0), 14, cc.color(235, 245, 255, 72)); dn.drawDot(cc.p(0, 0), 6, cc.color(255, 255, 255, 255)); }
+                else if (i === 2) {
+                    dn.drawDot(cc.p(0, 0), 4, cc.color(255, 255, 255, 240));
+                    dn.drawSegment(cc.p(-14, 0), cc.p(14, 0), 0.9, cc.color(220, 240, 255, 210));
+                    dn.drawSegment(cc.p(0, -14), cc.p(0, 14), 0.9, cc.color(220, 240, 255, 210));
+                } else this.drawPetal(dn, 13, i === 3 ? cc.color(255, 214, 64, 255) : cc.color(255, 176, 200, 255));
+                cells.push(dn);
+            }
+            rt.begin();
+            for (i = 0; i < cells.length; i++) cells[i].visit();
+            rt.end();
+            layer._rt = rt;                                    // chỉ giữ tham chiếu để texture sống; KHÔNG addChild (tránh vẽ dải ra màn)
+            return rt.getSprite().getTexture();
+        } catch (e) { cc.log("SeasonFx bake: " + e); return null; }
+    },
+    cellSprite: function (layer, cell) {
+        var C = this.CELL, sp = cc.Sprite.create(layer._tex, cc.rect(cell * C, 0, C, C));
+        return sp;
+    },
+
+    makeParticle: function (layer, theme, win, idx, n) {
+        // idx → lớp theo tỉ lệ cố định (xa trước, gần sau) để tổng đúng n.
+        var f = (idx + 0.5) / n, li = 0, acc = this.LAYERS[0].share;
+        while (f > acc && li < this.LAYERS.length - 1) { li++; acc += this.LAYERS[li].share; }
+        var L = this.LAYERS[li];
+        var r = this.rnd(L.r), alpha = Math.floor(this.rnd(L.a));
+        var node = null, kind = 0;                             // kind: 0 bông 6 cánh, 1 hạt mềm, 2 lấp lánh, 3 cánh hoa
+        var roll = Math.random(), tex = layer._tex, cell, sc;
+        if (theme === 2) { kind = 3; cell = Math.random() < 0.5 ? 3 : 4; sc = r * 1.3 / 13; }
+        else if (roll < 0.05) { kind = 2; cell = 2; sc = r / 10; }                       // ~5% lấp lánh
+        else if (roll < 0.40 || r < 3.2) { kind = 1; cell = 1; sc = r * 1.7 / 14; }      // hạt mềm: lõi + quầng mờ
+        else { kind = 0; cell = 0; sc = r / 14; }                                        // bông 6 cánh sắc nét
+        if (tex) {
+            node = this.cellSprite(layer, cell);
+            node.setScale(sc);
+            node.setOpacity(alpha);
+        } else {                                               // dự phòng: vẽ DrawNode (mỗi hạt một node)
+            node = cc.DrawNode.create();
             var white = cc.color(255, 255, 255, alpha);
-            if (r < 2.6) node.drawDot(cc.p(0, 0), 1.5, white); // hạt nhỏ: chấm
-            else this.drawFlake(node, r, white);
+            if (kind === 3) this.drawPetal(node, r * 1.3, cell === 3 ? cc.color(255, 214, 64, alpha) : cc.color(255, 176, 200, alpha));
+            else if (kind === 2) {
+                node.drawDot(cc.p(0, 0), r * 0.4, cc.color(255, 255, 255, 235));
+                node.drawSegment(cc.p(-r * 1.4, 0), cc.p(r * 1.4, 0), 0.9, cc.color(220, 240, 255, 200));
+                node.drawSegment(cc.p(0, -r * 1.4), cc.p(0, r * 1.4), 0.9, cc.color(220, 240, 255, 200));
+            } else if (kind === 1) {
+                node.drawDot(cc.p(0, 0), r * 1.7, cc.color(235, 245, 255, Math.floor(alpha * 0.28)));
+                node.drawDot(cc.p(0, 0), r * 0.75, white);
+            } else this.drawFlake(node, r, white);
         }
-        layer.addChild(node);
+        layer.addChild(node, li);
         var p = {
-            node: node,
+            node: node, kind: kind, wind: L.wind, r: r, sc: sc, sprite: !!tex,
             x: Math.random() * win.width,
             y: Math.random() * (win.height + 60),
-            vy: 30 + Math.random() * 50,                      // 30…80 px/s
-            amp: 8 + Math.random() * 18,                      // biên lắc ngang
+            vy: this.rnd(L.vy),
+            amp: this.rnd(L.amp),
             phase: Math.random() * Math.PI * 2,
-            ps: 0.4 + Math.random() * 0.7,                    // tốc độ lắc (rad/s)
-            rs: (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 15) // xoay chậm (độ/s)
+            ps: 0.4 + Math.random() * 0.7,                     // tốc độ lắc (rad/s)
+            rs: (kind === 0 || kind === 3) ? (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 12) : 0, // xoay chậm (độ/s)
+            tw: Math.random() * Math.PI * 2                    // pha nhấp nháy
         };
         node.setPosition(p.x, p.y);
         node.setRotation(Math.random() * 360);
         return p;
     },
 
-    // Bông tuyết 6 cánh: 6 tia + 2 cặp nhánh mỗi tia (giống bông tuyết vẽ tay).
+    // Gió toàn cục: đích mới mỗi 6–12 s trong -40…+40 px/s (30% lặng gió), nội suy mượt (smoothstep).
+    stepWind: function (w, dt) {
+        w.t += dt;
+        if (w.t >= w.dur) {
+            w.from = w.to;
+            w.to = Math.random() < 0.3 ? 0 : (Math.random() * 80 - 40);
+            w.t = 0;
+            w.dur = 6 + Math.random() * 6;
+        }
+        var k = w.t / w.dur;
+        w.cur = w.from + (w.to - w.from) * (k * k * (3 - 2 * k));
+        return w.cur;
+    },
+
+    // Bông tuyết 6 cánh: 6 tia + 2 cặp nhánh mỗi tia.
     drawFlake: function (node, r, color) {
         var i, k, a, x, y, t, l, bx, by;
         for (i = 0; i < 6; i++) {
             a = i * Math.PI / 3;
             x = Math.cos(a) * r;
             y = Math.sin(a) * r;
-            node.drawSegment(cc.p(0, 0), cc.p(x, y), 1, color);
+            node.drawSegment(cc.p(0, 0), cc.p(x, y), 0.9, color);
             for (k = 1; k <= 2; k++) {
-                t = k === 1 ? 0.55 : 0.8;
-                l = r * (k === 1 ? 0.42 : 0.3);
+                t = k === 1 ? 0.5 : 0.78;
+                l = r * (k === 1 ? 0.4 : 0.28);
                 bx = Math.cos(a) * r * t;
                 by = Math.sin(a) * r * t;
-                node.drawSegment(cc.p(bx, by), cc.p(bx + Math.cos(a + 0.7) * l, by + Math.sin(a + 0.7) * l), 1, color);
-                node.drawSegment(cc.p(bx, by), cc.p(bx + Math.cos(a - 0.7) * l, by + Math.sin(a - 0.7) * l), 1, color);
+                node.drawSegment(cc.p(bx, by), cc.p(bx + Math.cos(a + 0.8) * l, by + Math.sin(a + 0.8) * l), 0.8, color);
+                node.drawSegment(cc.p(bx, by), cc.p(bx + Math.cos(a - 0.8) * l, by + Math.sin(a - 0.8) * l), 0.8, color);
             }
         }
+        node.drawDot(cc.p(0, 0), Math.max(0.7, r * 0.16), color);
     },
 
     // Cánh hoa 5 cánh (hình giọt) cho preset Tết.
@@ -285,18 +367,27 @@ var SeasonFx = {
         if (!st2 || !layer.isVisible()) return;   // đang che/màn khác ⇒ đứng yên
         var parts = layer._parts;
         if (!parts) return;
-        var win = cc.winSize;
+        var win = cc.winSize, W = win.width, H = win.height;
+        var wind = this.stepWind(layer._wind, dt);
         for (var i = 0; i < parts.length; i++) {
             var p = parts[i];
             p.phase += p.ps * dt;
             p.y -= p.vy * dt;
-            if (p.y < -24) {                      // quá đáy ⇒ tái dùng node, đặt lại lên đỉnh
-                p.y = win.height + 8 + Math.random() * 40;
-                p.x = Math.random() * win.width;
+            p.x += wind * p.wind * dt;
+            if (p.x < -20) p.x += W + 40; else if (p.x > W + 20) p.x -= W + 40;
+            if (p.y < -16) {                      // quá đáy ⇒ tái dùng node, đặt lại ở trên đỉnh (ngoài màn)
+                p.y = H + p.r * 2 + Math.random() * 50;
+                p.x = Math.random() * W;
                 p.phase = Math.random() * Math.PI * 2;
             }
             p.node.setPosition(p.x + Math.sin(p.phase) * p.amp, p.y);
-            p.node.setRotation(p.node.getRotation() + p.rs * dt);
+            if (p.rs) p.node.setRotation(p.node.getRotation() + p.rs * dt);
+            if (p.kind === 2) {                   // lấp lánh: nhịp opacity + co nhẹ
+                p.tw += dt * 3.2;
+                var tw = 0.5 + 0.5 * Math.sin(p.tw);
+                p.node.setOpacity(Math.floor(60 + 195 * tw));
+                p.node.setScale(p.sc * (0.7 + 0.5 * tw));
+            }
         }
     },
 
@@ -335,7 +426,7 @@ var SeasonFx = {
         var bg2 = host.scene_land_2;
         var parent = bg1 && bg1.getParent ? bg1.getParent() : null;
         if (!parent || !bg2) return;
-        var file = this.FILES[theme];
+        var file = this.overlayFor(theme);
         if (!file) return;
         var st = host._seasonFx;
         var self = this;

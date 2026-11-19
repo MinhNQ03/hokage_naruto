@@ -313,3 +313,4 @@ J326: admin Quà xếp hạng — mặc định cross_1v1/cs_boss lấy từ cro
 - T308 (19/11): evLuckyUsed (Số rút thưởng 3 vòng quay) reset 05:00 trong resetDayCounters; t308_lucky_daily PASS (cũ 2 FAIL).
 J334: Thẻ tháng Chìa (goods 3106, goods_drop 20/21, daily_task 24, card type 18) qua balance_patch rows_add + client JS; t334 29 PASS, click slot 56 20/20
 J338: làm mới Tháp Vô Cực/Tháp Mở rộng 1 lượt/THÁNG theo `reset_type 1` (17001, 19001-19004) — BuyGoods2 bán được, reset ngày không xoá, reset tháng lazy theo "YYYY-MM" VN; t338 30 PASS, click slot 18 11/11
+- 20/11 J338/J338b/J340 gộp master 92651ffa: làm mới tháp 1 lượt/tháng (Mở Rộng 5.000 KC), thư LSV 7v7 Chìa bạc+coin / 1v1 Hoa Hồng; bù hoa 1v1 19/11 đã chạy; hotfix 1.0.7.83 dựng (rel70), chờ hotfix.sh rồi update.sh.
