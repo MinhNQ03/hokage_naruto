@@ -66,12 +66,24 @@ var PkVo = cc.Class.extend({
 //            }
 
             for(var i in def) {
+                var found = false;
                 for(var j in gamePlayer.getHeros) {
                     if(def[i].hero_id == gamePlayer.getHeros[j].id) {
                         var heroData = gamePlayer.getHeros[j];
                         this.def_heros.push(heroData);
+                        found = true;
                         break ;
                     }
+                }
+                // T307: không khớp danh sách ninja trên máy này ⇒ dựng từ bản ghi server (như updateDefHeros),
+                // không để trống — trống thì PkView đóng màn gửi đội rỗng đè đội thủ đặt ở máy khác.
+                if (!found && def[i] && Config.hero[def[i].hero_id]) {
+                    try {
+                        var hero_def = new Hero(Config.hero[def[i].hero_id]);
+                        hero_def.initUpdate(def[i]);
+                        hero_def.status = Hero.HERO_HAD;
+                        this.def_heros.push(hero_def);
+                    } catch (e) {}
                 }
             }
         }

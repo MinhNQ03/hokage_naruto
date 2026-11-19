@@ -69,7 +69,7 @@ var PkView = BaseLayer.extend({
             _this._myPkData.fightCount = data.data["fightCount"];
 
             // 第一次进PK, 没有防守阵容
-            if(_this._myPkData.def_heros.length <= 0) {
+            if(_this._myPkData.def_heros.length <= 0 && gameArmy.common_str) {   // T307: trình duyệt mới không có đội hình ⇒ không gửi đội rỗng
                 EventDispatcher.shared().dispatchEvent(EventConst.updateDefTeam, [gameArmy.common_str]);
                 gameArmy.pk_def_str = gameArmy.common_str;
 
@@ -340,7 +340,7 @@ var PkView = BaseLayer.extend({
                 this.updateBuyTimes();
             }
 
-            if(this._myPkData.def_heros.length <= 0) {
+            if(this._myPkData.def_heros.length <= 0 && gameArmy.common_str) {   // T307
                 EventDispatcher.shared().dispatchEvent(EventConst.updateDefTeam, [gameArmy.common_str]);
                 var arr = gameArmy.common_str.split(",");
                 for(var i in arr)
@@ -385,7 +385,7 @@ var PkView = BaseLayer.extend({
         });
 
         for(var j in this._def_team) {
-            this._def_team[j].removeFromParent();
+            if (this._def_team[j]) this._def_team[j].removeFromParent();
         }
 
         this._def_team = [];
@@ -400,7 +400,7 @@ var PkView = BaseLayer.extend({
 
         for(var i = 0; i < 5; i++) {
             if (!myTeam[i]) {
-                this._def_team[i] = NumUnit.initImage(200 + i*122, this._bg.height - 75, UiRes.kuang_ninja, this._bg);
+                this._def_team[i] = null;   // T307 (người dùng 19/11): ô thủ trống không vẽ khung gạch kuang_ninja
                 continue;
             }
             var icon_id = Hero.getHeroAwakenIconId(myTeam[i]);
@@ -586,7 +586,7 @@ var PkView = BaseLayer.extend({
                 else
                     str += this._myPkData.def_heros[i].id + ",";
             }
-            EventDispatcher.shared().dispatchEvent(EventConst.updateDefTeam, [str]);
+            if (str) EventDispatcher.shared().dispatchEvent(EventConst.updateDefTeam, [str]);   // T307: không gửi đội thủ rỗng
         }
 
         EventDispatcher.shared().removeListenerByDelgate(Delgate.delgate_PkView);

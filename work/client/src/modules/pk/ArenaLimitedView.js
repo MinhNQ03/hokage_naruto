@@ -1214,8 +1214,7 @@ var ArenaLimitedView = BaseLayer.extend({
                 frame.scale = 1;
                 this._def_menu.addChild(frame);
             } else {
-                this._def_team[idx] = NumUnit.initImage(x, y, UiRes.kuang_ninja, this._bg, 3);
-                this._def_team[idx].scale = 1;
+                this._def_team[idx] = null;   // T307 (người dùng 19/11): ô thủ trống không vẽ khung gạch kuang_ninja
             }
         }
         this._bg.addChild(this._def_menu, 4);

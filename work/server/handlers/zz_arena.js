@@ -478,6 +478,13 @@ module.exports = {
   // Lưu đội hình (z_seed_social.js) rồi cập nhật thẻ đội thủ trong bảng xếp hạng: người khác khiêu chiến
   // lúc mình offline phải gặp đúng đội thủ mới.
   SetArenaLineup: (params = []) => {
+    // T307: đội THỦ không bao giờ rỗng (PkTeamSet.onSetDefTeam chặn đội rỗng — LANSTR.PkTeamSet_setarmy).
+    // Lệnh đội thủ không có ninja nào của mình là client tự gửi (PkView mở màn/đóng màn với localStorage trống
+    // của trình duyệt, hoặc không khớp danh sách ninja) ⇒ bỏ qua, giữ đội thủ đã lưu từ máy khác.
+    if (Number(params[0]) === 2) {
+      const ids = String(params[1] == null ? "" : params[1]).split(",").map(Number).filter((id) => id && S.heroes[id]);
+      if (!ids.length) return {};
+    }
     const r = require("./z_seed_social").SetArenaLineup(params);
     if (!r || !r.error) saveMyCard();
     return r;
