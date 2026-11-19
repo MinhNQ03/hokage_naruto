@@ -115,6 +115,15 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   await settleWait(r.job);
   check(cellsOf(r.job, F).length > 0 && helpCount() === 1, "t318 help share 30% (2 người) ⇒ có quà, lượt trợ giúp giữ nguyên (đã +1 lúc chuẩn bị)", "count=" + helpCount());
 
+  // ---- c3) J328b: help 2% và NGƯỜI ĐÓ OFFLINE lúc chốt ⇒ vẫn hoàn lượt (DB), một luật cho online + offline
+  S.releaseOnline(fState);
+  await pg("UPDATE characters SET data = jsonb_set(coalesce(data,'{}'::jsonb), '{misc,dayCounts,coboss_help}', '1'::jsonb, true) WHERE id = $1", [F.id]);
+  r = mkJob([{ p: F, dmg: 20, mode: "help" }, { p: B, dmg: 980 }], { win: true, diff: 1 });
+  await settleWait(r.job);
+  await sleep(300);
+  const dbHelp = Number((((await pg("SELECT data->'misc'->'dayCounts'->'coboss_help' AS h FROM characters WHERE id = $1", [F.id]))[0] || {}).h) || 0);
+  check(r.job.rows[0].reason === "low_share" && dbHelp === 0, "t318 help 2% offline lúc chốt ⇒ DB coboss_help 1→0 (hoàn lượt)", "db=" + dbHelp);
+
   // ---- d) 10 trận thắng 1 ngày ⇒ chỉ 3 tốt nhất; ngày sau tính lại
   const board = { scores: {}, days: {} };
   const pts = [5, 50, 20, 100, 1, 70, 30, 2, 60, 10];

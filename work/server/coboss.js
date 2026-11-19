@@ -928,6 +928,33 @@ function addPoints(board, pid, name, day, pts, diff) {
 
 const mailIntro = (job, r, o) => "Huyết Nguyệt Thảo Phạt — " + job.bossName + " độ khó " + job.diff + ": " + (r.mode === "help" ? "trợ giúp" : (job.win ? "thắng" : "thua")) + ". Phần thưởng của bạn:";
 
+// J328b: hoàn 1 lượt trợ giúp. Online ⇒ sửa state RAM (editOther); offline ⇒ sửa thẳng DB (giống saveProgress) — một luật, không rẽ nhánh theo online.
+function refundHelpTurn(pid, code) {
+  if (S.onlineState(pid)) {
+    PERSIST.editOther(pid, "coboss_help_refund", [code], () => {
+      const dc = ((S.getState().misc || {}).dayCounts) || {};
+      dc.coboss_help = Math.max(0, (Number(dc.coboss_help) || 0) - 1);
+    });
+    return;
+  }
+  (async () => {
+    const c = await dbPool().connect();
+    try {
+      await c.query("BEGIN");
+      const q = await c.query("SELECT data FROM characters WHERE id = $1 FOR UPDATE", [pid]);
+      if (q.rows[0]) {
+        const cd = q.rows[0].data || {};
+        const counts = ((cd.misc || (cd.misc = {})).dayCounts || (cd.misc.dayCounts = {}));
+        counts.coboss_help = Math.max(0, (Number(counts.coboss_help) || 0) - 1);
+        await c.query("UPDATE characters SET data = $2 WHERE id = $1", [pid, JSON.stringify(cd)]);
+      }
+      await c.query("COMMIT");
+    } catch (e) {
+      await c.query("ROLLBACK").catch(() => {});
+      console.log("[coboss] hoan luot tro giup loi: " + (e && e.message));
+    } finally { c.release(); }
+  })();
+}
 // Chốt trận (chạy sau khi engine trả biên bản): bảng sát thương, MVP, quà từng người, mở độ khó, BXH tuần.
 function finish(job, res, err) {
   const sid = job.sid;
@@ -978,10 +1005,7 @@ function finish(job, res, err) {
   // J328b: lượt trợ giúp chỉ tính khi người đó THỰC SỰ nhận quà. Lúc chuẩn bị đã trừ 1 lượt; low_share / dmg 0 ⇒ hoàn lại (không đốt lượt, không tính mốc chìa 3 lượt).
   for (const r of rows) {
     if (r.mode !== "help" || (rewards[r.pid] || []).length) continue;
-    PERSIST.editOther(r.pid, "coboss_help_refund", [job.code], () => {
-      const dc = ((S.getState().misc || {}).dayCounts) || {};
-      dc.coboss_help = Math.max(0, (Number(dc.coboss_help) || 0) - 1);
-    });
+    refundHelpTurn(r.pid, job.code);
   }
   job.claimed = {};
   job.mailDone = {};
