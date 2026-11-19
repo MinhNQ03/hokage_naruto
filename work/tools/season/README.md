@@ -27,10 +27,34 @@ python work/tools/season/frost_atlas.py        # phủ băng tự động lên c
 ```
 **Luật IoU ≥ 0.8**: ảnh Gemini phải khớp hình alpha của ảnh gốc (IoU mask ≥ 0.8) mới nhận. Lý do: vùng bấm, đè lớp, neo (anchor) và khung DragonBones dùng đúng kích thước gốc; ảnh lệch hình ⇒ công trình "nhảy" vị trí, hở nền, bấm trượt. Dưới 0.8 ⇒ bỏ, tạo lại bằng prompt khoá hình.
 
-## Prompt Gemini đã dùng (gửi kèm ảnh gốc)
-- **Địa hình**: "Edit this game village background image. Keep EXACT same composition, size, shapes, outlines, perspective and every object position. Only repaint it as a winter scene: snow-covered ground and grass, light frost on rocks and trees, cool blue shadows. Same painted anime art style, same colour saturation for non-snow parts. Do not add or remove objects, no text, no watermark. Output same aspect ratio."
-- **Công trình**: "Edit this game building sprite. Keep the EXACT silhouette, outline, size and framing; do not move, rotate or crop. Add thick white snow on roofs and ledges, small icicles, frosty tint on walls, keep the same line art and colours elsewhere. Solid flat magenta (#FF00FF) background so I can cut it out. No text, no watermark."
-- **Khoá hình (dùng khi IoU < 0.8)**: "The silhouette must match the reference pixel-for-pixel: same width, height, edges and empty areas. Treat the reference alpha as a mask: paint ONLY inside it and keep everything outside it pure magenta. Do not extend the snow beyond the original outline."
+## Prompt Gemini ĐÃ DÙNG THẬT (J339–J342, 19–20/11) — gửi kèm ảnh gốc
+Kinh nghiệm: Gemini KHÔNG giữ cỡ canvas (luôn ra ~1376×768/1584×672), KHÔNG giữ nền trong suốt (⇒ xin nền
+#FF00FF), có dấu ✦ góc dưới phải, đôi khi TỰ VẼ THÊM công trình không có (J340: nhà tròn tháp — loại vì không
+khớp gốc nào). Gửi nhiều sprite một lần được (ra 1 sheet lưới) nhưng dễ lệch hình hơn; sprite khó (cổng, cây,
+tượng) gửi riêng. Cỏ phía trước (grass_1/2) luôn lệch hình (IoU 0.6–0.7) — bỏ.
+- **Địa hình (nền cỏ/đất/núi)**: "Edit this exact image. It is one transparent layer of a 2D mobile game village
+  background. Add a light winter snow cover only: soft white snow patches on top of the grass, the stone path, rock
+  edges and cliff tops; snow caps on mountain peaks; keep some green grass visible. Keep the EXACT same canvas size,
+  composition, perspective and art style (hand-painted 2D anime cartoon, bright colors). Do NOT move, add or remove
+  any object; no buildings, no characters, no text, no UI. Fill everything outside the layer with ONE flat pure
+  magenta #FF00FF. Output PNG."
+- **Công trình (1 hoặc nhiều sprite)**: "Edit the attached images. Each one is ONE separate sprite from a 2D mobile
+  game village (hand-painted anime cartoon style, bright saturated colors, soft lighting from the top-left). Make a
+  cozy Christmas winter version of EACH sprite: thick, soft, rounded white snow on roofs, tops and every
+  upward-facing surface, slightly overhanging the edges, with light blue shadows; small icicles under roof edges;
+  thin snow on ledges, stones, steps, branches and the grass at the base; at most one small festive touch (tiny warm
+  lantern OR small wreath), never covering signs, symbols or doors. STRICT: keep EACH sprite exactly the same object —
+  same shape, outline, proportions, angle, colors, signs and text; do not redraw, restyle, merge, crop, zoom or
+  rotate. Put all sprites into ONE image in a grid in upload order, clear space between them. No text, no logo, no
+  watermark, no extra objects. Background: ONE flat pure magenta #FF00FF. Output PNG."
+- **Khoá hình (sprite từng bị IoU < 0.8; thêm vào cuối, kèm 1 dòng mô tả riêng của vật)**: "STRICT SHAPE LOCK: the
+  outline/silhouette must stay IDENTICAL to the input — same size, position, proportions and angle. Snow may rise
+  above the top edges by only a few pixels; never widen, thicken, bend, rotate or move any part. Keep every original
+  color, line, pattern and symbol visible where there is no snow." Ví dụ dòng riêng cổng Tranh Bá (lần đầu mất dây):
+  "Keep the golden rope/chain with small tassels hanging between the two pillars, and keep the top beam curving
+  upward at both ends exactly like the input."
+- **Vật DragonBones nhiều mảnh (Cửu Vĩ…)**: KHÔNG dùng Gemini (vẽ lại làm lệch mảnh khi chuyển động) ⇒
+  `frost_atlas.py --strength 1.5 --skip tongue,mandible,foot,crus` (1.5 = tuyết rõ; 0.8 trông như viền sáng).
 
 ## Giới hạn đã biết
 - Đổi mùa chỉ có tác dụng ở LẦN VÀO LÀNG kế tiếp (atlas DragonBones đọc lúc dựng armature).
