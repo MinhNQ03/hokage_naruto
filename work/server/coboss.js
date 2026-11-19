@@ -622,7 +622,7 @@ function invite(params) {
   const t = nowSec();
   if (cd && t - last < cd) return { fail: E.invalidMsg("Vừa gửi lời mời — chờ " + (cd - (t - last)) + " giây rồi mời lại") };
   const ttl = Math.max(1, Math.round(T("invite_ttl_sec")));
-  const text = "[Huyết Nguyệt Thảo Phạt] Phòng " + room.code + " — " + (room.boss || "") + " độ khó " + room.diff + " — cần thêm người! Nhập mã " + room.code + " ở mục Hợp Kích để vào.";
+  const text = "[Huyết Nguyệt] Phòng " + room.code + " · " + (room.boss || "") + " ĐK" + room.diff + " · bấm để vào";
   const extra = { coboss_room: String(room.code), coboss_diff: Number(room.diff), coboss_boss: String(room.boss || "") };
   if (kind === "world") {
     let r = null;

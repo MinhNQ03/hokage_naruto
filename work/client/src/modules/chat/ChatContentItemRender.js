@@ -123,7 +123,7 @@ var ChatContentItemRender = ccui.Layout.extend({
     initCoBossInviteTap : function(text) {
         var code = this._obj.coboss_room ? String(this._obj.coboss_room) : "";
         if (!code) {   // dự phòng: tách mã từ dòng chữ
-            var mt = /\[Huy\u1ebft Nguy\u1ec7t Th\u1ea3o Ph\u1ea1t\]\s*Ph\u00f2ng\s+(\d{6})/.exec(text);
+            var mt = /\[Huy\u1ebft Nguy\u1ec7t[^\]]*\]\s*Ph\u00f2ng\s+(\d{6})/.exec(text);
             if (mt) code = mt[1];
         }
         if (!code || typeof CoBoss === "undefined") return;
