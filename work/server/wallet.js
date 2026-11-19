@@ -341,6 +341,7 @@ function createOrder(st, goodsId, opts) {
   // reply của index.js).
   const vipGain = VIP.expForUsd(price.usd);
   const vip = VIP.addExp(st.attr, vipGain, VIP_ROWS);
+  require("./ninja_vip_bonus").note(st);   // T306: ngày lên VIP10 thêm lượt Bắt đầu lại Tranh Bá
   const rewards = grantToState(st, goodsId, firstTime);
   if (vipGain) st.push("PlayerAttr", st.attr);
   notePaid(st, price.usd, at);

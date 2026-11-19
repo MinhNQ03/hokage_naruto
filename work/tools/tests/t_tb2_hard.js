@@ -250,10 +250,12 @@ const APPLE_BOX = 990001;
   point15 = sumOf((o.items || []), (x) => Number(x.type) === 8);
   check(point15 === 1800, "d5 đợt 15 (VIP11): điểm = (300 × 2) × 3 = 1800 — hệ số độ khó áp TRƯỚC VIP (nhận " + point15 + ")");
 
-  // 9. VIP10 được THÊM 1 lượt "Bắt đầu lại"/ngày (LANSTR.RuleView_05 "VIP10 trở lên sẽ được thêm lượt",
-  //    tunable ninja_hard.vip10_extra): resetTotal 2, lượt thứ 3 bị chặn; VIP9 vẫn 1.
-  S.attr.vip_lv = 10;
+  // 9. T306 (người dùng 19/11): mọi người 1 lượt/ngày (client gốc totalCount = 1); chỉ NGÀY lên VIP10 được
+  //    thêm ninja_hard.vip10_extra lượt: resetTotal 2, lượt thứ 3 bị chặn; hôm sau VIP10 về 1.
+  S.attr.vip_lv = 9;
   nextDay();
+  info();
+  S.attr.vip_lv = 10;
   inf = info();
   check(Number(inf.ninjaFight.resetTotal) === 2, "VIP10: ninjaFight.resetTotal = 2 (nhận " + inf.ninjaFight.resetTotal + ")");
   r = reset(5);
@@ -264,6 +266,8 @@ const APPLE_BOX = 990001;
   check(isErr(r) && Number(r.error.code) === 45012,
     "VIP10 lượt bắt đầu lại thứ 3 trong ngày bị chặn: " + JSON.stringify((r && r.error) || r).slice(0, 90));
 
+  nextDay();
+  check(Number(info().ninjaFight.resetTotal) === 1, "T306 hôm sau VIP10 về 1 lượt (nhận " + info().ninjaFight.resetTotal + ")");
   S.attr.vip_lv = 9;
   nextDay();
   check(Number(info().ninjaFight.resetTotal) === 1, "VIP9: resetTotal = 1 (nhận " + info().ninjaFight.resetTotal + ")");

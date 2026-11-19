@@ -291,7 +291,7 @@ const DEFS = {
   },
   "ninja_hard.vip10_extra": {
     def: 1, min: 0, max: 10, unit: "lượt/ngày",
-    desc: "VIP ≥ 10 được THÊM số lượt \"Bắt đầu lại\" Tranh Bá mỗi ngày (ninjaInfo.ninjaFight.resetTotal).",
+    desc: "T306: CHỈ NGÀY người chơi lên VIP10 (từ dưới 10) được THÊM số lượt \"Bắt đầu lại\" Tranh Bá này; 05:00 hôm sau hết, các ngày sau mọi người 1 lượt (đúng client gốc). 0 = tắt.",
     src: "LANSTR.RuleView_05 'VIP10 trở lên sẽ được thêm lượt'; zz_modes.js ninjaResetTotal",
     warn: "Tổng lượt = 1 + số này; client đọc resetTotal − DailyGet NINJA_FIGHT_RESET_COUNT.",
   },

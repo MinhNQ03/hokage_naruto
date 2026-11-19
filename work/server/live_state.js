@@ -237,6 +237,7 @@ const MISC_KINDS = {
   shopSold: ["progress", "mục đã bán trong lượt của shop — reset hằng ngày"],
   minerals: ["progress", "Cứ Điểm: lượt chiếm/cướp trong ngày + cứ điểm địch vừa tìm — reset hằng ngày"],
   specialFight: ["progress", "ải Săn Bắt/Thí Luyện: lượt đã dùng + mốc hồi 600 s — reset hằng ngày"],
+  ninjaVip: ["progress", "T306: cấp VIP đã thấy lần cuối — phát hiện NGÀY lên VIP10 để thêm lượt Bắt đầu lại Tranh Bá (dayCounts.ninjaResetVip)"],
   dayCounts: ["progress", "bộ đếm hôm nay dùng chung (Bắt đầu lại Tranh Bá…) — reset hằng ngày"],
   shopRefreshed: ["progress", "số lần làm mới shop"],
   shopRoll: ["progress", "món đang bán mỗi ô shop (bốc ngẫu nhiên theo trọng số, đổi khi làm mới)"],

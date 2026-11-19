@@ -857,9 +857,12 @@ const VIPEXP = require("./vip_exp");
 const VIP_ROW = VIPEXP.rowsOf(CONFIG.vip_level || []);
 function checkVipLevelUp() {
   VIPEXP.addExp(current.attr, 0, VIP_ROW);      // chỉ lên cấp, exp không đổi (tài khoản kẹt cấp cũ)
+  require("./ninja_vip_bonus").note(current);   // T306: ngày lên VIP10 thêm lượt Bắt đầu lại Tranh Bá
 }
 function addVipExp(n) {
-  return VIPEXP.addExp(current.attr, n, VIP_ROW);
+  const r = VIPEXP.addExp(current.attr, n, VIP_ROW);
+  require("./ninja_vip_bonus").note(current);
+  return r;
 }
 function giveRewards(rewards, numbering) {
   for (const r of rewards || []) {

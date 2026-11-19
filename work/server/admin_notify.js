@@ -293,6 +293,7 @@ function applyDeltas(characterId, deltas, meta) {
       else if (x.vipGain) {
         // J293: cộng exp VIP + lên cấp (mutate other.attr; before/after đã tính ở vòng trên).
         VIPEXP.addExp(other.attr, x.vipGain, VIP_ROWS);
+        require("./ninja_vip_bonus").note(other);   // T306
       }
       else {
         BP.stateOf(other)[x.bpField] = x.after;

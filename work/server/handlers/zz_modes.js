@@ -145,7 +145,9 @@ const MAX_WAVE = 15;
 // J167: lượt "Bắt đầu lại" mỗi ngày = 1, VIP ≥ 10 được THÊM `ninja_hard.vip10_extra` lượt. Nguồn:
 // LANSTR.RuleView_05 "VIP10 trở lên sẽ được thêm lượt" (docs/game_spec/tranh_ba.md §Tranh Bá 2.0).
 const ninjaResetCount = () => S.dayCount("ninjaReset");
-const ninjaResetTotal = () => Math.max(1, 1 + ((Number(S.attr && S.attr.vip_lv) || 0) >= 10 ? TUNE.get("ninja_hard.vip10_extra") : 0));
+// T306: 1 lượt/ngày cho mọi người; chỉ NGÀY lên VIP10 được thêm vip10_extra (ninja_vip_bonus.js).
+const NVB = require("../ninja_vip_bonus");
+const ninjaResetTotal = () => { const st = S.getState(); if (st) NVB.note(st); return 1 + (st ? NVB.bonusToday(st) : 0); };
 const ninja = () => S.miscGet("ninja", () => ({ difficult: 1, cleared: {}, waves: [{ wave: 1, is_win: 0, has_pick: 0, npc_info: "" }], hero_info: {}, hire_info: {} }));
 // Trạng thái ninja GIỮ QUA CÁC ĐỢT của một lượt Tranh Bá (người dùng chốt 13/11): hp/nộ còn lại của ninja
 // nhà mình (hero_info) và của lính cho thuê (hire_info), theo key heroId. Ninja hp 0 = chết luôn trong lượt.

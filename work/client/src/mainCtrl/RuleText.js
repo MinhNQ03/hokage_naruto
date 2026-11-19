@@ -126,7 +126,7 @@ var RuleText = (function () {
             "8. Tầng 5/10/15/20/25/30/35 có Thủ Lĩnh: đội gồm 5 ninja cùng loại, tăng {tower_n_boss_quality_bonus} phẩm (tối đa phẩm 7). Xem đội thủ trước trận để sắp đội hình.",
         // Tranh Bá (expedition/RuleView.js, ExpeditionEmbattleView.js:289)
         RuleView_01: "1. Đội đạt cấp {ninja_open_lv} trở lên mới được tham gia.",
-        RuleView_05: "5. Hàng ngày tham gia 1 lượt, VIP10 trở lên sẽ được thêm {ninja_vip10_extra} lượt.",
+        RuleView_05: "5. Mỗi ngày được Bắt đầu lại 1 lượt. Riêng ngày lên VIP10 được thêm {ninja_vip10_extra} lượt (chỉ trong ngày đó, làm mới lúc 5h sáng).",
         ExpeditionEmbattleView_tixing: "Cấp {ninja_open_lv} trở lên mới có thể tham gia Tranh Bá",
         // Khoáng sản (MineralExplain.js)
         MineralExplain_2: "2. Thời gian khai thác là {mineral_dig_h} giờ, {mineral_protect_h} giờ đầu sẽ không bị cướp.",
