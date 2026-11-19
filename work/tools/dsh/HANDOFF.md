@@ -455,7 +455,7 @@ BÀI HỌC phải sửa TRƯỚC khi chạy tiếp (người dùng: "dò lỗi l
 3. Hotfix 1.0.7.73 TỪ rel70 (chỉ Config.js + ShopStone.js khác .72): `bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.7.73`.
 Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (bậc 8 Tam Vĩ lì đòn), J306, J308b (bỏ WIP).
 
-## 20/11 — CHỜ PHÁT: hotfix 1.0.7.83 (J338b + J340 client) + update.sh (J338 tháp + J340 thư LSV) — master 92651ffa
+## 20/11 — ĐÃ PHÁT (người dùng chạy xong): hotfix 1.0.7.83 (J338b + J340 client) + update.sh (J338 tháp + J340 thư LSV) — master 92651ffa
 - Hotfix ĐÃ DỰNG ở rel70 nhánh release/1.0.7.83 (= .82 + 3 tệp: RuleText [bỏ dòng SeasonFx J341], NOEndTowerView, NOEndTowerRefreshDlg; so manifest .82 đúng 3 khoá khác).
 1. TRƯỚC: `cd ~/Downloads/ninja-worktrees/rel70 && bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.7.83` (server cũ + client mới = nút làm mới Mở Rộng chỉ báo lỗi như cũ, vô hại).
 2. SAU: `cd ~/Downloads/ninja-worktrees/master && NINJA_VPS=192.206.117.29 bash work/deploy/update.sh` (ngược thứ tự ⇒ client cũ hiện hộp miễn phí mà server trừ 5.000 KC).
