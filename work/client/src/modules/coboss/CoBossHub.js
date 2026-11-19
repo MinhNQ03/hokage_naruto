@@ -885,12 +885,14 @@ var CoBossHub = BaseLayer.extend({
 // ---------- KẾT QUẢ (bản gọn; bản đầy đủ hiệu ứng ở vòng sau) ----------
 // Lý do không nhận quà / thưởng đồng đội (trường server: reason, share, team_bonus_pct).
 CoBoss.reasonText = function (r, d) {
-    var parts = [], sh = r.share !== undefined ? Number(r.share) : (r.pct !== undefined ? Number(r.pct) : null);
-    var minPct = Number(parseFloat(CoBoss.rv('cb_min_share_pct', '5%')));
-    if (r.reason === 'low_share') parts.push('Đóng góp ' + (sh === null ? '' : sh + '% ') + '< ' + minPct + '%: không nhận quà');
-    else if (r.reason) parts.push(String(r.reason_text || r.reason));
-    var tb = Number(r.team_bonus_pct !== undefined ? r.team_bonus_pct : (d && d.teamBonusPct)) || 0;
-    if (tb > 0) parts.push('Thưởng đồng đội +' + tb + '%' + (r.full_room ? ' (đủ phòng)' : ''));
+    var parts = [], sh = r.share !== undefined ? Math.round(Number(r.share) * 10) / 10 : null;
+    var minPct = CoBoss.rv('cb_min_share_pct', '5%');
+    if (r.reason === 'low_share') parts.push('Đóng góp ' + (sh === null ? '' : sh + '% ') + '< ' + minPct + ': không nhận quà');
+    else if (r.reason) parts.push(String(r.reason));
+    var bn = r.bonus || {};
+    if (Number(bn.team_pct) > 0) parts.push('Thưởng đồng đội +' + bn.team_pct + '%');
+    if (bn.full_room) parts.push('Đủ phòng +' + CoBoss.rv('cb_full_room_bonus_pct', ''));
+    if (r.points) parts.push('Điểm BXH +' + r.points);
     return parts.join('  ·  ');
 };
 CoBoss.openResult = function (d) {

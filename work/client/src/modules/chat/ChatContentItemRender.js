@@ -117,9 +117,13 @@ var ChatContentItemRender = ccui.Layout.extend({
 
     // Huyết Nguyệt: dòng mời "[Huyết Nguyệt Thảo Phạt] Phòng MÃ ..." (chat bang / thế giới) - bấm để vào phòng theo mã.
     initCoBossInviteTap : function(text) {
-        var mt = /\[Huy\u1ebft Nguy\u1ec7t Th\u1ea3o Ph\u1ea1t\]\s*Ph\u00f2ng\s+([A-Za-z0-9]+)/.exec(text);
-        if (!mt || typeof CoBoss === "undefined") return;
-        var code = mt[1], _this = this;
+        var code = this._obj.coboss_room ? String(this._obj.coboss_room) : "";
+        if (!code) {   // dự phòng: tách mã từ dòng chữ
+            var mt = /\[Huy\u1ebft Nguy\u1ec7t Th\u1ea3o Ph\u1ea1t\]\s*Ph\u00f2ng\s+(\d{6})/.exec(text);
+            if (mt) code = mt[1];
+        }
+        if (!code || typeof CoBoss === "undefined") return;
+        var _this = this;
         NumUnit.initLabel(this.width/2 - 150, -this.height/2 + 14, this, 18, "[Bấm để vào phòng]", cc.color(120, 230, 170), null, 0, 0, 0, 0.5);
         var begun = false;
         cc.eventManager.addListener(cc.EventListener.create({
