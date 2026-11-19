@@ -166,26 +166,66 @@ function ensureLoaded(sid) {
   loadedP.set(id, pr);
   return pr;
 }
-// Trận đã TRỪ chìa nhưng chưa chốt trước lúc khởi động lại ⇒ hoàn 1 lần bằng THƯ (dedupe theo kind trong DB
-// ⇒ đúng một lần dù nạp lại nhiều lần), rồi xoá khỏi danh sách đang chạy.
+// Trận đã TRỪ lượt nhưng chưa chốt trước lúc khởi động lại ⇒ hoàn ĐÚNG thứ đã trừ, đúng 1 lần:
+//  · lượt miễn phí trong ngày ⇒ trả lại lượt nếu còn cùng ngày game (mốc day_reset_hour), qua ngày ⇒ thư 1 Chìa sắt;
+//  · chìa trong túi ⇒ thư Chìa sắt (kind chống trùng ở DB);
+//  · lượt trợ giúp ⇒ trả lại số lượt nếu còn cùng ngày.
+// Một giao dịch DB khoá dòng server_state, sửa nhân vật rồi xoá trận khỏi danh sách ⇒ chạy lại không hoàn thêm.
 async function refundStale(sid, b) {
   const live = new Set(Object.keys(b.battles || {}));
+  const nowDay = rankDay(nowSec());
   for (const id of Object.keys(b.inflight || {})) {
     if (live.has(id)) continue;
     const ent = b.inflight[id];
+    const sameDay = rankDay(Number(ent.at) || 0) === nowDay;
+    const dc = [];                                   // [pid, field] cần trừ 1 trong dayCounts
     for (const k of ent.keys || []) {
-      if (!(k.cost > 0)) continue;
-      await MAIL.sendSystem(Number(k.pid), {
-        message_type: 3, box_id: 0, attachments: [{ type: 1, item_id: KEY_SAT_ITEM, amount: Math.round(k.cost) }],
-        params: { kind: "coboss_refund_" + id + "_" + k.pid, intro: "Huyết Nguyệt Thảo Phạt: máy chủ khởi động lại khi trận chưa chốt — hoàn lại Chìa sắt đã dùng." },
-        title: "", body: "", send_name: "Hệ thống", source: "coboss_refund",
-      }).catch((e) => console.log("[coboss] thu hoan chia loi: " + (e && e.message)));
-      const st = S.onlineState(Number(k.pid));
-      if (st) MAIL.refresh(st).catch(() => {});
+      const pid = Number(k.pid);
+      let mailKey = false;
+      if (k.mode === "reward" && k.pay === "free") { if (sameDay) dc.push([pid, "coboss_reward"]); else mailKey = true; }
+      else if (k.mode === "reward") mailKey = true;                 // pay 'bag' (hoặc bản ghi cũ không có pay)
+      else if (k.mode === "help" && sameDay) dc.push([pid, "coboss_help"]);
+      if (mailKey) {
+        await MAIL.sendSystem(pid, {
+          message_type: 3, box_id: 0, attachments: [{ type: 1, item_id: KEY_SAT_ITEM, amount: Math.max(1, Math.round(k.cost) || 1) }],
+          params: { kind: "coboss_refund_" + id + "_" + pid, intro: "Huyết Nguyệt Thảo Phạt: máy chủ khởi động lại khi trận chưa chốt — hoàn lại Chìa sắt đã dùng." },
+          title: "", body: "", send_name: "Hệ thống", source: "coboss_refund",
+        }).catch((e) => console.log("[coboss] thu hoan chia loi: " + (e && e.message)));
+        const st = S.onlineState(pid);
+        if (st) MAIL.refresh(st).catch(() => {});
+      }
     }
+    const c = await dbPool().connect();
+    try {
+      await c.query("BEGIN");
+      const r = await c.query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2 FOR UPDATE", [sid, STATE_NAME]);
+      const data = (r.rows[0] && r.rows[0].data) || null;
+      if (data && data.inflight && data.inflight[id]) {            // chưa ai hoàn trận này
+        for (const [pid, field] of dc) {
+          const q = await c.query("SELECT data FROM characters WHERE id = $1 FOR UPDATE", [pid]);
+          if (!q.rows[0]) continue;
+          const cd = q.rows[0].data || {};
+          const m = (cd.misc || (cd.misc = {}));
+          const counts = (m.dayCounts || (m.dayCounts = {}));
+          counts[field] = Math.max(0, (Number(counts[field]) || 0) - 1);
+          await c.query("UPDATE characters SET data = $2 WHERE id = $1", [pid, JSON.stringify(cd)]);
+        }
+        delete data.inflight[id];
+        await c.query("UPDATE server_state SET data = $3, updated_at = now() WHERE server_id = $1 AND name = $2", [sid, STATE_NAME, JSON.stringify(data)]);
+      }
+      await c.query("COMMIT");
+    } catch (e) {
+      await c.query("ROLLBACK").catch(() => {});
+      console.log("[coboss] hoan luot loi: " + (e && e.message));
+      continue;
+    } finally { c.release(); }
     delete b.inflight[id];
   }
-  await dirty(sid);
+}
+// Gọi LÚC KHỞI ĐỘNG: nạp + hoàn cho mọi server đang có dữ liệu Hợp Kích (không đợi người chơi đăng nhập).
+async function initAll() {
+  const r = await dbPool().query("SELECT server_id FROM server_state WHERE name = $1 AND server_id > 0", [STATE_NAME]);
+  for (const row of r.rows) await ensureLoaded(Number(row.server_id));
 }
 
 // Tiến độ bền của một nhân vật (tạo lười ⇒ nhân vật cũ chưa có coboss vẫn chạy bình thường).
@@ -741,7 +781,7 @@ function prepare(room, reqId) {
     const wk = weekInfo(t);
     const k = 1 + Math.max(0, T("week_bonus_pct")) / 100;
     for (const r of recs) {
-      if (wk.heroes.indexOf(Number(r.id)) < 0) continue;
+      if (wk.heroes.indexOf(Number(r.hero_id || r.id)) < 0) continue;
       for (const f of ["hp", "atk", "def", "mp", "mp_def"]) if (Number(r[f])) r[f] = Math.round(Number(r[f]) * k);
     }
     const pay = mode === "reward" ? (tt.free > 0 ? "free" : "bag") : "";
@@ -764,7 +804,7 @@ function prepare(room, reqId) {
   };
   for (const pl of plan) job.mode[pl.m.pid] = pl.mode;
   // J318: ghi trận đang chạy + số trận (seq) để hoàn chìa nếu máy chủ khởi động lại trước khi chốt.
-  bag(sid).inflight[job.id] = { id: job.id, at: t, code: room.code, keys: plan.map((pl) => ({ pid: pl.m.pid, mode: pl.mode, cost: pl.mode === "reward" ? Math.max(1, Math.round(T("key_cost"))) : 0 })) };
+  bag(sid).inflight[job.id] = { id: job.id, at: t, code: room.code, keys: plan.map((pl) => ({ pid: pl.m.pid, mode: pl.mode, pay: pl.pay || "", cost: pl.mode === "reward" ? Math.max(1, Math.round(T("key_cost"))) : 0 })) };
   dirty(sid);
   room.state = "sim";
   room.battleId = job.id;
@@ -848,7 +888,7 @@ function rulesOf(inp) {
     o.contrib = Math.round(contrib * 100) / 100;
     if (!inp.win) {
       if (lost < Math.max(0, T("reward_min_hp_pct"))) { o.reason = "low_hp"; return; }
-      o.cells = mulCells(baseCells(d, false), Math.max(0, T("loss_pct")) / 100 * lost / 100);
+      o.cells = mulCells(baseCells(d, false), Math.max(0, T("loss_pct")) / 100 * lost / 100 * contrib);   // × cống hiến (clamp 0.25–1.5); không đội/MVP/lần đầu/chìa vàng
       return;
     }
     let k = contrib;
@@ -910,12 +950,13 @@ function finish(job, res, err) {
   job.win = Number(res.result) === 1 || res.result === true;
   job.ms = Number(res.ms) || 0;
   const u = unitsOf(job, res);
-  job.bossHpPct = job.win ? 100 : Math.min(99, Math.round((u.boss / job.bossHp) * 1000) / 10);
+  // `fightData.d[unit]` = TỔNG SÁT THƯƠNG GÂY RA của unit đó (ReplayData.js:215, dmgTotal) ⇒ máu boss mất = tổng của đội công, KHÔNG phải d của boss.
+  job.bossHpPct = job.win ? 100 : Math.min(100, Math.round((u.units.reduce((a, c) => a + c, 0) / job.bossHp) * 1000) / 10);
   const rows = [];
   for (const sp of job.spans) {
     const mine = u.units.slice(sp.from, sp.from + sp.n);
     const dmg = mine.reduce((a, c) => a + c, 0);
-    rows.push({ pid: sp.pid, name: sp.name, dmg, mode: sp.mode, heroes: mine.map((d, i) => ({ id: Number(job.atk[sp.from + i] && job.atk[sp.from + i].id) || 0, dmg: d })) });
+    rows.push({ pid: sp.pid, name: sp.name, dmg, mode: sp.mode, heroes: mine.map((d, i) => ({ id: Number(job.atk[sp.from + i] && (job.atk[sp.from + i].hero_id || job.atk[sp.from + i].id)) || 0, dmg: d })) });
   }
   const total = rows.reduce((a, r) => a + r.dmg, 0);
   const outc = rulesOf({
@@ -1240,7 +1281,7 @@ module.exports = {
   info: cmd(info), list: cmd(list), create: cmd(create), join: cmd(join), quick: cmd(quick),
   select: cmd(select), ready: cmd(ready), setDiff: cmd(setDiff), leave: cmd(leave), kick: cmd(kick),
   invite: cmd(invite), decline: cmd(decline), start: cmd(start), result: cmd(result), rank: cmd(rankView),
-  ensureLoaded, idle, dirty, rulesOf, addPoints, rankDay, finish, capOf, diffList, dueAll, sweep, settle, socketClosed, bossTeam, weekInfo, closeAt, periodKey, quotasOf,
+  ensureLoaded, initAll, idle, dirty, rulesOf, addPoints, rankDay, finish, capOf, diffList, dueAll, sweep, settle, socketClosed, bossTeam, weekInfo, closeAt, periodKey, quotasOf,
   TURN_KEYS: { reward: "coboss_reward", help: "coboss_help" },
   BOSS_NAMES, WEEK_HEROES, DIFFS,
   _bag: bag,

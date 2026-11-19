@@ -930,6 +930,7 @@ db.pool.query("SELECT 1").then(async () => {
   await RANKR.load(true).catch((e) => console.log("[rank_rewards] nạp lỗi: " + e.message));
   await BPR.load(true).catch((e) => console.log("[bp_rewards] nạp lỗi: " + e.message));
   await GBR.load(true).catch((e) => console.log("[gb_rewards] nạp lỗi: " + e.message));
+  await require("./coboss").initAll().catch((e) => console.log("[coboss] initAll: " + e.message));   // J318: hoàn lượt trận dở dang ngay khi khởi động
   // T9: trên VPS the game port must be reachable from outside (ufw only lets SSH + that port in).
   // Local dev/regress keeps the loopback default; the systemd unit sets MOCK_HOST=0.0.0.0.
   httpServer.listen(PORT, HOST, () => {
