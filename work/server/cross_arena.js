@@ -141,17 +141,22 @@ function normalize(d) {
   return out;
 }
 let store = null;
+// T305: `loaded` = kho đã nạp THẬT từ DB. Trước đây nhịp 60 s (dueAll → snapshotAll, T313) chạm data() lúc
+// chưa ai đăng nhập sau restart ⇒ kho RỖNG rồi dirty() GHI ĐÈ bảng hạng thật ⇒ cả BXH LSV về đáy (19/11).
+// Luật: chưa nạp xong thì KHÔNG bao giờ ghi; nạp được thì thay kho tạm bằng dữ liệu DB.
+let loaded = false;
 let tail = Promise.resolve();
 function ensureLoaded() {
-  if (store) return Promise.resolve(store);
+  if (store && loaded) return Promise.resolve(store);
   return db.pool
     .query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2", [CROSS_SERVER, NAME])
-    .then((r) => { if (!store) store = normalize(r.rows.length ? r.rows[0].data : null); return store; })
-    .catch((e) => { console.log("[cross-arena] không đọc được bảng hạng: " + e.message); if (!store) store = blank(); return store; });
+    .then((r) => { if (!loaded) { store = normalize(r.rows.length ? r.rows[0].data : null); loaded = true; } return store; })
+    .catch((e) => { console.log("[cross-arena] không đọc được bảng hạng: " + e.message); return data(); });
 }
 function data() { return store || (store = blank()); }
 let dirtyQueued = false;   // T65: gộp nhiều lần dirty() liền nhau thành một lần ghi (JSON dựng lúc ghi)
 function dirty() {
+  if (!loaded) { console.log("[cross-arena] bỏ qua ghi: bảng hạng chưa nạp từ DB"); return tail; }
   if (dirtyQueued) return tail;
   dirtyQueued = true;
   tail = tail.then(() => {
@@ -1227,6 +1232,8 @@ async function due(st, nowSec) {
   return out;
 }
 async function dueAll(nowSec) {
+  await ensureLoaded();
+  if (!loaded) return [];
   snapshotAll(nowSec);
   const out = [];
   for (const st of S.onlineStates()) {
