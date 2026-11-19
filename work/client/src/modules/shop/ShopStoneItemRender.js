@@ -72,6 +72,16 @@ var ShopBillingDisplay = {
         var drop = (typeof Config !== 'undefined' && Config && Config.goodsDrop) ? Config.goodsDrop[id] : null;
         return drop ? (Number(drop.amount) || 0) : 0;
     },
+    // J337: ảnh pay_3106.png không có trong atlas pay (hot update không đóng lại được) ⇒ đăng ký frame từ tệp rời, idempotent.
+    registerArt: function() {
+        try {
+            var fn = 'pay_3106.png', p = 'res/pay_card/pay_3106.png';
+            if (cc.spriteFrameCache.getSpriteFrame(fn)) return;
+            var t = cc.textureCache.addImage(p);
+            if (t) cc.spriteFrameCache.addSpriteFrame(new cc.SpriteFrame(t, cc.rect(0, 0, t.width || 104, t.height || 104)), fn);
+            try { cc.loader.load([p], function() {}); } catch (e2) {}
+        } catch (e) { /* bỏ qua */ }
+    },
     cardField: function(id) {
         return {3101: 'card_time', 3103: 'card_gold_time', 3104: 'card_week_time', 3105: 'card_week_bo_time', 3106: 'card_key_time'}[id];
     },
@@ -197,7 +207,7 @@ var ShopStoneItemRender = ccui.Layout.extend({
         var display = ShopBillingDisplay.describe(good, ids || [], Config, vietnamese);
         var id = good.id;
         if (id == 3103) id = 3102;
-        if (id == 3106) id = 3105; // J334: thẻ Chìa dùng tạm ảnh thẻ tuần bạch kim
+        if (id == 3106) ShopBillingDisplay.registerArt(); // J337: ảnh thẻ 3106 nằm ngoài atlas pay.png
         NumUnit.initImage(60, itemBg.height / 2, '#pay_' + id + '.png', this);
         var title = NumUnit.initImage(120, 90, resPlist.pay_title_floor, this, 0, 0);
         NumUnit.initLabel(title.x + 10, title.y, this, 20, display ? display.name : good.name, null, null, 220, 28, 0, 0);

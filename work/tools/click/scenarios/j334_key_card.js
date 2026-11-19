@@ -1,4 +1,4 @@
-// J334 — CLICK KIỂM Thẻ tháng Chìa: shop (ô đầu, chữ), mua thật, nhiệm vụ ngày nhận.
+// J334 — CLICK KIỂM Thẻ Tháng Bạch Kim: shop (ô đầu, chữ), mua thật, nhiệm vụ ngày nhận.
 //   bash work/tools/click/env.sh up 56 && node work/tools/click/scenarios/j334_key_card.js --slot 56
 const fs = require("fs");
 const path = require("path");
@@ -65,7 +65,7 @@ const PACKS = `(function(){var v=cc.director.getRunningScene(),toScreen=${TO_SCR
   const top = packs.slice().sort((a, b) => (a.y - b.y) || (a.x - b.x))[0];
   result.check("thẻ Chìa nằm Ô ĐẦU (trái-trên)", !!key && top.id === 3106, "đầu=" + (top && top.id));
   const txt = key ? key.texts.join(" | ") : "";
-  result.check("tên 'Thẻ tháng Chìa' + giá $800.00", /Thẻ tháng Chìa/.test(txt) && /\$800\.00/.test(txt), txt);
+  result.check("tên 'Thẻ Tháng Bạch Kim' + giá $800.00", /Thẻ Tháng Bạch Kim/.test(txt) && /\$800\.00/.test(txt), txt);
   const all = (await common.labels(c)).join(" | ");
   result.check("Nhận ngay: 60.000 KC + 30 Chìa khóa vàng", /60\.000 KC \+ 30 Chìa khóa vàng/.test(all), all.slice(0, 300));
   result.check("Mỗi ngày: 20 Chìa khóa vàng + 2 Mật Quyển Ngày Lễ + 1 Chìa sắt + 8.000 KC",
@@ -81,7 +81,7 @@ const PACKS = `(function(){var v=cc.director.getRunningScene(),toScreen=${TO_SCR
 
   // (B) MUA THẬT: bấm ô 3106
   const stone0 = Number(await EV(c, "gamePlayer.stone"));
-  const buy = await act.click(c, null, { at: [key.x, key.y], label: "ô Thẻ tháng Chìa", wait: 2500 });
+  const buy = await act.click(c, null, { at: [key.x, key.y], label: "ô Thẻ Tháng Bạch Kim", wait: 2500 });
   result.check("bấm được ô (không nút chết)", buy.ok && buy.reaction !== "dead", buy.reaction || buy.why);
   await lib.sleep(1200);
   const okc = await act.click(c, "OK", { byLabel: true, wait: 700 }); if (okc.ok) await lib.sleep(400);

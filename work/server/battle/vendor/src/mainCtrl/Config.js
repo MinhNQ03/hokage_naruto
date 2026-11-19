@@ -6030,7 +6030,7 @@ var BALANCE_PATCH = {
         "goods": [
             {
                 "category": 0,
-                "name": "Thẻ tháng Chìa",
+                "name": "Thẻ Tháng Bạch Kim",
                 "price_type": 3,
                 "price": 80000,
                 "buy_count": 0,
@@ -6060,7 +6060,7 @@ var BALANCE_PATCH = {
             {
                 "task_type": 24,
                 "icon_id": 0,
-                "name": "Thẻ tháng Chìa",
+                "name": "Thẻ Tháng Bạch Kim",
                 "intro": "Mỗi ngày: 20 Chìa vàng + 2 Mật quyển + 1 Chìa sắt + 8.000 KC.",
                 "target_id": 0,
                 "amount": 0,

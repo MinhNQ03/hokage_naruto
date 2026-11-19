@@ -1,4 +1,4 @@
-// J334 — Thẻ tháng Chìa (goods 3106, task_type 24): mua, quà nhận ngay, quà ngày ×2, hết hạn, gia hạn, thẻ cũ.
+// J334 — Thẻ Tháng Bạch Kim (goods 3106, task_type 24): mua, quà nhận ngay, quà ngày ×2, hết hạn, gia hạn, thẻ cũ.
 // Chạy: node work/tools/tests/t334_key_card.js
 const path = require("path");
 const PORTS = require(path.join(__dirname, "../ports"));

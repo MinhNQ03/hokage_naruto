@@ -449,7 +449,7 @@ var DropMenu = cc.Layer.extend ({
                     gamePlayer.card_week_bo_time = dailyCount["PLAYER_PLATINUM_WEEK_CARD_EXPIRE_TIME"];
                 }
 
-                // J334: Thẻ tháng Chìa
+                // J334: Thẻ Tháng Bạch Kim
                 gamePlayer.card_key_time = 0;
                 if(dailyCount && dailyCount["PLAYER_KEY_CARD_EXPIRE_TIME"]) {
                     gamePlayer.card_key_time = dailyCount["PLAYER_KEY_CARD_EXPIRE_TIME"];

@@ -144,6 +144,7 @@ CoBoss.registerItemAliases = function () {
             for (var kk = 0; kk < kn.length; kk++) if (!cc.spriteFrameCache.getSpriteFrame(kn[kk])) cc.spriteFrameCache.addSpriteFrame(ksf, kn[kk]);
         }
     } catch (eSf) { /* bỏ qua */ }
+    try { if (typeof ShopBillingDisplay !== 'undefined') ShopBillingDisplay.registerArt(); } catch (eArt) { /* J337 */ }
 };
 
 CoBoss.preload = function () {

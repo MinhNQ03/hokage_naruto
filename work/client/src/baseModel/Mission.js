@@ -125,5 +125,5 @@ Mission.TYPE_SP = 12;       // 领体力的type
 Mission.TYPE_VIP = 13;      // VIP领扫荡卷
 Mission.TYPE_CARD_FOREVER = 19; // 永久月卡
 Mission.TYPE_WEEK_CARD = 21; // 白金周卡
-Mission.TYPE_KEY_CARD = 24; // J334 Thẻ tháng Chìa
+Mission.TYPE_KEY_CARD = 24; // J334 Thẻ Tháng Bạch Kim
 Mission.TYPE_WEEK_CARD_BO = 23; // 铂金周卡

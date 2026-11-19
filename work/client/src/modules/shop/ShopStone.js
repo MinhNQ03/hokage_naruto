@@ -167,7 +167,7 @@ var ShopStone = BaseLayer.extend({
                 gamePlayer.card_week_bo_time = playerInfo["PLAYER_PLATINUM_WEEK_CARD_EXPIRE_TIME"];
             }
 
-            // J334: Thẻ tháng Chìa
+            // J334: Thẻ Tháng Bạch Kim
             gamePlayer.card_key_time = 0;
             if (playerInfo && playerInfo["PLAYER_KEY_CARD_EXPIRE_TIME"])
             {
@@ -571,7 +571,7 @@ var ShopStone = BaseLayer.extend({
 
         var rmbGoods = [];
 
-        // J334: Thẻ tháng Chìa ở Ô ĐẦU (hàng mới luôn lên đầu).
+        // J334: Thẻ Tháng Bạch Kim ở Ô ĐẦU (hàng mới luôn lên đầu).
         var keyGoods = Config.goods[ConfigGoods2.Key_card];
         if (keyGoods)
         {
