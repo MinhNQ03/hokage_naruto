@@ -34,7 +34,8 @@ const TYPES = [
   // hai loại này ⇒ ô chọn rơi về "Vàng" và lưu đè thành vàng (người chơi nhận vàng thay xu).
   { type: 9, label: "Xu đấu trường", currency: true },
   { type: 11, label: "Xu Kage (Lôi Đài)", currency: true },
-  { type: 14, label: "Duel Coin LSV", currency: true, only: "cross_1v1" },   // J326: chỉ LSV 1vs1 (cross_arena.splitOverride1v1)
+  // J340: Duel Coin + Chìa bạc là quà THƯ LSV — 1vs1 ghi đè được, và 7vs7 (thư 22:00) sửa như 1v1.
+  { type: 14, label: "Duel Coin LSV", currency: true, only: ["cross_1v1", "cross_7v7_mail"] },   // cross_arena.mailJob/splitOverrideMail
 ];
 const AMOUNT_MAX = 99999999;
 
@@ -96,7 +97,7 @@ function readRows(list, mode) {
     const items = Array.isArray(r && r.items) ? r.items : [];
     for (const it of items) {
       const type = Number(it && it.type), amount = Number(it && it.amount), itemId = Number(it && it.item_id) || 0;
-      if (TYPES.every((t) => t.type !== type || (t.only && t.only !== mode))) throw httpError(400, "Loại quà không hợp lệ (Vàng / Kim cương / Vật phẩm / Xu đấu trường / Xu Kage)");
+      if (TYPES.every((t) => t.type !== type || (t.only && [].concat(t.only).indexOf(mode) < 0))) throw httpError(400, "Loại quà không hợp lệ (Vàng / Kim cương / Vật phẩm / Xu đấu trường / Xu Kage)");
       if (!(amount > 0) || amount > AMOUNT_MAX) throw httpError(400, "Số lượng quà phải trong 1…" + AMOUNT_MAX);
       if (type === 1 && !nameOf(itemId)) throw httpError(400, "Vật phẩm #" + itemId + " không có trong ConfigData");
       if (type === 13 && !nameOfTool(itemId)) throw httpError(400, "Bí kíp #" + itemId + " không có trong ConfigData.ninja_tool");

@@ -1,5 +1,5 @@
-// T314 (J311) — LSV 1v1: thư thưởng hạng 20:00 = Chìa bạc (10420) + Duel Coin LSV (bonus_point → attr.cs_dark_arena_point,
-// ô tiền của shop LSV: ShopNinja.js:435 SHOP_CS_SHADOW hiện gamePlayer.cs_dark_arena_point; 1v1 dùng chung shop).
+// T314 (J340, người dùng 19/11) — LSV 1v1: thư thưởng hạng 20:00 CHỈ Hoa Hồng (10120) theo hạng, số =
+// dòng 10120 của rương `cs_arena_rank_box` trong `box_drop`. KHÔNG Kim cương / vàng / Chìa bạc / Duel Coin.
 //   PGDATABASE=ninja_test node work/tools/tests/t314_cs1v1_mail.js
 const path = require("path");
 const { execFileSync } = require("child_process");
@@ -29,12 +29,20 @@ function mkPlayer(pid) {
   S.setState(st); S.setPlayerId(Number(pid)); st.player.name = "P" + pid;
   return st;
 }
-const coinOf = (m) => ((typeof m.params === "string" ? JSON.parse(m.params) : m.params).items || []).filter((a) => Number(a.type) === 11).reduce((s, a) => s + a.amount, 0);
-// T316: client chỉ vẽ thư 18 bằng bonus_point/box ⇒ view() đổi thư có quà sang loại 3 (items + ActiveItem 11 = Duel Coin).
-const mailsOf = async (st) => (await MAIL.refresh(st)).filter((m) => /^cross_1v1_/.test(JSON.parse(m.params).kind || "") && (check(Number(m.message_type) === 3 && JSON.parse(m.params).bonus_point === undefined && /Xếp hạng Liên server 1v1 ngày \d\d\/\d\d: hạng \d+/.test(JSON.parse(m.params).intro), "thư render loại 3 + intro hạng, không bonus_point"), true));
-const prm = (m) => { const o = (typeof m.params === "string" ? JSON.parse(m.params) : m.params) || {}; const c = coinOf(m); return c > 0 ? Object.assign({}, o, { bonus_point: c }) : o; };
-const att = (m) => (prm(m).items || []).filter((a) => Number(a.type) !== 11);
-const bag = (id) => Number((S.getState().items || {})[id]) || 0;
+const prm = (m) => (typeof m.params === "string" ? JSON.parse(m.params) : m.params) || {};
+const items = (m) => prm(m).items || [];
+const mailsOf = async (st) => (await MAIL.refresh(st)).filter((m) => /^cross_1v1_/.test(prm(m).kind || "") && (check(Number(m.message_type) === 3 && prm(m).bonus_point === undefined && /Xếp hạng Liên server 1v1 ngày \d\d\/\d\d: hạng \d+/.test(prm(m).intro), "thư render loại 3 + intro hạng, không bonus_point"), true));
+const roseOf = (m) => items(m).filter((a) => Number(a.item_id) === 10120).reduce((s, a) => s + Number(a.amount), 0);
+const bag = (id) => Number((S.items || {})[id]) || 0;
+const BOX_ROSE = (() => {   // bảng kỳ vọng ĐỘC LẬP: đọc thẳng ConfigData.box_drop
+  const out = {};
+  for (const r of CFG.box_drop || []) if (Number(r.type) === 1 && Number(r.item_id) === 10120) out[Number(r.box_id)] = Number(r.amount);
+  return out;
+})();
+const rose4Rank = (rank) => {
+  const box = (CFG.cs_arena_rank_box || []).find((x) => Number(x.level) === LV && rank >= Number(x.rank_start) && rank <= Number(x.rank_end));
+  return box ? BOX_ROSE[Number(box.box_id)] || 0 : 0;
+};
 
 (async () => {
   await sql("CREATE SCHEMA IF NOT EXISTS " + SCHEMA, [], SCHEMA);
@@ -48,35 +56,37 @@ const bag = (id) => Number((S.getState().items || {})[id]) || 0;
     await sql("INSERT INTO characters (id, account_id, server_id, name, level) VALUES ($1,$1,1,$2,70)", [id, "T314_" + id], SCHEMA);
   }
   await CA.ensureLoaded();
-  check((CFG.item || []).some((r) => r.id === 10420 && r.name === "Chìa bạc") && CA.SILVER_KEY_ID === 10420, "item 10420 = Chìa bạc");
-  const EXP = [[1, 150, 2000], [2, 130, 1800], [3, 115, 1600], [5, 105, 1400], [10, 95, 1200], [12, 85, 1000], [20, 85, 1000], [50, 70, 800], [100, 55, 600], [200, 40, 400]];
-  check(EXP.every(([r, k, c]) => CA.silverKeys1v1(r) === k && CA.coin1v1(r) === c) && CA.silverKeys1v1(201) === 0 && CA.coin1v1(201) === 0, "bảng chìa bạc + coin theo hạng (hạng 12 = 85 + 1000)");
+  check((CFG.item || []).some((r) => r.id === 10120 && /Hoa Hồng/i.test(r.name)), "item 10120 = Hoa Hồng");
+  check(rose4Rank(1) === 89 && rose4Rank(12) === 8 && rose4Rank(250) === 0, "box_drop: hạng 1 = 89 hoa, hạng 12 = 8 hoa, hạng 250 = 0");
   const rv = RV.build();
-  check(/hạng 1: 150/.test(rv.cs1_key_table) && /hạng 101-200: 400/.test(rv.cs1_coin_table), "rule_vars cs1_key_table/cs1_coin_table cùng bảng");
+  check(/hạng 1: 89/.test(rv.cs1_flower_table) && /hạng 11-20: 8/.test(rv.cs1_flower_table), "rule_vars cs1_flower_table = hoa theo hạng (" + rv.cs1_flower_table + ")");
+  check(rv.cs1_key_table === undefined && rv.cs1_coin_table === undefined, "rule_vars BỎ cs1_key_table/cs1_coin_table (1v1 không còn chìa/xu)");
 
   const d = CA.data(); d.boards["1v1"] = { [String(LV)]: { byRank: { 1: 9401, 12: 9402, 250: 9403 }, cards: {} } }; d.snap = {}; d.points = {};
   const sts = { 9401: mkPlayer(9401), 9402: mkPlayer(9402), 9403: mkPlayer(9403) };
   clock = at(0, 12);
-  for (const p of [9401, 9402, 9403]) { S.setState(sts[p]); S.setPlayerId(p); await CA.due(sts[p], clock); }
+  for (const p of ids) { S.setState(sts[p]); S.setPlayerId(p); await CA.due(sts[p], clock); }
   clock = at(1, 20) + 60; CA.snapshotAll(clock);
-  for (const p of [9401, 9402, 9403]) { S.setState(sts[p]); S.setPlayerId(p); await CA.due(sts[p], clock); }
+  for (const p of ids) { S.setState(sts[p]); S.setPlayerId(p); await CA.due(sts[p], clock); }
   const m1 = await mailsOf(sts[9401]), m2 = await mailsOf(sts[9402]), m3 = await mailsOf(sts[9403]);
-  check(m1.length === 1 && Number(m1[0].box_id) === 0 && prm(m1[0]).bonus_point === 2000 && att(m1[0]).some((a) => Number(a.item_id) === 10420 && a.amount === 150 && Number(a.type) === 1), "hạng 1: không rương, 150 Chìa bạc + bonus_point 2000");
-  check(m2.length === 1 && prm(m2[0]).bonus_point === 1000 && att(m2[0])[0].amount === 85, "hạng 12: 85 chìa + 1000 coin");
-  check(m3.length === 0, "hạng 250: không thư");
+  check(m1.length === 1 && Number(m1[0].box_id) === 0 && prm(m1[0]).bonus_point === undefined, "hạng 1: không rương, không bonus_point");
+  check(items(m1[0]).length === 1 && roseOf(m1[0]) === 89 && Number(items(m1[0])[0].type) === 1, "hạng 1: đúng 1 dòng quà = 89 Hoa Hồng");
+  check(!items(m1[0]).some((a) => Number(a.item_id) === 10420 || [4, 5, 9, 11, 14].indexOf(Number(a.type)) >= 0), "hạng 1: KHÔNG Chìa bạc / KC / vàng / xu");
+  check(m2.length === 1 && roseOf(m2[0]) === 8 && items(m2[0]).length === 1, "hạng 12: đúng 8 Hoa Hồng (rương 11-20)");
+  check(m3.length === 0, "hạng 250 (ngoài bảng): không thư");
   S.setState(sts[9401]); S.setPlayerId(9401);
-  const k0 = bag(10420);
+  const k0 = bag(10120), key0 = bag(10420), coin0 = Number(S.attr.cs_dark_arena_point) || 0;
   EV.ReadMessage([m1[0].id]);
-  check(S.attr.cs_dark_arena_point === 2000 && S.attr.dark_arena_point === 0, "nhận thư hạng 1 ⇒ cs_dark_arena_point +2000 (ô shop LSV), dark_arena_point giữ 0");
-  check(bag(10420) - k0 === 150, "nhận thư hạng 1 ⇒ túi Chìa bạc +150 (" + (bag(10420) - k0) + ")");
+  check(bag(10120) - k0 === 89 && bag(10420) === key0 && (Number(S.attr.cs_dark_arena_point) || 0) === coin0,
+    "nhận thư ⇒ túi Hoa Hồng +89, KHÔNG tăng Chìa bạc / Duel Coin");
   EV.ReadMessage([m1[0].id]);
-  check(S.attr.cs_dark_arena_point === 2000, "nhận lần 2 không nhân đôi");
+  check(bag(10120) - k0 === 89, "nhận lần 2 không nhân đôi");
   S.setState(sts[9402]); S.setPlayerId(9402);
-  const k1 = bag(10420);
+  const k1 = bag(10120);
   EV.ReadMessage([m2[0].id]);
-  check(S.attr.cs_dark_arena_point === 1000 && bag(10420) - k1 === 85, "nhận thư hạng 12 ⇒ đúng 85 Chìa bạc + 1000 coin trong túi/attr");
+  check(bag(10120) - k1 === 8, "nhận thư hạng 12 ⇒ túi Hoa Hồng +8");
 
-  // admin override cross_1v1 (danh sách) ưu tiên: không coin mặc định, không chìa mặc định
+  // ghi đè admin cross_1v1 (danh sách) vẫn ưu tiên hơn bảng hoa mặc định
   const RR = require(path.join(SERVER, "rank_rewards"));
   const realFor = RR.rewardFor;
   RR.rewardFor = (k, r, o) => (k === "cross_1v1" ? [{ type: 1, item_id: 10040, amount: 7 }] : realFor(k, r, o));
@@ -86,7 +96,8 @@ const bag = (id) => Number((S.getState().items || {})[id]) || 0;
   clock = at(3, 20) + 60; CA.snapshotAll(clock);
   await CA.due(st4, clock);
   const mo = await mailsOf(st4);
-  check(mo.length === 1 && prm(mo[0]).bonus_point === undefined && att(mo[0]).length === 1 && Number(att(mo[0])[0].item_id) === 10040, "override admin ưu tiên hơn bảng mặc định");
+  check(mo.length === 1 && items(mo[0]).length === 1 && Number(items(mo[0])[0].item_id) === 10040 && roseOf(mo[0]) === 0,
+    "override admin ưu tiên hơn Hoa Hồng mặc định");
   RR.rewardFor = realFor;
 
   Date.now = REAL_NOW;

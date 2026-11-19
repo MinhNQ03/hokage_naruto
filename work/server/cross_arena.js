@@ -1114,29 +1114,83 @@ function bonusPoint7(rank) {
   const rate = row ? (Number(row.bonus_rate) || 1) : 2;
   return Math.max(0, Math.floor(hourRate("7v7", r) * rate));
 }
-// J311: quà thư ngày LSV 1v1 (người chơi quyết 18/11): Chìa bạc + Duel Coin LSV theo hạng. Admin
-// `cross_1v1` (danh sách) vẫn ưu tiên hơn. Dải [từ, đến, số].
+// J340 (người dùng 19/11): THƯ 7v7 22:00 = Chìa bạc + Duel Coin theo hạng — bảng này là bảng thư 1v1
+// của J311 chuyển nguyên sang (J311 gắn nhầm chỗ). Dải [từ hạng, đến hạng, Chìa bạc, Duel Coin LSV].
 const SILVER_KEY_ID = 10420;
-const REWARD_1V1 = [   // [từ hạng, đến hạng, Chìa bạc, Duel Coin LSV] — người chơi quyết 18/11 (tham chiếu bản Shinobi: hạng 12 = 85 + 1000)
+const REWARD_7V7 = [   // người chơi chốt 18/11 cho thư LSV (nay thuộc 7v7), top 200 = MAIL_7V7_MAX_RANK
   [1, 1, 150, 2000], [2, 2, 130, 1800], [3, 3, 115, 1600], [4, 5, 105, 1400], [6, 10, 95, 1200],
   [11, 20, 85, 1000], [21, 50, 70, 800], [51, 100, 55, 600], [101, 200, 40, 400],
 ];
-const SILVER_KEY_1V1 = REWARD_1V1.map((b) => [b[0], b[1], b[2]]);
-const COIN_1V1 = REWARD_1V1.map((b) => [b[0], b[1], b[3]]);
+const SILVER_KEY_7V7 = REWARD_7V7.map((b) => [b[0], b[1], b[2]]);
+const COIN_7V7 = REWARD_7V7.map((b) => [b[0], b[1], b[3]]);
 const pickBand = (t, r) => { const x = t.find((b) => r >= b[0] && r <= b[1]); return x ? x[2] : 0; };
-function silverKeys1v1(rank) { return pickBand(SILVER_KEY_1V1, Number(rank) || 0); }
-function coin1v1(rank) { return pickBand(COIN_1V1, Number(rank) || 0); }
-// J326: mặc định admin (box-type: 1 = vật phẩm, 14 = Duel Coin LSV; thư đổi coin ra bonus_point). Một nguồn với REWARD_1V1.
+function silverKeys7v7(rank) { return pickBand(SILVER_KEY_7V7, Number(rank) || 0); }
+function coin7v7(rank) { return pickBand(COIN_7V7, Number(rank) || 0); }
+// J340: thư 1v1 CHỈ Hoa Hồng — số lượng = dòng item_id 10120 trong `box_drop` của rương mà
+// `cs_arena_rank_box` chọn theo (hạng, dải cấp), y hệt cs_boss lấy hoa từ rương Boss LSV.
+const FLOWER_ID = 10120;
+function flowersOfBox(boxId) {
+  const rows = S.boxDropRows ? S.boxDropRows(Number(boxId)) : [];
+  const f = rows.find((r) => Number(r.type) === 1 && Number(r.item_id) === FLOWER_ID);
+  return f ? Number(f.amount) || 0 : 0;
+}
+function roses1v1(level, rank) {
+  const row = rankBox("1v1", level, rank);
+  return row ? flowersOfBox(row.box_id) : 0;
+}
+// J326: mặc định admin (box-type: 1 = vật phẩm, 14 = Duel Coin LSV; thư đổi coin ra bonus_point). Một nguồn với bảng trao.
 const COIN_BOX_TYPE = 14;
+// J340: mặc định admin cross_1v1 = ĐÚNG thư đang trao: Hoa Hồng theo (hạng, dải cấp), KHÔNG KC/vàng/chìa.
 function defaultRows1v1() {
-  return REWARD_1V1.map((b) => ({ rank_start: b[0], rank_end: b[1], level: 0, point: null, items: [
+  const out = [];
+  for (const r of (S.CONFIG || {}).cs_arena_rank_box || []) {
+    const a = Number(r.rank_start), b = Number(r.rank_end), box = Number(r.box_id);
+    if (!(a > 0) || !box) continue;
+    const fl = flowersOfBox(box);
+    if (fl > 0) out.push({ rank_start: a, rank_end: b, level: Number(r.level) || 0, point: null, items: [{ type: 1, item_id: FLOWER_ID, amount: fl }] });
+  }
+  return out;
+}
+// J340: mặc định admin cho THƯ 7v7 (khoá riêng `cross_7v7_mail` để không đụng `cross_7v7` = Xu theo GIỜ).
+function defaultRows7v7Mail() {
+  return REWARD_7V7.map((b) => ({ rank_start: b[0], rank_end: b[1], level: 0, point: null, items: [
     { type: 1, item_id: SILVER_KEY_ID, amount: b[2] }, { type: COIN_BOX_TYPE, item_id: 0, amount: b[3] } ] }));
 }
 // Danh sách quà admin ghi đè (box-type) => {items (ActiveItem), bonusPoint}: coin LSV tách ra bonus_point như thư mặc định.
-function splitOverride1v1(ov) {
+function splitOverrideMail(ov) {
   const list = Array.isArray(ov) ? ov : [];
   const coin = list.filter((r) => Number(r.type) === COIN_BOX_TYPE).reduce((a, r) => a + (Number(r.amount) || 0), 0);
   return { items: require("./rank_rewards").mailItems(list.filter((r) => Number(r.type) !== COIN_BOX_TYPE)), bonusPoint: coin };
+}
+// MỘT nguồn cho THƯ hạng LSV 1v1/7v7: server (pendingMails) và script bù (deploy/send_cs1_rose_comp.js)
+// cùng gọi hàm này ⇒ số trong thư, số trong admin mặc định và số script gửi không bao giờ lệch.
+function mailJob(kindId, rank, level) {
+  const RR = require("./rank_rewards");
+  const r = Number(rank) || 0;
+  if (kindId === "7v7") {
+    if (!(r >= 1 && r <= MAIL_7V7_MAX_RANK)) return null;
+    const ov = RR.rewardFor("cross_7v7_mail", r, { level });
+    if (Array.isArray(ov)) { const sp = splitOverrideMail(ov); return sp.items.length || sp.bonusPoint > 0 ? sp : null; }
+    const keys = silverKeys7v7(r), coin = coin7v7(r);
+    if (!(keys > 0 || coin > 0)) return null;
+    return { items: keys > 0 ? [{ type: 1, item_id: SILVER_KEY_ID, amount: keys }] : [], bonusPoint: coin };
+  }
+  if (kindId === "1v1") {
+    const ov = RR.rewardFor("cross_1v1", r, { level });
+    if (Array.isArray(ov)) { const sp = splitOverrideMail(ov); return sp.items.length || sp.bonusPoint > 0 ? sp : null; }
+    const rose = roses1v1(level, r);
+    return rose > 0 ? { items: [{ type: 1, item_id: FLOWER_ID, amount: rose }], bonusPoint: 0 } : null;
+  }
+  return null;
+}
+// Chữ luật điều 6 của 1v1: Hoa Hồng theo hạng của DẢI CẤP THẤP NHẤT (như cs_boss.flowerText).
+function flowerText() {
+  const rows = (S.CONFIG && S.CONFIG.cs_arena_rank_box) || [];
+  const lv = rows.length ? Number(rows[0].level) : 0;
+  return rows.filter((r) => Number(r.level) === lv && Number(r.box_id)).map((r) => {
+    const a = Number(r.rank_start), b = Number(r.rank_end);
+    return (a === b ? "hạng " + a : "hạng " + a + "-" + b) + ": " + flowersOfBox(r.box_id);
+  }).join(", ");
 }
 function bandText(t, unit) {
   return t.map((b) => (b[0] === b[1] ? "hạng " + b[0] : "hạng " + b[0] + "-" + b[1]) + ": " + b[2] + (unit ? " " + unit : "")).join(", ");
@@ -1185,22 +1239,11 @@ function pendingMails(st, kind, nowSec) {
   for (const d of days) {
     const rank = bag[d] ? Number(bag[d][pid]) || 0 : rankIn(boardFor(k.id, level), pid);
     if (!(rank > 0)) continue;
-    // J159: admin đặt quà hạng LSV 1vs1 (server_state 'rankRewards') ⇒ thư mang danh sách quà admin đặt
-    // thay cho rương `cs_arena_rank_box.box_id` (81951 dùng CHUNG với Boss LSV nên không sửa rương).
-    if (k.id === "1v1") {
-      const ov = require("./rank_rewards").rewardFor("cross_1v1", rank, { level });
-      if (Array.isArray(ov)) { const sp = splitOverride1v1(ov); out.push({ day: d, rank, level, boxId: 0, items: sp.items, bonusPoint: sp.bonusPoint, team: k.id }); continue; }
-      // J311: mặc định = Chìa bạc + Duel Coin LSV (bonus_point, cùng ô cs_dark_arena_point mà shop LSV dùng).
-      const keys = silverKeys1v1(rank), coin = coin1v1(rank);
-      if (keys > 0 || coin > 0) {
-        out.push({ day: d, rank, level, boxId: 0, items: keys > 0 ? [{ type: 1, item_id: SILVER_KEY_ID, amount: keys }] : [], bonusPoint: coin, team: k.id });
-      }
-      continue;
-    }
-    if (k.id === "7v7") {
-      // Quà 7v7 là Duel Coin (bonus_point), KHÔNG có rương. Nhận thư cộng vào cs_dark_arena_point
-      // (zz_events ReadMessage); không bị trần maxPoint vì "số hứa = số nhận".
-      out.push({ day: d, rank, level, boxId: 0, bonusPoint: bonusPoint7(rank), team: k.id });
+    // J340: THƯ hạng LSV (một nguồn `mailJob`): 7v7 = Chìa bạc + Duel Coin theo REWARD_7V7; 1v1 = chỉ
+    // Hoa Hồng theo rương `cs_arena_rank_box` (KHÔNG KC/vàng/chìa). Admin: `cross_7v7_mail` / `cross_1v1`.
+    if (k.id === "1v1" || k.id === "7v7") {
+      const job = mailJob(k.id, rank, level);
+      if (job) out.push({ day: d, rank, level, boxId: 0, items: job.items, bonusPoint: job.bonusPoint, team: k.id });
       continue;
     }
     const row = rankBox(k.id, level, rank);
@@ -1251,7 +1294,7 @@ async function dueAll(nowSec) {
 
 module.exports = {
   addFights, buyKind,
-  MAIL_HOUR, MAIL_HOUR_7V7, HOUR_POINT_7V7, SILVER_KEY_ID, REWARD_1V1, COIN_BOX_TYPE, defaultRows1v1, splitOverride1v1, SILVER_KEY_1V1, COIN_1V1, silverKeys1v1, coin1v1, bandText, snapshotAll, bonusPoint7, Q_BAN, Q_BAN_MIN, BAN_MAX, hourRate, rateRows,   // T181: rule_vars.js đọc đúng hằng/bảng đang chạy
+  MAIL_HOUR, MAIL_HOUR_7V7, MAIL_7V7_MAX_RANK, HOUR_POINT_7V7, SILVER_KEY_ID, FLOWER_ID, REWARD_7V7, COIN_BOX_TYPE, defaultRows1v1, defaultRows7v7Mail, splitOverrideMail, mailJob, flowerText, flowersOfBox, roses1v1, SILVER_KEY_7V7, COIN_7V7, silverKeys7v7, coin7v7, bandText, snapshotAll, bonusPoint7, Q_BAN, Q_BAN_MIN, BAN_MAX, hourRate, rateRows,   // T181: rule_vars.js đọc đúng hằng/bảng đang chạy
   NAME, CROSS_SERVER, KINDS, LEVELS, levelOf, maxLvOf, idle, data, save: dirty, ensureLoaded, saveAllCards, refreshCards, saveMyCard,
   open, status, info, matchFighters, ranks, allRankInfo, playerInfo, setLineup, history, historyInfo, clearCd,
   claimPoint, accruePoint, bankAt,   // J304: tích luỹ Duel Coin 7v7 theo giờ (bỏ receivePoint 1 lần/ngày)

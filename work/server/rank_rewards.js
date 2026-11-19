@@ -55,13 +55,23 @@ const MODES = [
     screen: "work/client/src/modules/pk/PkExplain.js (màn thưởng hạng Đấu trường dùng chung)",
   },
   {
-    key: "cross_1v1", label: "Liên server 1vs1", table: "cs_arena_rank_box", kind: "box",
-    cols: ["box_id"], levels: true,
-    grant: "work/server/cross_arena.js:851-855 (rankBox → box_id) + 875-890 due (thư loại 18)",
-    screen: "work/server/cross_arena.js:381-390 (CrossPkView.js hiện chữ, không đọc bảng quà)",
+    // J340 (người dùng 19/11): thư 1vs1 20:00 CHỈ Hoa Hồng (item 10120) — số = dòng 10120 trong
+    // `box_drop` của rương `cs_arena_rank_box` theo (hạng, dải cấp). Ghi đè ở đây thay cho thư.
+    key: "cross_1v1", label: "Liên server 1vs1 (thư 20:00)", table: "cs_arena_rank_box", kind: "items",
+    cols: [], levels: true,
+    grant: "work/server/cross_arena.js mailJob('1v1') → pendingMails + due (thư loại 18, toàn Hoa Hồng)",
+    screen: "work/client/src/mainCtrl/RuleText.js CS_PkExplain_rule điều 6 (cs1_flower_table)",
   },
   {
-    key: "cross_7v7", label: "Liên server 7vs7", table: "cs_arenateam_rank_box", kind: "point",
+    // J340: thư 7vs7 22:00 = Chìa bạc 10420 + Duel Coin LSV (type 14). Giữ NGUYÊN `cross_7v7` bên dưới
+    // cho Xu theo GIỜ (cross_arena.js:538 hourRate đọc) — hai khoá riêng, không giẫm nhau.
+    key: "cross_7v7_mail", label: "Liên server 7vs7 (thư 22:00)", table: null, kind: "items", cols: [],
+    grant: "work/server/cross_arena.js mailJob('7v7') → pendingMails + due (thư loại 16 = Chìa bạc + Duel Coin)",
+    screen: "work/client/src/mainCtrl/RuleText.js CS_ShadowExplain_rule điều 12 (cs7_key_table/cs7_coin_table)",
+    note: "Quà THƯ 22:00 (top 200). Xu theo giờ vẫn sửa ở chế độ “Liên server 7vs7”.",
+  },
+  {
+    key: "cross_7v7", label: "Liên server 7vs7 (Xu theo giờ)", table: "cs_arenateam_rank_box", kind: "point",
     cols: ["point"],
     grant: "work/server/cross_arena.js rateRows/hourRate + claimPoint (J304: tích luỹ theo GIỜ, điểm Bóng Tối LSV)",
     screen: "work/client/src/modules/crossShadow/CrossShadowView.js:304 (hour_point)",
@@ -234,7 +244,8 @@ function defaults(mode) {
   if (m.key === "cross_7v7") {   // J311: bảng gốc điều 13 CS_ShadowExplain_rule, một nguồn với hourRate
     return require("./cross_arena").HOUR_POINT_7V7.map((t) => ({ rank_start: t[0], rank_end: t[1], level: 0, point: t[2], items: [] }));
   }
-  if (m.key === "cross_1v1") return require("./cross_arena").defaultRows1v1();   // J326: một nguồn với thư đang trao
+  if (m.key === "cross_1v1") return require("./cross_arena").defaultRows1v1();   // J340/J326: một nguồn với thư đang trao (Hoa Hồng)
+  if (m.key === "cross_7v7_mail") return require("./cross_arena").defaultRows7v7Mail();   // J340: một nguồn với REWARD_7V7
   if (m.key === "cs_boss") return require("./cs_boss").defaultRows();
   if (m.kind === "point") {
     return cfgTable(m.table)

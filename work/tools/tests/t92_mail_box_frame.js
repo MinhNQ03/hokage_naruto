@@ -143,12 +143,20 @@ function boxWant(boxId) {
     const iconBefore = Number((D(await A.ask("PlayerInfo", [])).player_attr || {}).icon || 0);
     // Client đọc khung đang dùng ở phần CAO của `icon` (Player.getFrame = floor(icon/100000)) và chỉ vẽ
     // lại avatar khi nhận push PlayerAttr — server đẩy push SAU câu trả lời nên phải chờ push.
-    const pAttr = A.waitPush("PlayerAttr", 3000);
+    // Lọc theo icon, không lấy push PlayerAttr ĐẦU TIÊN: lần nối lại đẩy cả bộ state (sendFullState) có
+    // PlayerAttr icon CŨ, có thể tới SAU lúc đăng ký chờ ⇒ chờ đúng push mang khung 30.
+    const pushesCf = A.pushes.length;
     const cf = await A.ask("ChangeFrame", [KHUNG]);
     check("(c) ChangeFrame [30] mở được khung", !cf.error, JSON.stringify(cf.error || {}).slice(0, 80));
-    const pA = await pAttr;
+    const pA = await new Promise((resolve) => {
+      const t0 = Date.now();
+      const iv = setInterval(() => {
+        const hit = A.pushes.slice(pushesCf).find((q) => q.func_name === "PlayerAttr" && q.data && Math.floor(Number(q.data.icon) / 100000) === KHUNG);
+        if (hit || Date.now() - t0 > 3000) { clearInterval(iv); resolve(hit || null); }
+      }, 20);
+    });
     check("(c) có push PlayerAttr mang icon mới (khung 30) sau ChangeFrame",
-      !!pA && Math.floor(Number(pA.data.icon) / 100000) === KHUNG, pA ? "icon=" + pA.data.icon : "không có push");
+      !!pA, pA ? "icon=" + pA.data.icon : "không có push");
     const pi = D(await A.ask("PlayerInfo", []));
     const icon = Number((pi.player_attr || {}).icon || 0);
     check("(c) khung đang dùng đọc lại = 30 (PlayerInfo.player_attr.icon/100000, trước=" + iconBefore + ")",

@@ -172,8 +172,11 @@ function build() {
     cs_boss_daily: CB.maxFight(),
     cs_boss_iron_keys: CB.ironKeyText(),
     cs_boss_flowers: CB.flowerText(),
-    cs1_key_table: CA.bandText(CA.SILVER_KEY_1V1),
-    cs1_coin_table: CA.bandText(CA.COIN_1V1),
+    // J340 (người dùng 19/11): thư 1v1 20:00 = HOA HỒNG theo hạng (biến sinh từ chính mailJob);
+    // thư 7v7 22:00 = Chìa bạc + Duel Coin (REWARD_7V7). Chữ luật == thứ trao (t181).
+    cs1_flower_table: CA.flowerText(),
+    cs7_key_table: CA.bandText(CA.SILVER_KEY_7V7),
+    cs7_coin_table: CA.bandText(CA.COIN_7V7),
     // Tháp Thất Lạc (bảng tower, global_var TOWER_BOX_k_STONE)
     tower_layers: towerRows,
     tower_box1: num(gv.TOWER_BOX_1_STONE, 0),
