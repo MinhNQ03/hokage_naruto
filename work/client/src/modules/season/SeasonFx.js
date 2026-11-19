@@ -30,7 +30,7 @@ var SeasonFx = {
         if (!host || typeof host.addChild !== "function") return null;
         var st = host._seasonFx;
         if (!st) {
-            st = host._seasonFx = { layer: null, parts: null, theme: 0, density: 0, overlay: 0, paused: false, overlayNode: null };
+            st = host._seasonFx = { layer: null, parts: null, theme: 0, density: 0, overlay: 0, paused: false, overlayNode: null, snow: null };
         }
         var theme = Number(this.rv("season_theme", 0)) || 0;
         if (theme !== 1 && theme !== 2) theme = 0;
@@ -66,12 +66,14 @@ var SeasonFx = {
         st.overlay = overlay;
         st.paused = false;
         if (overlay) this.attachOverlay(host, layer, theme);
+        if (theme === 1 && overlay === 1) this.applySnow(host, layer);
         return layer;
     },
 
     teardown: function (host) {
         var st = host && host._seasonFx;
         if (!st) return;
+        this.restoreSnow(st);
         if (st.overlayNode) {
             try { st.overlayNode.removeFromParent(); } catch (e) { /* đã gỡ */ }
             st.overlayNode = null;
@@ -88,6 +90,75 @@ var SeasonFx = {
             layer.update = null;
             layer._host = null;
             try { layer.removeFromParent(); } catch (e3) { /* đã gỡ */ }
+        }
+    },
+
+
+    // ---------- J340: ảnh tuyết thay texture công trình/nền (cùng cỡ ảnh gốc ⇒ vùng bấm không đổi) ----------
+    // manifest.json: { "<khung gốc>": "<file>.png" }. Chỉ công trình là cc.Sprite/ccui.Button thường; công trình
+    // DragonBones (Bang Hội, Cột Truyền, Tháp, Thất Lạc, Khoáng Sản, Bí Bảo, Lục Đạo…) bỏ qua: JSB dùng C++ dgb, không đổi slot được từ JS.
+    DIR: "res/season/xmas/",
+    snowTargets: function (host) {
+        return [
+            { key: "mainbg_mail", node: host.mail_area, btn: 1, frame: "mainbg_mail.png" },
+            { key: "mainbg_school", node: host.school_area, btn: 1, frame: "mainbg_school.png" },
+            { key: "mainbg_shadow", node: host.shadow_pk_area, btn: 1, frame: "mainbg_shadow.png" },
+            { key: "mainbg_mission", node: host.mission_area, btn: 1, frame: "mainbg_mission.png" },
+            { key: "mainbg_fight", node: host.pk_area, btn: 0 },
+            { key: "mainbg_land_1", node: host.scene_land_1, btn: 0 },
+            { key: "mainbg_land_2", node: host.scene_land_2, btn: 0 },
+            { key: "scene_mountain", node: host._scene_sea, btn: 0 }
+        ];
+    },
+    applySnow: function (host, layer) {
+        var st = host._seasonFx, self = this;
+        if (!st || st.snow) return;
+        st.snow = { items: [], gone: false };
+        var snow = st.snow;
+        cc.loader.loadJson(this.DIR + "manifest.json", function (err, man) {
+            if (err || !man || snow.gone || st.layer !== layer) return;
+            var targets = self.snowTargets(host), files = [], i;
+            for (i = 0; i < targets.length; i++) if (man[targets[i].key]) files.push(self.DIR + man[targets[i].key]);
+            if (!files.length) return;
+            cc.loader.load(files, function () {
+                if (snow.gone || st.layer !== layer) return;   // đã tắt/rời màn trong lúc nạp
+                for (var j = 0; j < targets.length; j++) {
+                    var t = targets[j];
+                    if (man[t.key]) self.swapOne(snow, t, self.DIR + man[t.key]);
+                }
+            });
+        });
+    },
+    swapOne: function (snow, t, file) {
+        var node = t.node;
+        try {
+            if (!node || !cc.sys.isObjectValid(node)) return;
+            if (t.btn) {
+                // ccui.Button: nạp lại 3 trạng thái bằng file; gốc = tên khung plist
+                node.loadTextures(file, file, file, ccui.Widget.LOCAL_TEXTURE);
+                snow.items.push({ node: node, btn: 1, frame: t.frame });
+            } else {
+                var tex = cc.textureCache.getTextureForKey(file);
+                if (!tex) return;
+                var orig = node.getSpriteFrame ? node.getSpriteFrame() : node.displayFrame();
+                var sz = tex.getContentSize ? tex.getContentSize() : { width: tex.width, height: tex.height };
+                node.setSpriteFrame(new cc.SpriteFrame(tex, cc.rect(0, 0, sz.width, sz.height)));
+                snow.items.push({ node: node, btn: 0, orig: orig });
+            }
+        } catch (e) { cc.log("SeasonFx snow " + t.key + ": " + e); }
+    },
+    restoreSnow: function (st) {
+        var snow = st && st.snow;
+        if (!snow) return;
+        snow.gone = true;
+        st.snow = null;
+        for (var i = 0; i < snow.items.length; i++) {
+            var it = snow.items[i];
+            try {
+                if (!it.node || !cc.sys.isObjectValid(it.node)) continue;
+                if (it.btn) it.node.loadTextures(it.frame, it.frame, "", ccui.Widget.PLIST_TEXTURE);
+                else if (it.orig) it.node.setSpriteFrame(it.orig);
+            } catch (e) { cc.log("SeasonFx restore: " + e); }
         }
     },
 

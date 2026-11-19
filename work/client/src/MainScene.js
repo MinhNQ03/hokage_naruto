@@ -465,7 +465,7 @@ var MainSceneLayer = cc.Layer.extend({
 
         var scene_sky = this._scene_sky = NumUnit.initImage(WINSIZE.width / 2 - villageOffX * this.speed_sky, WINSIZE.height, resPlist.scene_sky, layer_sky, 0, 0.5, 1);
         //var scene_hill = NumUnit.initImage(WINSIZE.width / 2 - villageOffX * this.speed_hill, 450, resPlist.scene_hill, layer_hill, 0, 0.5, 0);
-        var scene_sea = NumUnit.initImage(WINSIZE.width / 2 - villageOffX * this.speed_sea, 120, resPlist.scene_mountain, layer_sea, 0, 0.5, 0);
+        var scene_sea = this._scene_sea = NumUnit.initImage(WINSIZE.width / 2 - villageOffX * this.speed_sea, 120, resPlist.scene_mountain, layer_sea, 0, 0.5, 0);
 
         //        this.addCloud(layer_sea, 100, 1);
         //        this.addCloud(layer_sea, 1000, 2);
@@ -594,7 +594,7 @@ var MainSceneLayer = cc.Layer.extend({
         //}
 
         // 忍者任务
-        var mission = this.initArea(1930, 350, resPlist.mainbg_mission, this.goMission, this.scrollView);
+        var mission = this.mission_area = this.initArea(1930, 350, resPlist.mainbg_mission, this.goMission, this.scrollView);
         mission.setScale(0.9);
         var mission_name_floor = NumUnit.initImage(mission.x, mission.y - mission.height / 2, resPlist.mainbg_panel, this.scrollView, 5);
         this.mission_name = NumUnit.initLabel(mission_name_floor.width / 2, mission_name_floor.height / 2, mission_name_floor, Cache.languageConfig.MainScene_plagueSize, LANSTR.mission);
