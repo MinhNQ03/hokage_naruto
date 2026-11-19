@@ -93,6 +93,21 @@ CoBoss.blockTouch = function (node) {
     } catch (e) { /* bản engine cũ */ }
 };
 
+// T-icon: alias atlas item_1041 (Chìa sắt 10410) đăng ký 1 lần lúc vào làng (MainScene.onEnter) — idempotent,
+// để túi/thư/shop vẽ được icon mà không cần mở Hub. Alias duy nhất chỉ có ở CoBoss (đã grep addSpriteFrame toàn src).
+CoBoss.registerItemAliases = function () {
+    var base = 'res/huyet_nguyet/';
+    // Đồng bộ: frame item_1041 từ key_sat.png.
+    try {
+        var ktex = cc.textureCache.addImage(base + 'key_sat.png');
+        if (ktex) {
+            var ksf = new cc.SpriteFrame(ktex, cc.rect(0, 0, ktex.width || 96, ktex.height || 96));
+            var kn = ['item_1041.jpg', 'item_1041.png', 'item_1041'];
+            for (var kk = 0; kk < kn.length; kk++) if (!cc.spriteFrameCache.getSpriteFrame(kn[kk])) cc.spriteFrameCache.addSpriteFrame(ksf, kn[kk]);
+        }
+    } catch (eSf) { /* bỏ qua */ }
+};
+
 CoBoss.preload = function () {
     if (this._preloaded) return;
     this._preloaded = true;
@@ -104,15 +119,7 @@ CoBoss.preload = function () {
         'ghe_trong.png', 'ghe_sang.png', 'popup_moi.png', 'huy_chuong_mvp.png', 'key_sat.png'];
     var list = [];
     for (var i = 0; i < files.length; i++) list.push(base + files[i]);
-    // Đăng ký NGAY frame item_1041 (đồng bộ) để túi/thư hiện icon kể cả khi chưa mở Hub.
-    try {
-        var ktex = cc.textureCache.addImage(base + 'key_sat.png');
-        if (ktex) {
-            var ksf = new cc.SpriteFrame(ktex, cc.rect(0, 0, ktex.width || 96, ktex.height || 96));
-            var kn = ['item_1041.jpg', 'item_1041.png', 'item_1041'];
-            for (var kk = 0; kk < kn.length; kk++) if (!cc.spriteFrameCache.getSpriteFrame(kn[kk])) cc.spriteFrameCache.addSpriteFrame(ksf, kn[kk]);
-        }
-    } catch (eSf) { /* bỏ qua */ }
+    CoBoss.registerItemAliases();
     try {
         cc.loader.load(list, function () {
             // ConfigData: item 10410 "Chìa sắt" có icon_id=1041 nhưng atlas KHÔNG có frame item_1041.jpg
