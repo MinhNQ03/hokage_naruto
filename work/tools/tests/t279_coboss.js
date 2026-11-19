@@ -106,6 +106,7 @@ const noCobossKey = async (pid) => {
 
 (async () => {
   await H.prepare(); await H.startMock(); await H.startAdmin(); await H.loginAdmin();
+  await setTune("room_size", 3);   // J318: mặc định mới = 5; bộ test T279 viết cho phòng 3 người
   ADMIN_ID = Number((await pg("SELECT id FROM admin_users ORDER BY id LIMIT 1"))[0].id);
 
   const A = await newPlayer("a"), B = await newPlayer("b"), C = await newPlayer("c"), Dd = await newPlayer("d");
