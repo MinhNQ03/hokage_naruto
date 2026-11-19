@@ -1227,7 +1227,7 @@ CoBoss.RULE_TEXT =
     "8. Điểm BXH mỗi trận thắng = {cb_rank_point_per_diff} (độ khó 1 / 2 / 3 / 4) × tỉ lệ đóng góp; mỗi ngày chỉ tính {cb_rank_daily_count} trận thắng điểm cao nhất (làm mới {cb_day_reset_text}). BXH chốt {cb_rank_close_text}. Quà theo hạng (vàng + KC + Hoa Hồng + Chìa bạc): hạng 1: {cb_rank1_text}; hạng 2: {cb_rank2_text}; hạng 3: {cb_rank3_text}; hạng {cb_rank_range4}: {cb_rank4_text}; hạng {cb_rank_range5}: {cb_rank5_text}.\n" +
     "9. Chỉ mời qua kênh Bang hoặc Thế giới (tối đa 1 lần/{cb_invite_cd_sec} giây); bấm vào dòng mời trong chat để vào phòng. Lời mời hết hạn sau {cb_invite_ttl_sec} giây. Phòng không hoạt động {cb_room_idle_sec} giây tự giải tán.\n" +
     "10. Mỗi người chỉ ở MỘT phòng; không trùng ninja trong phòng.\n" +
-    "11. KIẾM CHÌA SẮT: {cb_daily_reward} miễn phí/ngày · cứ {cb_key_help_every} lượt trợ giúp +1 chìa · sự kiện/giftcode/admin.";
+    "11. KIẾM CHÌA SẮT: {cb_daily_reward} miễn phí/ngày · cứ {cb_key_help_every} lượt trợ giúp có nhận quà +1 chìa · sự kiện/giftcode/admin.";
 CoBoss.openRule = function () {
     var scene = cc.director.getRunningScene();
     var dim = new cc.LayerColor(cc.color(0, 0, 0, 190), cc.winSize.width, cc.winSize.height);
