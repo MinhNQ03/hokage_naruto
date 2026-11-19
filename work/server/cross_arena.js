@@ -66,7 +66,7 @@ const KINDS = {
     id: "1v1", teams: 1, teamSize: 5, daily: 5, cdSec: 600, banMax: BAN_MAX,
     openLv: () => Number(GV.CS_ARENA_OPEN_LV) || 70,
     cdCost: () => Number(GV.CS_ARENA_CD_COST_STONE) || 50,
-    lineupBag: (st) => st.arena.cross_lineups,
+    lineupKey: "cross_lineups", lineupBag: (st) => st.arena.cross_lineups,
     miscKey: "crossArena", foesKey: "crossFoes", dayKey: "cross_fight", liveKind: "arena",
     hist: "cross_history", mailType: 18, boxTable: "cs_arena_rank_box",
     matchKey: "cross", lastKey: "crossArenaLast", mailHour: MAIL_HOUR,
@@ -76,7 +76,7 @@ const KINDS = {
     id: "7v7", teams: 7, teamSize: 5, daily: 5, cdSec: 600,
     openLv: () => Number(GV.CS_DARK_ARENA_OPEN_LV) || 70,
     cdCost: () => Number(GV.CS_DARK_ARENA_CD_COST_STONE) || 100,
-    lineupBag: (st) => st.arena.cross_dark_lineups,
+    lineupKey: "cross_dark_lineups", lineupBag: (st) => st.arena.cross_dark_lineups,
     miscKey: "crossDarkArena", foesKey: "crossDarkFoes", dayKey: "cross_dark_fight", liveKind: "dark",
     hist: "cross_dark_history", mailType: 16, boxTable: "cs_arenateam_rank_box",
     matchKey: "crossDark", lastKey: "crossDarkArenaLast", mailHour: MAIL_HOUR_7V7,
@@ -90,7 +90,7 @@ const KINDS = {
     openLv: () => Number(GV.CS_3V3_ARENA_OPEN_LV) || 70,
     cdCost: () => Number(GV.CS_3V3_ARENA_CD_COST_STONE) || 100,
     needAwake: 15, onlyAwake: true,
-    lineupBag: (st) => st.arena.cross_3v3_lineups,
+    lineupKey: "cross_3v3_lineups", lineupBag: (st) => st.arena.cross_3v3_lineups,
     miscKey: "cross3v3Arena", foesKey: "cross3v3Foes", dayKey: "cross_3v3_fight", liveKind: "cross3v3",
     hist: "cross_3v3_history", mailType: 16, boxTable: "cs_3v3arena_rank_box",
     matchKey: "cross3v3", lastKey: "cross3v3ArenaLast", mailHour: 22,
@@ -393,7 +393,13 @@ function selfRow(st, kind) {
   // J109: 7v7 `CrossShadowEmbattleView.js:102-123` nạp SẴN 7 đội CÔNG từ `rank.atk_heros_N` (CSV id
   // của chính mình) — thiếu thì màn đội hình mở ra TRỐNG rồi báo "Đội N chưa có người", không đánh
   // được. Cùng một bộ đội hình người chơi đã đặt (như Lôi Đài dark_arena.js:244-255), KHÔNG bịa đội mới.
-  for (let i = 0; i < k.teams; i += 1) row["atk_heros_" + (i + 1)] = (teams[i] || []).join(",");
+  // J322: đội CÔNG đã dùng lần trước (CrossSet*ArenaLineup type 1, lưu ở bag[1]) phải được nhớ — bản cũ chỉ
+  // đọc đội THỦ (bag[2]) nên đánh bằng đội khác xong mở lại là đội công bị đặt lại về đội thủ.
+  const atkBag = (k.lineupBag(st) || {})[1];
+  for (let i = 0; i < k.teams; i += 1) {
+    const col = Array.isArray(atkBag && atkBag[i]) ? atkBag[i].filter((id) => st.heroes[id]) : [];
+    row["atk_heros_" + (i + 1)] = (col.length ? col : (teams[i] || [])).join(",");
+  }
   return row;
 }
 
@@ -407,6 +413,19 @@ function miscOf(st, kind) {
   let m = s.misc[k.miscKey];
   if (!m || typeof m !== "object" || Array.isArray(m)) m = s.misc[k.miscKey] = { rank: 0, win_count: 0, lastFight: 0, mailDay: "", pointDay: "", pointLeft: 0 };
   return m;
+}
+// J322: mua thêm lượt (BuyGoods2 15001 = 7v7/3v3, 18001 = 1v1). Lượt là số ĐÃ dùng hôm nay ⇒ mua = giảm bộ đếm.
+// Client 7v7 và 3v3 cùng gửi 15001 (ConfigGoods2.ID_CS_SHADOW_BUY) nên chế độ được nhớ theo màn mở gần nhất.
+function addFights(st, kind, n) {
+  const k = kindOf(kind);
+  const m = S.miscGet("dayCounts", () => ({}));
+  m[k.dayKey] = Math.max(0, (Number(m[k.dayKey]) || 0) - (Number(n) || 0));
+  return m[k.dayKey];
+}
+function buyKind(st, goodsId) {
+  if (Number(goodsId) === 18001) return "1v1";
+  const c = st && st.misc && st.misc.crossBuyCtx;
+  return c === "3v3" ? "3v3" : "7v7";
 }
 function fightCount(st, kind) { return S.dayCount(kindOf(kind).dayKey); }
 // T12j [A3]: mốc chờ của Liên server là CÙNG nguồn với Đấu trường/Lôi Đài — `misc.chargesCd` do
@@ -577,6 +596,7 @@ function info(st, kind) {
   // J304: mở màn cũng là một mốc tích luỹ của chính mình (dark_arena.info accrue ở lệnh ĐỌC màn);
   // 1v1/3v3 không có thưởng giờ nên KHÔNG ghi mốc.
   if (k.id === "7v7") accruePoint(S.currentPlayerId(), row.rank, NOW());
+  if (k.id !== "1v1" && st.misc) st.misc.crossBuyCtx = k.id;
   return {
     rank: row, fightCount: fightCount(st, k.id),
     lastFightTime: LIVE.cdAt(st, k.liveKind),
@@ -669,6 +689,8 @@ function setLineup(st, kind, params) {
   const k = kindOf(kind);
   const p = Array.isArray(params) ? params : [];
   const type = Number(p[0]) === 2 ? 2 : 1;
+  // J322: tài khoản nạp từ DB cũ có thể thiếu khoá đội hình của chế độ này ⇒ tạo, không văng TypeError.
+  if (!k.lineupBag(st)) st.arena[k.lineupKey] = {};
   const bag = k.lineupBag(st);
   // J274: 3v3 cố định ĐÚNG `teams` đội (CS_3v3Explain_rule điều 3) — client cũ gửi 7 cột thì cột 4-7
   // KHÔNG được lặng lẽ cắt bỏ (người chơi tưởng đã lưu), phải báo lỗi. Mỗi đội tối đa `teamSize` ninja.
@@ -1206,6 +1228,7 @@ async function dueAll(nowSec) {
 }
 
 module.exports = {
+  addFights, buyKind,
   MAIL_HOUR, MAIL_HOUR_7V7, HOUR_POINT_7V7, SILVER_KEY_ID, SILVER_KEY_1V1, COIN_1V1, silverKeys1v1, coin1v1, bandText, snapshotAll, bonusPoint7, Q_BAN, Q_BAN_MIN, BAN_MAX, hourRate, rateRows,   // T181: rule_vars.js đọc đúng hằng/bảng đang chạy
   NAME, CROSS_SERVER, KINDS, LEVELS, levelOf, maxLvOf, idle, data, save: dirty, ensureLoaded, saveAllCards, refreshCards, saveMyCard,
   open, status, info, matchFighters, ranks, allRankInfo, playerInfo, setLineup, history, historyInfo, clearCd,

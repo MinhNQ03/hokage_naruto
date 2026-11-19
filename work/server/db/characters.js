@@ -36,7 +36,7 @@ function serialize(st) {
 
 // Hình dạng RỖNG của những chỗ luôn phải có khoá (bộ đếm/đội hình): dùng khi dữ liệu cũ thiếu khoá.
 // Đây là "bộ đếm mặc định hợp lệ" — không phải nội dung (món/ninja/đội hình/thư) mọc thêm.
-const ARENA_SHAPE = { fight_count: 0, lineups: {}, dark_lineups: {}, cross_lineups: {}, cross_dark_lineups: {} };
+const ARENA_SHAPE = { fight_count: 0, lineups: {}, dark_lineups: {}, cross_lineups: {}, cross_dark_lineups: {}, cross_3v3_lineups: {} };
 const BOX_DRAWS_SHAPE = { 1: 0, 2: 0 };
 
 // Nạp nhân vật ĐÃ CÓ từ Postgres. QUY TẮC (loại lỗi review T5c điểm 1): mọi TẬP HỢP khoá theo id

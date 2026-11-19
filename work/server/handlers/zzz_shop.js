@@ -71,7 +71,7 @@ const GOODS_TYPE = { 1: "sp", 2: "gold" }; // goods2 type -> currency field
 // value 3 lượt) — J63/#137: thiếu 14 nên nút "Mua" của Lôi Đài chỉ hiện "chưa hỗ trợ". type 12 =
 // "Cướp tiếp N lần" của Cứ Điểm (goods2 10001) — J188: thiếu 12 nên popup "Cướp tiếp 5 lần" báo
 // "Tính năng mua mục này cần máy chủ thật".
-const GOODS_SUPPORTED = new Set([1, 2, 3, 10, 12, 14]); // stamina, gold, arena fights, skill points, plunder turns, dark fights
+const GOODS_SUPPORTED = new Set([1, 2, 3, 10, 12, 14, 17, 20]); // stamina, gold, arena fights, skill points, plunder turns, dark fights
 const sold = () => S.miscGet("shopSold", () => ({}));
 const refreshed = () => S.miscGet("shopRefreshed", () => ({}));
 
@@ -168,6 +168,9 @@ module.exports = {
     // ĐÃ dùng hôm nay nên mua = giảm bộ đếm (mineral_state.addPlunderTurns). Hạn mức = số dòng goods2
     // type 12 mở với VIP hiện tại: hết dòng ⇒ goodsRow() null ⇒ E.buyLimit; dòng cần VIP cao hơn ⇒
     // E.noVip ở trên (ConfigData goods2: 21 dòng 10001, need_vip_lv 0..18, giá 10..150 KC).
+    // J322: Liên server — goods2 15001 (type 17, 7v7/3v3) và 18001 (type 20, 1v1), value 3 lượt; bộ đếm lượt
+    // RIÊNG của cross_arena (dayKey), không động tới Lôi Đài/Đấu trường thường.
+    else if (type === 17 || type === 20) { const CA = require("../cross_arena"); CA.addFights(S.getState(), CA.buyKind(S.getState(), id), n); }
     else if (type === 12) MINERAL.addPlunderTurns(n);
     else if (type === 10) require("./zz_hero").addSkillPoints(n);
     else { rerollShop(REFRESH_SHOP[id]); refreshed()[REFRESH_SHOP[id]] = (refreshed()[REFRESH_SHOP[id]] || 0) + 1; }
