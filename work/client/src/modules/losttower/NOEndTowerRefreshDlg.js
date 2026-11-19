@@ -26,7 +26,7 @@ var NOEndTowerRefreshDlg = BaseLayer.extend({
         this._txt_price = NumUnit.initLabel(bg.x + 40, bg.y + 60, this, 28, LANSTR.ShopSp_price + good.price, gameColor.gold, null, 0,0,1);
         var img_stone = NumUnit.initImage(bg.x + 65, bg.y + 60, ConfigGoods2.getTexture(good.price_type), this);
         img_stone.scaleX = img_stone.scaleY = 0.6;
-        this._txt_times = NumUnit.initLabel(bg.x, bg.y + 10, this, 26, "Không giới hạn lượt trả phí");
+        this._txt_times = NumUnit.initLabel(bg.x, bg.y + 10, this, 26, "Tối đa 1 lần/tháng cho tháp này");
     },
 
     toBuy:function() {
