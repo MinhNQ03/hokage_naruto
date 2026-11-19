@@ -1118,6 +1118,18 @@ const COIN_1V1 = REWARD_1V1.map((b) => [b[0], b[1], b[3]]);
 const pickBand = (t, r) => { const x = t.find((b) => r >= b[0] && r <= b[1]); return x ? x[2] : 0; };
 function silverKeys1v1(rank) { return pickBand(SILVER_KEY_1V1, Number(rank) || 0); }
 function coin1v1(rank) { return pickBand(COIN_1V1, Number(rank) || 0); }
+// J326: mặc định admin (box-type: 1 = vật phẩm, 14 = Duel Coin LSV; thư đổi coin ra bonus_point). Một nguồn với REWARD_1V1.
+const COIN_BOX_TYPE = 14;
+function defaultRows1v1() {
+  return REWARD_1V1.map((b) => ({ rank_start: b[0], rank_end: b[1], level: 0, point: null, items: [
+    { type: 1, item_id: SILVER_KEY_ID, amount: b[2] }, { type: COIN_BOX_TYPE, item_id: 0, amount: b[3] } ] }));
+}
+// Danh sách quà admin ghi đè (box-type) => {items (ActiveItem), bonusPoint}: coin LSV tách ra bonus_point như thư mặc định.
+function splitOverride1v1(ov) {
+  const list = Array.isArray(ov) ? ov : [];
+  const coin = list.filter((r) => Number(r.type) === COIN_BOX_TYPE).reduce((a, r) => a + (Number(r.amount) || 0), 0);
+  return { items: require("./rank_rewards").mailItems(list.filter((r) => Number(r.type) !== COIN_BOX_TYPE)), bonusPoint: coin };
+}
 function bandText(t, unit) {
   return t.map((b) => (b[0] === b[1] ? "hạng " + b[0] : "hạng " + b[0] + "-" + b[1]) + ": " + b[2] + (unit ? " " + unit : "")).join(", ");
 }
@@ -1169,7 +1181,7 @@ function pendingMails(st, kind, nowSec) {
     // thay cho rương `cs_arena_rank_box.box_id` (81951 dùng CHUNG với Boss LSV nên không sửa rương).
     if (k.id === "1v1") {
       const ov = require("./rank_rewards").rewardFor("cross_1v1", rank, { level });
-      if (Array.isArray(ov)) { out.push({ day: d, rank, level, boxId: 0, items: require("./rank_rewards").mailItems(ov), team: k.id }); continue; }
+      if (Array.isArray(ov)) { const sp = splitOverride1v1(ov); out.push({ day: d, rank, level, boxId: 0, items: sp.items, bonusPoint: sp.bonusPoint, team: k.id }); continue; }
       // J311: mặc định = Chìa bạc + Duel Coin LSV (bonus_point, cùng ô cs_dark_arena_point mà shop LSV dùng).
       const keys = silverKeys1v1(rank), coin = coin1v1(rank);
       if (keys > 0 || coin > 0) {
@@ -1229,7 +1241,7 @@ async function dueAll(nowSec) {
 
 module.exports = {
   addFights, buyKind,
-  MAIL_HOUR, MAIL_HOUR_7V7, HOUR_POINT_7V7, SILVER_KEY_ID, SILVER_KEY_1V1, COIN_1V1, silverKeys1v1, coin1v1, bandText, snapshotAll, bonusPoint7, Q_BAN, Q_BAN_MIN, BAN_MAX, hourRate, rateRows,   // T181: rule_vars.js đọc đúng hằng/bảng đang chạy
+  MAIL_HOUR, MAIL_HOUR_7V7, HOUR_POINT_7V7, SILVER_KEY_ID, REWARD_1V1, COIN_BOX_TYPE, defaultRows1v1, splitOverride1v1, SILVER_KEY_1V1, COIN_1V1, silverKeys1v1, coin1v1, bandText, snapshotAll, bonusPoint7, Q_BAN, Q_BAN_MIN, BAN_MAX, hourRate, rateRows,   // T181: rule_vars.js đọc đúng hằng/bảng đang chạy
   NAME, CROSS_SERVER, KINDS, LEVELS, levelOf, maxLvOf, idle, data, save: dirty, ensureLoaded, saveAllCards, refreshCards, saveMyCard,
   open, status, info, matchFighters, ranks, allRankInfo, playerInfo, setLineup, history, historyInfo, clearCd,
   claimPoint, accruePoint, bankAt,   // J304: tích luỹ Duel Coin 7v7 theo giờ (bỏ receivePoint 1 lần/ngày)

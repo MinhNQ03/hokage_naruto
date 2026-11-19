@@ -34,6 +34,7 @@ const TYPES = [
   // hai loại này ⇒ ô chọn rơi về "Vàng" và lưu đè thành vàng (người chơi nhận vàng thay xu).
   { type: 9, label: "Xu đấu trường", currency: true },
   { type: 11, label: "Xu Kage (Lôi Đài)", currency: true },
+  { type: 14, label: "Duel Coin LSV", currency: true, only: "cross_1v1" },   // J326: chỉ LSV 1vs1 (cross_arena.splitOverride1v1)
 ];
 const AMOUNT_MAX = 99999999;
 
@@ -42,6 +43,7 @@ function rowText(r) {
   if (Number(r.type) === 5) return "Kim cương +" + r.amount;
   if (Number(r.type) === 9) return "Xu đấu trường +" + r.amount;
   if (Number(r.type) === 11) return "Xu Kage +" + r.amount;
+  if (Number(r.type) === 14) return "Duel Coin LSV +" + r.amount;
   if (Number(r.type) === 13) return "Bí kíp #" + r.item_id + (nameOfTool(r.item_id) ? " · " + nameOfTool(r.item_id) : "") + " ×" + r.amount;
   return "Vật phẩm #" + r.item_id + (nameOf(r.item_id) ? " · " + nameOf(r.item_id) : "") + " ×" + r.amount;
 }
@@ -80,7 +82,7 @@ async function overview() {
 
 // Đọc + kiểm tra đầu vào. Mốc xếp theo `level` (0 = mọi cấp) rồi theo hạng: bắt đầu từ 1, liền nhau,
 // không chồng — đúng luật "Hạng từ/Hạng đến" của bảng xếp hạng.
-function readRows(list) {
+function readRows(list, mode) {
   if (!Array.isArray(list)) throw httpError(400, "Danh sách mốc hạng không hợp lệ");
   const rows = list.map((r) => {
     const rs = Number(r && r.rank_start), re = Number(r && r.rank_end), lv = Number((r && r.level) || 0);
@@ -94,7 +96,7 @@ function readRows(list) {
     const items = Array.isArray(r && r.items) ? r.items : [];
     for (const it of items) {
       const type = Number(it && it.type), amount = Number(it && it.amount), itemId = Number(it && it.item_id) || 0;
-      if (TYPES.every((t) => t.type !== type)) throw httpError(400, "Loại quà không hợp lệ (Vàng / Kim cương / Vật phẩm / Xu đấu trường / Xu Kage)");
+      if (TYPES.every((t) => t.type !== type || (t.only && t.only !== mode))) throw httpError(400, "Loại quà không hợp lệ (Vàng / Kim cương / Vật phẩm / Xu đấu trường / Xu Kage)");
       if (!(amount > 0) || amount > AMOUNT_MAX) throw httpError(400, "Số lượng quà phải trong 1…" + AMOUNT_MAX);
       if (type === 1 && !nameOf(itemId)) throw httpError(400, "Vật phẩm #" + itemId + " không có trong ConfigData");
       if (type === 13 && !nameOfTool(itemId)) throw httpError(400, "Bí kíp #" + itemId + " không có trong ConfigData.ninja_tool");
@@ -145,7 +147,7 @@ async function save(ctx) {
   if (m.active === false) throw httpError(400, m.note || "Chế độ này chưa hoạt động");
   const reason = bodyText(body, "reason", 500);
   if (reason.length < 3) throw httpError(400, "Bắt buộc nhập lý do (≥ 3 ký tự)");
-  const rows = readRows(body.rows);
+  const rows = readRows(body.rows, body.mode);
   const { before, after } = await saveOne(mode, rows.rows);
   await tx(async (client) => {
     await writeAudit(client, {

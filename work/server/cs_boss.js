@@ -370,12 +370,30 @@ function flowerText() {
 }
 function mailAttachments(ov, rank, box) {
   let base = Array.isArray(ov) ? require("./rank_rewards").mailItems(ov) : [];
+  if (Array.isArray(ov) && base.some((x) => Number(x.type) === 1 && Number(x.item_id) === IRON_KEY_ID)) return base;   // J326: admin đã đặt Chìa sắt trong danh sách (mặc định hiển thị sẵn) => không cộng thêm
   if (!Array.isArray(ov) && box) {
     const fl = flowersOfBox(box.box_id);
     if (fl > 0) base = [{ type: 1, item_id: FLOWER_ID, amount: fl }];
   }
   const k = ironKeys(rank);
   return k > 0 ? base.concat([{ type: 1, item_id: IRON_KEY_ID, amount: k }]) : base;
+}
+// J326: mặc định admin = ĐÚNG thư không ghi đè: Hoa Hồng (rương theo cấp) + Chìa sắt theo hạng, cắt theo mọi mốc của hai bảng.
+function defaultRows() {
+  const out = [];
+  for (const r of (S.CONFIG && S.CONFIG.cs_world_boss_rank_box) || []) {
+    const a = Number(r.rank_start), b = Number(r.rank_end), box = Number(r.box_id);
+    if (!(a > 0) || !box) continue;
+    const cuts = new Set([a, b + 1]);
+    for (const x of IRON_KEY_BY_RANK) { if (x.from > a && x.from <= b) cuts.add(x.from); if (x.to + 1 > a && x.to + 1 <= b) cuts.add(x.to + 1); }
+    const pts = [...cuts].sort((x, y) => x - y);
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const lo = pts[i], hi = pts[i + 1] - 1;
+      const items = mailAttachments(null, lo, { box_id: box });
+      out.push({ rank_start: lo, rank_end: hi, level: Number(r.level) || 0, point: null, items: items.filter((x) => x.amount > 0) });
+    }
+  }
+  return out;
 }
 function ironKeyText() {
   return IRON_KEY_BY_RANK.map((x) => (x.from === x.to ? "hạng " + x.from : "hạng " + x.from + "-" + x.to) + ": " + x.amount).join(", ");
@@ -428,7 +446,7 @@ function whenReady(fn) {
 }
 
 module.exports = {
-  IRON_KEY_ID, IRON_KEY_BY_RANK, FLOWER_ID, ironKeys, mailAttachments, ironKeyText, flowerText, flowersOfBox, TIERS, MAX_LV, MAIL_TYPE, dayKey, tierOf, maxLvOf, maxFight, damageOf, bossTeam, engineQuality, rankBox,
+  IRON_KEY_ID, IRON_KEY_BY_RANK, FLOWER_ID, ironKeys, mailAttachments, defaultRows, ironKeyText, flowerText, flowersOfBox, TIERS, MAX_LV, MAIL_TYPE, dayKey, tierOf, maxLvOf, maxFight, damageOf, bossTeam, engineQuality, rankBox,
   info: whenReady(info), rank: whenReady(rank), startFight, applyFight, dailyMail, ensureLoaded,
   // T191: gỡ dòng theo `pred` khỏi bảng đang nạp (fn = hàm lọc thuần của cross_clean) rồi lưu.
   purgeWith: (pred, fn) => { if (!boardLoaded()) return 0; const r = fn(board(), pred); if (r) save(); return r; },
