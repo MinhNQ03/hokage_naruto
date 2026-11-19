@@ -316,7 +316,7 @@ function say(type, msgIn, opts) {
   if (t === TYPE.GUILD) {
     const g = guildOf(me);
     if (!g) return { error: "bạn chưa vào bang hội" };
-    const r = row(msg, { type: t, send_to: -1, fight_record_id: fight, guild_id: g.id });
+    const r = row(msg, Object.assign({ type: t, send_to: -1, fight_record_id: fight, guild_id: g.id }, o.extra || {}));
     const list = b.guild[g.id] || (b.guild[g.id] = []);
     push(list, r);
     if (fight) keepFight(b, fight, findFight(fight));
@@ -343,7 +343,7 @@ function say(type, msgIn, opts) {
     toPlayers([to], { func_name: "Chat", data: { chat: r, value: 0 } }, me);
     return { chat: r };
   }
-  const r = row(msg, { type: TYPE.WORLD, send_to: 0, fight_record_id: fight });
+  const r = row(msg, Object.assign({ type: TYPE.WORLD, send_to: 0, fight_record_id: fight }, o.extra || {}));
   push(b.world, r);
   if (fight) keepFight(b, fight, findFight(fight));
   save(sid);
