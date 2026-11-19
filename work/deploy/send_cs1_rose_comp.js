@@ -45,14 +45,25 @@ async function writeMarker(pool, day, pids) {
 }
 
 // opt: { day, apply } — trả { day, rows, total, applied, tried }.
+// ĐỘC LẬP với code J340 (chạy được cả trên server CHƯA deploy J340): số Hoa Hồng tính thẳng từ
+// ConfigData — dòng cs_arena_rank_box đúng dải cấp + hạng ⇒ box_id ⇒ dòng box_drop item 10120 (rương
+// 81951.. = 89/55/34/21/13/8/5/3/2), y hệt cross_arena.mailJob("1v1") của J340 khi không có ghi đè admin.
+const FLOWER_ID = 10120;
+function rosesFor(CONF, level, rank) {
+  const r = Number(rank) || 0;
+  const row = (CONF.cs_arena_rank_box || []).find((b) => Number(b.level) === Number(level) && Number(b.box_id)
+    && r >= Number(b.rank_start) && r <= Number(b.rank_end));
+  if (!row) return 0;
+  const f = (CONF.box_drop || []).find((x) => Number(x.box_id) === Number(row.box_id) && Number(x.type) === 1 && Number(x.item_id) === FLOWER_ID);
+  return f ? Number(f.amount) || 0 : 0;
+}
 async function run(opt) {
   const CA = require(path.join(ROOT, "server/cross_arena"));
-  const RR = require(path.join(ROOT, "server/rank_rewards"));
+  const CONF = require(path.join(ROOT, "decoded/res_vn/res/ConfigData.json"));
   const MAIL = require(path.join(ROOT, "server/mail_store"));
   const { pool } = require(path.join(ROOT, "server/db/config"));
   const day = String(opt.day || DAY_DEFAULT);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error("--day phải là YYYY-MM-DD");
-  await RR.load(true).catch(() => null);
   await CA.ensureLoaded();
   const d = CA.data();
   const snap = ((d.snap || {})["1v1"] || {})[day];
@@ -77,10 +88,9 @@ async function run(opt) {
   for (const [pid, rank] of rankOf) {
     const ch = real.get(pid);
     if (!ch) continue;
-    const job = CA.mailJob("1v1", rank, ch.level);
-    if (!job) continue;
-    const rose = job.items.filter((it) => Number(it.item_id) === CA.FLOWER_ID).reduce((a, it) => a + (Number(it.amount) || 0), 0);
-    if (!(rose > 0)) continue;                     // quà admin ghi đè không có Hoa Hồng: không bù trùng
+    const rose = rosesFor(CONF, ch.level, rank);
+    if (!(rose > 0)) continue;
+    const job = { items: [{ type: 1, item_id: FLOWER_ID, amount: rose }], bonusPoint: 0 };
     rows.push({ pid, name: ch.name, rank, level: ch.level, amount: rose, job, done: done[pid] !== undefined });
   }
   rows.sort((a, b) => a.rank - b.rank);
