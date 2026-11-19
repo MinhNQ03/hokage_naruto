@@ -308,3 +308,5 @@ tục; xem `work/tools/t10_verify.js` mục "bug của job song song"). Còn #12
   - 193 ninja trong config (không phải 287) đều có `awake_task_ids` ⇒ nhánh lỗi #79 không tái hiện.
 
 - [ĐỂ SAU 18/11] LSV 7v7 luật điều 1 (CS_ShadowExplain_rule, vn.json gốc): "người đứng đầu mỗi chiến trường + tất cả thành viên bang nhận thưởng đấu tay đôi bổ sung qua thư" — server CHƯA làm; chữ luật vẫn còn câu này. Người dùng: note lại làm sau (cần chốt quà).
+
+- [OPEN] Túi đồ: dùng đồ (vd hộp 10090) xong nhãn số lượng trên ô đôi khi không cập nhật (it.amount đổi, label cũ) — có cả ở rel70 TRƯỚC J317 (j317_bag_side.js bước C). Chưa tìm gốc.
