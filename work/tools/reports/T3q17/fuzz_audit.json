@@ -1,9 +1,690 @@
 {
- "port": 8961,
- "commands": 292,
- "cases": 4964,
- "failures": [],
- "fails": 0,
+ "port": 31738,
+ "commands": 342,
+ "cases": 5814,
+ "failures": [
+  {
+   "cmd": "KEYS",
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "KEYS",
+   "params": [],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "KEYS",
+   "params": [
+    0
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "KEYS",
+   "params": [
+    -1
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "KEYS",
+   "params": [
+    99999
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "KEYS",
+   "params": [
+    ""
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "KEYS",
+   "params": [
+    "x",
+    "y"
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "KEYS",
+   "params": [
+    null
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "KEYS",
+   "params": [
+    {}
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "KEYS",
+   "params": [
+    []
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "KEYS",
+   "params": [
+    1,
+    -1
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "KEYS",
+   "params": [
+    true
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "KEYS",
+   "params": [
+    0.5
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "KEYS",
+   "params": [
+    9007199254740991
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "KEYS",
+   "params": [
+    "' OR 1=1 --"
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "KEYS",
+   "params": [
+    {
+     "id": -1,
+     "count": -1
+    }
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "KEYS",
+   "params": {
+    "id": -1
+   },
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "OpponentInfo",
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "OpponentInfo",
+   "params": [],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "OpponentInfo",
+   "params": [
+    0
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "OpponentInfo",
+   "params": [
+    -1
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "OpponentInfo",
+   "params": [
+    99999
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "OpponentInfo",
+   "params": [
+    ""
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "OpponentInfo",
+   "params": [
+    "x",
+    "y"
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "OpponentInfo",
+   "params": [
+    null
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "OpponentInfo",
+   "params": [
+    {}
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "OpponentInfo",
+   "params": [
+    []
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "OpponentInfo",
+   "params": [
+    1,
+    -1
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "OpponentInfo",
+   "params": [
+    true
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "OpponentInfo",
+   "params": [
+    0.5
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "OpponentInfo",
+   "params": [
+    9007199254740991
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "OpponentInfo",
+   "params": [
+    "' OR 1=1 --"
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "OpponentInfo",
+   "params": [
+    {
+     "id": -1,
+     "count": -1
+    }
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "OpponentInfo",
+   "params": {
+    "id": -1
+   },
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "STATE_NAME",
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "STATE_NAME",
+   "params": [],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "STATE_NAME",
+   "params": [
+    0
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "STATE_NAME",
+   "params": [
+    -1
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "STATE_NAME",
+   "params": [
+    99999
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "STATE_NAME",
+   "params": [
+    ""
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "STATE_NAME",
+   "params": [
+    "x",
+    "y"
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "STATE_NAME",
+   "params": [
+    null
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "STATE_NAME",
+   "params": [
+    {}
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "STATE_NAME",
+   "params": [
+    []
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "STATE_NAME",
+   "params": [
+    1,
+    -1
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "STATE_NAME",
+   "params": [
+    true
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "STATE_NAME",
+   "params": [
+    0.5
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "STATE_NAME",
+   "params": [
+    9007199254740991
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "STATE_NAME",
+   "params": [
+    "' OR 1=1 --"
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "STATE_NAME",
+   "params": [
+    {
+     "id": -1,
+     "count": -1
+    }
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "STATE_NAME",
+   "params": {
+    "id": -1
+   },
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "params": [],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "params": [
+    0
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "params": [
+    -1
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "params": [
+    99999
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "params": [
+    ""
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "params": [
+    "x",
+    "y"
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "params": [
+    null
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "params": [
+    {}
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "params": [
+    []
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "params": [
+    1,
+    -1
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "params": [
+    true
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "params": [
+    0.5
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "params": [
+    9007199254740991
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "params": [
+    "' OR 1=1 --"
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "params": [
+    {
+     "id": -1,
+     "count": -1
+    }
+   ],
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "TYPES",
+   "params": {
+    "id": -1
+   },
+   "kind": "handler-throw",
+   "msg": "Máy chủ đang gặp sự cố, vui lòng thử lại"
+  },
+  {
+   "cmd": "firstGiftRows",
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "firstGiftRows",
+   "params": [],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "firstGiftRows",
+   "params": [
+    0
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "firstGiftRows",
+   "params": [
+    -1
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "firstGiftRows",
+   "params": [
+    99999
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "firstGiftRows",
+   "params": [
+    ""
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "firstGiftRows",
+   "params": [
+    "x",
+    "y"
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "firstGiftRows",
+   "params": [
+    null
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "firstGiftRows",
+   "params": [
+    {}
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "firstGiftRows",
+   "params": [
+    []
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "firstGiftRows",
+   "params": [
+    1,
+    -1
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "firstGiftRows",
+   "params": [
+    true
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "firstGiftRows",
+   "params": [
+    0.5
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "firstGiftRows",
+   "params": [
+    9007199254740991
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "firstGiftRows",
+   "params": [
+    "' OR 1=1 --"
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "firstGiftRows",
+   "params": [
+    {
+     "id": -1,
+     "count": -1
+    }
+   ],
+   "kind": "bad-data",
+   "data": null
+  },
+  {
+   "cmd": "firstGiftRows",
+   "params": {
+    "id": -1
+   },
+   "kind": "bad-data",
+   "data": null
+  }
+ ],
+ "fails": 85,
  "nonVietnameseMessages": [],
- "failedCases": 0
+ "failedCases": 85
 }

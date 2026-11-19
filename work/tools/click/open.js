@@ -58,6 +58,12 @@ const SCREENS = {
     markers: ["Làm mới", "Quy tắc"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; m.goWujinTower();`),
   },
+  // J338b: Tháp Mở rộng độ khó 11 (goods2 19001) — MainScene.goWujinTowerEX đọc
+  // NOEndTowerView.SelectDiffcult rồi mở NOEndTowerView; đặt đúng độ khó trước khi gọi.
+  noendex11: {
+    markers: ["Làm mới", "Quy tắc"],
+    js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; NOEndTowerView.SelectDiffcult = 11; m.goWujinTowerEX();`),
+  },
   // Đấu trường: làng → màn CHỌN CHẾ ĐỘ → "VÀO ĐẤU TRƯỜNG" (PkView xếp hạng)
   arena: {
     label: "Đấu Trường",

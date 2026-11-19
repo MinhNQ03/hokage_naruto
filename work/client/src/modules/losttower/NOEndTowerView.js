@@ -526,7 +526,10 @@ var NOEndTowerView = BaseLayer.extend({
                 }
 
                 _this.initRefreshInfo()
-            }, this);
+                // J338b: delegate phải là VIEW, không phải hộp thoại — NOEndTowerRefreshDlg.toBuy gọi
+                // `_callBack()` rồi `onClose()` ngay, nên nếu đăng ký theo hộp thoại thì listener bị xoá
+                // trước khi gói BuyGoods2 về (chữ "Lượt làm mới" đứng yên ở 1).
+            }, _this);
 
             Netty.shared().sendPackage(SVRCMD.BuyGoods2, [refreshId]);
         }
