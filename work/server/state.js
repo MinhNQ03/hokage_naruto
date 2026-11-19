@@ -963,6 +963,16 @@ pools.g52003 = (pools[52003] || []).map((r) => Object.assign({}, r, { box_id: "g
   const k = purple52003 / purple52002;
   pools[52003] = pools[52003].concat(blue.map((r) => ({ box_id: 52003, type: r.type, item_id: r.item_id, amount: r.amount || 1, weight: Math.max(1, Math.round((r.weight || 0) * k)) })));
 })();
+// J325 (19/11): "Áo choàng Kage" (ninja_tool 120201) ra ~3% ở rương Nhẫn cụ cao cấp 11020 (52002 + bảo đảm 52005)
+// và huyền thoại 11030 (52003 + bảo đảm g52003). 52002/52005 = trọng số 25 như bản Kinshiki (25/811 ≈ 3.1%).
+// 52003: 168/5593 ≈ 3.0%, g52003 ×1.68 theo cùng hệ số. Áp SAU addBlueTo52003 để dòng xanh (tính từ tổng tím 52002) không đổi.
+// Idempotent: đặt trọng số tuyệt đối, chạy lại không đổi gì.
+const KAGE_CLOAK = 120201;
+const KAGE_WEIGHT = { 52002: 25, 52005: 25, 52003: 168, g52003: 168 };
+for (const id of Object.keys(KAGE_WEIGHT)) {
+  const row = (pools[id] || []).find((r) => r.item_id === KAGE_CLOAK);
+  if (row) row.weight = KAGE_WEIGHT[id];
+}
 function drawFrom(boxId) {
   const pool = pools[boxId] || [];
   if (!pool.length) return null;
@@ -1011,6 +1021,7 @@ function heroPower(h) {
 }
 
 module.exports = {
+  boxPools: pools,
   ADMIN, CONFIG, NPC_IDS, npcHero, npcHeroQ, heroQualities: qualities, heroPower, qualityUp, refreshStats, tfSelected,
   friendshipBonus, friendshipSignature, withFriendship, syncFriendship, beastBonus, guildBonus, skinBonus,
   awakeFlag, AWAKE_QUALITY, GV, NOW, heroCfg, itemCfg, currency,
