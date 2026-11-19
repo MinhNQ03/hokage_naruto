@@ -354,6 +354,22 @@ function build() {
     cb_invite_max: tune["coboss.invite_max"],
     cb_battle_keep: tune["coboss.battle_keep"],
     cb_week_heroes_count: tune["coboss.week_heroes_count"],
+    // J339 — hiệu ứng mùa ở làng (SeasonFx). `theme` ĐÃ tính theo khung ngày: ngoài khung ⇒ 0.
+    season_theme: (function () {
+      const t = Number(tune["season.theme"]) || 0;
+      if (t !== 1 && t !== 2) return 0;
+      const from = Number(tune["season.from"]) || 0;
+      const to = Number(tune["season.to"]) || 0;
+      if (!from && !to) return t;
+      // Ngày VN (UTC+7) dạng YYYYMMDD, so sánh số nguyên như season.from/season.to.
+      const d = new Date(Date.now() + 7 * 3600 * 1000);
+      const ymd = d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+      if (from && ymd < from) return 0;
+      if (to && ymd > to) return 0;
+      return t;
+    })(),
+    season_density: Math.max(0, Math.min(120, Number(tune["season.density"]) || 0)),
+    season_overlay: Number(tune["season.overlay"]) === 1 ? 1 : 0,
   };
   return v;
 }

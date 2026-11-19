@@ -1,0 +1,62 @@
+J339 — HIỆU ỨNG MÙA CHO LÀNG (tuyết rơi Giáng sinh; dùng lại cho Tết) — BẬT/TẮT BẰNG 1 CÔNG TẮC
+
+Bạn làm trong worktree hiện tại (nhánh task/J339-season-fx, tách từ master). Commit tại đây. KHÔNG build, KHÔNG deploy,
+KHÔNG đụng work/client/src/mainCtrl/Game.js, KHÔNG sửa ConfigData.json / res/language / src/Config*.js (không đi qua
+cập nhật nóng). Tìm code bằng MCP codebase-memory TRƯỚC (project home-minhnq03-Downloads-ninja-worktrees-master),
+đọc đúng đoạn (sed -n a,bp), không đọc cả file lớn. ES5 thuần (không let/const/arrow/template) — client chạy cả JSB
+(iOS/Android) lẫn web. Không dùng node sau removeFromParent (JSB: "Invalid Native Object").
+
+MỤC TIÊU (người dùng 19/11): sắp Giáng sinh → làng có TUYẾT TRẮNG RƠI. Làm thành BỘ CÔNG CỤ dùng lại được: hết mùa
+về nền bình thường bằng config 0/1; mùa sau (Tết: hoa mai/hoa đào rơi) chỉ đổi preset, không viết lại.
+
+1) SERVER — công tắc (work/server/tunables.js, nhóm mới "season"):
+   - season.theme: 0 = tắt (MẶC ĐỊNH), 1 = Giáng sinh (tuyết), 2 = Tết (hoa mai vàng rơi — chỉ cần preset màu/hình
+     cánh hoa vẽ bằng code, không ảnh).
+   - season.from / season.to: ngày bắt đầu/kết thúc dạng YYYYMMDD (0 = không giới hạn). Ngoài khung ngày ⇒ coi như 0.
+   - season.density: số hạt tối đa trên màn, mặc định 60, min 0, max 120.
+   - season.overlay: 0/1 — bật lớp ảnh phủ làng (tuyết phủ mái) KHI có ảnh; mặc định 0 (ảnh sẽ có sau).
+   Gửi xuống client theo cách các cờ khác đang gửi (xem RuleVars cb_enabled — rule_vars.js, J324 dùng cb_enabled để
+   ẩn/hiện icon Huyết Nguyệt). Thêm biến rv: season_theme (đã tính theo khung ngày), season_density, season_overlay.
+   Admin chỉnh được vì tunables tự hiện trong trang Thông số server.
+
+2) CLIENT — module mới work/client/src/modules/season/SeasonFx.js (+ thêm vào work/client/src/Files.js đúng thứ tự,
+   xem CoBossHub.js được thêm ở Files.js:583):
+   - SeasonFx.install(mainSceneLayer): gọi trong MainScene onEnter (xem chỗ CoBoss.installEntry + timer thử lại 0.6/
+     1.8/4/8 s ở MainScene.js ~4003-4018; làm y vậy, idempotent qua cờ trên host, ví dụ host._seasonFx).
+   - Đọc theme/density/overlay từ rule vars (cách CoBossHub đọc cb_enabled). theme 0 ⇒ không tạo gì; nếu đã tạo ⇒ gỡ.
+   - Hạt rơi: vẽ bằng cc.DrawNode (bông tuyết 6 cánh như ~/Downloads/waydroid_games/extract/odyssey_xmas.js — tham
+     khảo cách vẽ drawSegment 6 tia + nhánh; tuyết nhỏ có thể là drawDot), mỗi hạt 1 node con của MỘT layer riêng
+     z cao hơn nền làng nhưng THẤP hơn mọi nút/menu/popup (tìm z-order của nền và của UI trong MainScene; hạt KHÔNG
+     được che hay bắt chạm: layer không có touch listener).
+   - Chuyển động: rơi xuống 30–80 px/s, lắc ngang hình sin nhẹ, kích thước 3 cỡ, opacity 120–230, xoay chậm; ra khỏi
+     đáy thì đặt lại lên đỉnh (TÁI DÙNG node, không tạo/xoá liên tục). Dùng MỘT scheduleUpdate/schedule cho cả layer,
+     không runAction cho từng hạt.
+   - HIỆU NĂNG (bắt buộc): tổng hạt ≤ density; khi có popup/layer toàn màn che làng hoặc MainScene không phải scene
+     đang chạy ⇒ dừng update + ẩn layer (tìm cách MainScene biết đang có popup — J317/J316 đã có khái niệm; nếu không
+     có, kiểm cc.director.getRunningScene() !== scene của làng). onExit ⇒ unschedule + gỡ sạch.
+   - Preset theme 2 (Tết): cánh hoa vàng/hồng nhạt (drawPoly hình giọt), cùng cơ chế.
+   - Overlay (chuẩn bị sẵn, chưa có ảnh): nếu season_overlay=1 và tồn tại res/season/xmas_overlay.png (hoặc
+     tet_overlay.png) thì đặt sprite phủ đúng khung nền làng (cùng anchor/position/scale với nền — tìm node nền làng
+     trong MainScene). Thiếu ảnh ⇒ bỏ qua êm, không lỗi. Thêm "season" vào UI_RES_DIRS của work/tools/hotfix/make.js
+     (xem cách "huyet_nguyet"/"pay_card" được thêm) để ảnh sau này đi qua cập nhật nóng.
+
+3) XUẤT ẢNH NỀN LÀNG cho người dùng tạo ảnh tuyết phủ:
+   - Tìm (các) ảnh nền làng mà MainScene dùng (file png/jpg trong work/client/res… hoặc frame trong atlas — nếu là
+     atlas thì cắt frame ra bằng python PIL theo plist). Ghi ra
+     work/tools/reports/J339/village_bg/<tên>.png đúng độ phân giải gốc + 1 ảnh chụp màn làng thật (web) để đối chiếu
+     vị trí. Ghi rõ trong báo cáo: tên file, kích thước, nền gồm mấy lớp, lớp nào cần phủ tuyết.
+
+4) TEST (bắt buộc, KHÔNG tự chế kết quả):
+   - Server: work/tools/tests/t339_season.js (mẫu: t324_coboss_gate.js) — theme 0 mặc định ⇒ rv season_theme=0; theme 1
+     trong khung ngày ⇒ 1; ngoài khung ngày ⇒ 0; density bị kẹp trong [0,120]. Chạy:
+     PGDATABASE=ninja_test node work/tools/tests/t339_season.js > /tmp/t339.out 2>&1; grep TỔNG /tmp/t339.out
+     và t181_rule_vars.js (chữ luật/rv), t324_coboss_gate.js.
+   - Client bấm thật trên web (work/tools/click, slot 59; xem scenario mẫu work/tools/click/scenarios/j324b_coboss_click.js
+     và cách env.sh up/down): (a) theme=1 ⇒ có tuyết rơi trên làng (2 ảnh chụp cách nhau 1 s, hạt đổi vị trí);
+     (b) bấm 3 nút làng (Thư, Túi, Đấu trường) vẫn mở đúng — tuyết không chặn chạm; (c) mở túi ⇒ hạt dừng/ẩn, đóng túi
+     ⇒ chạy lại; (d) theme=0 (đổi tunable, vào lại làng) ⇒ không còn hạt nào, không lỗi JS; (e) đo FPS/thời gian khung
+     làng có và không có tuyết (work/tools/click có công cụ đo perf của J316/J317 — dùng lại), báo số. Lặp (a)–(d) 3 lần.
+     Xem ảnh chụp, ghi đường dẫn. env.sh down 59 khi xong. Chỉ kill PID của mình, KHÔNG pkill -f.
+
+BÁO CÁO CUỐI (≤ 20 dòng): file:dòng đã sửa; tunables + rv mới; TỔNG test thật; kết quả click ×3 + số FPS có/không
+tuyết; đường dẫn ảnh nền làng đã xuất (mục 3) + đường dẫn ảnh chụp; điều gì CHƯA làm được.

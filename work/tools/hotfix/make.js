@@ -89,7 +89,7 @@ function parseArgs(argv) {
 // Tệp thương hiệu nằm trong repo, pack.sh chép vào res/ của gói (BRAND_FILES trong pack.sh).
 // KHÔNG chép cả work/client/res: đó là cây tài nguyên của bản web, không phải thứ đóng trong gói.
 // Thư mục ảnh giao diện mới trong work/client/res/ (mỗi màn mới có ảnh riêng ⇒ thêm tên vào đây).
-const UI_RES_DIRS = ["leaderboard", "battlepass_dev", "gem_new", "lb_reward", "skin_ui", "cross_choose", "huyet_nguyet", "pay_card"];
+const UI_RES_DIRS = ["leaderboard", "battlepass_dev", "gem_new", "lb_reward", "skin_ui", "cross_choose", "huyet_nguyet", "pay_card", "season"];
 // T269 (16/11): skin_ui suýt phát thiếu (chỉ code, không ảnh) vì quên thêm tên ở trên ⇒ chặn bằng code:
 // thư mục THẬT (không symlink) trong work/client/res mà resource.js dùng "res/<dir>/" phải có trong UI_RES_DIRS.
 (function guardUiResDirs() {

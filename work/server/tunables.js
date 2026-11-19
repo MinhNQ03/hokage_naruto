@@ -1356,6 +1356,40 @@ const DEFS = {
     src: "J318 (quyết định người dùng 19/11)",
     warn: null,
   },
+
+  // ===== J339 — HIỆU ỨNG MÙA CHO LÀNG (work/client/src/modules/season/SeasonFx.js) ==============
+  // Người dùng 19/11: sắp Giáng sinh ⇒ làng có tuyết trắng rơi. Một bộ công tắc dùng lại cho mùa sau.
+  // Client đọc qua RuleVars: season_theme (đã tính theo khung ngày), season_density, season_overlay.
+  "season.theme": {
+    def: 0, min: 0, max: 2, unit: "0/1/2",
+    desc: "Hiệu ứng mùa ở làng: 0 = TẮT (mặc định), 1 = Giáng sinh (tuyết trắng rơi), 2 = Tết (cánh hoa mai/đào rơi). Ngoài khung season.from-season.to thì server coi như 0.",
+    src: "J339 — yêu cầu người dùng 19/11 (Giáng sinh; dùng lại cho Tết)",
+    warn: null,
+  },
+  "season.from": {
+    def: 0, min: 0, max: 99991231, unit: "YYYYMMDD",
+    desc: "Ngày BẮT ĐẦU hiệu ứng mùa (YYYYMMDD, giờ UTC+7). 0 = không giới hạn.",
+    src: "J339 — yêu cầu người dùng 19/11",
+    warn: null,
+  },
+  "season.to": {
+    def: 0, min: 0, max: 99991231, unit: "YYYYMMDD",
+    desc: "Ngày KẾT THÚC hiệu ứng mùa (YYYYMMDD, giờ UTC+7, tính cả ngày này). 0 = không giới hạn.",
+    src: "J339 — yêu cầu người dùng 19/11",
+    warn: null,
+  },
+  "season.density": {
+    def: 60, min: 0, max: 120, unit: "hạt",
+    desc: "Số hạt tối đa trên màn của hiệu ứng mùa (0 = không vẽ hạt).",
+    src: "J339 — yêu cầu người dùng 19/11",
+    warn: null,
+  },
+  "season.overlay": {
+    def: 0, min: 0, max: 1, unit: "0/1",
+    desc: "Lớp ảnh phủ làng (tuyết phủ mái). Chỉ có tác dụng KHI đã có res/season/xmas_overlay.png (hoặc tet_overlay.png); thiếu ảnh thì bỏ qua.",
+    src: "J339 — yêu cầu người dùng 19/11 (ảnh sẽ có sau)",
+    warn: null,
+  },
 };
 
 const KEYS = Object.keys(DEFS);
