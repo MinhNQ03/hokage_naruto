@@ -247,3 +247,4 @@ Không được: lùi tính năng không liên quan vì đoán; kết luận "se
 - Vì sao lọt: test T313 gọi `ensureLoaded()` rồi seed — không bao giờ có cảnh "restart, chưa ai đăng nhập, nhịp nền chạy".
 - LUẬT: kho chung (server_state) chỉ được GHI sau khi đã nạp thật từ DB (cờ `loaded`, `dirty()` từ chối nếu chưa). Mọi việc thêm/sửa NHỊP NỀN (setInterval, dueAll, sweep, startBackfill) ⇒ bắt buộc test: seed DB → require module mới → gọi nhịp TRƯỚC login → DB không đổi (mẫu t305). Review phải hỏi "nhịp này chạy lúc chưa ai login thì sao?".
 - Trước deploy server có đụng ghi DB: chụp dòng server_state liên quan (backup 03:30 hằng ngày chỉ đủ khôi phục tới sáng).
+- 19/11 J338: `click/env.sh down` giết MỌI tiến trình có cwd trong clone ⇒ regress chạy song song trong CÙNG clone mất mock giữa chừng (ECONNREFUSED, 3 test đỏ giả). Click và regress cùng lúc ⇒ khác clone, hoặc chạy nối tiếp.

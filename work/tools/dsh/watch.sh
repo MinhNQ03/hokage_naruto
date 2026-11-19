@@ -8,8 +8,15 @@
 label=$1; stall=${2:-15}; spin=${SPIN:-20}; maxmin=${MAX_MIN:-150}
 # 2026-11-10 J127b: SPIN=4 giết job khi còn đang đọc code (chưa kịp sửa) ⇒ sàn 8 phút.
 [ "$spin" -lt 8 ] && spin=8
+# 19/11 J338: quên WATCH_REPO ⇒ theo dõi nhầm thư mục chính, báo DONE sau 90 s khi job còn chạy.
+# ⇒ không có WATCH_REPO thì tự tìm clone có .err của label (mới nhất); không thấy ở đâu ⇒ dừng, không đoán.
+if [ -z "${WATCH_REPO:-}" ]; then
+  found=$(ls -t "$HOME"/Downloads/ninja-worktrees/*/work/tools/reports/dsh/"$label".err 2>/dev/null | head -1)
+  [ -n "$found" ] && WATCH_REPO="${found%/work/tools/reports/dsh/*}"
+fi
 cd "${WATCH_REPO:-$(dirname "$0")/../../..}" || exit 1
 err="work/tools/reports/dsh/$label.err"
+[ -f "$err" ] || { sleep 20; [ -f "$err" ] || { echo "watch: không thấy $err ở $(pwd) — đặt WATCH_REPO=<clone>"; exit 1; }; }
 start=$(date +%s)
 sig() { { git rev-parse HEAD; git status --porcelain; git diff --stat; } 2>/dev/null | md5sum | cut -c1-12; }
 sig0=$(sig); sigt=$(date +%s)
