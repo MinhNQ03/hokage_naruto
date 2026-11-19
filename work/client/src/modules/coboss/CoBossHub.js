@@ -66,7 +66,7 @@ var CoBoss = {
         var item = new cc.MenuItemSprite(this.iconSprite(false), this.iconSprite(true), function () { CoBoss.open(); }, layer);
         item.setPosition(0, 0);
         var size = item.getContentSize();
-        item.setScale(72 / Math.max(size.width, size.height));
+        item.setScale(0.8);   // J344: = nút lân cận (MainScene.js:1042/1055 setScale(0.8)); ảnh icon_lang 100x100, vòng tròn 81px ⇒ 65px như icon_libao
         host.addChild(item);
         host._cobossEntry = item;
     },
@@ -77,8 +77,7 @@ var CoBoss = {
         var art = null;
         try { var icTex = cc.textureCache.addImage('res/huyet_nguyet/icon_lang.png'); if (icTex) art = cc.Sprite.create(icTex); } catch (eIc) { art = null; }
         if (art) {
-            art.setScale(86 / 100);
-            art.setPosition(50, 56);
+            art.setPosition(50, 50);
             sprite.addChild(art);
         } else {
             var rim = cc.DrawNode.create();
@@ -94,8 +93,8 @@ var CoBoss = {
                 sprite.addChild(portrait);
             }
         }
-        var label = new cc.LabelTTF('HUYẾT NGUYỆT', 'Arial', 17);
-        label.setPosition(50, -8);
+        var label = new cc.LabelTTF('HUYẾT NGUYỆT', 'Arial', 15);
+        label.setPosition(50, 18);   // J344: đè đáy vòng tròn như nhãn in sẵn của icon lân cận
         label.setColor(cc.color(255, 205, 140));
         label.enableStroke(cc.color(52, 8, 14), 2);
         sprite.addChild(label);
