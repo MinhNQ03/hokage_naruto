@@ -833,25 +833,25 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_hp_1": {
-    def: 1, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 0.2, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 1.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
   },
   "coboss.diff_hp_2": {
-    def: 2, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 1, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 2.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
   },
   "coboss.diff_hp_3": {
-    def: 3.5, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 1.4, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 3.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
   },
   "coboss.diff_hp_4": {
-    def: 6, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 4, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 4.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
@@ -881,7 +881,7 @@ const DEFS = {
     warn: null,
   },
   "coboss.boss_hp_base": {
-    def: 50000, min: 1, max: 1000000000000, unit: "máu",
+    def: 10000, min: 1, max: 1000000000000, unit: "máu",
     desc: "Hợp Kích: máu boss độ khó 1 (các độ khó sau nhân diff_hp_*).",
     // Thay máu gốc của Vĩ thú trong ConfigData (bậc 1 chỉ vài nghìn) để trận dài đúng nhịp đội 5 ninja.
     src: "work/tools/reports/T279_coboss_design.md §3 + work/server/guild_boss.js teamFor (Vĩ thú chapter_npc)",
