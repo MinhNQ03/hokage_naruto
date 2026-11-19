@@ -23,7 +23,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const common = require("./common");
     const { result } = await common.prepare({ name: "j321_coboss_min", fixture: {} });
     const ev = async (js) => (await lib.getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent(js))).value;
-    const clk = async (label) => { try { const o = execFileSync(process.execPath, [path.join(__dirname, "../act.js"), "--slot", String(slot), "--click", label, "--json"], { encoding: "utf8", timeout: 40000 }); console.log("  act " + label + " => " + o.slice(0, 260).replace(/\n/g, " ")); return /"ok":\s*true/.test(o); } catch (e) { return false; } };
+    let lastAct = {};
+    const clk = async (label) => { try { const o = execFileSync(process.execPath, [path.join(__dirname, "../act.js"), "--slot", String(slot), "--click", label, "--json"], { encoding: "utf8", timeout: 40000 }); try { lastAct = JSON.parse(o.slice(o.indexOf("{"))); } catch (e) { lastAct = {}; } return !!lastAct.ok; } catch (e) { return false; } };
     const texts = async () => (await common.labels(c));
     const aSrv = Number((dbq("SELECT server_id FROM characters WHERE id = " + Number(acc.character_id)).shift() || {}).server_id) || 1;
     const mock = "http://127.0.0.1:" + c.mock;
@@ -43,8 +44,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     result.check("thẻ độ khó hiện 'Cần ≥N người' (1/2/3/3)", /Cần ≥1 người/.test(hub) && /Cần ≥2 người/.test(hub) && /Cần ≥3 người/.test(hub), (hub.match(/Cần ≥\d người/g) || []).join(","));
     await lib.shot(c, path.join(shots, "hub_cards.png"));
     for (let rep = 1; rep <= 3; rep += 1) {
+        await sleep(rep > 1 ? 6000 : 0);   // để trận trước chốt xong, rồi dọn
+        bots.forEach((B) => { B.msgs.length = 0; });
+        for (let k = 0; k < 3 && /CHƯA HẠ|CHIẾN THẮNG/.test((await texts()).join("|")); k += 1) { await clk("ĐÓNG"); await sleep(1000); }
         await ev("(function(){CoBoss.view.request('CoBossLeave',[]);return 1})()"); await sleep(1500);
         await ev("(function(){CoBoss.view.request('CoBossCreate',[3,1]);return 1})()"); await sleep(2200);
+        if (rep > 1) await lib.shot(c, path.join(shots, "r" + rep + "_start.png"));
         const code = await ev("(function(){var r=CoBoss.view._info&&CoBoss.view._info.room;return r?r.code:''})()");
         result.check("rep" + rep + " tạo phòng độ khó 3", /^\d{6}$/.test(String(code)), String(code));
         for (const B of bots.slice(0, 1)) await B.rpc("CoBossLeave", []);
@@ -64,6 +69,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const msg = await ev("(function(){return CoBoss.view._msg||''})()");
         await dbg("afterClick");
         const t3 = (await texts()).join("|");
+        result.check("rep" + rep + " bấm nút thật ⇒ KHÔNG gửi CoBossRank/lệnh nào", clicked && !(lastAct.cmds || []).length, JSON.stringify(lastAct.cmds || []));
         result.check("rep" + rep + " bấm nút ⇒ thông báo hiện, chưa có trận", /cần ít nhất 3 người/.test(String(msg)) && /cần ít nhất 3 người/.test(t3), String(msg));
         if (rep === 1) await lib.shot(c, path.join(shots, "r1_blocked_msg.png"));
         const gotB = bots[0].msgs.some((m) => m.func_name === "CoBossBattle");

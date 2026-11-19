@@ -833,7 +833,7 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_hp_1": {
-    def: 1, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 0.2, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 1.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,

@@ -132,6 +132,7 @@ const noCobossKey = async (pid) => {
   let r = await rpc(A, "CoBossInfo");
   check(!!errOf(r) && errText(r).includes("cấp"), "cấp 60 < open_lv 999 ⇒ Info bị chặn, câu tiếng Việt", errText(r).slice(0, 90));
   await setTune("open_lv", 40);
+  await setTune("boss_hp_base", 100000);   // J321: boss d1 mặc định chỉ 2000 máu, một người hạ trước khi người khác ra đòn ⇒ test thưởng nhiều người cần trận đủ dài
   const i0 = D(await rpc(A, "CoBossInfo"));
   check(!errOf(await rpc(A, "CoBossInfo")) && i0.keys >= 3 && i0.turns && i0.turns.help === 10 && i0.key_item === 10410,
     "Info: nhận 3 Chìa sắt/ngày (item 10410) + 10 lượt trợ giúp", JSON.stringify({ keys: i0.keys, turns: i0.turns }));

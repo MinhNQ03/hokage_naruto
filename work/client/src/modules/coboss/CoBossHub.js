@@ -104,6 +104,19 @@ var CoBoss = {
 };
 
 // Nạp trước ảnh Huyết Nguyệt (1 lần/lần chơi) — tránh sprite rỗng ở lần mở đầu (texture async).
+// J321 — vùng chạm THẬT: onTouchBegan của cc.EventListener KHÔNG tự thử trúng ⇒ trước đây nút trên cùng (tab BXH)
+// nuốt mọi cú chạm trong Hub. Chỉ nhận khi điểm chạm nằm trong hộp của `node` và cả chuỗi cha đang hiện.
+CoBoss.touchHit = function (node, touch) {
+    try {
+        for (var n = node; n; n = n.getParent ? n.getParent() : null) {
+            if (n.isVisible && !n.isVisible()) return false;
+        }
+        var p = node.convertToNodeSpace(touch.getLocation());
+        var s = node.getContentSize();
+        return p.x >= 0 && p.y >= 0 && p.x <= s.width && p.y <= s.height;
+    } catch (e) { return false; }
+};
+
 // Chặn chạm xuyên lớp phủ (dim) để nút phía sau không bấm được khi đang mở popup/kết quả/luật.
 CoBoss.blockTouch = function (node) {
     try {
@@ -313,7 +326,8 @@ var CoBossHub = BaseLayer.extend({
         cc.eventManager.addListener(cc.EventListener.create({
             event: cc.EventListener.TOUCH_ONE_BY_ONE,
             swallowTouches: true,
-            onTouchBegan: function () {
+            onTouchBegan: function (touch) {
+                if (!CoBoss.touchHit(hit, touch)) return false;
                 if (typeof cb === 'function') cb.call(self);
                 return true;
             }
@@ -343,8 +357,9 @@ var CoBossHub = BaseLayer.extend({
         cc.eventManager.addListener(cc.EventListener.create({
             event: cc.EventListener.TOUCH_ONE_BY_ONE,
             swallowTouches: true,
-            onTouchBegan: function () {
+            onTouchBegan: function (touch) {
                 if (!self._content) return false;
+                if (!CoBoss.touchHit(hit, touch)) return false;
                 self._tab = key; self._pick = null; self.render();
                 if (key === 'rank' && !self._rank) self.request('CoBossRank', [0]);
                 if (key === 'room' && !self._rooms) self.request('CoBossList', [0], function (d) { self._rooms = d.rooms || []; self.render(); });
@@ -418,7 +433,11 @@ var CoBossHub = BaseLayer.extend({
         var t = String(this._msg || '');
         // Thông báo "thiếu người" giữ 6 giây dù nhịp làm mới phòng xoá _msg.
         if (!t && this._stickyMsg && Date.now() - this._stickyMsg.at < 6000) t = this._stickyMsg.text;
-        if (this._msgLabel) this._msgLabel.setString(t);
+        if (this._msgLabel) {
+            this._msgLabel.setString(t);
+            // Trong phòng: nâng dòng thông báo lên trên hàng nút (y 82) để không bị nút che.
+            this._msgLabel.setPositionY((this._info && this._info.room) ? 112 : 66);
+        }
     },
 
     // ---------- render ----------
