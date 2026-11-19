@@ -73,6 +73,7 @@ var ChatContentItemRender = ccui.Layout.extend({
             var msgY = 2;
             var msg = NumUnit.initLabel(-this.width/2 + 115, msgY, this, 22, this._obj.msg, cc.color.WHITE, null, 540, 0, 0, 1);
             ChatConst.applyVipTextEffect(msg, this._obj);
+            this.initCoBossInviteTap(String(this._obj.msg || ""));
         }
         else if(this._obj.fight_record_id > 0)   // 战斗记录信息
         {
@@ -112,6 +113,30 @@ var ChatContentItemRender = ccui.Layout.extend({
             });
             cc.eventManager.addListener(onTouch, this);
         }
+    },
+
+    // Huyết Nguyệt: dòng mời "[Huyết Nguyệt Thảo Phạt] Phòng MÃ ..." (chat bang / thế giới) - bấm để vào phòng theo mã.
+    initCoBossInviteTap : function(text) {
+        var mt = /\[Huy\u1ebft Nguy\u1ec7t Th\u1ea3o Ph\u1ea1t\]\s*Ph\u00f2ng\s+([A-Za-z0-9]+)/.exec(text);
+        if (!mt || typeof CoBoss === "undefined") return;
+        var code = mt[1], _this = this;
+        NumUnit.initLabel(this.width/2 - 150, -this.height/2 + 14, this, 18, "[Bấm để vào phòng]", cc.color(120, 230, 170), null, 0, 0, 0, 0.5);
+        var begun = false;
+        cc.eventManager.addListener(cc.EventListener.create({
+            event : cc.EventListener.TOUCH_ONE_BY_ONE,
+            swallowTouches : false,
+            onTouchBegan : function(touch, event) {
+                var target = event.getCurrentTarget();
+                var p = target.convertToNodeSpace(touch.getLocation());
+                begun = cc.rectContainsPoint(cc.rect(-_this.width/2 + 100, -_this.height/2, _this.width - 100, _this.height), p);
+                return begun;
+            },
+            onTouchEnded : function() {
+                if (!begun) return;
+                begun = false;
+                try { CoBoss.joinByCode(code); } catch (e) { NumUnit.prompts("Không vào được phòng Huyết Nguyệt"); }
+            }
+        }), this);
     },
 
     heroMessagePopup : function(){
