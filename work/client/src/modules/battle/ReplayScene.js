@@ -114,7 +114,14 @@ var ReplayLayer = cc.Layer.extend({
 
         this.onCountdown();
 
-        for (i = 0; i < BattleManager.shared().getSpeed(); ++i)
+        // T301: bước trận theo THỜI GIAN THẬT, không theo số khung hình. Bản cũ +16 ms mỗi khung × tốc độ ⇒
+        // màn 120 Hz (web/điện thoại 120 Hz) chạy x2, 30 Hz chạy x0,5 ("trong game 45s, ngoài 22s").
+        // dt của scheduler ĐÃ nhân timeScale = tốc độ x1/x3 (BattleManager.setSpeed) nên không nhân thêm.
+        // Trần 30 bước/khung (~0,5 s trận) để khung giật/tạm dừng không nhảy cóc. Huyết Nguyệt/RAID có render riêng.
+        this._replayAcc = (this._replayAcc || 0) + Math.max(0, dt || 0) * 1000;
+        var replaySteps = Math.min(30, Math.floor(this._replayAcc / _battle_runningout_split));
+        this._replayAcc = Math.min(this._replayAcc - replaySteps * _battle_runningout_split, _battle_runningout_split);
+        for (i = 0; i < replaySteps; ++i)
         {
             this._time -= _battle_runningout_split;
             this.timepoint += _battle_runningout_split;
