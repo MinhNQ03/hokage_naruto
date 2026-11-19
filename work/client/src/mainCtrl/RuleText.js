@@ -206,6 +206,7 @@ var RuleText = (function () {
             var err = (typeof pkgReader !== "undefined" && pkgReader.getPkgError) ? pkgReader.getPkgError(data) : null;
             if (err || !data || !data.data || typeof data.data !== "object") return; // server cũ/lỗi: giữ chuỗi gốc
             vars = data.data;
+            try { if (typeof SeasonFx !== "undefined") SeasonFx.preloadAtlas(); } catch (e) { /* J341: nạp sẵn atlas tuyết */ }
             if (typeof ConfigGlobalVar !== "undefined" && Number(vars.gems_slot456_lv) > 0) {
                 ConfigGlobalVar.GEM_SLOT456_OPEN_LV = Number(vars.gems_slot456_lv);
             }
@@ -214,6 +215,7 @@ var RuleText = (function () {
 
     // Gọi một lần sau khi LANSTR nạp xong (Game.js). Chỉ gói tiếng Việt.
     function install() {
+        try { if (typeof SeasonFx !== "undefined") SeasonFx.preloadAtlas(); } catch (eS) { /* J341: nạp sớm atlas tuyết theo cờ lần trước (chỉ tăng tốc lần vào đầu) */ }
         if (typeof LANSTR === "undefined" || !LANSTR || LANSTR.language !== "vn") return;
         if (installed && LANSTR.__ruleText) return;
         installed = true;

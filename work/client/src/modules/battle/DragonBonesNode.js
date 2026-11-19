@@ -126,6 +126,8 @@ DragonBonesNode.create = function(skeletonFile, textureFile, dragonBonesName, ar
 
     skeletonFile = "res/character/" + skeletonFile + ".json";
     textureFile = "res/character/" + textureFile + ".json";
+    // J341: mùa tuyết ⇒ atlas bản tuyết (cùng rect, cùng cỡ). Chưa nạp xong/không có ⇒ atlas gốc.
+    try { if (typeof SeasonFx !== "undefined") textureFile = SeasonFx.atlasFor(textureFile); } catch (e0) { /* giữ gốc */ }
     if (cc.sys.isNative)
     {
         var factory = dgb.Cocos2dxFactory.getInstance();
