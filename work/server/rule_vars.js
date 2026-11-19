@@ -300,6 +300,7 @@ function build() {
     cb_help_daily: tune["coboss.help_daily"],
     cb_help_reward: thousands(tune["coboss.help_reward_gold"]) + " vàng + " + tune["coboss.help_reward_stone"] + " kim cương mỗi lượt trợ giúp",
     cb_diff_hp_text: tune["coboss.diff_hp_1"] + " / " + tune["coboss.diff_hp_2"] + " / " + tune["coboss.diff_hp_3"] + " / " + tune["coboss.diff_hp_4"],
+    cb_min_members_text: tune["coboss.min_members_1"] + " / " + tune["coboss.min_members_2"] + " / " + tune["coboss.min_members_3"] + " / " + tune["coboss.min_members_4"],
     cb_diff_atk_text: tune["coboss.diff_atk_1"] + " / " + tune["coboss.diff_atk_2"] + " / " + tune["coboss.diff_atk_3"] + " / " + tune["coboss.diff_atk_4"],
     cb_boss_hp: thousands(tune["coboss.boss_hp_base"]),
     // T279a: các tunable này đã là ĐƠN VỊ %, không phải tỉ lệ 0..1 ⇒ KHÔNG dùng pct() (pct nhân 100

@@ -37,6 +37,8 @@ const dmgPct = (fd, n, hp) => { try { const f = JSON.parse(fd); const ks = Objec
     const top = P[0];
     return {
       solo: () => room([pk(B)], SPLIT[1]),
+      room2: () => room([pk(B), pk(B)], SPLIT[2]),
+      carry2: () => room([top, pk(bot)], SPLIT[2]),
       room3: () => room([pk(B), pk(B), pk(B)], SPLIT[3]),
       room5: () => room([pk(B), pk(B), pk(B), pk(B), pk(B)], SPLIT[5]),
       carry3: () => room([top, pk(bot), pk(bot)], SPLIT[3]),

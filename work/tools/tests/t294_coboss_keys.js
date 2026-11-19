@@ -67,8 +67,12 @@ async function solo(p, heroes) {
   const ADJUST = require(path.join(__dirname, "../../admin/api/adjust"));
   await ADJUST.grantBag({ params: [A.accountId], body: { kind: "hero", ref_id: 10010, delta: 1, reason: "T294 ninja" }, admin: { id: ADMIN_ID }, ip: "127.0.0.1" });
   for (let i = 0; i < 80; i += 1) { const rows = await pg("SELECT status FROM admin_pending_changes WHERE character_id = $1", [A.accountId]); if (!rows.length || !rows.some((r) => r.status !== "applied")) break; await sleep(150); }
+  // J321: 10010 đôi khi gây 0 sát thương ⇒ tặng thêm 10760 (vật lý, đo J195 ra sát thương ổn định) và xếp ĐẦU đội.
+  await ADJUST.grantBag({ params: [A.accountId], body: { kind: "hero", ref_id: 10760, delta: 1, reason: "T294 ninja dmg" }, admin: { id: ADMIN_ID }, ip: "127.0.0.1" });
+  for (let i = 0; i < 80; i += 1) { const rows = await pg("SELECT status FROM admin_pending_changes WHERE character_id = $1", [A.accountId]); if (!rows.length || !rows.some((r) => r.status !== "applied")) break; await sleep(150); }
   await relogin(A);
   heroes.splice(0, heroes.length, ...(await heroIds(A)));
+  heroes.sort((a, b) => (a === 10760 ? -1 : 0) - (b === 10760 ? -1 : 0));
   check(heroes.length >= 1, "tài khoản thật có ninja", heroes.length);
 
   // 1) chìa ngày: 3, cấp 1 lần

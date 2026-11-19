@@ -91,6 +91,7 @@ function weekInfo(t) {
     heroes, bonus_pct: T("week_bonus_pct"), startsAt: closeAt(now), endsAt: closeAt(now) + 7 * 86400, key: periodKey(now),
   };
 }
+const minMembers = (d) => Math.max(1, Math.round(T("min_members_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))))));
 const diffHp = (d) => T("diff_hp_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))));
 const diffAtk = (d) => T("diff_atk_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))));
 
@@ -278,7 +279,7 @@ function snap(room) {
   const q = quotasOf(room.members.length);
   return {
     code: room.code, version: room.version, diff: room.diff, open: !!room.open, host: room.host,
-    state: room.state, slots: q, autoAt: room.autoAt || 0, battleId: room.battleId || 0,
+    state: room.state, slots: q, min_members: minMembers(room.diff), autoAt: room.autoAt || 0, battleId: room.battleId || 0,
     members: room.members.map((m, i) => ({
       pid: m.pid, name: m.name, lv: m.lv, ready: !!m.ready, quota: q[i] || 0,
       online: !!S.onlineState(m.pid), icon: Number(m.icon) || 0,
@@ -372,7 +373,7 @@ function info() {
     keys: turns.left, keys_bag: turns.bag, keys_free: turns.free,
     key_item: KEY_SAT_ITEM, key_cost: Math.max(1, Math.round(T("key_cost"))), key_daily: Math.round(T("daily_reward")),
     week: { boss: wk.boss, heroes: wk.heroes, bonus_pct: wk.bonus_pct, endsAt: wk.endsAt, key: wk.key },
-    diffs: diffList().map((d) => ({ id: d, unlocked: unlockedOf(st, d), hp_mul: diffHp(d), atk_mul: diffAtk(d), reward: rewardView(d) })),
+    diffs: diffList().map((d) => ({ id: d, unlocked: unlockedOf(st, d), min_members: minMembers(d), hp_mul: diffHp(d), atk_mul: diffAtk(d), reward: rewardView(d) })),
     room: room ? snap(room) : null,
     invites: invites.map((x) => ({ code: x.code, from: x.from, boss: (roomByCode(sid, x.code) || {}).boss || wk.boss.name, diff: x.diff, expireAt: x.expireAt })),
     lastBattle: lb ? { battleId: lb.id, at: lb.at, diff: lb.diff, win: !!lb.win, bossHpPct: lb.bossHpPct, received: !!(lb.claimed || {})[st.player.id], rewards: (lb.rewards || {})[st.player.id] || [] } : null,
@@ -756,6 +757,8 @@ function prepare(room, reqId) {
   const sid = room.sid;
   const t = nowSec();
   const diff = Math.floor(Number(room.diff) || 1);
+  const need = minMembers(diff);
+  if (room.members.length < need) return { fail: E.invalidMsg("Độ khó " + Math.floor(Number(diff) || 1) + " cần ít nhất " + need + " người (phòng đang có " + room.members.length + ")") };
   const def = bossTeam(diff, t);
   if (!def.length) return { fail: E.invalidMsg("Chưa dựng được boss tuần này, thử lại sau") };
   const plan = [];
@@ -1284,5 +1287,5 @@ module.exports = {
   ensureLoaded, initAll, idle, dirty, rulesOf, addPoints, rankDay, finish, capOf, diffList, dueAll, sweep, settle, socketClosed, bossTeam, weekInfo, closeAt, periodKey, quotasOf,
   TURN_KEYS: { reward: "coboss_reward", help: "coboss_help" },
   BOSS_NAMES, WEEK_HEROES, DIFFS,
-  _bag: bag,
+  _bag: bag, _prepare: prepare, minMembers,
 };

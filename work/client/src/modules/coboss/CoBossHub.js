@@ -545,10 +545,11 @@ var CoBossHub = BaseLayer.extend({
                 self.pic(file, x, y, 180, 108, 1);
                 if (df.unlocked) {
                     self.label('Mức ' + df.id, x, y + 32, 16, cc.color(255, 236, 200));
-                    self.label('HP ×' + df.hp_mul + ' · ATK ×' + df.atk_mul, x, y + 8, 11, cc.color(240, 228, 212));
+                    self.label('HP ×' + df.hp_mul + ' · ATK ×' + df.atk_mul, x, y + 10, 11, cc.color(240, 228, 212));
                     var rw = df.reward || {};
                     self.label('Vàng ' + (rw.gold || 0) + ' · KC ' + (rw.stone || 0), x, y - 12, 10, cc.color(255, 228, 176));
                     if (rw.key) self.label('+ Chìa khóa ×' + rw.key, x, y - 28, 10, cc.color(255, 228, 176));
+                    self.label('Cần ≥' + (Number(df.min_members) || 1) + ' người', x, y - 44, 11, cc.color(255, 206, 150));
                     var touch = cc.Sprite.create(res.Touming_png);
                     var btn = new cc.MenuItemSprite(touch, touch, function () {
                         self.request('CoBossCreate', [df.id, self._open ? 1 : 0]);
@@ -787,7 +788,16 @@ var CoBossHub = BaseLayer.extend({
         });
         this.button('RỜI PHÒNG', 175, 82, 140, 40, function () { self.request('CoBossLeave', []); }, 'phu');
         if (Number(room.host) === Number(gamePlayer.id)) {
-            this.button('BẮT ĐẦU', 840, 360, 160, 42, function () { self.request('CoBossStart', []); });
+            var need = Number(room.min_members) || 1;
+            var few = room.members.length < need;
+            this.button(few ? 'CẦN ≥' + need + ' NGƯỜI' : 'BẮT ĐẦU', 840, 360, 160, 42, function () {
+                if (few) {
+                    self._msg = 'Độ khó ' + room.diff + ' cần ít nhất ' + need + ' người (phòng đang có ' + room.members.length + ').';
+                    self.showMsg();
+                    return;
+                }
+                self.request('CoBossStart', []);
+            }, few ? 'phu' : undefined);
             this.button('ĐỔI MỨC', 880, 402, 160, 26, function () {
                 self.request('CoBossSetDiff', [room.diff % 4 + 1]);
             });
@@ -1132,7 +1142,7 @@ CoBoss.showNextInvite = function () {
 
 // ---------- LUẬT (chữ + số lấy từ RuleVars: cb_*) ----------
 CoBoss.RULE_TEXT =
-    "1. Mở từ cấp {cb_open_lv}. Phòng tối đa {cb_room_size} người, chơi một mình cũng được. Tổng {cb_slots} ô ninja chia đều cho người trong phòng (1 người / 2 / 3 ...): {cb_slots_text}.\n" +
+    "1. Mở từ cấp {cb_open_lv}. Phòng tối đa {cb_room_size} người, chơi một mình cũng được. Số người tối thiểu theo độ khó 1 / 2 / 3 / 4: {cb_min_members_text}. Tổng {cb_slots} ô ninja chia đều cho người trong phòng (1 người / 2 / 3 ...): {cb_slots_text}.\n" +
     "2. Mỗi trận NHẬN THƯỞNG tốn {cb_key_cost} Chìa sắt. Mỗi ngày có {cb_daily_reward} miễn phí + {cb_help_daily} lượt trợ giúp ({cb_help_reward}; phòng từ 2 người chỉ nhận khi đóng góp ≥ {cb_min_share_pct}); trợ giúp không bao giờ được điểm BXH. Làm mới lúc {cb_day_reset_text}.\n" +
     "3. Có {cb_diff_count} độ khó: máu boss ×{cb_diff_hp_text}, công ×{cb_diff_atk_text}. Vào được phòng độ khó cao hơn mức mình đã mở; thắng và đóng góp ≥ {cb_min_share_pct} thì mở luôn độ khó đó.\n" +
     "4. Mỗi tuần đổi boss và +{cb_week_bonus_pct} sát thương cho nhóm ninja cường hoá. Máu boss gốc {cb_boss_hp}.\n" +

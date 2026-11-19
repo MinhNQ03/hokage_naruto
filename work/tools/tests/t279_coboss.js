@@ -75,12 +75,14 @@ const tick = async (epochSec) => { await (await fetch(H.mock + "/__tick?now=" + 
 const NOW = () => Math.floor(Date.now() / 1000);
 const sum = (a) => a.reduce((s, v) => s + (Number(v) || 0), 0);
 
+const STRONG = [10760, 11010, 10920, 11020, 10800];
 async function newPlayer(tag) {
   const p = await H.playAs(1, "g279" + tag + STAMP);
   const have = (await heroIds(p)).length;
   if (have < 8) {
     const cat = (require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json")).hero || [])
       .map((r) => Number(r.id)).filter((id) => id >= 10000 && id < 10500);
+    cat.unshift(...STRONG);   // J321: ninja gây sát thương ổn định (đo J195) lên đầu danh sách tặng
     const own = await heroIds(p);
     for (const hid of cat.filter((id) => own.indexOf(id) < 0).slice(0, 8 - have)) {
       await ADJUST.grantBag(actx(1, [p.accountId], { kind: "hero", ref_id: hid, delta: 1, reason: "T279 ninja" }));
@@ -92,7 +94,7 @@ async function newPlayer(tag) {
   await pg("UPDATE characters SET level = 60, stone = 1000000, gold = 1000000000 WHERE id = $1", [p.characterId]);
   await pg("UPDATE character_heroes SET data = data || jsonb_build_object('lv', 270, 'quality', 17) WHERE character_id = $1", [p.characterId]);
   await relogin(p);
-  p.heroes = await heroIds(p);
+  p.heroes = (await heroIds(p)).sort((a, b) => (STRONG.indexOf(b) >= 0 ? 1 : 0) - (STRONG.indexOf(a) >= 0 ? 1 : 0));
   p.name = p.username;
   return p;
 }
@@ -123,7 +125,7 @@ const noCobossKey = async (pid) => {
   await pg("UPDATE characters SET data = jsonb_set(jsonb_set(data, '{misc}', coalesce(data->'misc', '{}'::jsonb)), '{misc,treasures}', $2::jsonb) WHERE id = $1",
     [Dd.characterId, JSON.stringify(MINE)]);
   await relogin(Dd);
-  Dd.heroes = await heroIds(Dd);
+  Dd.heroes = (await heroIds(Dd)).sort((a, b) => (STRONG.indexOf(b) >= 0 ? 1 : 0) - (STRONG.indexOf(a) >= 0 ? 1 : 0));
 
   // ===== 1. Cổng cấp đội (coboss.open_lv) + Info cơ bản ==============================================
   await setTune("open_lv", 999);

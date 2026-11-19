@@ -262,6 +262,14 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   const arow = (await pg("SELECT attachments FROM mail WHERE character_id = $1 AND params->>'kind' = $2", [E.id, "coboss_refund_" + fid + "_" + E.id]))[0];
   check(arow && JSON.stringify(arow.attachments).indexOf("10410") > 0 && !Object.keys(CB._bag(1).inflight).length, "g) thư hoàn là Chìa sắt 10410; danh sách trận dở dang trống");
 
+  // J321 — số người TỐI THIỂU theo độ khó (min_members_1..4 = 1/2/3/3): prepare từ chối phòng thiếu người.
+  const mem = (n) => Array.from({ length: n }, (_, i) => ({ pid: 900000 + i, name: "x" + i, heroes: [1], ready: true }));
+  const tryPrep = (n, diff) => { try { const r = CB._prepare({ sid: 1, code: "ZZ", diff, members: mem(n), version: 0 }, "t321"); return r && r.fail ? JSON.stringify(r.fail) : "OK"; } catch (e) { return "EXC " + e.message; } };
+  check([1, 2, 3, 4].map((d) => CB.minMembers(d)).join("/") === "1/2/3/3", "J321) min_members mặc định 1/2/3/3", [1, 2, 3, 4].map((d) => CB.minMembers(d)).join("/"));
+  check(/cần ít nhất 3 người/.test(tryPrep(2, 3)) && /cần ít nhất 3 người/.test(tryPrep(2, 4)), "J321) độ khó 3/4 với 2 người ⇒ bị từ chối, nêu rõ số người", tryPrep(2, 3));
+  check(!/cần ít nhất/.test(tryPrep(3, 3)) && !/cần ít nhất/.test(tryPrep(3, 4)), "J321) độ khó 3/4 với 3 người ⇒ qua cổng số người", tryPrep(3, 3).slice(0, 80));
+  check(!/cần ít nhất/.test(tryPrep(1, 1)) && /cần ít nhất 2 người/.test(tryPrep(1, 2)) && !/cần ít nhất/.test(tryPrep(2, 2)), "J321) độ khó 1 một mình được; độ khó 2 cần 2 người", tryPrep(1, 1).slice(0, 80));
+
   console.log("TỔNG: " + passes + " PASS, " + fails + " FAIL");
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log("LỖI: " + (e && e.stack || e)); process.exit(2); });

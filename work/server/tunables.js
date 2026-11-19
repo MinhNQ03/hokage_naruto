@@ -833,19 +833,19 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_hp_1": {
-    def: 0.2, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 1, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 1.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
   },
   "coboss.diff_hp_2": {
-    def: 1, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 3, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 2.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
   },
   "coboss.diff_hp_3": {
-    def: 1.4, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 0.5, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 3.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
@@ -878,6 +878,30 @@ const DEFS = {
     def: 2, min: 0.1, max: 100, unit: "×công", step: 0.1,
     desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 4.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_atk)",
+    warn: null,
+  },
+  "coboss.min_members_1": {
+    def: 1, min: 1, max: 5, unit: "người", step: 1,
+    desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 1.",
+    src: "J321 — chủ game quyết 19/11: độ khó cao cần đồng đội (chống một người mạnh gánh cả phòng)",
+    warn: null,
+  },
+  "coboss.min_members_2": {
+    def: 2, min: 1, max: 5, unit: "người", step: 1,
+    desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 2.",
+    src: "J321 — chủ game quyết 19/11: độ khó cao cần đồng đội (chống một người mạnh gánh cả phòng)",
+    warn: null,
+  },
+  "coboss.min_members_3": {
+    def: 3, min: 1, max: 5, unit: "người", step: 1,
+    desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 3.",
+    src: "J321 — chủ game quyết 19/11: độ khó cao cần đồng đội (chống một người mạnh gánh cả phòng)",
+    warn: null,
+  },
+  "coboss.min_members_4": {
+    def: 3, min: 1, max: 5, unit: "người", step: 1,
+    desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 4.",
+    src: "J321 — chủ game quyết 19/11: độ khó cao cần đồng đội (chống một người mạnh gánh cả phòng)",
     warn: null,
   },
   "coboss.boss_hp_base": {
