@@ -189,6 +189,7 @@ var LbReward = {
             try {
                 if (!LbReward._valid(sp)) { LbReward._drop(sp); continue; }
                 if (!sp._lbCfg) { t.splice(i, 1); continue; }
+                if (sp._lbVeil && Date.now() - sp._lbVeil > 700) LbReward._unveil(sp);   // T304: không tìm được avatar để khớp ⇒ vẫn hiện
                 if (LbReward._alive(sp)) { if (!sp._lbRun) LbReward._begin(sp); else LbReward._runAct(sp); if (sp._lbCfg.kind !== "head") LbReward._fit(sp); }   // T213: khớp lỗ↔avatar lại mỗi nhịp (cha đổi tỉ lệ/avatar tạo sau)
                 else if (sp._lbRun) LbReward._halt(sp);
             } catch (e) { LbReward._err(e); LbReward._drop(sp); }
@@ -249,6 +250,11 @@ var LbReward = {
         }
         LbReward._halt(sp);
         sp._lbCfg = c;
+        // T304: khung động tạo ra ở CỠ ẢNH GỐC (to), lần khớp lỗ↔avatar đầu tiên chạy sau 0,05–0,25 s ⇒ mỗi lần dòng BXH
+        // dựng lại (cuộn) / mở bảng thông tin, khung hiện TO rồi co lại. Ẩn (opacity 0) tới lần khớp đầu, tối đa 0,7 s.
+        if (c.kind !== "head" && c.hole && !sp._lbVeil) {
+            try { sp._lbVeilOp = sp.getOpacity(); sp.setOpacity(0); sp._lbVeil = Date.now(); } catch (eV) { LbReward._err(eV); }
+        }
         if (!sp._lbHooked) {
             sp._lbHooked = true;
             // Đường NHANH trên web (CCNode.js:1518 gọi child.onEnter). Trên JSB đường này có thể KHÔNG được gọi
@@ -267,6 +273,7 @@ var LbReward = {
         if (LbReward._alive(sp)) LbReward._begin(sp);
     },
     _untag: function (sp) {
+        LbReward._unveil(sp);   // T304: đổi sang khung thường khi còn đang ẩn ⇒ hiện lại
         sp._lbCfg = null;
         LbReward._halt(sp);
         var t = LbReward._tagged, i;
@@ -281,6 +288,7 @@ var LbReward = {
         for (k = a.length - 1; k >= 0; k--) {
             try { if (!a[k]._lbRun || !LbReward._alive(a[k])) LbReward._halt(a[k]); } catch (e) { LbReward._err(e); }
         }
+        if (c.kind !== "head") LbReward._fit(sp);   // T304: khớp NGAY khi lên màn (cha + avatar thường đã có), không chờ nhịp sau
         try { sp.scheduleOnce(function () { LbReward._fit(sp); }, 0.05); } catch (e2) { LbReward._err(e2); }
         sp._lbWantGlow = (a.length === 0 && c.kind === "head");   // chỉ avatar có lớp lửa nền (vẽ trong _fit khi đã có vị trí)
         var w = LbReward._pending, j;
@@ -387,13 +395,18 @@ var LbReward = {
         p0 = par.convertToNodeSpace(cc.p(cx, cy)); p1 = par.convertToNodeSpace(cc.p(cx + dx, cy + dy));
         n.x += p1.x - p0.x; n.y += p1.y - p0.y;
     },
+    _unveil: function (sp) {
+        if (!sp || !sp._lbVeil) return;
+        sp._lbVeil = 0;
+        try { sp.setOpacity(sp._lbVeilOp === undefined ? 255 : sp._lbVeilOp); } catch (e) { LbReward._err(e); }
+    },
     _fit: function (sp) {
         try {
             var c = sp._lbCfg;
             if (!c || !LbReward._alive(sp)) return;
             if (c.kind === "head") { if (sp._lbWantGlow && !sp._lbGlow) LbReward._glow(sp); return; }
-            for (var pn = sp; pn; pn = pn.parent) if (pn._lbFull) return;   // T189: ô Đổi khung/xem khung luôn là bản ĐẦY ĐỦ
-            if (!c.hole) return;
+            for (var pn = sp; pn; pn = pn.parent) if (pn._lbFull) { LbReward._unveil(sp); return; }   // T189: ô Đổi khung/xem khung luôn là bản ĐẦY ĐỦ
+            if (!c.hole) { LbReward._unveil(sp); return; }
             var W = cc.winSize.width, H = cc.winSize.height, av = sp._lbAv, ab, hb, hc, tgt, now, b2, dx = 0, dy = 0, lim;
             if (av && !(LbReward._alive(av) && av.parent)) av = null;
             if (!av) { if (sp._lbAvFit) LbReward._unshrink(sp); av = LbReward._findAv(sp, c); }
@@ -415,7 +428,8 @@ var LbReward = {
             if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) LbReward._moveWorld(sp, dx, dy);
             // (4) khung vẽ TRÊN avatar khi cùng cha (không đè lên z đã có nếu đã cao hơn)
             if (av.parent === sp.parent && av.getLocalZOrder() >= sp.getLocalZOrder()) sp.setLocalZOrder(av.getLocalZOrder() + 1);
-        } catch (e) { if (!LbReward._fitErr) { LbReward._fitErr = true; cc.log("[LbReward] _fit lỗi: " + e); } }
+            LbReward._unveil(sp);   // T304: đã đúng cỡ ⇒ hiện
+        } catch (e) { LbReward._unveil(sp); if (!LbReward._fitErr) { LbReward._fitErr = true; cc.log("[LbReward] _fit lỗi: " + e); } }
     },
 
     // Lớp lửa (nền) quanh avatar động: chỉ khi vòng lửa nằm trọn trong màn + dòng cha (không tràn ra ngoài).
