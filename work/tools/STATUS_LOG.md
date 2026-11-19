@@ -312,3 +312,4 @@ J326: admin Quà xếp hạng — mặc định cross_1v1/cs_boss lấy từ cro
 - T307 (19/11): đội thủ Đấu trường mất trên web = PkView đóng/mở màn gửi SetArenaLineup đội rỗng (localStorage web trống / không khớp getHeros) đè đội đặt ở máy khác; server bỏ qua đội thủ rỗng, PkVo dựng ninja từ bản ghi, PkView không gửi rỗng; bỏ kuang_ninja ô thủ trống (PkView + ArenaLimitedView). Click t307_arena_def_web 8/8 (cũ 4 FAIL). t28b 8 FAIL có sẵn (cũ y hệt).
 - T308 (19/11): evLuckyUsed (Số rút thưởng 3 vòng quay) reset 05:00 trong resetDayCounters; t308_lucky_daily PASS (cũ 2 FAIL).
 J334: Thẻ tháng Chìa (goods 3106, goods_drop 20/21, daily_task 24, card type 18) qua balance_patch rows_add + client JS; t334 29 PASS, click slot 56 20/20
+J338: làm mới Tháp Vô Cực/Tháp Mở rộng 1 lượt/THÁNG theo `reset_type 1` (17001, 19001-19004) — BuyGoods2 bán được, reset ngày không xoá, reset tháng lazy theo "YYYY-MM" VN; t338 30 PASS, click slot 18 11/11

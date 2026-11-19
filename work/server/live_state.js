@@ -185,6 +185,9 @@ const MISC_KINDS = {
   wheelShardsConverted: ["progress", "J235: đã đổi đồ vòng KC tồn túi sang mảnh một lần lúc Login"],
   evLuckyUsed: ["progress", "số lượt quay đã dùng TRONG NGÀY (vòng quay vàng/KC/vật phẩm) — reset 05:00 (T308)"],
   evKeyValues: ["progress", "LAST_RECHARGE_TIME / DAILY_RECHARGE"],
+  // J338: mốc thời điểm đã dùng lượt làm mới tháp vô hạn/tháp mở rộng (goods2 `reset_type 1`) — TIẾN ĐỘ,
+  // phải sống qua nhiều tháng để biết tháng này đã dùng chưa (tower_refresh.js `usedInMonth`).
+  goods2CountTime: ["progress", "J338: thời điểm (giây) đã dùng lượt làm mới tháp theo THÁNG của goods2 reset_type 1 (17001, 19001-19004)"],
   arenaLast: ["transient", "biên nhận trận Đấu Trường vừa áp, chờ ArenaFightReport", "arena_settle"],
   arenaPending: ["transient", "trận Đấu Trường do client chạy: đã tiêu lượt, chờ kết quả (quá hạn/rớt mạng thì BỎ, không bịa kết quả)", "arena_pending"],
   // J64: Lôi Đài 3 ván do client chạy — biên nhận đang mở + biên nhận vừa áp (cùng luật arena*).
