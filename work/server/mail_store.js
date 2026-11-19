@@ -133,6 +133,16 @@ async function markClaimed(characterId, mailId) {
   return rowCount;
 }
 
+// J318: đánh dấu đã nhận theo `params.kind` (đường nhận ở màn kết quả Hợp Kích dùng CÙNG thư).
+async function markClaimedByKind(characterId, kind) {
+  const id = n(characterId);
+  if (!id) return 0;
+  const { rowCount } = await pool.query(
+    `UPDATE mail SET read_at = COALESCE(read_at, now()), claimed_at = now()
+      WHERE character_id = $1 AND params->>'kind' = $2 AND claimed_at IS NULL`, [id, String(kind)]);
+  return rowCount;
+}
+
 // T142: thư KHÔNG có gì để nhận = không `attachments`, không `box_id`, không `params.items`/`boxId`
 // (ReadMessage trao quà đúng hai nguồn đó — zz_events.js ReadMessage). Thư như vậy đọc xong là hết.
 const NO_REWARD = "((attachments IS NULL OR attachments = '[]'::jsonb) AND coalesce(box_id, 0) = 0"
@@ -286,6 +296,6 @@ async function hasUnclaimedKind(characterId, prefix) {
 }
 
 module.exports = {
-  hasUnclaimedKind, view, fetchMails, refresh, markRead, markClaimed, sendSystem, sendNewbie,
+  hasUnclaimedKind, view, fetchMails, refresh, markRead, markClaimed, markClaimedByKind, sendSystem, sendNewbie,
   deleteMail, purgeReadNoReward, bankMailAdd, mergeBankMails,
 };

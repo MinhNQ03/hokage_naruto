@@ -771,6 +771,13 @@ const DEFS = {
   //   · `coboss.diff_hp` / `coboss.diff_atk` là MẢNG 4 độ khó ⇒ tách thành diff_hp_1..4 / diff_atk_1..4.
   //   · `coboss.week_heroes` (6-9 ninja) và `coboss.boss_rotation` (dãy boss) là danh sách id cấu hình
   //     ⇒ là HẰNG SỐ trong coboss.js (kèm nguồn ConfigData), xoay theo tuần; không đổi được từ console.
+  "coboss.enabled": {
+    // Chạy thật = 0. Bộ test (MOCK_TEST=1) mặc định mở để các test coboss cũ chạy; test cổng dùng COBOSS_GATE_TEST=1.
+    def: (process.env.MOCK_TEST === "1" && process.env.COBOSS_GATE_TEST !== "1") ? 1 : 0, min: 0, max: 1, unit: "0/1",
+    desc: "Hợp Kích: CÔNG TẮC phát hành (0 = đóng: server từ chối mọi lệnh CoBoss*, CoBossInfo báo closed, client ẩn lối vào làng; 1 = mở). Mặc định 0 tới khi người dùng cho mở.",
+    src: "J324 — cổng phát hành Huyết Nguyệt",
+    warn: null,
+  },
   "coboss.open_lv": {
     def: 40, min: 1, max: 999, unit: "cấp",
     desc: "Hợp Kích: cấp nhân vật tối thiểu để mở tính năng.",
@@ -778,7 +785,7 @@ const DEFS = {
     warn: null,
   },
   "coboss.room_size": {
-    def: 3, min: 1, max: 3, unit: "người/phòng",
+    def: 5, min: 1, max: 5, unit: "người/phòng",
     desc: "Hợp Kích: số người tối đa một phòng.",
     src: "work/tools/reports/T279_coboss_design.md §3 (room_size)",
     warn: null,
@@ -833,7 +840,7 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_hp_1": {
-    def: 1, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 0.2, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 1.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
@@ -845,13 +852,13 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_hp_3": {
-    def: 3.5, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 3, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 3.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
   },
   "coboss.diff_hp_4": {
-    def: 6, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 5, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 4.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
@@ -880,8 +887,32 @@ const DEFS = {
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_atk)",
     warn: null,
   },
+  "coboss.min_members_1": {
+    def: 1, min: 1, max: 5, unit: "người", step: 1,
+    desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 1.",
+    src: "J321 — chủ game quyết 19/11: độ khó cao cần đồng đội (chống một người mạnh gánh cả phòng)",
+    warn: null,
+  },
+  "coboss.min_members_2": {
+    def: 2, min: 1, max: 5, unit: "người", step: 1,
+    desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 2.",
+    src: "J321 — chủ game quyết 19/11: độ khó cao cần đồng đội (chống một người mạnh gánh cả phòng)",
+    warn: null,
+  },
+  "coboss.min_members_3": {
+    def: 3, min: 1, max: 5, unit: "người", step: 1,
+    desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 3.",
+    src: "J321 — chủ game quyết 19/11: độ khó cao cần đồng đội (chống một người mạnh gánh cả phòng)",
+    warn: null,
+  },
+  "coboss.min_members_4": {
+    def: 3, min: 1, max: 5, unit: "người", step: 1,
+    desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 4.",
+    src: "J321 — chủ game quyết 19/11: độ khó cao cần đồng đội (chống một người mạnh gánh cả phòng)",
+    warn: null,
+  },
   "coboss.boss_hp_base": {
-    def: 50000, min: 1, max: 1000000000000, unit: "máu",
+    def: 10000, min: 1, max: 1000000000000, unit: "máu",
     desc: "Hợp Kích: máu boss độ khó 1 (các độ khó sau nhân diff_hp_*).",
     // Thay máu gốc của Vĩ thú trong ConfigData (bậc 1 chỉ vài nghìn) để trận dài đúng nhịp đội 5 ninja.
     src: "work/tools/reports/T279_coboss_design.md §3 + work/server/guild_boss.js teamFor (Vĩ thú chapter_npc)",
@@ -942,13 +973,13 @@ const DEFS = {
     warn: null,
   },
   "coboss.reward_contrib_min": {
-    def: 0.6, min: 0, max: 10, unit: "×", step: 0.05,
+    def: 0.25, min: 0, max: 10, unit: "×", step: 0.05,
     desc: "Hợp Kích: sàn hệ số cống hiến (clamp).",
     src: "work/tools/reports/T279_coboss_design.md §3 (0.6 + 0.4 × share × n, clamp [0.6, 1.4])",
     warn: null,
   },
   "coboss.reward_contrib_max": {
-    def: 1.4, min: 0, max: 10, unit: "×", step: 0.05,
+    def: 1.5, min: 0, max: 10, unit: "×", step: 0.05,
     desc: "Hợp Kích: trần hệ số cống hiến (clamp).",
     src: "work/tools/reports/T279_coboss_design.md §3 (0.6 + 0.4 × share × n, clamp [0.6, 1.4])",
     warn: null,
@@ -1037,10 +1068,106 @@ const DEFS = {
     src: "work/tools/reports/T279_coboss_design.md §3 (top 1-3 / 4-10 / 11-50)",
     warn: null,
   },
-  "coboss.rank_point_per_diff": {
-    def: 1, min: 0, max: 100, unit: "điểm/độ khó",
-    desc: "Hợp Kích: điểm BXH tuần = sát thương tốt nhất mỗi độ khó × (độ khó × số này).",
-    src: "work/tools/reports/T279_coboss_design.md §3 (BXH tuần theo sát thương)",
+  "coboss.team_bonus_pct": {
+    def: 5, min: 0, max: 100, unit: "%/người thêm",
+    desc: "Hợp Kích: thưởng × (1 + số này/100 × (số người − 1)).",
+    src: "J318 (quyết định người dùng 19/11)",
+    warn: null,
+  },
+  "coboss.full_room_bonus_pct": {
+    def: 10, min: 0, max: 100, unit: "%",
+    desc: "Hợp Kích: cộng thêm khi phòng đủ người VÀ ai cũng đạt phần sát thương tối thiểu.",
+    src: "J318 (quyết định người dùng 19/11)",
+    warn: null,
+  },
+  "coboss.min_share_pct": {
+    def: 5, min: 0, max: 50, unit: "%", step: 0.5,
+    desc: "Hợp Kích: phần sát thương tối thiểu của mỗi người (phòng ≥2 người) để được thưởng/điểm BXH/mở độ khó.",
+    src: "J318 (quyết định người dùng 19/11)",
+    warn: null,
+  },
+  "coboss.loss_pct": {
+    def: 20, min: 0, max: 100, unit: "%",
+    desc: "Hợp Kích: thua thì thưởng = thưởng gốc × số này × % máu boss đã mất.",
+    src: "J318 (quyết định người dùng 19/11)",
+    warn: null,
+  },
+  "coboss.rank_daily_count": {
+    def: 3, min: 1, max: 50, unit: "trận/ngày",
+    desc: "Hợp Kích: mỗi ngày chỉ tính N trận thắng điểm cao nhất vào BXH tuần.",
+    src: "J318 (quyết định người dùng 19/11)",
+    warn: null,
+  },
+  "coboss.diff_points_1": {
+    def: 10, min: 0, max: 100000, unit: "điểm",
+    desc: "Hợp Kích: điểm BXH của một trận thắng độ khó 1 (nhân hệ số cống hiến).",
+    src: "J318 (quyết định người dùng 19/11)",
+    warn: null,
+  },
+  "coboss.diff_points_2": {
+    def: 25, min: 0, max: 100000, unit: "điểm",
+    desc: "Hợp Kích: điểm BXH của một trận thắng độ khó 2 (nhân hệ số cống hiến).",
+    src: "J318 (quyết định người dùng 19/11)",
+    warn: null,
+  },
+  "coboss.diff_points_3": {
+    def: 50, min: 0, max: 100000, unit: "điểm",
+    desc: "Hợp Kích: điểm BXH của một trận thắng độ khó 3 (nhân hệ số cống hiến).",
+    src: "J318 (quyết định người dùng 19/11)",
+    warn: null,
+  },
+  "coboss.diff_points_4": {
+    def: 100, min: 0, max: 100000, unit: "điểm",
+    desc: "Hợp Kích: điểm BXH của một trận thắng độ khó 4 (nhân hệ số cống hiến).",
+    src: "J318 (quyết định người dùng 19/11)",
+    warn: null,
+  },
+  "coboss.rank_key_1": {
+    def: 5, min: 0, max: 100, unit: "chìa sắt",
+    desc: "Hợp Kích: chìa sắt thưởng BXH tuần cho dải hạng 1.",
+    src: "J318 (quyết định người dùng 19/11)",
+    warn: null,
+  },
+  "coboss.rank_key_2": {
+    def: 3, min: 0, max: 100, unit: "chìa sắt",
+    desc: "Hợp Kích: chìa sắt thưởng BXH tuần cho dải hạng 2.",
+    src: "J318 (quyết định người dùng 19/11)",
+    warn: null,
+  },
+  "coboss.rank_key_3": {
+    def: 1, min: 0, max: 100, unit: "chìa sắt",
+    desc: "Hợp Kích: chìa sắt thưởng BXH tuần cho dải hạng 3.",
+    src: "J318 (quyết định người dùng 19/11)",
+    warn: null,
+  },
+  "coboss.day_reset_hour": {
+    def: 5, min: 0, max: 23, unit: "giờ",
+    desc: "Hợp Kích: giờ (UTC+7) đổi ngày khi tính tối đa N trận thắng/ngày của BXH.",
+    src: "J318 (quyết định người dùng 19/11)",
+    warn: null,
+  },
+  "coboss.diff_count": {
+    def: 4, min: 1, max: 4, unit: "độ khó",
+    desc: "Hợp Kích: số độ khó mở (1..4; bảng máu/công boss có 4 mức).",
+    src: "J318 (quyết định người dùng 19/11)",
+    warn: null,
+  },
+  "coboss.invite_max": {
+    def: 5, min: 1, max: 20, unit: "lời mời",
+    desc: "Hợp Kích: số lời mời tối đa giữ cho mỗi người cùng lúc.",
+    src: "J318 (quyết định người dùng 19/11)",
+    warn: null,
+  },
+  "coboss.battle_keep": {
+    def: 40, min: 5, max: 500, unit: "biên bản",
+    desc: "Hợp Kích: số biên bản trận giữ trong RAM mỗi server.",
+    src: "J318 (quyết định người dùng 19/11)",
+    warn: null,
+  },
+  "coboss.week_heroes_count": {
+    def: 6, min: 0, max: 7, unit: "ninja",
+    desc: "Hợp Kích: số ninja được buff mỗi tuần (cửa sổ trượt trong 7 ninja).",
+    src: "J318 (quyết định người dùng 19/11)",
     warn: null,
   },
 };

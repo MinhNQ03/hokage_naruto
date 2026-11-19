@@ -1,0 +1,11 @@
+1. Mở từ cấp 40. Phòng tối đa 5 người, chơi một mình cũng được. Tổng 5 ô ninja chia đều cho người trong phòng (1 người / 2 / 3 ...): 5 / 3+2 / 2+2+1 / 2+1+1+1 / 1+1+1+1+1.
+2. Mỗi trận NHẬN THƯỞNG tốn 1 Chìa sắt. Mỗi ngày có 3 chìa sắt miễn phí + 10 lượt trợ giúp (50.000 vàng + 5 kim cương mỗi lượt trợ giúp); làm mới lúc 05:00.
+3. Có 4 độ khó: máu boss ×1 / 2 / 3.5 / 6, công ×1 / 1.2 / 1.5 / 2. Thắng mức trước mới mở mức sau.
+4. Mỗi tuần đổi boss và +20% sát thương cho nhóm ninja cường hoá. Máu boss gốc 50.000.
+5. Trận do server chốt; cả phòng xem chung sau 3 giây. Bấm BỎ QUA vẫn nhận đủ thưởng.
+6. Thưởng = gốc × tỉ lệ đóng góp (0.25 – 1.5). Phòng từ 2 người: ai đóng góp dưới 5% tổng sát thương thì không nhận quà, không tính BXH, không mở độ khó. Thua thì thưởng = thưởng gốc × 20% × % máu boss đã phá.
+7. MVP +10% thưởng; lần đầu thắng mỗi độ khó +50%. Mỗi người chơi thêm trong phòng +5% thưởng; phòng đủ người và ai cũng đạt phần tối thiểu +10% nữa. Quà gửi vào thư.
+8. Mỗi ngày chỉ tính 3 trận thắng điểm cao nhất vào BXH (làm mới 05:00). BXH chốt Chủ nhật 22:00 (UTC+7); mốc hạng 1–3, 4–10, 11–50, thưởng 500.000 vàng + 50 kim cương + Chìa sắt (hạng 1 / 2 / 3: 5 / 3 / 1).
+9. Chỉ mời qua kênh Bang hoặc Thế giới (tối đa 1 lần/30 giây); bấm vào dòng mời trong chat để vào phòng. Lời mời hết hạn sau 60 giây. Phòng không hoạt động 600 giây tự giải tán.
+10. Mỗi người chỉ ở MỘT phòng; không trùng ninja trong phòng.
+11. KIẾM CHÌA SẮT: 3 chìa sắt miễn phí/ngày · cứ 3 lượt trợ giúp +1 chìa · thắng lần đầu mỗi độ khó +1 chìa · quà BXH tuần · sự kiện/giftcode/admin.

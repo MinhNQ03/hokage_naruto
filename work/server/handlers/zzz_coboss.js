@@ -21,7 +21,13 @@
 "use strict";
 const CB = require("../coboss");
 
-module.exports = {
+const TUNE = require("../tunables");
+const { E } = require("../errors");
+// J324 — công tắc phát hành: coboss.enabled = 0 (mặc định) ⇒ từ chối mọi lệnh CoBoss*, CoBossInfo báo closed.
+const isOpen = () => Number(TUNE.get("coboss.enabled")) === 1;
+const guard = (fn, closedReply) => (...a) => (isOpen() ? fn(...a) : (closedReply ? closedReply() : E.invalidMsg("Huyết Nguyệt Thảo Phạt chưa mở")));
+
+const handlers = {
   CoBossInfo: () => CB.info(),
   CoBossList: (params = []) => CB.list(params),
   CoBossCreate: (params = []) => CB.create(params),
@@ -38,3 +44,8 @@ module.exports = {
   CoBossRank: (params = []) => CB.rank(params),
   CoBossStart: (params = []) => CB.start(params),
 };
+const out = {};
+for (const k of Object.keys(handlers)) {
+  out[k] = guard(handlers[k], k === "CoBossInfo" ? () => ({ closed: 1, enabled: 0 }) : null);
+}
+module.exports = out;

@@ -75,12 +75,14 @@ const tick = async (epochSec) => { await (await fetch(H.mock + "/__tick?now=" + 
 const NOW = () => Math.floor(Date.now() / 1000);
 const sum = (a) => a.reduce((s, v) => s + (Number(v) || 0), 0);
 
+const STRONG = [10760, 11010, 10920, 11020, 10800];
 async function newPlayer(tag) {
   const p = await H.playAs(1, "g279" + tag + STAMP);
   const have = (await heroIds(p)).length;
   if (have < 8) {
     const cat = (require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json")).hero || [])
       .map((r) => Number(r.id)).filter((id) => id >= 10000 && id < 10500);
+    cat.unshift(...STRONG);   // J321: ninja gây sát thương ổn định (đo J195) lên đầu danh sách tặng
     const own = await heroIds(p);
     for (const hid of cat.filter((id) => own.indexOf(id) < 0).slice(0, 8 - have)) {
       await ADJUST.grantBag(actx(1, [p.accountId], { kind: "hero", ref_id: hid, delta: 1, reason: "T279 ninja" }));
@@ -92,7 +94,7 @@ async function newPlayer(tag) {
   await pg("UPDATE characters SET level = 60, stone = 1000000, gold = 1000000000 WHERE id = $1", [p.characterId]);
   await pg("UPDATE character_heroes SET data = data || jsonb_build_object('lv', 270, 'quality', 17) WHERE character_id = $1", [p.characterId]);
   await relogin(p);
-  p.heroes = await heroIds(p);
+  p.heroes = (await heroIds(p)).sort((a, b) => (STRONG.indexOf(b) >= 0 ? 1 : 0) - (STRONG.indexOf(a) >= 0 ? 1 : 0));
   p.name = p.username;
   return p;
 }
@@ -106,6 +108,7 @@ const noCobossKey = async (pid) => {
 
 (async () => {
   await H.prepare(); await H.startMock(); await H.startAdmin(); await H.loginAdmin();
+  await setTune("room_size", 3);   // J318: mặc định mới = 5; bộ test T279 viết cho phòng 3 người
   ADMIN_ID = Number((await pg("SELECT id FROM admin_users ORDER BY id LIMIT 1"))[0].id);
 
   const A = await newPlayer("a"), B = await newPlayer("b"), C = await newPlayer("c"), Dd = await newPlayer("d");
@@ -122,13 +125,14 @@ const noCobossKey = async (pid) => {
   await pg("UPDATE characters SET data = jsonb_set(jsonb_set(data, '{misc}', coalesce(data->'misc', '{}'::jsonb)), '{misc,treasures}', $2::jsonb) WHERE id = $1",
     [Dd.characterId, JSON.stringify(MINE)]);
   await relogin(Dd);
-  Dd.heroes = await heroIds(Dd);
+  Dd.heroes = (await heroIds(Dd)).sort((a, b) => (STRONG.indexOf(b) >= 0 ? 1 : 0) - (STRONG.indexOf(a) >= 0 ? 1 : 0));
 
   // ===== 1. Cổng cấp đội (coboss.open_lv) + Info cơ bản ==============================================
   await setTune("open_lv", 999);
   let r = await rpc(A, "CoBossInfo");
   check(!!errOf(r) && errText(r).includes("cấp"), "cấp 60 < open_lv 999 ⇒ Info bị chặn, câu tiếng Việt", errText(r).slice(0, 90));
   await setTune("open_lv", 40);
+  await setTune("boss_hp_base", 100000);   // J321: boss d1 mặc định chỉ 2000 máu, một người hạ trước khi người khác ra đòn ⇒ test thưởng nhiều người cần trận đủ dài
   const i0 = D(await rpc(A, "CoBossInfo"));
   check(!errOf(await rpc(A, "CoBossInfo")) && i0.keys >= 3 && i0.turns && i0.turns.help === 10 && i0.key_item === 10410,
     "Info: nhận 3 Chìa sắt/ngày (item 10410) + 10 lượt trợ giúp", JSON.stringify({ keys: i0.keys, turns: i0.turns }));
@@ -342,9 +346,22 @@ const noCobossKey = async (pid) => {
     }
     return [];
   })();
-  check(mailD.length >= 1 && (JSON.parse(JSON.stringify(mailD[0].attachments)) || []).length > 0,
-    "D rớt mạng sau khi bắt đầu ⇒ thưởng vẫn vào THƯ (không mất)",
-    mailD.length + " thư " + (mailD[0] && mailD[0].kind) + " | win " + resD.win + " hp " + resD.bossHpPct + " | rew " + JSON.stringify(rewMap));
+  // J318: quà vào THƯ ngay lúc chốt, kind = coboss_<trận>_<pid>; người dưới mức sát thương tối thiểu (reason low_share)
+  // KHÔNG có quà và KHÔNG có thư. Kiểm cả hai nhánh cho từng người trong trận (D đã rớt mạng).
+  const kindsAll = await pg("SELECT character_id, attachments, params->>'kind' AS kind FROM mail WHERE params->>'kind' LIKE $1", ["coboss_" + BATTLE2 + "_%"]);
+  const rowsD = resD.rows || [];
+  let okMail = rowsD.length === 2;
+  const detail = [];
+  for (const row of rowsD) {
+    const cells = (resD.rewards || {})[String(row.pid)] || [];
+    const m = kindsAll.filter((x) => Number(x.character_id) === Number(row.pid) && x.kind === "coboss_" + BATTLE2 + "_" + row.pid);
+    if (cells.length) okMail = okMail && m.length === 1 && (JSON.parse(JSON.stringify(m[0].attachments)) || []).length === cells.length && row.reason === "";
+    else okMail = okMail && m.length === 0 && row.reason === "low_share";
+    detail.push(row.pid + ":" + cells.length + "/" + m.length + "/" + row.reason);
+  }
+  check(okMail && kindsAll.some((x) => Number(x.character_id) === Number(Dd.characterId)) === (((resD.rewards || {})[String(Dd.characterId)] || []).length > 0),
+    "thư quà đúng kind coboss_<trận>_<pid> khi có quà (kể cả D rớt mạng); low_share ⇒ không quà, không thư",
+    detail.join(" ") + " | win " + resD.win + " hp " + resD.bossHpPct);
   await relogin(Dd);
 
   // ===== 11. Hết lượt thưởng ⇒ đánh "trợ giúp", thưởng nhỏ, tối đa help_daily =======================
@@ -403,8 +420,11 @@ const noCobossKey = async (pid) => {
   const m1 = await pg("SELECT attachments, params->>'kind' AS kind FROM mail WHERE character_id = $1 AND params->>'kind' LIKE 'coboss_rank_%'", [A.characterId]);
   check(m1.length === 1, "qua mốc rank_close ⇒ thư thưởng hạng gửi ĐÚNG 1 lần", m1.length + " " + (m1[0] && m1[0].kind));
   const mB = await pg("SELECT params->>'kind' AS kind FROM mail WHERE character_id = $1 AND params->>'kind' LIKE 'coboss_rank_%'", [B.characterId]);
-  check(mB.length === 1 && String(mB[0].kind).split("_").slice(0, 3).join("_") === String(m1[0].kind).split("_").slice(0, 3).join("_"),
-    "người khác trong top cũng nhận thư CÙNG KỲ", mB.length + " " + (mB[0] && mB[0].kind));
+  // J318: BXH CHỈ có người có trận THẮNG ⇒ mọi người có hạng đều có ≥1 trận thắng và nhận thư CÙNG KỲ.
+  const prevRows = D(await rpc(A, "CoBossRank", [-1])).rows || [];
+  check(mB.length === 1 && prevRows.some((x) => x.pid === B.characterId) && prevRows.every((x) => x.wins >= 1)
+    && String(mB[0].kind).split("_").slice(0, 3).join("_") === String(m1[0].kind).split("_").slice(0, 3).join("_"),
+    "người khác trong top (có trận thắng) nhận thư CÙNG KỲ; mọi dòng BXH có ≥1 trận thắng", mB.length + " " + prevRows.map((x) => x.pid + ":" + x.wins).join(","));
   const rankPrev = D(await rpc(A, "CoBossRank", [-1]));
   check(!!rankPrev && Array.isArray(rankPrev.rows) && rankPrev.rows.length >= 1, "CoBossRank -1 = BXH tuần trước đã chốt", rankPrev && rankPrev.rows.length);
   await tick(NOW() + 9 * 86400 + 3600);

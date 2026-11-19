@@ -21,6 +21,30 @@ var CoBoss = {
         return this.view;
     },
     close: function () { if (this.view) this.view.close(); },
+    // Số luật đang chạy (RuleVars cb_*), thiếu ⇒ mặc định.
+    roomSize: function (info) {
+        var n = Number((info && info.rules && info.rules.room_size) || CoBoss.rv('cb_room_size', 5));
+        return Math.max(1, Math.min(8, n || 5));
+    },
+    rv: function (k, def) {
+        try { var v = RuleText.vars; if (v && v[k] !== undefined && v[k] !== null) return v[k]; } catch (e) { /* chưa có vars */ }
+        return def;
+    },
+    // Vào phòng theo mã (bấm dòng mời trong chat bang / thế giới).
+    joinByCode: function (code) {
+        code = String(code || '').replace(/\D/g, '');
+        if (code.length !== 6) { this.flash('Mã phòng không hợp lệ'); return; }
+        var hub = this.open();
+        if (!hub) return;
+        var tries = 0;
+        var go = function () {   // hub vừa mở còn đang tải CoBossInfo ⇒ chờ xong lệnh đó rồi mới vào
+            if (CoBoss.view !== hub) return;
+            if (hub._pending && tries++ < 20) { hub.scheduleOnce(go, 0.4); return; }
+            hub._pending = false;
+            hub.request('CoBossJoin', [code]);
+        };
+        hub.scheduleOnce(go, 0.2);
+    },
     flash: function (msg) {
         var scene = cc.director.getRunningScene();
         if (!scene) return;
@@ -34,6 +58,7 @@ var CoBoss = {
     // Icon làng (thay icon "RAID BOSS" cũ — thiết kế: MỘT lối vào duy nhất).
     installEntry: function (layer) {
         // Chưa đủ cấp 40: KHÔNG hiện lối vào (server cũng chặn 43003).
+        if (Number(CoBoss.rv('cb_enabled', 0)) !== 1) return;   // J324: công tắc phát hành (server coboss.enabled), chưa mở ⇒ ẩn lối vào
         var host = layer && layer.zhuangPanMenu;
         if (!host || host._cobossEntry) return;
         var children = host.getChildren();
@@ -80,6 +105,19 @@ var CoBoss = {
 };
 
 // Nạp trước ảnh Huyết Nguyệt (1 lần/lần chơi) — tránh sprite rỗng ở lần mở đầu (texture async).
+// J321 — vùng chạm THẬT: onTouchBegan của cc.EventListener KHÔNG tự thử trúng ⇒ trước đây nút trên cùng (tab BXH)
+// nuốt mọi cú chạm trong Hub. Chỉ nhận khi điểm chạm nằm trong hộp của `node` và cả chuỗi cha đang hiện.
+CoBoss.touchHit = function (node, touch) {
+    try {
+        for (var n = node; n; n = n.getParent ? n.getParent() : null) {
+            if (n.isVisible && !n.isVisible()) return false;
+        }
+        var p = node.convertToNodeSpace(touch.getLocation());
+        var s = node.getContentSize();
+        return p.x >= 0 && p.y >= 0 && p.x <= s.width && p.y <= s.height;
+    } catch (e) { return false; }
+};
+
 // Chặn chạm xuyên lớp phủ (dim) để nút phía sau không bấm được khi đang mở popup/kết quả/luật.
 CoBoss.blockTouch = function (node) {
     try {
@@ -231,7 +269,7 @@ var CoBossHub = BaseLayer.extend({
         title.setColor(cc.color(255, 232, 168));
         title.enableStroke(cc.color(52, 6, 10), 4);
         board.addChild(title, 6);
-        var sub = new cc.LabelTTF('Boss đội · hợp kích 1–3 người', 'Arial', 14);
+        var sub = new cc.LabelTTF('Boss đội · hợp kích 1–' + CoBoss.rv('cb_room_size', 5) + ' người', 'Arial', 14);
         sub.setPosition(this.BOARD_W / 2, 508);
         sub.setColor(cc.color(236, 196, 156));
         board.addChild(sub, 6);
@@ -289,7 +327,8 @@ var CoBossHub = BaseLayer.extend({
         cc.eventManager.addListener(cc.EventListener.create({
             event: cc.EventListener.TOUCH_ONE_BY_ONE,
             swallowTouches: true,
-            onTouchBegan: function () {
+            onTouchBegan: function (touch) {
+                if (!CoBoss.touchHit(hit, touch)) return false;
                 if (typeof cb === 'function') cb.call(self);
                 return true;
             }
@@ -319,8 +358,9 @@ var CoBossHub = BaseLayer.extend({
         cc.eventManager.addListener(cc.EventListener.create({
             event: cc.EventListener.TOUCH_ONE_BY_ONE,
             swallowTouches: true,
-            onTouchBegan: function () {
+            onTouchBegan: function (touch) {
                 if (!self._content) return false;
+                if (!CoBoss.touchHit(hit, touch)) return false;
                 self._tab = key; self._pick = null; self.render();
                 if (key === 'rank' && !self._rank) self.request('CoBossRank', [0]);
                 if (key === 'room' && !self._rooms) self.request('CoBossList', [0], function (d) { self._rooms = d.rooms || []; self.render(); });
@@ -338,7 +378,7 @@ var CoBossHub = BaseLayer.extend({
         this.showMsg();
         var self = this;
         var timeout = function () {
-            if (!self._pending) return;
+            if (self._closed || !self._pending) return;
             self._pending = false;
             EventDispatcher.shared().removeListenerByDelgate(self, cmd);
             self._msg = 'Mất kết nối — thử lại.';
@@ -346,6 +386,7 @@ var CoBossHub = BaseLayer.extend({
         };
         EventDispatcher.shared().addListener(cmd, function (command, packet) {
             EventDispatcher.shared().removeListenerByDelgate(self, cmd);
+            if (self._closed) return;   // JSB: hub đã đóng khi gói về ⇒ không đụng node đã free
             self.unschedule(timeout);
             self._pending = false;
             if (pkgReader.getPkgError(packet)) {
@@ -390,7 +431,16 @@ var CoBossHub = BaseLayer.extend({
         }, this);
     },
 
-    showMsg: function () { if (this._msgLabel) this._msgLabel.setString(String(this._msg || '')); },
+    showMsg: function () {
+        var t = String(this._msg || '');
+        // Thông báo "thiếu người" giữ 6 giây dù nhịp làm mới phòng xoá _msg.
+        if (!t && this._stickyMsg && Date.now() - this._stickyMsg.at < 6000) t = this._stickyMsg.text;
+        if (this._msgLabel) {
+            this._msgLabel.setString(t);
+            // Trong phòng: nâng dòng thông báo lên trên hàng nút (y 82) để không bị nút che.
+            this._msgLabel.setPositionY((this._info && this._info.room) ? 112 : 66);
+        }
+    },
 
     // ---------- render ----------
     render: function () {
@@ -462,12 +512,13 @@ var CoBossHub = BaseLayer.extend({
             'res/character/texture_' + key + '.png'], function () {
             try {
                 var arm = DragonBonesNode.create('skeleton_' + key, 'texture_' + key, 'character_' + key);
-                if (!arm || !self._content) return;
+                if (!arm || self._closed || !self._content) return;
                 arm.setScale(scale || 0.5);
                 arm.setPosition(x, y);
                 // Bounding box của DragonBones chỉ đúng SAU khi animation "wait" áp khung đầu ⇒ căn lại 2 nhịp.
                 var recenter = function () {
                     try {
+                        if (self._closed || !arm.getParent || !arm.getParent()) return false;
                         var bb = arm.getBoundingBox ? arm.getBoundingBox() : null;
                         if (bb && bb.width > 1 && bb.height > 1) {
                             arm.setPosition(x - (bb.x + bb.width / 2), y - (bb.y + bb.height / 2));
@@ -521,10 +572,11 @@ var CoBossHub = BaseLayer.extend({
                 self.pic(file, x, y, 180, 108, 1);
                 if (df.unlocked) {
                     self.label('Mức ' + df.id, x, y + 32, 16, cc.color(255, 236, 200));
-                    self.label('HP ×' + df.hp_mul + ' · ATK ×' + df.atk_mul, x, y + 8, 11, cc.color(240, 228, 212));
+                    self.label('HP ×' + df.hp_mul + ' · ATK ×' + df.atk_mul, x, y + 10, 11, cc.color(240, 228, 212));
                     var rw = df.reward || {};
                     self.label('Vàng ' + (rw.gold || 0) + ' · KC ' + (rw.stone || 0), x, y - 12, 10, cc.color(255, 228, 176));
                     if (rw.key) self.label('+ Chìa khóa ×' + rw.key, x, y - 28, 10, cc.color(255, 228, 176));
+                    self.label('Cần ≥' + (Number(df.min_members) || 1) + ' người', x, y - 44, 11, cc.color(255, 206, 150));
                     var touch = cc.Sprite.create(res.Touming_png);
                     var btn = new cc.MenuItemSprite(touch, touch, function () {
                         self.request('CoBossCreate', [df.id, self._open ? 1 : 0]);
@@ -698,14 +750,15 @@ var CoBossHub = BaseLayer.extend({
             self.showMsg();
         });
         var myKeys = (this._info && this._info.keys) || 0;
-        this.label('Độ khó mức ' + room.diff + ' · ' + (room.open ? 'Công khai' : 'Riêng') + ' · ' + room.members.length + '/' + ((this._info && this._info.rules && this._info.rules.room_size) || 3) + ' người'
+        this.label('Độ khó mức ' + room.diff + ' · ' + (room.open ? 'Công khai' : 'Riêng') + ' · ' + room.members.length + '/' + (CoBoss.roomSize(this._info)) + ' người'
             , 512, 368, 15, cc.color(226, 190, 158));
-        // 3 ghế.
-        for (var i = 0; i < 3; i++) {
+        // Ghế theo room_size (luật server).
+        var seatN = CoBoss.roomSize(this._info);
+        for (var i = 0; i < seatN; i++) {
             (function (self, room, i) {
-                var x = 248 + i * 264, m = room.members[i];
+                var x = 512 + (i - (seatN - 1) / 2) * Math.min(200, 880 / seatN), m = room.members[i];
                 // Ghế vẽ sẵn: bản thường / bản phát sáng khi đã sẵn sàng.
-                self.pic(m && m.ready ? 'ghe_sang.png' : 'ghe_trong.png', x, 245, 190, 190, 0);
+                self.pic(m && m.ready ? 'ghe_sang.png' : 'ghe_trong.png', x, 245, 176, 176, 0);
                 if (!m) { self.label('Trống', x, 262, 18, cc.color(150, 140, 146)); return; }
                 // Avatar + khung + tên người tham gia (dùng đúng icon/frame của hồ sơ: attr.icon).
                 var iid = Number(m.icon) || 0;
@@ -748,7 +801,7 @@ var CoBossHub = BaseLayer.extend({
                     m.ready ? cc.color(79, 224, 176) : cc.color(220, 180, 150));
                 self.label(heroes.length + '/' + (room.slots && room.slots[i] || 0) + ' ninja  ·  Chìa ' + (Number(m.keys) || 0), x, 204, 10, cc.color(214, 190, 166));
                 if (Number(room.host) === Number(gamePlayer.id) && Number(m.pid) !== Number(gamePlayer.id)) {
-                    self.button('MỜI RA', x + 66, 300, 72, 22, function () { self.request('CoBossKick', [m.pid]); }, 'phu');
+                    self.button('MỜI RA', x + 52, 330, 72, 22, function () { self.request('CoBossKick', [m.pid]); }, 'phu');
                 }
             })(this, room, i);
         }
@@ -762,19 +815,33 @@ var CoBossHub = BaseLayer.extend({
         });
         this.button('RỜI PHÒNG', 175, 82, 140, 40, function () { self.request('CoBossLeave', []); }, 'phu');
         if (Number(room.host) === Number(gamePlayer.id)) {
-            this.button('BẮT ĐẦU', 840, 360, 160, 42, function () { self.request('CoBossStart', []); });
+            var need = Number(room.min_members) || 1;
+            var few = room.members.length < need;
+            this.button(few ? 'CẦN ≥' + need + ' NGƯỜI' : 'BẮT ĐẦU', 840, 360, 160, 42, function () {
+                if (few) {
+                    self._msg = 'Độ khó ' + room.diff + ' cần ít nhất ' + need + ' người (phòng đang có ' + room.members.length + ').';
+                    self._stickyMsg = { at: Date.now(), text: self._msg };
+                    self.showMsg();
+                    return;
+                }
+                self.request('CoBossStart', []);
+            }, few ? 'phu' : undefined);
             this.button('ĐỔI MỨC', 880, 402, 160, 26, function () {
                 self.request('CoBossSetDiff', [room.diff % 4 + 1]);
             });
         } else {
-            this.label('Chờ chủ phòng bắt đầu', 864, 84, 15, cc.color(220, 190, 160));
+            this.label('Chờ chủ phòng bắt đầu', 864, 130, 15, cc.color(220, 190, 160));
         }
-        this.button('MỜI BẠN', 674, 82, 118, 40, function () {
-            try { if (navigator && navigator.clipboard) navigator.clipboard.writeText(String(room.code)); } catch (e) { /* không có clipboard */ }
-            self._msg = 'Đã sao chép mã ' + room.code + ' — gửi cho bạn để họ vào tab PHÒNG.';
-            self.showMsg();
-        }, 'phu');
-        this.button('MỜI GUILD', 805, 82, 126, 40, function () { self.request('CoBossInvite', ['guild']); }, 'phu');
+        var cdLeft = Math.max(0, (Number(this._inviteAt) || 0) + Number(CoBoss.rv('cb_invite_cd_sec', 30)) - Math.floor(Date.now() / 1000));
+        function inv(ch) {
+            if (Math.max(0, (Number(self._inviteAt) || 0) + Number(CoBoss.rv('cb_invite_cd_sec', 30)) - Math.floor(Date.now() / 1000)) > 0) {
+                self._msg = 'Vừa mời — chờ ' + Math.max(0, (Number(self._inviteAt) || 0) + Number(CoBoss.rv('cb_invite_cd_sec', 30)) - Math.floor(Date.now() / 1000)) + ' giây rồi mời lại.';
+                self.showMsg(); return;
+            }
+            self.request('CoBossInvite', [ch], function () { self._inviteAt = Math.floor(Date.now() / 1000); });
+        }
+        this.button(cdLeft > 0 ? 'MỜI BANG (' + cdLeft + 's)' : 'MỜI BANG', 705, 82, 126, 40, function () { inv('guild'); }, 'phu');
+        this.button(cdLeft > 0 ? 'MỜI THẾ GIỚI (' + cdLeft + 's)' : 'MỜI THẾ GIỚI', 855, 82, 150, 40, function () { inv('world'); }, 'phu');
         if (room.autoAt) {
             var wait = Math.max(0, Number(room.autoAt) - Math.floor(Date.now() / 1000));
             this.label('Tự bắt đầu sau ' + wait + 's', 512, 178, 15, cc.color(255, 170, 120));
@@ -783,6 +850,7 @@ var CoBossHub = BaseLayer.extend({
 
     openPicker: function () {
         var self = this;
+        if (this._closed) return;
         var room = this._info && this._info.room;
         if (!room) return;
         var me = this.meOf(room);
@@ -846,6 +914,7 @@ var CoBossHub = BaseLayer.extend({
     },
 
     close: function () {
+        this._closed = true;
         if (this._picker) { this._picker.removeFromParent(true); this._picker = null; }
         try { EventDispatcher.shared().removeListenerByDelgate(this); } catch (e) { /* chưa đăng ký */ }
         this.unscheduleAllCallbacks();
@@ -854,6 +923,8 @@ var CoBossHub = BaseLayer.extend({
     },
 
     onExit: function () {
+        this._closed = true;
+        if (CoBoss.view === this) CoBoss.view = null;   // đổi cảnh (vào replay) ⇒ không giữ tham chiếu node đã rời cảnh
         try { EventDispatcher.shared().removeListenerByDelgate(this); } catch (e) { /* bỏ */ }
         this.unscheduleAllCallbacks();
         this._super();
@@ -862,6 +933,19 @@ var CoBossHub = BaseLayer.extend({
 });
 
 // ---------- KẾT QUẢ (bản gọn; bản đầy đủ hiệu ứng ở vòng sau) ----------
+// Lý do không nhận quà / thưởng đồng đội (trường server: reason, share, team_bonus_pct).
+CoBoss.reasonText = function (r, d) {
+    var parts = [], sh = r.share !== undefined ? Math.round(Number(r.share) * 10) / 10 : null;
+    var minPct = CoBoss.rv('cb_min_share_pct', '5%');
+    if (r.reason === 'low_share') parts.push('Đóng góp ' + (sh === null ? '' : sh + '% ') + '< ' + minPct + ': không nhận quà');
+    else if (r.reason === 'low_hp') parts.push('Trận thua, phá quá ít máu boss: không nhận quà');
+    else if (r.reason) parts.push(String(r.reason));
+    var bn = r.bonus || {};
+    if (Number(bn.team_pct) > 0) parts.push('Thưởng đồng đội +' + bn.team_pct + '%');
+    if (bn.full_room) parts.push('Đủ phòng +' + CoBoss.rv('cb_full_room_bonus_pct', ''));
+    if (r.points) parts.push('Điểm BXH +' + r.points);
+    return parts.join('  ·  ');
+};
 CoBoss.openResult = function (d) {
     if (!d || d.fail) return;
     var IMG = CoBossHub.prototype.IMG;
@@ -907,8 +991,8 @@ CoBoss.openResult = function (d) {
     hpTxt.setColor(cc.color(244, 220, 176));
     board.addChild(hpTxt);
     var rows = d.rows || [];
-    for (var i = 0; i < Math.min(6, rows.length); i++) {
-        var r = rows[i], y = 352 - i * 46;
+    for (var i = 0; i < Math.min(CoBoss.roomSize(null), rows.length); i++) {
+        var r = rows[i], y = 356 - i * 48;   // J324: bước 48 + dòng phụ ở y-22 (trước: 52 / y-33 đè dòng kế)
         var line = new cc.LabelTTF((r.mvp ? '' : '#' + (i + 1) + '  ') + (r.name || '') + '  ·  ' + CoBoss.num(r.dmg) + ' sát thương  ·  ' + (r.pct || 0) + '%'
             + (r.mode === 'help' ? '  ·  trợ giúp (không tốn chìa)' : ''), 'Arial', 17);
         line.setAnchorPoint(0, 0.5);
@@ -919,6 +1003,15 @@ CoBoss.openResult = function (d) {
         }
         line.setColor(r.mvp ? cc.color(255, 214, 140) : cc.color(236, 220, 200));
         board.addChild(line);
+        var note = CoBoss.reasonText(r, d);
+        var perHas = !!((d.rewards && (d.rewards[String(r.pid)] || d.rewards[Number(r.pid)]) || []).length);
+        if (note && !perHas) {
+            var nl = new cc.LabelTTF(note, 'Arial', 13);
+            nl.setAnchorPoint(0, 0.5);
+            nl.setPosition(340, y - 22);
+            nl.setColor(cc.color(255, 170, 130));
+            board.addChild(nl);
+        }
         var per = (d.rewards && (d.rewards[String(r.pid)] || d.rewards[Number(r.pid)])) || [];
         if (per.length) {
             var perText = per.map(function (x) {
@@ -928,9 +1021,9 @@ CoBoss.openResult = function (d) {
                 if (t === 12) return 'Bí kíp #' + x.item_id + ' ×' + x.amount;
                 return (x.item_id ? '#' + x.item_id : 'Vật phẩm') + ' ×' + x.amount;
             }).join(' · ');
-            var pl = new cc.LabelTTF('+ ' + perText, 'Arial', 13);
+            var pl = new cc.LabelTTF('+ ' + perText + (note ? '   ·   ' + note : ''), 'Arial', 13);
             pl.setAnchorPoint(0, 0.5);
-            pl.setPosition(340, y - 18);
+            pl.setPosition(340, y - 22);
             pl.setColor(cc.color(186, 206, 190));
             board.addChild(pl);
         }
@@ -965,8 +1058,18 @@ CoBoss.openResult = function (d) {
         menu.setPosition(x, 62);
         board.addChild(menu, 2);
     }
-    btn('VỀ PHÒNG', 360, function () { dim.removeFromParent(true); CoBoss.open(); });
-    btn('ĐÓNG', 580, function () { dim.removeFromParent(true); }, 'phu');
+    // J324b: kết quả mở trong ReplayScene ⇒ ĐÓNG / VỀ PHÒNG phải đưa người chơi về LÀNG (MainScene), không để kẹt ở cảnh replay.
+    var goVillage = function (reopen) {
+        var sc = cc.director.getRunningScene();
+        var inVillage = false;
+        try { inVillage = (typeof MainScene !== 'undefined') && (sc instanceof MainScene); } catch (e) { inVillage = false; }
+        dim.removeFromParent(true);
+        if (inVillage) { if (reopen) CoBoss.open(); return; }
+        CoBoss._reopen = !!reopen;
+        Loading.loadRes(res_main, function () { cc.director.runScene(new MainScene()); });
+    };
+    btn('VỀ PHÒNG', 360, function () { goVillage(true); });
+    btn('ĐÓNG', 580, function () { goVillage(false); }, 'phu');
     cc.director.getRunningScene().addChild(dim, 10010);
 };
 
@@ -1082,17 +1185,17 @@ CoBoss.showNextInvite = function () {
 
 // ---------- LUẬT (chữ + số lấy từ RuleVars: cb_*) ----------
 CoBoss.RULE_TEXT =
-    "1. Mở từ cấp {cb_open_lv}. Phòng tối đa {cb_room_size} người, chia ô ninja {cb_slots_text}.\n" +
-    "2. Mỗi trận NHẬN THƯỞNG tốn {cb_key_cost} Chìa sắt. Mỗi ngày có {cb_daily_reward} chìa miễn phí + {cb_help_daily} lượt trợ giúp ({cb_help_reward}); làm mới 05:00.\n" +
-    "3. Bốn độ khó: máu boss ×{cb_diff_hp_text}, công ×{cb_diff_atk_text}. Thắng mức trước mới mở mức sau.\n" +
+    "1. Mở từ cấp {cb_open_lv}. Phòng tối đa {cb_room_size} người, chơi một mình cũng được. Số người tối thiểu theo độ khó 1 / 2 / 3 / 4: {cb_min_members_text}. Tổng {cb_slots} ô ninja chia đều cho người trong phòng (1 người / 2 / 3 ...): {cb_slots_text}.\n" +
+    "2. Mỗi trận NHẬN THƯỞNG tốn {cb_key_cost} Chìa sắt. Mỗi ngày có {cb_daily_reward} miễn phí + {cb_help_daily} lượt trợ giúp ({cb_help_reward}; phòng từ 2 người chỉ nhận khi đóng góp ≥ {cb_min_share_pct}); trợ giúp không bao giờ được điểm BXH. Làm mới lúc {cb_day_reset_text}.\n" +
+    "3. Có {cb_diff_count} độ khó: máu boss ×{cb_diff_hp_text}, công ×{cb_diff_atk_text}. Vào được phòng độ khó cao hơn mức mình đã mở; thắng và đóng góp ≥ {cb_min_share_pct} thì mở luôn độ khó đó.\n" +
     "4. Mỗi tuần đổi boss và +{cb_week_bonus_pct} sát thương cho nhóm ninja cường hoá. Máu boss gốc {cb_boss_hp}.\n" +
     "5. Trận do server chốt; cả phòng xem chung sau {cb_play_delay_sec} giây. Bấm BỎ QUA vẫn nhận đủ thưởng.\n" +
-    "6. Thưởng = gốc × tỉ lệ đóng góp ({cb_reward_contrib}); thua vẫn có thưởng nếu phá ≥ {cb_reward_min_hp_pct} máu boss.\n" +
-    "7. MVP +{cb_reward_mvp_pct} thưởng; lần đầu thắng mỗi độ khó +{cb_reward_first_pct}. Quà gửi vào thư.\n" +
-    "8. BXH chốt {cb_rank_close_text}; mốc hạng {cb_rank_bands}, thưởng {cb_rank_reward_gold} vàng + {cb_rank_reward_stone} kim cương + Chìa sắt (5/3/1).\n" +
-    "9. Mời bạn/guild tối đa 1 lần/{cb_invite_cd_sec} giây; lời mời hết hạn sau {cb_invite_ttl_sec} giây. Phòng không hoạt động {cb_room_idle_sec} giây tự giải tán.\n" +
+    "6. Thắng: thưởng = gốc × tỉ lệ đóng góp ({cb_reward_contrib}). Phòng từ 2 người: đóng góp dưới {cb_min_share_pct} tổng sát thương thì không nhận quà, không tính BXH, không mở độ khó. Thua: thưởng = gốc × {cb_loss_pct} × % máu boss đã phá × tỉ lệ đóng góp; không có thưởng đồng đội, MVP hay thắng lần đầu; phá dưới {cb_reward_min_hp_pct} máu boss thì không có thưởng.\n" +
+    "7. MVP +{cb_reward_mvp_pct} thưởng; lần đầu thắng mỗi độ khó +{cb_reward_first_pct}. Mỗi người chơi thêm trong phòng +{cb_team_bonus_pct} thưởng; phòng đủ người và ai cũng đạt phần tối thiểu +{cb_full_room_bonus_pct} nữa. Quà gửi vào thư.\n" +
+    "8. Điểm BXH mỗi trận thắng = {cb_rank_point_per_diff} (độ khó 1 / 2 / 3 / 4) × tỉ lệ đóng góp; mỗi ngày chỉ tính {cb_rank_daily_count} trận thắng điểm cao nhất (làm mới {cb_day_reset_text}). BXH chốt {cb_rank_close_text}. Quà gốc {cb_rank_reward_gold} vàng + {cb_rank_reward_stone} kim cương + Chìa sắt (hạng 1 / 2 / 3: {cb_rank_keys_text}); hạng {cb_rank_bands} nhận 100% / {cb_rank_band2_pct} / {cb_rank_band3_pct} quà gốc.\n" +
+    "9. Chỉ mời qua kênh Bang hoặc Thế giới (tối đa 1 lần/{cb_invite_cd_sec} giây); bấm vào dòng mời trong chat để vào phòng. Lời mời hết hạn sau {cb_invite_ttl_sec} giây. Phòng không hoạt động {cb_room_idle_sec} giây tự giải tán.\n" +
     "10. Mỗi người chỉ ở MỘT phòng; không trùng ninja trong phòng.\n" +
-    "11. KIẾM CHÌA SẮT: {cb_daily_reward} chìa miễn phí/ngày · cứ {cb_key_help_every} lượt trợ giúp +1 chìa · thắng lần đầu mỗi độ khó +{cb_key_first_clear} chìa · quà BXH tuần · sự kiện/giftcode/admin.";
+    "11. KIẾM CHÌA SẮT: {cb_daily_reward} miễn phí/ngày · cứ {cb_key_help_every} lượt trợ giúp +1 chìa · thắng lần đầu mỗi độ khó +{cb_key_first_clear} chìa · quà BXH tuần · sự kiện/giftcode/admin.";
 CoBoss.openRule = function () {
     var scene = cc.director.getRunningScene();
     var dim = new cc.LayerColor(cc.color(0, 0, 0, 190), cc.winSize.width, cc.winSize.height);
@@ -1121,9 +1224,9 @@ CoBoss.openRule = function () {
     board.addChild(title);
     var text = CoBoss.RULE_TEXT;
     try { if (typeof RuleText !== 'undefined' && RuleText.fmt) text = RuleText.fmt(text); } catch (e) { /* dùng chuỗi gốc */ }
-    var body = new cc.LabelTTF(text, 'Arial', 17, cc.size(800, 380), cc.TEXT_ALIGNMENT_LEFT);
+    var body = new cc.LabelTTF(text, 'Arial', 13, cc.size(870, 340), cc.TEXT_ALIGNMENT_LEFT);
     body.setAnchorPoint(0.5, 1);
-    body.setPosition(450, 420);
+    body.setPosition(450, 424);
     body.setColor(cc.color(238, 224, 206));
     board.addChild(body);
     // Badge chìa sắt (icon + chữ) cạnh nút ĐÓNG — đồng bộ với Hub/Phòng.

@@ -1,0 +1,277 @@
+// J318 — Huyết Nguyệt (CoBoss) luật công bằng + bền: mỗi lỗ hổng phải bị CHẶN bằng test.
+//   PGDATABASE=ninja_test MOCK_PORT=54180 node work/tools/tests/t318_coboss_rules.js
+// Tạo nhân vật qua mock thật, rồi tắt mock và chạy coboss.js TRONG TIẾN TRÌNH này (nhân vật = offline hoặc
+// online giả qua S.registerOnline) với job tổng hợp (biên bản `fightData.d` dựng tay, đúng định dạng engine).
+"use strict";
+const path = require("path");
+const PORTS = require("../ports");
+process.env.PGDATABASE = PORTS.testDatabase();
+const SCHEMA = PORTS.schema("j318", process.env.T318_SCHEMA);
+process.env.PGOPTIONS = "-c search_path=" + SCHEMA + ",public";
+const { Harness, sql } = require("../t7b_harness");
+const H = new Harness({ schema: SCHEMA, mockPort: Number(process.env.MOCK_PORT) || 54180, adminPort: PORTS.adminPort(0, "T318_ADMIN_PORT") });
+const pg = (t, p) => sql(t, p, H.schema);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let passes = 0, fails = 0;
+const check = (ok, msg, detail) => { console.log((ok ? "PASS  " : "FAIL  ") + msg + (detail === undefined ? "" : " — " + detail)); if (ok) passes += 1; else fails += 1; };
+const SRV = path.join(__dirname, "../../server");
+const STAMP = Date.now().toString(36).slice(-5);
+
+let CB = null, S = null, MAIL = null, CHAT = null, STORE = null;
+function loadMods() {
+  for (const k of Object.keys(require.cache)) if (k.endsWith(path.join("server", "coboss.js"))) delete require.cache[k];
+  CB = require(path.join(SRV, "coboss"));
+}
+const asPlayer = (p) => { S.setState(p.state); global.__player = p.state.attr; global.__server_id = 1; };
+const kindsOf = async (pid) => (await pg("SELECT params->>'kind' AS k, claimed_at FROM mail WHERE character_id = $1 AND params->>'kind' LIKE 'coboss%' ORDER BY id", [pid]));
+const winsOf = async (pid) => ((await pg("SELECT data->'misc'->'coboss'->'win' AS w FROM characters WHERE id = $1", [pid]))[0] || {}).w || {};
+
+// job tổng hợp: members = [{p, dmg, mode?}] ; mỗi người 1 đơn vị. lost = % máu boss đã mất khi thua.
+function mkJob(members, o) {
+  const sid = 1;
+  const b = CB._bag(sid);
+  b.seq += 1;
+  const n = members.length;
+  const d = {};
+  members.forEach((m, i) => { d[String(i + 1)] = m.dmg; });
+  d[String(n + 1)] = o.win ? 1000000 : Math.round(1000000 * (o.lost || 0) / 100);
+  const job = {
+    id: b.seq, sid, code: "T318", diff: o.diff || 1, at: Math.floor(Date.now() / 1000), playAt: 0, room: null,
+    atk: members.map((m) => ({ id: 10010 })), def: [{ hp: 1000000 }],
+    spans: members.map((m, i) => ({ pid: m.p.id, name: m.p.name, mode: m.mode || "reward", from: i, n: 1, winBefore: m.winBefore || {}, helpNo: 0, pay: "" })),
+    plan: [], mode: {}, bossHp: 1000, bossName: "Shukaku", fightData: "",
+  };
+  b.battles[job.id] = job;
+  const out = CB.finish(job, { fightData: JSON.stringify({ d }), result: o.win ? 1 : 0 }, null);
+  return { job, out };
+}
+const settleWait = async (job) => { await Promise.all(Object.values(job.mailP || {})); await CB.idle(); await sleep(250); };
+const cellsOf = (job, p) => job.rewards[p.id] || [];
+const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item || c.item_id === item)).reduce((a, c) => a + c.amount, 0);
+
+(async () => {
+  await H.prepare(); await H.startMock();
+  const P = [];
+  for (const t of ["a", "b", "c", "d", "e", "f", "g"]) {
+    const p = await H.playAs(1, "j318" + t + STAMP);
+    try { p.ws.close(); } catch (e) { /* đóng */ }
+    P.push({ id: p.characterId, accountId: p.accountId, username: p.username, name: "J318" + t });
+  }
+  await sleep(1200);
+  await H.stopMock();
+  await pg("UPDATE characters SET level = 60");
+  loadMods();
+  S = require(path.join(SRV, "state"));
+  MAIL = require(path.join(SRV, "mail_store"));
+  CHAT = require(path.join(SRV, "chat_store"));
+  STORE = require(path.join(SRV, "server_store"));
+  const CH = require(path.join(SRV, "db/characters"));
+  await CB.ensureLoaded(1);
+  await CHAT.ensureLoaded(1);
+  const [A, B, C, D, E, F, G] = P;
+
+  // ---- a) AFK trong phòng 3 người thắng
+  let r = mkJob([{ p: A, dmg: 0 }, { p: B, dmg: 600 }, { p: C, dmg: 400 }], { win: true, diff: 1 });
+  await settleWait(r.job);
+  let ra = r.job.rows[0];
+  check(ra.reason === "low_share" && !cellsOf(r.job, A).length && ra.points === 0 && !ra.unlock, "a) AFK 0%: không thưởng/điểm/mở độ khó");
+  check((await kindsOf(A.id)).length === 0 && !(await winsOf(A.id))["1"], "a) AFK 0%: không thư, không mở độ khó (DB)");
+  r = mkJob([{ p: A, dmg: 40 }, { p: B, dmg: 560 }, { p: C, dmg: 400 }], { win: true, diff: 1 });
+  await settleWait(r.job);
+  check(r.job.rows[0].reason === "low_share" && !cellsOf(r.job, A).length && r.job.rows[0].points === 0, "a) AFK 4%: bị chặn", "share=" + r.job.rows[0].share);
+  r = mkJob([{ p: A, dmg: 60 }, { p: B, dmg: 540 }, { p: C, dmg: 400 }], { win: true, diff: 1 });
+  await settleWait(r.job);
+  check(r.job.rows[0].reason === "" && cellsOf(r.job, A).length > 0 && r.job.rows[0].points > 0 && r.job.rows[0].unlock, "a) 6%: có thưởng + điểm + mở độ khó");
+  check((await winsOf(A.id))["1"] === 1 && (await kindsOf(A.id)).length === 1, "a) 6%: DB có unlock + đúng 1 thư");
+
+  // ---- b) người thấp vào phòng độ khó 4
+  r = mkJob([{ p: D, dmg: 300 }, { p: B, dmg: 700 }], { win: true, diff: 4 });
+  await settleWait(r.job);
+  check((await winsOf(D.id))["4"] === 1, "b) share 30% thắng độ khó 4 ⇒ mở độ khó 4 (theo luật)");
+  r = mkJob([{ p: E, dmg: 20 }, { p: B, dmg: 980 }], { win: true, diff: 4 });
+  await settleWait(r.job);
+  check(!(await winsOf(E.id))["4"] && r.job.rows[0].reason === "low_share", "b) share 2% ⇒ KHÔNG mở độ khó 4");
+
+  // ---- c) trợ giúp
+  r = mkJob([{ p: F, dmg: 0, mode: "help" }, { p: B, dmg: 1000 }], { win: true, diff: 1 });
+  await settleWait(r.job);
+  check(!cellsOf(r.job, F).length && r.job.rows[0].points === 0, "c) help dmg 0 ⇒ không có gì");
+  r = mkJob([{ p: F, dmg: 300, mode: "help" }, { p: B, dmg: 700 }], { win: true, diff: 1 });
+  await settleWait(r.job);
+  const hc = cellsOf(r.job, F);
+  check(hc.length >= 2 && sum(hc, 3) === Math.round(CB_T("help_reward_gold")) && r.job.rows[0].points === 0 && !r.job.rows[0].unlock && !(await winsOf(F.id))["1"], "c) help share 30% ⇒ thưởng cố định, 0 điểm, không mở độ khó");
+
+  // ---- d) 10 trận thắng 1 ngày ⇒ chỉ 3 tốt nhất; ngày sau tính lại
+  const board = { scores: {}, days: {} };
+  const pts = [5, 50, 20, 100, 1, 70, 30, 2, 60, 10];
+  for (const x of pts) CB.addPoints(board, 777, "X", 100, x, 1);
+  check(board.scores[777].score === 100 + 70 + 60, "d) 10 thắng/ngày ⇒ chỉ top-3 (230)", String(board.scores[777].score));
+  CB.addPoints(board, 777, "X", 101, 40, 1);
+  check(board.scores[777].score === 270, "d) ngày kế tiếp tính lại (+40)", String(board.scores[777].score));
+
+  // ---- e) thua
+  const base1 = [{ type: 3, amount: Math.round(CB_T("reward_gold_base")) }];
+  let rl = CB.rulesOf({ win: false, diff: 1, bossHpPct: 50, rows: [{ pid: 1, dmg: 100, mode: "reward", winBefore: false, helpNo: 0 }] })[0];
+  check(sum(rl.cells, 3) === Math.round(CB_T("reward_gold_base") * 0.2 * 0.5) && !rl.cells.some((c) => c.item_id === 10430 || c.item_id === 10410) && !rl.unlock && rl.points === 0, "e) thua 50% máu ⇒ 20%×50% thưởng gốc, không chìa, không mở, không điểm", String(sum(rl.cells, 3)));
+  // thua: nhân thêm hệ số cống hiến (clamp 0.25–1.5), vẫn không MVP/đội/chìa; AFK không nhận gì
+  const l2 = CB.rulesOf({ win: false, diff: 1, bossHpPct: 50, rows: [{ pid: 1, dmg: 300, mode: "reward", winBefore: false, helpNo: 0 }, { pid: 2, dmg: 700, mode: "reward", winBefore: false, helpNo: 0 }, { pid: 3, dmg: 0, mode: "reward", winBefore: false, helpNo: 0 }] });
+  const g0 = CB_T("reward_gold_base");
+  check(l2[0].cells.length > 0 && sum(l2[0].cells, 3) === Math.round(g0 * 0.2 * 0.5 * Math.max(0.25, 0.3 * 3)) && sum(l2[1].cells, 3) === Math.round(g0 * 0.2 * 0.5 * Math.min(1.5, 0.7 * 3)) && l2[2].cells.length === 0 && l2[2].reason === "low_share" && !l2[1].mvp, "e) thua: thưởng × cống hiến (0.9 / 1.5), AFK 0, không MVP", sum(l2[0].cells, 3) + "/" + sum(l2[1].cells, 3));
+  rl = CB.rulesOf({ win: false, diff: 1, bossHpPct: 5, rows: [{ pid: 1, dmg: 100, mode: "reward", winBefore: false, helpNo: 0 }] })[0];
+  check(rl.cells.length === 0, "e) thua 5% máu ⇒ 0");
+
+  // ---- 5) overkill: tính đủ, % máu boss mất kẹp 100
+  r = mkJob([{ p: A, dmg: 4000 }, { p: B, dmg: 1000 }], { win: true, diff: 1 });
+  await settleWait(r.job);
+  check(r.job.bossHpPct === 100 && r.job.rows[0].share === 80 && r.job.rows[1].share === 20 && r.job.rows[0].mvp, "5) thắng overkill 5000 > máu 1000: máu mất = 100, share tính đủ (80/20)");
+  r = mkJob([{ p: A, dmg: 1200 }, { p: B, dmg: 300 }], { win: false, diff: 1 });
+  await settleWait(r.job);
+  check(r.job.bossHpPct === 100 && r.job.rows[0].reason === "" && cellsOf(r.job, A).length > 0, "5) thua mà tổng sát thương 1500 > máu 1000: kẹp 100%, có thưởng thua");
+
+  // ---- h) phòng 5 người
+  check(JSON.stringify(CB.quotasOf(1)) === "[5]" && JSON.stringify(CB.quotasOf(2)) === "[3,2]" && JSON.stringify(CB.quotasOf(3)) === "[2,2,1]" && JSON.stringify(CB.quotasOf(4)) === "[2,1,1,1]" && JSON.stringify(CB.quotasOf(5)) === "[1,1,1,1,1]", "h) chia ô 5/3+2/2+2+1/2+1+1+1/1×5");
+  const five = [1, 2, 3, 4, 5].map((i) => ({ pid: i, dmg: 200, mode: "reward", winBefore: true, helpNo: 0 }));
+  const o5 = CB.rulesOf({ win: true, diff: 1, bossHpPct: 100, rows: five });
+  const kk = Math.min(1.5, Math.max(0.25, 0.2 * 5)) * (1 + (CB_T("team_bonus_pct") * 4 + CB_T("full_room_bonus_pct")) / 100);
+  const expMvp = (o5[0].mvp ? 1 + CB_T("reward_mvp_pct") / 100 : 1);
+  check(o5.every((x) => x.bonus.full_room && x.bonus.team_pct === CB_T("team_bonus_pct") * 4) && sum(o5[0].cells, 3) === Math.round(CB_T("reward_gold_base") * kk * expMvp), "h) 5 người: thưởng đội + phòng đầy áp đúng", String(sum(o5[0].cells, 3)));
+  const o5b = CB.rulesOf({ win: true, diff: 1, bossHpPct: 100, rows: [1, 2, 3, 4, 5].map((i) => ({ pid: i, dmg: i === 5 ? 1 : 250, mode: "reward", winBefore: true, helpNo: 0 })) });
+  check(!o5b[0].bonus.full_room, "h) có người dưới mức tối thiểu ⇒ không có thưởng phòng đầy");
+  // 6 người không vào được
+  const players = [];
+  for (const q of [A, B, C, D, E, F]) {
+    const { state } = await CH.getOrCreate(q.accountId, 1, q.username);
+    S.registerOnline(state);
+    players.push({ id: q.id, name: q.name, state, q });
+  }
+  asPlayer(players[0]);
+  const cr = CB.create([1, 1]);
+  check(cr && cr.room && cr.room.code, "h) tạo phòng", JSON.stringify(cr).slice(0, 120));
+  const code = cr.room.code;
+  const joins = [];
+  for (let i = 1; i < 6; i += 1) { asPlayer(players[i]); joins.push(CB.join([code])); }
+  check(joins.slice(0, 4).every((j) => j && j.room) && !(joins[4] && joins[4].room), "h) 5 người vào được, người thứ 6 bị từ chối");
+
+  // ---- i) kênh mời
+  asPlayer(players[4]); CB.leave();
+  asPlayer(players[0]);
+  const w = CB.invite(["world"]);
+  const wh = (CHAT.history(0) || []).filter((c) => String(c.msg).indexOf(code) >= 0);
+  check(w && w.sent === 1 && wh.length === 1 && wh[0].coboss_room === code && wh[0].type === 0, "i) mời 'world' ⇒ đăng chat thế giới có coboss_room");
+  for (const bad of ["lsv", "private", "horn", "cross", "-4"]) {
+    const x = CB.invite([bad]);
+    check(!(x && x.sent), "i) kênh '" + bad + "' bị từ chối");
+  }
+  // rời phòng để các test sau dùng phòng sạch
+  for (const pl of players) { asPlayer(pl); CB.leave(); }
+
+  // ---- f) khởi động lại: BXH + thư còn, nhận 1 lần
+  const mine = players[0];                      // A online giả
+  asPlayer(mine);
+  await MAIL.refresh(mine.state);
+  const goldOf = () => Number(mine.state.attr.gold) || 0;
+  const stoneOf = () => Number(mine.state.attr.stone) || 0;
+  const roseOf = () => Number((mine.state.items || {})[10120]) || 0;
+  const EV = require(path.join(SRV, "handlers/zz_events"));
+  const bagSnap = () => ({ g: goldOf(), s: stoneOf(), r: roseOf(), k: Number((mine.state.items || {})[10410]) || 0, kk: Number((mine.state.items || {})[10430]) || 0 });
+  const delta = (a, b2) => ({ g: b2.g - a.g, s: b2.s - a.s, r: b2.r - a.r, k: b2.k - a.k, kk: b2.kk - a.kk });
+  const promised = (cells) => ({ g: sum(cells, 3), s: sum(cells, 4), r: sum(cells, 1, 10120), k: sum(cells, 1, 10410), kk: sum(cells, 1, 10430) });
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+
+  // thắng (j) + nhận ở màn kết quả
+  asPlayer(mine);
+  r = mkJob([{ p: { id: mine.id, name: mine.name }, dmg: 500 }, { p: B, dmg: 500 }], { win: true, diff: 4 });
+  await settleWait(r.job);
+  await MAIL.refresh(mine.state);
+  let s0 = bagSnap();
+  const res1 = CB.result([r.job.id]);
+  const d1 = delta(s0, bagSnap());
+  check(same(d1, promised(cellsOf(r.job, mine))) && d1.g > 0 && res1.self.claimed === true, "j) thắng: quà hiện = túi tăng", JSON.stringify(d1));
+  s0 = bagSnap();
+  const res1b = CB.result([r.job.id]);
+  check(same(delta(s0, bagSnap()), { g: 0, s: 0, r: 0, k: 0, kk: 0 }) && res1b.self.claimed === false, "f) gọi lại màn kết quả ⇒ không trao thêm");
+  const mailRows = await kindsOf(mine.id);
+  const kindWin = "coboss_" + r.job.id + "_" + mine.id;
+  const mw = mailRows.find((x) => x.k === kindWin);
+  check(!!mw && !!mw.claimed_at, "f) thư cùng trận có trong DB và đã đánh dấu nhận (không nhận lại bằng Thư)");
+  await MAIL.refresh(mine.state);
+  check(!(mine.state.mails || []).some((m) => JSON.stringify(m.params).indexOf(kindWin) >= 0), "f) thư đã nhận không còn trong hộp thư");
+
+  // thua (j)
+  r = mkJob([{ p: { id: mine.id, name: mine.name }, dmg: 300 }, { p: B, dmg: 300 }], { win: false, diff: 1, lost: 50 });
+  await settleWait(r.job);
+  await MAIL.refresh(mine.state);
+  s0 = bagSnap();
+  CB.result([r.job.id]);
+  check(same(delta(s0, bagSnap()), promised(cellsOf(r.job, mine))) && promised(cellsOf(r.job, mine)).g > 0, "j) thua: quà hiện = túi tăng", JSON.stringify(delta(s0, bagSnap())));
+  // help (j) — nhận bằng đường THƯ trước, rồi màn kết quả không trao lại
+  r = mkJob([{ p: { id: mine.id, name: mine.name }, dmg: 400, mode: "help" }, { p: B, dmg: 600 }], { win: true, diff: 1 });
+  await settleWait(r.job);
+  await MAIL.refresh(mine.state);
+  const mailId = (mine.state.mails || []).find((m) => JSON.stringify(m.params).indexOf("coboss_" + r.job.id + "_" + mine.id) >= 0);
+  check(!!mailId, "f) thư help có trong hộp thư");
+  s0 = bagSnap();
+  EV.ReadMessage([mailId.id]);
+  await sleep(300);
+  check(same(delta(s0, bagSnap()), promised(cellsOf(r.job, mine))) && promised(cellsOf(r.job, mine)).g > 0, "j) help: quà hiện = túi tăng (đường Thư)", JSON.stringify(delta(s0, bagSnap())));
+  s0 = bagSnap();
+  const res3 = CB.result([r.job.id]);
+  check(same(delta(s0, bagSnap()), { g: 0, s: 0, r: 0, k: 0, kk: 0 }) && res3.self.claimed === false, "f) nhận Thư rồi → màn kết quả KHÔNG trao lần hai");
+
+  // khởi động lại: BXH còn + thư còn
+  const canon = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, Object.keys(o[k]).sort().map((f) => [f, o[k][f]])]));
+  const bossBefore = canon(CB._bag(1).board.scores);
+  const prevSeq = CB._bag(1).seq;
+  await CB.idle();
+  STORE.forget(1);
+  loadMods();
+  await CB.ensureLoaded(1);
+  const afterBoard = CB._bag(1).board;
+  check(afterBoard && canon(afterBoard.scores) === bossBefore && Object.keys(afterBoard.scores).length > 0, "f) khởi động lại: BXH tuần còn nguyên", bossBefore.slice(0, 80));
+  check(CB._bag(1).seq >= prevSeq, "f) số trận (seq) không lùi ⇒ không trùng kind thư", prevSeq + " -> " + CB._bag(1).seq);
+  check((await kindsOf(mine.id)).some((x) => x.k === kindWin), "f) khởi động lại: thư quà vẫn còn");
+
+  // ---- g) khởi động lại giữa prepare và chốt: hoàn ĐÚNG thứ đã trừ, đúng 1 lần
+  const today = Math.floor(Date.now() / 1000);
+  for (const pl of [G, F, E]) await pg("UPDATE characters SET data = jsonb_set(coalesce(data,'{}'::jsonb), '{misc,dayCounts}', '{\"coboss_reward\": 2, \"coboss_help\": 1}'::jsonb, true) WHERE id = $1", [pl.id]);
+  await pg("UPDATE characters SET data = jsonb_set(coalesce(data,'{}'::jsonb), '{misc,dayCounts}', '{\"coboss_reward\": 2}'::jsonb, true) WHERE id = $1", [D.id]);
+  const bg = CB._bag(1);
+  bg.seq += 1;
+  const fid = bg.seq;
+  bg.inflight[fid] = { id: fid, at: today, code: "X", keys: [
+    { pid: G.id, mode: "reward", pay: "free", cost: 1 },     // lượt miễn phí cùng ngày ⇒ trả lượt
+    { pid: F.id, mode: "help", pay: "", cost: 0 },           // trợ giúp cùng ngày ⇒ trả lượt trợ giúp
+    { pid: E.id, mode: "reward", pay: "bag", cost: 1 },      // chìa túi ⇒ thư chìa
+  ] };
+  bg.seq += 1;
+  const fid2 = bg.seq;
+  bg.inflight[fid2] = { id: fid2, at: today - 3 * 86400, code: "Y", keys: [{ pid: D.id, mode: "reward", pay: "free", cost: 1 }] };   // lượt miễn phí qua ngày ⇒ thư chìa
+  await CB.dirty(1);
+  for (let i = 0; i < 2; i += 1) {
+    STORE.forget(1);
+    loadMods();
+    await CB.initAll();
+    await CB.idle();
+  }
+  const dcOf = async (pl) => ((await pg("SELECT data->'misc'->'dayCounts' AS d FROM characters WHERE id = $1", [pl.id]))[0] || {}).d || {};
+  const mk = async (pl, id) => (await kindsOf(pl.id)).filter((x) => x.k === "coboss_refund_" + id + "_" + pl.id).length;
+  check((await dcOf(G)).coboss_reward === 1 && (await mk(G, fid)) === 0, "g) lượt miễn phí cùng ngày ⇒ trả lại lượt (2→1), không thư; chạy lại 2 lần vẫn 1 lần");
+  check((await dcOf(F)).coboss_help === 0 && (await mk(F, fid)) === 0, "g) lượt trợ giúp cùng ngày ⇒ trả lại (1→0)");
+  check((await mk(E, fid)) === 1 && (await dcOf(E)).coboss_reward === 2, "g) chìa trong túi ⇒ đúng 1 thư Chìa sắt, không đụng lượt");
+  check((await mk(D, fid2)) === 1 && (await dcOf(D)).coboss_reward === 2, "g) lượt miễn phí qua ngày ⇒ thư 1 Chìa sắt");
+  const arow = (await pg("SELECT attachments FROM mail WHERE character_id = $1 AND params->>'kind' = $2", [E.id, "coboss_refund_" + fid + "_" + E.id]))[0];
+  check(arow && JSON.stringify(arow.attachments).indexOf("10410") > 0 && !Object.keys(CB._bag(1).inflight).length, "g) thư hoàn là Chìa sắt 10410; danh sách trận dở dang trống");
+
+  // J321 — số người TỐI THIỂU theo độ khó (min_members_1..4 = 1/2/3/3): prepare từ chối phòng thiếu người.
+  const mem = (n) => Array.from({ length: n }, (_, i) => ({ pid: 900000 + i, name: "x" + i, heroes: [1], ready: true }));
+  const tryPrep = (n, diff) => { try { const r = CB._prepare({ sid: 1, code: "ZZ", diff, members: mem(n), version: 0 }, "t321"); return r && r.fail ? JSON.stringify(r.fail) : "OK"; } catch (e) { return "EXC " + e.message; } };
+  check([1, 2, 3, 4].map((d) => CB.minMembers(d)).join("/") === "1/2/3/3", "J321) min_members mặc định 1/2/3/3", [1, 2, 3, 4].map((d) => CB.minMembers(d)).join("/"));
+  check(/cần ít nhất 3 người/.test(tryPrep(2, 3)) && /cần ít nhất 3 người/.test(tryPrep(2, 4)), "J321) độ khó 3/4 với 2 người ⇒ bị từ chối, nêu rõ số người", tryPrep(2, 3));
+  check(!/cần ít nhất/.test(tryPrep(3, 3)) && !/cần ít nhất/.test(tryPrep(3, 4)), "J321) độ khó 3/4 với 3 người ⇒ qua cổng số người", tryPrep(3, 3).slice(0, 80));
+  check(!/cần ít nhất/.test(tryPrep(1, 1)) && /cần ít nhất 2 người/.test(tryPrep(1, 2)) && !/cần ít nhất/.test(tryPrep(2, 2)), "J321) độ khó 1 một mình được; độ khó 2 cần 2 người", tryPrep(1, 1).slice(0, 80));
+
+  console.log("TỔNG: " + passes + " PASS, " + fails + " FAIL");
+  process.exit(fails ? 1 : 0);
+})().catch((e) => { console.log("LỖI: " + (e && e.stack || e)); process.exit(2); });
+
+function CB_T(k) { return Number(require(path.join(SRV, "tunables")).get("coboss." + k)); }
