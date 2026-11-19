@@ -493,6 +493,13 @@ module.exports = {
     const hasReward = bonusPoint > 0 || items.length > 0 || (Array.isArray(data.goods) && data.goods.length > 0) || boxId > 0;
     if (m.has_read && hasReward) return E.mailRead();
     if (m.has_read) return E.claimed("đọc thư");
+    // J330: thư quà Huyết Nguyệt mà trận đã nhận ở màn kết quả ⇒ không trao lần hai (khép khe hở refresh)
+    const ck = String(data.kind || "");
+    if (ck.startsWith("coboss_") && require("../coboss").claimedByKind(ck)) {
+      m.has_read = 1;
+      mailStore.markClaimedByKind(S.currentPlayerId(), ck).catch(() => {});
+      return E.claimed("đọc thư");
+    }
     m.has_read = 1;
     // Quà của thư đi qua HAI bảng số hiệu khác nhau của client: `params.items`/attachments của GM dùng
     // ActiveItem (work/admin/lib/rewards.js), còn dòng `box_drop` dùng BOXDROPTYPE — trao qua CÙNG một

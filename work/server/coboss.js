@@ -1128,6 +1128,13 @@ function mailReward(sid, job, row, cells) {
     if (st) await MAIL.refresh(st).catch(() => {});
   }).catch((e) => console.log("[coboss] gui thu loi: " + (e && e.message)));
 }
+// J330: kind 'coboss_<trận>_<pid>' ⇒ trận trong RAM đã nhận ở màn kết quả chưa (ReadMessage dùng để không trao đúp)
+function claimedByKind(kind) {
+  const mt = /^coboss_(\d+)_(\d+)$/.exec(String(kind || ""));
+  if (!mt) return false;
+  const j = bag(serverId()).battles[Number(mt[1])];
+  return !!(j && (j.claimed || {})[Number(mt[2])]);
+}
 function mailUnclaimed() { /* J318: thư đã gửi lúc chốt */ }
 function socketClosed() { /* J318: thư đã gửi lúc chốt */ }
 
@@ -1322,6 +1329,7 @@ const cmd = (fn) => (params) => {
 };
 
 module.exports = {
+  claimedByKind,
   info: cmd(info), list: cmd(list), create: cmd(create), join: cmd(join), quick: cmd(quick),
   select: cmd(select), ready: cmd(ready), setDiff: cmd(setDiff), leave: cmd(leave), kick: cmd(kick),
   invite: cmd(invite), decline: cmd(decline), start: cmd(start), result: cmd(result), rank: cmd(rankView),

@@ -301,6 +301,21 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   const resO = CB.result([r.job.id]);
   check(got.g > 0 && resO.self.claimed === false && same(delta(s0, bagSnap()), { g: 0, s: 0, r: 0, k: 0, kk: 0 }), "f) Thư trước ⇒ result trao 0");
 
+  // khe refresh: thư hiện trong hộp (DB chưa đánh dấu), job đã nhận ở result ⇒ ReadMessage trao 0
+  r = mkJob([{ p: { id: mine.id, name: mine.name }, dmg: 500 }, { p: B, dmg: 500 }], { win: true, diff: 3 });
+  await settleWait(r.job);
+  await MAIL.refresh(mine.state);
+  const kG = "coboss_" + r.job.id + "_" + mine.id;
+  const mg = (mine.state.mails || []).find((m) => JSON.stringify(m.params).indexOf(kG) >= 0);
+  CB.result([r.job.id]);
+  await Promise.all(Object.values(r.job.claimP || {}));
+  await pg("UPDATE mail SET claimed_at = NULL, read_at = NULL WHERE character_id = $1 AND params->>'kind' = $2", [mine.id, kG]);
+  mine.state.mails.push(Object.assign({}, mg, { has_read: 0 }));
+  s0 = bagSnap();
+  EV.ReadMessage([mg.id]); await sleep(300);
+  check(same(delta(s0, bagSnap()), { g: 0, s: 0, r: 0, k: 0, kk: 0 }), "f) khe refresh: ReadMessage thư đã nhận ở result ⇒ trao 0");
+  check(!!(await kindsOf(mine.id)).find((x) => x.k === kG && x.claimed_at), "f) khe refresh: thư được đánh dấu đã nhận");
+
   // khởi động lại: BXH còn + thư còn
   const canon = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, Object.keys(o[k]).sort().map((f) => [f, o[k][f]])]));
   const bossBefore = canon(CB._bag(1).board.scores);
