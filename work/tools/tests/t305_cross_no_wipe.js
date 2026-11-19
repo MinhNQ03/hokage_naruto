@@ -29,6 +29,14 @@ const check = (ok, msg) => { console.log((ok ? "PASS  " : "FAIL  ") + msg); ok ?
   check(((d.points || {})["25"] || {}).bank === 5, "kho xu 7v7 (points) còn nguyên");
   const mem = CA.data().boards["1v1"]["70"].byRank;
   check(Number(mem[1]) === 38, "RAM sau tick cũng là bảng thật (nạp từ DB)");
+  // Chặn CẢ LỚP lỗi: module nào ghi server_state mà có accessor tự tạo kho RỖNG (`|| (x = blank())`) thì
+  // hàm ghi phải chặn khi chưa nạp từ DB (cờ `loaded`) — nếu không, nhịp nền trước lần login đầu sẽ ghi đè DB thật.
+  const fs = require("fs");
+  for (const f of fs.readdirSync(SERVER).filter((x) => x.endsWith(".js"))) {
+    const src = fs.readFileSync(path.join(SERVER, f), "utf8");
+    if (!/INSERT INTO server_state/.test(src) || !/\|\| \(\w+ = (blank|empty|fresh)\w*\(\)\)/.test(src)) continue;
+    check(/if \(!loaded\)[^\n]*return/.test(src), f + ": kho tạo rỗng lười ⇒ hàm ghi phải chặn khi chưa nạp DB (if (!loaded) return)");
+  }
   console.log(passes + " PASS, " + fails + " FAIL");
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log("FAIL  " + e.stack); process.exit(1); });

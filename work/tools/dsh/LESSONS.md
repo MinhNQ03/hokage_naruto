@@ -241,3 +241,9 @@ Không được: lùi tính năng không liên quan vì đoán; kết luận "se
 - **Đóng hotfix phải trỏ ĐỊA CHỈ CÔNG KHAI**, không phải `IP:8899` nội bộ: bản 1.0.7.60 đóng với `--server 192.206.117.29:8899` ⇒ `packageUrl` = `http://IP:8899/...` (cổng không mở) ⇒ Android chưa có bản nóng không tải được asset, kẹt "Đang load..." + toast "Có lỗi khi hiển thị dữ liệu"; iOS đã có sẵn bản nóng nên vào bình thường ⇒ dễ chẩn đoán sai thành "lỗi Android".
 - Đã chặn ở `deploy/hotfix_verify.js` (mọi đường phát hành/rollback/rollforward đều qua): host công khai mà http ⇒ FAIL, chỉ localhost/dải nội bộ mới cho http. `tools/hotfix/manifest.js` cũng tự dùng https cho host công khai.
 - Khi người dùng báo "nền tảng A vào được, nền tảng B không": kiểm NGAY manifest phát ra (`curl .../static/hotfix/<lang>/version.manifest`) và tải thử 1 asset qua `packageUrl` — đừng đọc code client trước.
+
+## ★ DB NGƯỜI CHƠI — không được ghi đè khi chưa nạp (T305, 19/11)
+- Lỗi: T313 thêm `snapshotAll()` vào nhịp 60 s `CROSS.dueAll`. Restart xong chưa ai login ⇒ `data()` tạo kho RỖNG ⇒ `dirty()` ghi đè `server_state crossArena` ⇒ BXH LSV 1v1/7v7 về đáy, 1 người mất hạng. Khôi phục tay từ backup 03:33 + gộp hạng tốt hơn.
+- Vì sao lọt: test T313 gọi `ensureLoaded()` rồi seed — không bao giờ có cảnh "restart, chưa ai đăng nhập, nhịp nền chạy".
+- LUẬT: kho chung (server_state) chỉ được GHI sau khi đã nạp thật từ DB (cờ `loaded`, `dirty()` từ chối nếu chưa). Mọi việc thêm/sửa NHỊP NỀN (setInterval, dueAll, sweep, startBackfill) ⇒ bắt buộc test: seed DB → require module mới → gọi nhịp TRƯỚC login → DB không đổi (mẫu t305). Review phải hỏi "nhịp này chạy lúc chưa ai login thì sao?".
+- Trước deploy server có đụng ghi DB: chụp dòng server_state liên quan (backup 03:30 hằng ngày chỉ đủ khôi phục tới sáng).
