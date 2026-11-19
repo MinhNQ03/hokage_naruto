@@ -726,6 +726,7 @@ async function handleLogin(ws, params) {
     // Chat (T12d): cùng lý do — tab Thế giới/Bang/Riêng của server này và kênh Liên SV (dòng
     // server_id = 0) phải có tin đã lưu từ lần chạy trước ngay từ tin ChatMessage đầu tiên.
     await CHAT.ensureLoaded(sid);
+    await require("./coboss").ensureLoaded(sid);   // J318: BXH Hợp Kích + hoàn chìa trận dở dang
     lap("chat");
     // Bảng hạng Liên server là MỘT dòng server_state dùng chung mọi server (server_id = 0).
     await CROSS.ensureLoaded();
