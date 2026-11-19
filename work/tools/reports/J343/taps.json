@@ -1,0 +1,54 @@
+{
+ "modeRes": {
+  "off": {
+   "Chinh Phục": [
+    {
+     "overlay": 1,
+     "top": "Class",
+     "cmds": [
+      "HasSepcialChapterOpenInEvent"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Cứ Điểm|Tháp Thất Lạc"
+    },
+    {
+     "overlay": 1,
+     "top": "Class",
+     "cmds": [
+      "HasSepcialChapterOpenInEvent"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Cứ Điểm|Tháp Thất Lạc"
+    }
+   ]
+  },
+  "snow": {
+   "Chinh Phục": [
+    {
+     "overlay": 1,
+     "top": "Class",
+     "cmds": [
+      "HasSepcialChapterOpenInEvent"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Cứ Điểm|Tháp Thất Lạc"
+    },
+    {
+     "overlay": 1,
+     "top": "Class",
+     "cmds": [
+      "HasSepcialChapterOpenInEvent"
+     ],
+     "labels": "Tiệm Boruto|LV90|Đấu Trường LSV|Thư|Cứ Điểm|Tháp Thất Lạc"
+    }
+   ]
+  }
+ },
+ "dg": {
+  "diff_pct": 3.3544,
+  "px": 19053,
+  "masked_pct": 0
+ },
+ "dgm": {
+  "diff_pct": 0.0445,
+  "px": 185,
+  "masked_pct": 26.77
+ }
+}
