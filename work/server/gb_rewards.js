@@ -15,6 +15,9 @@
 //   · Quà hạ boss bậc k: member = 2.000.000×k vàng + (50+20k) KC + Hoa Hồng/Bí đỏ/Mật Quyển/Chìa bạc; top1-3 + killer có Chìa khóa vàng;
 //     killer từ bậc 5 thêm Rương Nhẫn cụ huyền thoại.
 //     J306: killer chỉ còn 1.000.000×k vàng; phần cắt (vàng 4tr×k, KC, Chìa vàng, Rương HT) chuyển sang top1-3 (60/25/15%), tổng giá trị không đổi.
+//     T302 (người dùng 19/11): top1-3 GIỮ NGUYÊN; thêm cột killer_bonus = phần cắt của J306 (4tr×k vàng, KC, Chìa vàng,
+//     Rương HT từ bậc 5) — chỉ người kết liễu có đóng góp ≥ guild_boss.killer_bonus_share (10%) nhận ⇒ killer + killer_bonus
+//     = quà kết liễu gốc. Người yếu canh đòn cuối (< 10%) chỉ có quà kết liễu nhỏ.
 //   · Quà tuần theo hạng guild = thang rương liên server ×2 (vàng ×20 = ×10 so với cũ) + Chìa khóa vàng/Mật Quyển theo hạng.
 const { pool } = require("./db/config");
 const BPR = require("./bp_rewards");
@@ -22,8 +25,11 @@ const BPR = require("./bp_rewards");
 const STATE_SERVER = 0;
 const STATE_NAME = "guildBossRewards";
 const TIER_ROWS = 9;
-const LISTS = ["member", "top1", "top2", "top3", "killer"];
-const LIST_LABEL = { member: "Mọi người đã đánh", top1: "Top 1 sát thương", top2: "Top 2", top3: "Top 3", killer: "Người kết liễu" };
+const LISTS = ["member", "top1", "top2", "top3", "killer", "killer_bonus"];
+const LIST_LABEL = { member: "Mọi người đã đánh", top1: "Top 1 sát thương", top2: "Top 2", top3: "Top 3", killer: "Người kết liễu",
+  killer_bonus: "Kết liễu lớn (đóng góp ≥ ngưỡng)" };
+// T302: bảng admin lưu TRƯỚC T302 không có killer_bonus ⇒ dùng mặc định của bậc đó (không làm hỏng cả bảng).
+const OPTIONAL = { killer_bonus: true };
 const MAX_CELLS = 6;
 const MAX_WEEKLY = 20;
 const NUM_MAX = 1e9;
@@ -60,6 +66,7 @@ function defaults() {
       top2: tops[1],
       top3: tops[2],
       killer,
+      killer_bonus: [gold(4000000 * k), kc(100 + 30 * k), key(2 + k)].concat(k >= 5 ? [chest(1)] : []),
       guild_exp: 300 * k,
       guild_fund: 30000 * k,
     });
@@ -97,7 +104,10 @@ function validate(data) {
   if (!data || !Array.isArray(data.tiers) || data.tiers.length !== TIER_ROWS) throw new Error("Bảng phải đủ " + TIER_ROWS + " bậc");
   const tiers = data.tiers.map((row, i) => {
     const out = {};
-    for (const k of LISTS) out[k] = cellList(row && row[k], "Bậc " + (i + 1) + " " + LIST_LABEL[k]);
+    for (const k of LISTS) {
+      if (OPTIONAL[k] && (!row || row[k] === undefined)) { out[k] = defaults().tiers[i][k]; continue; }
+      out[k] = cellList(row && row[k], "Bậc " + (i + 1) + " " + LIST_LABEL[k]);
+    }
     out.guild_exp = wholeNum(row && row.guild_exp, "Bậc " + (i + 1) + " exp guild");
     out.guild_fund = wholeNum(row && row.guild_fund, "Bậc " + (i + 1) + " quỹ guild");
     return out;

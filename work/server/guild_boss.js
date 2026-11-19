@@ -93,6 +93,9 @@ function rules() {
     // J306: ví dụ máu bậc 1/5/10 từ công thức thật + vàng kết liễu mỗi bậc (bảng quà đang chạy)
     hp_t1: SB.hpMaxOf(1, hpParams()), hp_t5: SB.hpMaxOf(5, hpParams()), hp_t10: SB.hpMaxOf(10, hpParams()),
     killer_gold: RW.tierRow(1).killer.filter((c) => c.type === 3).reduce((a, c) => a + c.amount, 0),
+    // T302: quà kết liễu lớn (vàng bậc 1 để làm ví dụ) + ngưỡng đóng góp
+    killer_bonus_share: T("killer_bonus_share"),
+    killer_bonus_gold: (RW.tierRow(1).killer_bonus || []).filter((c) => c.type === 3).reduce((a, c) => a + c.amount, 0),
   };
 }
 
@@ -431,6 +434,7 @@ function onKill(g, b, kill) {
   const hpMax = Number(kill.hpMax) || SB.hpMaxOf(kill.tier, hpParams());
   const fullShare = Math.max(0.0001, Number(T("full_share")) || 0.01);
   const minGold = Math.max(0, Math.min(1, Number(T("min_gold_share"))));
+  const bonusShare = Math.max(0, Math.min(1, Number(T("killer_bonus_share"))));
   for (const k of Object.keys(kill.tierDmg)) {
     const mem = g.members[k];
     if (!mem) continue;
@@ -444,6 +448,10 @@ function onKill(g, b, kill) {
     if (rank >= 1) { lists.push(row["top" + rank]); roles.push("top " + rank); }
     // J306: người kết liễu phải có đóng góp ≥ full_share mới nhận quà kết liễu (chống cướp đòn cuối)
     if (pid === kill.killer.pid && share >= fullShare) { lists.push(row.killer); roles.push("kết liễu"); }
+    // T302: kết liễu + đóng góp ≥ killer_bonus_share (10%) ⇒ thêm quà kết liễu lớn (người yếu canh đòn cuối không có)
+    if (pid === kill.killer.pid && share >= fullShare && share >= bonusShare && (row.killer_bonus || []).length) {
+      lists.push(row.killer_bonus); roles[roles.length - 1] = "kết liễu lớn";
+    }
     rewards[k] = { items: mergeCells(lists), role: roles.join(" + "), dmg, rank, share, full_share: fullShare };
   }
   b.pending.push({ seq: b.kills, tier: kill.tier, at: nowSec(), killer: kill.killer, top, rewards, skipped, sent: {} });

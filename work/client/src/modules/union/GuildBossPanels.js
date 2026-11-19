@@ -165,8 +165,8 @@ var GuildBossRewardsView = GuildBossPanel.extend({
         }
         this._nav.setVisible(true);
         this._navLabel.setString(row.name + "  -  Bậc " + this._tier);
-        var top = ny - 34, bottom = bg.y - bg.height / 2 + 24, sc = this._scrollArea(top, bottom, 5 * 72 + 100), ih = sc.getInnerContainerSize().height, y = ih - 44;
-        var names = [["member", "Mọi người đã đánh"], ["top1", "Top 1 sát thương"], ["top2", "Top 2 sát thương"], ["top3", "Top 3 sát thương"], ["killer", "Người kết liễu"]];
+        var top = ny - 34, bottom = bg.y - bg.height / 2 + 24, sc = this._scrollArea(top, bottom, 6 * 72 + 100), ih = sc.getInnerContainerSize().height, y = ih - 44;
+        var names = [["member", "Mọi người đã đánh"], ["top1", "Top 1 sát thương"], ["top2", "Top 2 sát thương"], ["top3", "Top 3 sát thương"], ["killer", "Người kết liễu"], ["killer_bonus", "Kết liễu + đóng góp từ " + (Math.round(Number(((this._info && this._info.rules) || {}).killer_bonus_share || 0.1) * 100)) + "% (thêm)"]];
         for (var i = 0; i < names.length; i++) y = this._group(sc, y, names[i][1], row[names[i][0]] || []);
         NumUnit.initLabel(10, y + 10, sc, 22, "Bang nhận khi hạ Boss: kinh nghiệm +" + U.dot(row.guild_exp) + ", quỹ +" + U.dot(row.guild_fund), cc.color(255, 255, 255, 255), null, 0, 0, 0, 0.5);
     },
@@ -212,7 +212,9 @@ var GuildBossRulesView = GuildBossPanel.extend({
                 " trở lên nhận ĐỦ quà thành viên; thấp hơn thì quà giảm theo tỉ lệ (ví dụ " + pc(Number(R.full_share) / 2) + " nhận một nửa), vàng luôn được tối thiểu " +
                 pc(R.min_gold_share) + ".",
             "9. Top 1, 2, 3 sát thương của bậc nhận thêm quà riêng, lớn hơn quà thành viên (xem chi tiết ở mục Quà hạ Boss).",
-            "10. Người kết liễu nhận " + U.dot(R.killer_gold) + " vàng x bậc và được bang thông báo trên chat. Cần đóng góp từ " + pc(R.full_share) + " mới nhận quà kết liễu.",
+            "10. Người kết liễu (đòn hạ Boss) được bang thông báo trên chat và nhận quà kết liễu " + U.dot(R.killer_gold) + " vàng x bậc nếu đóng góp từ " + pc(R.full_share) + "." +
+                (R.killer_bonus_share !== undefined ? " Nếu đóng góp từ " + pc(R.killer_bonus_share) + " trở lên thì nhận THÊM quà kết liễu lớn (" + U.dot(R.killer_bonus_gold) +
+                " vàng x bậc, Kim cương, Chìa khóa vàng, từ bậc 5 có Rương Nhẫn cụ huyền thoại). Quà top 1-3 vẫn giữ nguyên, người kết liễu nằm trong top vẫn nhận cả hai." : ""),
             "11. Điều kiện nhận quà hạ Boss: ở trong bang ít nhất " + R.join_hours + " giờ lúc Boss bị hạ (vẫn đánh được nhưng chưa có quà). Quà gửi qua thư ngay khi hạ Boss; người không online nhận ở lần đăng nhập sau.",
             "12. Cuối tuần, bang có đánh Boss nhận thư quà theo hạng bang trên bảng xếp hạng toàn server."
         ];

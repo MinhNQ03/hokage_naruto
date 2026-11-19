@@ -267,6 +267,7 @@ function build() {
     // J306: luật quà theo đóng góp / kết liễu / tràn (chữ luật + tin nhắn đọc từ đây)
     gboss_full_share: pct(tune["guild_boss.full_share"]),
     gboss_min_gold_share: pct(tune["guild_boss.min_gold_share"]),
+    gboss_killer_bonus_share: pct(tune["guild_boss.killer_bonus_share"]),   // T302: ngưỡng quà kết liễu lớn
     gboss_spill_on: tune["guild_boss.spill_on"],
     gboss_retreat: tune["guild_boss.retreat_tiers"],
     gboss_fight_gold: thousands(tune["guild_boss.fight_gold"]),

@@ -2,6 +2,8 @@
 // ít dmg đánh 1 phát bú hết quà"). 3 luật: (1) sát thương TRÀN sang bậc mới (tối đa còn ≥1 máu ⇒ 1 trận không hạ 2 bậc);
 // (2) quà thành viên theo ĐÓNG GÓP (share = dmg bậc / máu bậc; ≥ full_share đủ, thấp hơn × share/full_share, vàng ≥ min_gold_share);
 // (3) quà kết liễu chỉ còn vàng, giá trị chuyển cho top 1-3; killer cần share ≥ full_share. Bảng admin cũ vẫn chạy.
+// T302: thêm quà KẾT LIỄU LỚN (killer_bonus) cho người kết liễu có share ≥ killer_bonus_share (10%); top1-3 giữ nguyên;
+// bảng admin lưu trước T302 (không có killer_bonus) dùng mặc định từng bậc.
 // Chạy: PGDATABASE=ninja_test MOCK_PORT=53806 node work/tools/tests/t306_gboss_rewards.js [--only spill|share|killer|admin|text]
 // Kịch bản người chơi: hp_base nhỏ ⇒ A hạ bậc 1 (tràn đổ đầy bậc 2 còn 1 máu, A là top1 bậc 2), B kết liễu bậc 2 bằng 1 sát thương.
 "use strict";
@@ -147,8 +149,21 @@ const OLD_KILLER = (k) => { const l = [{ type: 3, item_id: 0, amount: 5000000 * 
   }
 
   // ===== text: luật hiển thị =================================================================
+  if (on("text") || on("admin")) {
+    const D2 = GBR.defaults().tiers;
+    check(D2.every((t, i) => { const k = i + 1, g = (l) => l.filter((c) => c.type === 3).reduce((a, c) => a + c.amount, 0);
+      return g(t.killer) + g(t.killer_bonus) === 5000000 * k && t.killer_bonus.some((c) => c.type === 4) && t.killer_bonus.some((c) => c.item_id === 10430) &&
+        (k >= 5) === t.killer_bonus.some((c) => c.item_id === 11030); }),
+      "[T302] mặc định: kết liễu nhỏ + kết liễu lớn = vàng 5.000.000 × bậc (quà gốc) + KC + Chìa vàng, Rương HT từ bậc 5");
+    const noBonus = JSON.parse(JSON.stringify(GBR.defaults()));
+    noBonus.tiers.forEach((t) => { delete t.killer_bonus; });
+    const vb = GBR.validate(noBonus);
+    check(vb.tiers.every((t, i) => JSON.stringify(t.killer_bonus) === JSON.stringify(GBR.defaults().tiers[i].killer_bonus)),
+      "[T302] bảng admin lưu TRƯỚC T302 (không có killer_bonus) vẫn hợp lệ, killer_bonus lấy mặc định từng bậc");
+  }
   if (on("text")) {
     const R = GB.rules();
+    check(R.killer_bonus_share === 0.1 && R.killer_bonus_gold === 4000000, "[T302] rules(): killer_bonus_share 0.1, killer_bonus_gold bậc 1 = 4.000.000 (" + R.killer_bonus_share + ", " + R.killer_bonus_gold + ")");
     check(R.spill_on === 1 && R.full_share === 0.01 && R.min_gold_share === 0.1 && R.hp_t1 < R.hp_t5 && R.hp_t5 < R.hp_t10 && R.killer_gold === 1000000,
       "rules(): đủ tham số mới, ví dụ máu bậc 1/5/10 từ công thức thật (" + [R.hp_t1, R.hp_t5, R.hp_t10] + ")");
     const vars = RV.build ? RV.build() : (RV.vars ? RV.vars() : null);
@@ -165,8 +180,8 @@ const OLD_KILLER = (k) => { const l = [{ type: 3, item_id: 0, amount: 5000000 * 
     const lines = V.lines();
     const txt = lines.join("\n");
     check(lines.length >= 12 && lines.slice(1).every((l, i) => l.indexOf((i + 1) + ". ") === 0), "chữ luật: " + lines.length + " mục, đánh số 1.." + (lines.length - 1));
-    for (const [n, re] of [["tràn", /TRÀN/], ["đủ", /ĐỦ quà thành viên/], ["nửa", /0,5% nhận một nửa/], ["min", /tối thiểu 10%/], ["kl", /đóng góp từ 1% mới nhận quà kết liễu/], ["top", /Top 1, 2, 3|top 1, 2, 3/], ["thư", /thư/]]) if (!re.test(txt)) console.log("thiếu", n);
-    check(/TRÀN/.test(txt) && /ĐỦ quà thành viên/.test(txt) && /0,5% nhận một nửa/.test(txt) && /tối thiểu 10%/.test(txt) && /đóng góp từ 1% mới nhận quà kết liễu/.test(txt)
+    for (const [n, re] of [["tràn", /TRÀN/], ["đủ", /ĐỦ quà thành viên/], ["nửa", /0,5% nhận một nửa/], ["min", /tối thiểu 10%/], ["kl", /nếu đóng góp từ 1%.*từ 10% trở lên thì nhận THÊM quà kết liễu lớn/], ["top", /Top 1, 2, 3|top 1, 2, 3/], ["thư", /thư/]]) if (!re.test(txt)) console.log("thiếu", n);
+    check(/TRÀN/.test(txt) && /ĐỦ quà thành viên/.test(txt) && /0,5% nhận một nửa/.test(txt) && /tối thiểu 10%/.test(txt) && /nếu đóng góp từ 1%.*từ 10% trở lên thì nhận THÊM quà kết liễu lớn/.test(txt)
       && txt.indexOf(String(R.hp_t5).replace(/\B(?=(\d{3})+(?!\d))/g, ".")) >= 0 && /top 1, 2, 3|Top 1, 2, 3/.test(txt) && txt.indexOf(R.join_hours + " giờ") >= 0 && /thư/.test(txt),
       "chữ luật có đủ: tràn, quà theo đóng góp (ví dụ 0,5% = một nửa), top 1-3, kết liễu, máu bậc 1/5/10 từ công thức, join_hours, thư");
     check(!/undefined|NaN/.test(txt), "chữ luật không có undefined/NaN");
@@ -202,9 +217,9 @@ const OLD_KILLER = (k) => { const l = [{ type: 3, item_id: 0, amount: 5000000 * 
   check(i1.tier === 2 && i1.hp === 1 && i1.hp_max - 1 === fa.spill_dmg, "[spill] bậc 2 xuất hiện, tràn trừ vào máu (còn " + i1.hp + "/" + i1.hp_max + "), chỉ hạ 1 bậc");
   await sleep(800);
   const ma1 = await kills(A.characterId);
-  const exp1 = sumOf([].concat(memberOf(1), tbl[0].top1, tbl[0].killer));
-  check(ma1.length === 1 && same(sumOf(att(ma1[0])), exp1) && /Đóng góp 100% .*nhận đủ quà thành viên/.test(ma1[0].intro) && /kết liễu/.test(ma1[0].intro),
-    "[killer] A đóng góp 100% ⇒ quà đủ = member + top1 + kết liễu; thư ghi 'Đóng góp 100%… nhận đủ' (" + String(ma1[0] && ma1[0].intro).slice(-110) + ")");
+  const exp1 = sumOf([].concat(memberOf(1), tbl[0].top1, tbl[0].killer, tbl[0].killer_bonus));
+  check(ma1.length === 1 && same(sumOf(att(ma1[0])), exp1) && /Đóng góp 100% .*nhận đủ quà thành viên/.test(ma1[0].intro) && /kết liễu lớn/.test(ma1[0].intro),
+    "[killer] A đóng góp 100% (≥10%) ⇒ quà đủ = member + top1 + kết liễu + KẾT LIỄU LỚN; thư ghi 'Đóng góp 100%… nhận đủ' (" + String(ma1[0] && ma1[0].intro).slice(-110) + ")");
 
   // --- B kết liễu bậc 2 bằng 1 sát thương (đúng phản hồi người chơi, nhưng đảo vai)
   const fb = D(await rpc(B, "GuildBossFight", [String(B.heroes[0])]));
@@ -233,7 +248,7 @@ const OLD_KILLER = (k) => { const l = [{ type: 3, item_id: 0, amount: 5000000 * 
   // ===== admin: bảng admin lưu dạng CŨ (killer nhiều món) vẫn chạy; bản admin member đổi vẫn theo đóng góp ====
   if (on("admin")) {
     const old = JSON.parse(JSON.stringify(require("../../server/gb_rewards").defaults()));
-    old.tiers.forEach((t, i) => { t.killer = OLD_KILLER(i + 1); });
+    old.tiers.forEach((t, i) => { t.killer = OLD_KILLER(i + 1); delete t.killer_bonus; });   // T302: bảng lưu trước T302
     old.tiers[2].member = [{ type: 3, item_id: 0, amount: 777777 }];
     const sv = await H.api.post("/api/guildboss", { tiers: old.tiers, weekly: old.weekly, reason: "T306 bảng admin dạng cũ" });
     check(sv.status === 200, "[admin] lưu bảng dạng CŨ (killer nhiều món) được chấp nhận (" + sv.status + ")");
@@ -252,8 +267,29 @@ const OLD_KILLER = (k) => { const l = [{ type: 3, item_id: 0, amount: 5000000 * 
     check(fa4.killed && fa4.tier === 4 || (console.log("fa4", JSON.stringify(Object.assign({}, fa4, { fightData: 0 }))), false), "[admin] A hạ bậc 4 (tràn từ bậc 3 là của A)");
     await sleep(800);
     const ma4 = (await kills(A.characterId))[3], a4 = ma4 ? att(ma4) : [];
-    check(ma4 && same(sumOf(a4), sumOf([].concat(memberOf(4), tbl[3].top1, OLD_KILLER(4)))), "[admin] A đủ share ⇒ nhận quà kết liễu NHIỀU MÓN đúng bảng admin cũ (" + a4.length + " ô)");
+    check(ma4 && same(sumOf(a4), sumOf([].concat(memberOf(4), tbl[3].top1, OLD_KILLER(4), tbl[3].killer_bonus))), "[admin] A đủ share ⇒ nhận quà kết liễu NHIỀU MÓN đúng bảng admin cũ + kết liễu lớn mặc định (" + a4.length + " ô)");
     await H.api.post("/api/guildboss", { tiers: require("../../server/gb_rewards").defaults().tiers, weekly: old.weekly, reason: "T306 trả bảng mặc định" });
+    await sleep(800);
+    // T302 — mức GIỮA: người kết liễu đóng góp ≥ full_share nhưng < killer_bonus_share (10%) ⇒ chỉ quà kết liễu NHỎ.
+    // B hạ bậc 5 (máu 1); bậc 6 sinh với hp_base 1000, tràn của B đổ đầy còn 1 máu; full_share hạ 0,01% để 1 sát thương
+    // của A (~0,1%) đủ quà kết liễu nhỏ nhưng dưới ngưỡng 10% của quà kết liễu lớn.
+    await setTune("hp_base", 1000);
+    const fb5 = D(await rpc(B, "GuildBossFight", [String(B.heroes[1])]));
+    check(fb5.killed && fb5.tier === 5, "[T302] B hạ bậc 5, tràn sang bậc 6");
+    const C = await newPlayer("c");                // A đã hết 3 lượt/ngày ⇒ người thứ ba kết liễu
+    await rpc(C, "ApplyGroup", [gid]);
+    const i6 = D(await rpc(C, "GuildBossInfo"));
+    await setTune("killer_bonus_share", 0.99);     // tràn của B chỉ đổ một phần bậc 6 ⇒ C đóng góp lớn nhưng < 99%
+    const fa6 = D(await rpc(C, "GuildBossFight", [String(C.heroes[0])]));
+    check(fa6.killed && fa6.tier === 6 && fa6.tier_damage === i6.hp, "[T302] C kết liễu bậc 6 bằng " + fa6.tier_damage + "/" + i6.hp_max + " máu");
+    await sleep(800);
+    const ma6 = (await kills(C.characterId)).slice(-1)[0], a6 = ma6 ? att(ma6) : [];
+    const shareA = fa6.tier_damage / i6.hp_max;
+    check(shareA >= 0.01 && shareA < 0.99, "[T302] share C = " + (shareA * 100).toFixed(3) + "% (≥ full_share 1%, < ngưỡng 99%)");
+    const expA6 = sumOf([].concat(memberOf(6), shareA > 0.5 ? tbl[5].top1 : tbl[5].top2, tbl[5].killer));
+    check(ma6 && same(sumOf(a6), expA6) && /kết liễu\)/.test(ma6.intro) && !/kết liễu lớn/.test(ma6.intro),
+      "[T302] đóng góp dưới ngưỡng ⇒ chỉ quà kết liễu NHỎ (member + top + kết liễu), không quà kết liễu lớn — thư: " + String(ma6 && ma6.intro).slice(0, 120));
+    await setTune("killer_bonus_share", 0.1);
   }
 
   if (fails && H.mockSvc) console.log(H.mockSvc.logs.join("").split("\n").filter((l) => /handler error|guild_boss|TypeError/.test(l)).slice(0, 12).join("\n"));

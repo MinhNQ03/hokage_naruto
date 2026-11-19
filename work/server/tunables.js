@@ -697,6 +697,12 @@ const DEFS = {
     src: "work/server/guild_boss.js onKill + J306",
     warn: null,
   },
+  "guild_boss.killer_bonus_share": {
+    def: 0.1, min: 0, max: 1, step: 0.01, unit: "tỉ lệ máu bậc",
+    desc: "Boss Guild (T302): người kết liễu có đóng góp (sát thương của người / máu tối đa bậc) từ mức này trở lên nhận THÊM quà kết liễu lớn (cột 'Kết liễu lớn' trong bảng quà). Thấp hơn chỉ nhận quà kết liễu nhỏ (chống người yếu canh đòn cuối). 0 = ai kết liễu cũng nhận.",
+    src: "work/server/guild_boss.js onKill + T302",
+    warn: null,
+  },
   "guild_boss.min_gold_share": {
     def: 0.1, min: 0, max: 1, step: 0.01, unit: "tỉ lệ",
     desc: "Boss Guild (J306): người đã đánh mà đóng góp rất nhỏ vẫn nhận ít nhất bấy nhiêu phần VÀNG của quà thành viên.",

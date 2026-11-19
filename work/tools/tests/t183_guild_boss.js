@@ -235,7 +235,7 @@ async function newPlayer(tag) {
   await sleep(1000);
   const mk = await kills(killerP.characterId), mo = await kills(otherP.characterId);
   const row1 = GBR.defaults().tiers[0];
-  const expK = sumOf([].concat(row1.member, row1.top1, row1.killer));   // người kết liễu là top 1 bậc 1 (chỉ người này có sát thương bậc 1)
+  const expK = sumOf([].concat(row1.member, row1.top1, row1.killer, row1.killer_bonus));   // người kết liễu là top 1 bậc 1, đóng góp 100% ≥ 10% ⇒ + kết liễu lớn (T302)
   check(mk.length === 1 && same(sumOf(att(mk[0])), expK), "thư hạ boss của NGƯỜI KẾT LIỄU = rương + top + phần kết liễu");
   check(mo.length === 0, "người kia chỉ gây sát thương bậc 2 ⇒ KHÔNG có thư bậc 1");
   check((await kills(C.characterId)).length === 0 && (await kills(Dd.characterId)).length === 0, "C, D chưa gây sát thương bậc 1 ⇒ không có thư");
