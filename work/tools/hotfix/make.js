@@ -133,10 +133,44 @@ function rewriteServer(buf, server) {
   return Buffer.from(s, "utf8");
 }
 
+// CỔNG NATIVE (người dùng 20/11 — Huyết Nguyệt lỗi tùm lum trên máy thật vì chỉ kiểm web): KHÔNG build bản cập
+// nhật nóng khi chưa có báo cáo chạy trên Waydroid (JSB native) cho ĐÚNG commit đang build.
+// Tệp: work/tools/reports/native/<version>.md, phải có:
+//   "HEAD: <sha>"   = git rev-parse HEAD của clone đang build (báo cáo cũ không dùng lại được)
+//   ≥ 1 dòng "- shot: <đường dẫn ảnh chụp Waydroid>" (ảnh phải tồn tại)
+//   ≥ 1 dòng chứa "PASS", 0 dòng chứa "FAIL"
+// Vượt cổng CHỈ khi người dùng tự cho phép: NATIVE_SKIP_BY_USER="<lý do người dùng nói>" (in đỏ, ghi log).
+function guardNativeReport(version) {
+  const skip = process.env.NATIVE_SKIP_BY_USER;
+  const root = path.join(__dirname, "../../..");
+  if (skip) {
+    console.error("\x1b[31m[native-gate] BỎ QUA cổng Waydroid theo người dùng: " + skip + "\x1b[0m");
+    try { fs.appendFileSync(path.join(root, "work/tools/reports/native/SKIPS.log"), new Date().toISOString() + " " + version + " " + skip + "\n"); } catch (e) { /* bỏ */ }
+    return;
+  }
+  const rep = path.join(root, "work/tools/reports/native", version + ".md");
+  const fail = (m) => die("[native-gate] " + m + "\n  Cần chạy trên Waydroid và ghi " + rep +
+    " (HEAD: <sha>, '- shot: <ảnh>', PASS, không FAIL). Xem work/tools/reports/native/README.md");
+  if (!fs.existsSync(rep)) fail("chưa có báo cáo Waydroid cho " + version);
+  const txt = fs.readFileSync(rep, "utf8");
+  let head = "";
+  try { head = require("child_process").execSync("git rev-parse HEAD", { cwd: root }).toString().trim(); } catch (e) { fail("không đọc được git HEAD"); }
+  const m = /HEAD:\s*([0-9a-f]{7,40})/i.exec(txt);
+  if (!m || head.indexOf(m[1].toLowerCase()) !== 0) fail("báo cáo ghi HEAD " + (m ? m[1] : "(không có)") + " ≠ HEAD đang build " + head.slice(0, 12) + " — kiểm lại trên Waydroid cho đúng commit này");
+  const shots = txt.split("\n").map((l) => /^\s*-\s*shot:\s*(\S+)/.exec(l)).filter(Boolean).map((x) => x[1]);
+  if (!shots.length) fail("báo cáo không có dòng '- shot: <ảnh Waydroid>'");
+  const missing = shots.filter((s) => !fs.existsSync(path.isAbsolute(s) ? s : path.join(root, s)));
+  if (missing.length) fail("ảnh không tồn tại: " + missing.slice(0, 3).join(", "));
+  if (!/PASS/.test(txt)) fail("báo cáo không có dòng PASS");
+  if (/FAIL/.test(txt)) fail("báo cáo còn FAIL — sửa xong, kiểm lại trên Waydroid");
+  console.log("[native-gate] OK: " + path.relative(root, rep) + " (" + shots.length + " ảnh, HEAD " + head.slice(0, 8) + ")");
+}
+
 function main() {
   const o = parseArgs(process.argv.slice(2));
   if (!M.LANG_RE.test(o.lang)) die("--lang không hợp lệ");
   if (!o.base && !o.baseTag) usage();
+  if (!o.dryRun) guardNativeReport(o.version);
 
   const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), "hotfix-make-"));
   const cleanup = () => { try { fs.rmSync(tmpdir, { recursive: true, force: true }); } catch (e) { /* bỏ */ } };
