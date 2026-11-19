@@ -1117,6 +1117,7 @@ function mailReward(sid, job, row, cells) {
   if (!cells || !cells.length) { job.claimed[pid] = true; return; }
   const testDelay = Number(process.env.COBOSS_TEST_MAIL_DELAY_MS) || 0;   // chỉ test: làm chậm lần ghi thư để tái hiện đua
   job.mailP[pid] = (testDelay ? new Promise((r) => setTimeout(r, testDelay)) : Promise.resolve()).then(() => MAIL.sendSystem(pid, {
+    claimed: !!job.claimed[pid],   // đã nhận ở màn kết quả ⇒ chèn thư ĐÃ nhận ngay trong cùng INSERT (không có khe hở)
     message_type: 3, box_id: 0, attachments: plainCells(cells),
     params: { kind: kindOf(job, pid), intro: mailIntro(job, row), battle: job.id, diff: job.diff, win: !!job.win },
     title: "", body: "", send_name: "Hệ thống", source: "coboss",

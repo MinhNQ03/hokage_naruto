@@ -274,8 +274,8 @@ async function sendSystem(characterId, msg) {
   const id = n(characterId);
   if (!id) return null;
   const { rows } = await pool.query(
-    `INSERT INTO mail (character_id, title, body, attachments, message_type, send_name, box_id, params, source)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    `INSERT INTO mail (character_id, title, body, attachments, message_type, send_name, box_id, params, source, read_at, claimed_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, ${msg.claimed ? "now()" : "NULL"}, ${msg.claimed ? "now()" : "NULL"})
      ON CONFLICT (character_id, (params->>'kind')) DO NOTHING
      RETURNING id`,
     [

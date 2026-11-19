@@ -276,6 +276,31 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   if (lateMail) { EV.ReadMessage([lateMail.id]); await sleep(300); }
   check(!lateMail && same(delta(s0, bagSnap()), { g: 0, s: 0, r: 0, k: 0, kk: 0 }), "f) đua: ReadMessage trao 0 (không nhận đúp)");
 
+  // đua 2: INSERT thấy job đã nhận ⇒ thư vào DB đã nhận sẵn (claimed_at ngay từ INSERT)
+  process.env.COBOSS_TEST_MAIL_DELAY_MS = "400";
+  r = mkJob([{ p: { id: mine.id, name: mine.name }, dmg: 500 }, { p: B, dmg: 500 }], { win: true, diff: 3 });
+  delete process.env.COBOSS_TEST_MAIL_DELAY_MS;
+  await CB.idle(); await sleep(50);
+  CB.result([r.job.id]);
+  const kR2 = "coboss_" + r.job.id + "_" + mine.id;
+  const id2 = await MAIL.sendSystem(mine.id, { claimed: true, message_type: 3, attachments: [], params: { kind: "probe_" + kR2 }, source: "t318" });
+  const pr = (await pg("SELECT claimed_at, read_at FROM mail WHERE id = $1", [id2]))[0];
+  check(!!pr && !!pr.claimed_at && !!pr.read_at, "f) sendSystem claimed:true chèn thư đã nhận trong cùng INSERT");
+  await Promise.all(Object.values(r.job.mailP || {}));
+  const m2 = (await kindsOf(mine.id)).find((x) => x.k === kR2);
+  check(!!m2 && !!m2.claimed_at, "f) đua 2: result trước ⇒ thư chèn ra đã nhận");
+  // thứ tự ngược: Thư nhận trước ⇒ result trao 0
+  r = mkJob([{ p: { id: mine.id, name: mine.name }, dmg: 500 }, { p: B, dmg: 500 }], { win: true, diff: 3 });
+  await settleWait(r.job);
+  await MAIL.refresh(mine.state);
+  const mm = (mine.state.mails || []).find((m) => JSON.stringify(m.params).indexOf("coboss_" + r.job.id + "_" + mine.id) >= 0);
+  s0 = bagSnap();
+  EV.ReadMessage([mm.id]); await sleep(300);
+  const got = delta(s0, bagSnap());
+  s0 = bagSnap();
+  const resO = CB.result([r.job.id]);
+  check(got.g > 0 && resO.self.claimed === false && same(delta(s0, bagSnap()), { g: 0, s: 0, r: 0, k: 0, kk: 0 }), "f) Thư trước ⇒ result trao 0");
+
   // khởi động lại: BXH còn + thư còn
   const canon = (o) => JSON.stringify(Object.keys(o).sort().map((k) => [k, Object.keys(o[k]).sort().map((f) => [f, o[k][f]])]));
   const bossBefore = canon(CB._bag(1).board.scores);
