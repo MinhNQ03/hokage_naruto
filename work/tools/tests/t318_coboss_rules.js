@@ -124,6 +124,22 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   const dbHelp = Number((((await pg("SELECT data->'misc'->'dayCounts'->'coboss_help' AS h FROM characters WHERE id = $1", [F.id]))[0] || {}).h) || 0);
   check(r.job.rows[0].reason === "low_share" && dbHelp === 0, "t318 help 2% offline lúc chốt ⇒ DB coboss_help 1→0 (hoàn lượt)", "db=" + dbHelp);
 
+  // ---- c4) J328b: lỗi mô phỏng, người OFFLINE ⇒ vẫn hoàn đúng lượt (DB) + Chìa sắt bằng thư
+  await pg("UPDATE characters SET data = jsonb_set(coalesce(data,'{}'::jsonb), '{misc,dayCounts,coboss_reward}', '1'::jsonb, true) WHERE id = $1", [F.id]);
+  {
+    const bgE = CB._bag(1); bgE.seq += 1;
+    const jobE = { id: bgE.seq, sid: 1, code: "T318E", diff: 1, at: Math.floor(Date.now() / 1000), playAt: 0, room: null, atk: [{ id: 10010 }], def: [{ hp: 1000 }],
+      spans: [], plan: [{ m: { pid: F.id, name: "J318f" }, mode: "reward", pay: "bag" }], mode: {}, bossHp: 1000, bossName: "Shukaku", fightData: "", reqId: 0, seed: 1 };
+    bgE.battles[jobE.id] = jobE;
+    CB.finish(jobE, null, new Error("boom"));
+    await sleep(800);
+    const dbR = Number((((await pg("SELECT data->'misc'->'dayCounts'->'coboss_reward' AS h FROM characters WHERE id = $1", [F.id]))[0] || {}).h) || 0);
+    const kr = "coboss_refund_" + jobE.id + "_" + F.id;
+    const mrow = (await pg("SELECT attachments FROM mail WHERE character_id = $1 AND params->>'kind' = $2", [F.id, kr]))[0];
+    check(dbR === 0, "t318 lỗi mô phỏng, offline ⇒ DB coboss_reward 1→0 (hoàn lượt)", "db=" + dbR);
+    check(!!mrow && JSON.stringify(mrow.attachments).indexOf("10410") > 0, "t318 lỗi mô phỏng, offline ⇒ thư hoàn 1 Chìa sắt 10410 (đúng 1 lần)");
+  }
+
   // ---- d) 10 trận thắng 1 ngày ⇒ chỉ 3 tốt nhất; ngày sau tính lại
   const board = { scores: {}, days: {} };
   const pts = [5, 50, 20, 100, 1, 70, 30, 2, 60, 10];

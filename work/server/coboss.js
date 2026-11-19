@@ -928,12 +928,12 @@ function addPoints(board, pid, name, day, pts, diff) {
 
 const mailIntro = (job, r, o) => "Huyết Nguyệt Thảo Phạt — " + job.bossName + " độ khó " + job.diff + ": " + (r.mode === "help" ? "trợ giúp" : (job.win ? "thắng" : "thua")) + ". Phần thưởng của bạn:";
 
-// J328b: hoàn 1 lượt trợ giúp. Online ⇒ sửa state RAM (editOther); offline ⇒ sửa thẳng DB (giống saveProgress) — một luật, không rẽ nhánh theo online.
-function refundHelpTurn(pid, code) {
+// J328b: hoàn 1 lượt (dayCounts[field] −1). Online ⇒ sửa state RAM (editOther); offline ⇒ sửa thẳng DB (giống saveProgress) — một luật, không rẽ nhánh theo online.
+function refundTurn(pid, field, code) {
   if (S.onlineState(pid)) {
-    PERSIST.editOther(pid, "coboss_help_refund", [code], () => {
+    PERSIST.editOther(pid, "coboss_turn_refund", [code], () => {
       const dc = ((S.getState().misc || {}).dayCounts) || {};
-      dc.coboss_help = Math.max(0, (Number(dc.coboss_help) || 0) - 1);
+      dc[field] = Math.max(0, (Number(dc[field]) || 0) - 1);
     });
     return;
   }
@@ -945,15 +945,24 @@ function refundHelpTurn(pid, code) {
       if (q.rows[0]) {
         const cd = q.rows[0].data || {};
         const counts = ((cd.misc || (cd.misc = {})).dayCounts || (cd.misc.dayCounts = {}));
-        counts.coboss_help = Math.max(0, (Number(counts.coboss_help) || 0) - 1);
+        counts[field] = Math.max(0, (Number(counts[field]) || 0) - 1);
         await c.query("UPDATE characters SET data = $2 WHERE id = $1", [pid, JSON.stringify(cd)]);
       }
       await c.query("COMMIT");
     } catch (e) {
       await c.query("ROLLBACK").catch(() => {});
-      console.log("[coboss] hoan luot tro giup loi: " + (e && e.message));
+      console.log("[coboss] hoan luot loi: " + (e && e.message));
     } finally { c.release(); }
   })();
+}
+// Hoàn Chìa sắt đã trừ (pay 'bag') bằng THƯ hệ thống — cùng đường với refundStale, nên online/offline đều nhận đúng 1 lần.
+function refundKeyMail(pid, id, cost) {
+  MAIL.sendSystem(pid, {
+    message_type: 3, box_id: 0, attachments: [{ type: 1, item_id: KEY_SAT_ITEM, amount: Math.max(1, Math.round(cost) || 1) }],
+    params: { kind: "coboss_refund_" + id + "_" + pid, intro: "Huyết Nguyệt Thảo Phạt: trận lỗi mô phỏng — hoàn lại Chìa sắt đã dùng." },
+    title: "", body: "", send_name: "Hệ thống", source: "coboss_refund",
+  }).then(() => { const st = S.onlineState(pid); if (st) MAIL.refresh(st).catch(() => {}); })
+    .catch((e) => console.log("[coboss] thu hoan chia loi: " + (e && e.message)));
 }
 // Chốt trận (chạy sau khi engine trả biên bản): bảng sát thương, MVP, quà từng người, mở độ khó, BXH tuần.
 function finish(job, res, err) {
@@ -966,12 +975,8 @@ function finish(job, res, err) {
     if (err) console.log("[coboss] sim loi: " + (err && err.message));
     // Lỗi mô phỏng: HOÀN LƯỢT (đã trừ ở prepare) rồi trả phòng về trạng thái chờ.
     for (const pl of job.plan) {
-      PERSIST.editOther(pl.m.pid, "coboss_refund", [job.code], () => {
-        const dc = ((S.getState().misc || {}).dayCounts) || {};
-        const key = pl.mode === "reward" ? "coboss_reward" : "coboss_help";
-        dc[key] = Math.max(0, (Number(dc[key]) || 0) - 1);
-        if (pl.mode === "reward" && pl.pay === "bag") S.addItem(KEY_SAT_ITEM, Math.max(1, Math.round(T("key_cost"))));
-      });
+      refundTurn(pl.m.pid, pl.mode === "reward" ? "coboss_reward" : "coboss_help", job.code);
+      if (pl.mode === "reward" && pl.pay === "bag") refundKeyMail(pl.m.pid, job.id, T("key_cost"));
     }
     backToWait(job);
     return { fail: E.invalidMsg("Máy chủ lỗi khi mô phỏng trận — đã hoàn lại lượt, thử lại") };
@@ -1005,7 +1010,7 @@ function finish(job, res, err) {
   // J328b: lượt trợ giúp chỉ tính khi người đó THỰC SỰ nhận quà. Lúc chuẩn bị đã trừ 1 lượt; low_share / dmg 0 ⇒ hoàn lại (không đốt lượt, không tính mốc chìa 3 lượt).
   for (const r of rows) {
     if (r.mode !== "help" || (rewards[r.pid] || []).length) continue;
-    refundHelpTurn(r.pid, job.code);
+    refundTurn(r.pid, "coboss_help", job.code);
   }
   job.claimed = {};
   job.mailDone = {};
