@@ -26,6 +26,8 @@ const TYPES = {
   12: { goods: 3103, task: 1, key: "PLAYER_GOLD_CARD_EXPIRE_TIME", field: "card_gold_time" },
   14: { goods: 3102, task: 19, key: "MONTH_CARD_FOREVER", field: "is_card_forever", forever: true },
   16: { goods: 3104, task: 21, key: "PLAYER_WEEK_CARD_EXPIRE_TIME", field: "card_week_time" },
+  // J334: Thẻ tháng Chìa (goods 3106, 30 ngày, quà ngày task_type 24) — hàng ConfigData thêm bằng balance_patch.rows_add.
+  18: { goods: 3106, task: 24, key: "PLAYER_KEY_CARD_EXPIRE_TIME", field: "card_key_time" },
   17: { goods: 3105, task: 23, key: "PLAYER_PLATINUM_WEEK_CARD_EXPIRE_TIME", field: "card_week_bo_time" },
 };
 

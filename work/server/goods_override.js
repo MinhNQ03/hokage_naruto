@@ -18,7 +18,7 @@ const day = 86400;
 // Thẻ → task_type quà ngày trong ConfigData `daily_task` (đúng bảng client đọc:
 // client/src/modules/shop/ShopStoneItemRender.js:5 `cards`). Giữ ở đây để server trao quà ngày của
 // thẻ đúng dòng mà màn hình hiện (client nhận cùng dữ liệu qua gói GoodsOverride).
-const CARD_TASK = { 3101: 0, 3102: 19, 3103: 1, 3104: 21, 3105: 23 };
+const CARD_TASK = { 3101: 0, 3102: 19, 3103: 1, 3104: 21, 3105: 23, 3106: 24 };
 
 let MAP = new Map();
 let loadedAt = 0;
@@ -130,7 +130,7 @@ function applyDrops(st, rewards) {
   for (const r of rewards || []) {
     const amount = n(r.amount);
     if (r.type === 5) { st.attr.stone = n(st.attr.stone) + amount; p.push("stone"); }
-    else if (r.type === 11 || r.type === 12 || r.type === 16 || r.type === 17) {
+    else if (r.type === 11 || r.type === 12 || r.type === 16 || r.type === 17 || r.type === 18) {
       // J151: hạn = max(now, end) + ngày×86400. Trước đây cộng dồn từ 0 nên hạn ra năm 1970 và CẢ
       // 5 thẻ dùng CHUNG card_time. Luật + bảng goods→type nằm ở server/cards.js (một nguồn).
       if (amount > 0) CARD.grant(st, r.type, amount);

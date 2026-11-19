@@ -89,6 +89,13 @@ var MissionMain = BaseLayer.extend({
                         _this._missions[i].reach = Honor.REACH;         // 可领
                     }
                 }
+                else if(_this._missions[i].id == Mission.TYPE_KEY_CARD) {         // J334 Thẻ tháng Chìa
+                    if(dailyCount && dailyCount['PLAYER_COMPLETE_DAILT_TASK_' + _this._missions[i].id]) {
+                        _this._missions[i].reach = Honor.COMPLETE;      // 领完
+                    } else if(gamePlayer.card_key_time * 1000 - Cache.getServerTime() > 0) {
+                        _this._missions[i].reach = Honor.REACH;         // 可领
+                    }
+                }
                 else if(_this._missions[i].id == Mission.TYPE_PLATINA) {      // 白金月卡
                     if(dailyCount && dailyCount['PLAYER_COMPLETE_DAILT_TASK_' + _this._missions[i].id]) {
                         _this._missions[i].reach = Honor.COMPLETE;      // 领完

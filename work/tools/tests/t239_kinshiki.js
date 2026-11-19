@@ -107,7 +107,8 @@ for (const [table, matches] of Object.entries(importedSource)) {
   const oldNoId = new Set(table === 'shop' ? (priorRows[table] || []).map(noId) : []);
   // T268 CỐ Ý thêm hàng KHÔNG có trong game gốc (skin): ô shop 160 bán Đá Skin, rương box_drop
   // 126117 mở ra Đá Skin, item 10180 là Đá Skin. Ba hàng này không có nguồn gốc để đối chiếu.
-  const T268_ADDED = new Set(['shop:160', 'box_drop:126117', 'item:10180']);
+  // J334 CỐ Ý thêm Thẻ tháng Chìa (goods 3106, goods_drop 20/21, daily_task 24): không có trong game gốc.
+  const T268_ADDED = new Set(['shop:160', 'box_drop:126117', 'item:10180', 'goods:3106', 'goods_drop:20', 'goods_drop:21', 'daily_task:24']);
   PATCH.rows_add[table].forEach((row, i) => {
     if (oldKeys.has(key(row)) || oldNoId.has(noId(row)) || T268_ADDED.has(table + ':' + key(row))) return;
     check(matches[i].length === 1, 'new ' + table + ' ' + key(row) + ' has unique original source');

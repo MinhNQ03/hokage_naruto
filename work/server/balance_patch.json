@@ -6015,6 +6015,58 @@
         "box_id": 81959,
         "level": 230
       }
+    ],
+    "goods": [
+      {
+        "category": 0,
+        "name": "Thẻ tháng Chìa",
+        "price_type": 3,
+        "price": 80000,
+        "buy_count": 0,
+        "vip": 0,
+        "id": 3106
+      }
+    ],
+    "goods_drop": [
+      {
+        "goods_id": 3106,
+        "target_id": 10430,
+        "amount": 30,
+        "first_buy_extra_stone": 0,
+        "type": 15,
+        "id": 20
+      },
+      {
+        "goods_id": 3106,
+        "target_id": 0,
+        "amount": 30,
+        "first_buy_extra_stone": 60000,
+        "type": 18,
+        "id": 21
+      }
+    ],
+    "daily_task": [
+      {
+        "task_type": 24,
+        "icon_id": 0,
+        "name": "Thẻ tháng Chìa",
+        "intro": "Mỗi ngày: 20 Chìa vàng + 2 Mật quyển + 1 Chìa sắt + 8.000 KC.",
+        "target_id": 0,
+        "amount": 0,
+        "award_type_1": 1,
+        "award_id_1": 10430,
+        "award_amount_1": 20,
+        "award_type_2": 1,
+        "award_id_2": 10040,
+        "award_amount_2": 2,
+        "award_type_3": 1,
+        "award_id_3": 10410,
+        "award_amount_3": 1,
+        "award_type_4": 5,
+        "award_id_4": 0,
+        "award_amount_4": 8000,
+        "star": 0
+      }
     ]
   },
   "quality_gate": {
@@ -6136,6 +6188,9 @@
     "cs_3v3arena_rank_box": [
       "level",
       "rank_start"
+    ],
+    "daily_task": [
+      "task_type"
     ]
   },
   "rows_update": {

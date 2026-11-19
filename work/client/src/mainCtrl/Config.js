@@ -6026,6 +6026,58 @@ var BALANCE_PATCH = {
                 "box_id": 81959,
                 "level": 230
             }
+        ],
+        "goods": [
+            {
+                "category": 0,
+                "name": "Thẻ tháng Chìa",
+                "price_type": 3,
+                "price": 80000,
+                "buy_count": 0,
+                "vip": 0,
+                "id": 3106
+            }
+        ],
+        "goods_drop": [
+            {
+                "goods_id": 3106,
+                "target_id": 10430,
+                "amount": 30,
+                "first_buy_extra_stone": 0,
+                "type": 15,
+                "id": 20
+            },
+            {
+                "goods_id": 3106,
+                "target_id": 0,
+                "amount": 30,
+                "first_buy_extra_stone": 60000,
+                "type": 18,
+                "id": 21
+            }
+        ],
+        "daily_task": [
+            {
+                "task_type": 24,
+                "icon_id": 0,
+                "name": "Thẻ tháng Chìa",
+                "intro": "Mỗi ngày: 20 Chìa vàng + 2 Mật quyển + 1 Chìa sắt + 8.000 KC.",
+                "target_id": 0,
+                "amount": 0,
+                "award_type_1": 1,
+                "award_id_1": 10430,
+                "award_amount_1": 20,
+                "award_type_2": 1,
+                "award_id_2": 10040,
+                "award_amount_2": 2,
+                "award_type_3": 1,
+                "award_id_3": 10410,
+                "award_amount_3": 1,
+                "award_type_4": 5,
+                "award_id_4": 0,
+                "award_amount_4": 8000,
+                "star": 0
+            }
         ]
     },
     "quality_gate": {
@@ -6147,6 +6199,9 @@ var BALANCE_PATCH = {
         "cs_3v3arena_rank_box": [
             "level",
             "rank_start"
+        ],
+        "daily_task": [
+            "task_type"
         ]
     },
     "rows_update": {
@@ -6575,6 +6630,7 @@ var Config = {
     goods: {},
     goods2: {},
     goodsDrop: {},
+    goodsDropAll: {},
     pkReward: {},
     signIn: {},
     beast: {},
@@ -6707,6 +6763,7 @@ var Config = {
         Config.initGoods2(alldata);
 
         Config.goodsDrop = new Object();
+        Config.goodsDropAll = new Object();
         Config.initGoodsDrop(alldata);
 
         Config.pkReward = new Object();
@@ -7271,6 +7328,9 @@ var Config = {
             nd.award_type_3 = sd.award_type_3;
             nd.award_id_3 = sd.award_id_3;
             nd.award_amount_3 = sd.award_amount_3;
+            nd.award_type_4 = sd.award_type_4 || 0;
+            nd.award_id_4 = sd.award_id_4 || 0;
+            nd.award_amount_4 = sd.award_amount_4 || 0;
             Config.daily_task[nd.task_type] = nd;
         }
         cc.log(">> 日常活动配置数据加载完毕...");
@@ -7456,6 +7516,7 @@ var Config = {
             nd.type = sd.type;
             nd.first_buy_extra_stone = sd.first_buy_extra_stone;
             Config.goodsDrop[nd.goods_id] = nd;
+            (Config.goodsDropAll[nd.goods_id] = Config.goodsDropAll[nd.goods_id] || []).push(nd); // J334: gói có nhiều dòng quà
         }
         cc.log(">> goods_drop配置数据加载完毕...");
     },
@@ -7515,7 +7576,7 @@ var Config = {
             if (ov.task_type !== null && ov.task_type !== undefined && daily.length) {
                 var dt = Config.daily_task[ov.task_type];
                 if (dt) {
-                    for (var k = 1; k <= 3; k++) {
+                    for (var k = 1; k <= 4; k++) {
                         var r = daily[k - 1];
                         dt["award_type_" + k] = r ? Number(r.type) || 0 : 0;
                         dt["award_id_" + k] = r ? Number(r.item_id) || 0 : 0;

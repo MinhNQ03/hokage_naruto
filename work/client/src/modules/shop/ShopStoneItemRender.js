@@ -1,6 +1,6 @@
 // Display only: numbers come from the same goods_drop/daily_task rows as backend billing.
 var ShopBillingDisplay = {
-    cards: {3101: 0, 3102: 19, 3103: 1, 3104: 21, 3105: 23},
+    cards: {3101: 0, 3102: 19, 3103: 1, 3104: 21, 3105: 23, 3106: 24},
     number: function(value) { return String(Number(value) || 0).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); },
 
     // ---- J284: giờ mua lại + hạn thẻ (màn NẠP) ------------------------------------------------
@@ -73,7 +73,7 @@ var ShopBillingDisplay = {
         return drop ? (Number(drop.amount) || 0) : 0;
     },
     cardField: function(id) {
-        return {3101: 'card_time', 3103: 'card_gold_time', 3104: 'card_week_time', 3105: 'card_week_bo_time'}[id];
+        return {3101: 'card_time', 3103: 'card_gold_time', 3104: 'card_week_time', 3105: 'card_week_bo_time', 3106: 'card_key_time'}[id];
     },
     // Hạn thẻ (giây) đọc từ đúng field server gửi (cards.dailyKeys).
     cardEnd: function(id, player) {
@@ -143,7 +143,7 @@ var ShopBillingDisplay = {
         var name = card ? good.name : this.number(base) + (vietnamese ? ' Kim cương' : ' Diamonds');
         var daily = config.daily_task[this.cards[good.id]], parts = [];
         if (card && daily) {
-            for (var slot = 1; slot <= 3; slot++) {
+            for (var slot = 1; slot <= 4; slot++) {
                 var kind = Number(daily['award_type_' + slot]);
                 var amount = Number(daily['award_amount_' + slot]);
                 if (!kind || amount <= 0) continue;
@@ -155,10 +155,17 @@ var ShopBillingDisplay = {
                 parts.push(this.number(amount) + ' ' + label);
             }
         }
+        // J334: thẻ có quà nhận ngay là VẬT PHẨM (goods_drop type 1/15) → thêm vào dòng "Nhận ngay".
+        var extra = '', all = card && config.goodsDropAll ? (config.goodsDropAll[good.id] || []) : [];
+        for (var e = 0; e < all.length; e++) {
+            var it = Number(all[e].type) === 1 || Number(all[e].type) === 15 ? config.item[all[e].target_id] : null;
+            if (it && Number(all[e].amount) > 0)
+                extra += ' + ' + this.number(all[e].amount) + ' ' + it.name;
+        }
         return {name: name, price: '$' + (Number(good.price) / 100).toFixed(2), baseDiamond: base,
             firstBonus: bonus, card: card,
             immediate: (vietnamese ? 'Nhận ngay: ' : 'Receive: ') + this.number(base) + ' KC' +
-                (bonus ? (vietnamese ? ' + lần đầu ' : ' + first purchase ') + this.number(bonus) + ' KC' : ''),
+                (bonus ? (vietnamese ? ' + lần đầu ' : ' + first purchase ') + this.number(bonus) + ' KC' : '') + extra,
             daily: parts.length ? (vietnamese ? 'Mỗi ngày: ' : 'Daily: ') + parts.join(' + ') : ''};
     }
 };
@@ -190,6 +197,7 @@ var ShopStoneItemRender = ccui.Layout.extend({
         var display = ShopBillingDisplay.describe(good, ids || [], Config, vietnamese);
         var id = good.id;
         if (id == 3103) id = 3102;
+        if (id == 3106) id = 3105; // J334: thẻ Chìa dùng tạm ảnh thẻ tuần bạch kim
         NumUnit.initImage(60, itemBg.height / 2, '#pay_' + id + '.png', this);
         var title = NumUnit.initImage(120, 90, resPlist.pay_title_floor, this, 0, 0);
         NumUnit.initLabel(title.x + 10, title.y, this, 20, display ? display.name : good.name, null, null, 220, 28, 0, 0);

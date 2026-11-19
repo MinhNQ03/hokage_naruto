@@ -449,6 +449,12 @@ var DropMenu = cc.Layer.extend ({
                     gamePlayer.card_week_bo_time = dailyCount["PLAYER_PLATINUM_WEEK_CARD_EXPIRE_TIME"];
                 }
 
+                // J334: Thẻ tháng Chìa
+                gamePlayer.card_key_time = 0;
+                if(dailyCount && dailyCount["PLAYER_KEY_CARD_EXPIRE_TIME"]) {
+                    gamePlayer.card_key_time = dailyCount["PLAYER_KEY_CARD_EXPIRE_TIME"];
+                }
+
                 // 竞技场历史最高排名
                 gamePlayer.best_rank = 0;
                 if(dailyCount["ARENA_BEAST_RANK"]) {

@@ -167,6 +167,13 @@ var ShopStone = BaseLayer.extend({
                 gamePlayer.card_week_bo_time = playerInfo["PLAYER_PLATINUM_WEEK_CARD_EXPIRE_TIME"];
             }
 
+            // J334: Thẻ tháng Chìa
+            gamePlayer.card_key_time = 0;
+            if (playerInfo && playerInfo["PLAYER_KEY_CARD_EXPIRE_TIME"])
+            {
+                gamePlayer.card_key_time = playerInfo["PLAYER_KEY_CARD_EXPIRE_TIME"];
+            }
+
             // J284: đồng hồ màn Nạp đi CÙNG playerInfo với hạn thẻ (cards.rechargeKeys WALLET_*).
             ShopBillingDisplay.applyWallet(gamePlayer, playerInfo);
             if(this.gitLayer != null)
@@ -564,6 +571,13 @@ var ShopStone = BaseLayer.extend({
 
         var rmbGoods = [];
 
+        // J334: Thẻ tháng Chìa ở Ô ĐẦU (hàng mới luôn lên đầu).
+        var keyGoods = Config.goods[ConfigGoods2.Key_card];
+        if (keyGoods)
+        {
+            rmbGoods.push(keyGoods);
+        }
+
         var monthGoods = Config.goods[ConfigGoods2.Month];
         if (monthGoods)
         {
@@ -612,7 +626,7 @@ var ShopStone = BaseLayer.extend({
             if (Config.goods[id].price_type == ConfigGoods2.PRICE_RMB)
             {
                 if (Config.goods[id].id != ConfigGoods2.Month && Config.goods[id].id != ConfigGoods2.Month_gold && Config.goods[id].id != ConfigGoods2.ForeverCard
-                    && Config.goods[id].id != ConfigGoods2.Month_platina && Config.goods[id].id != ConfigGoods2.Week_card && Config.goods[id].id != ConfigGoods2.Week_card_bo && Config.goods[id].id != ConfigGoods2.Special_Goods && Config.goods[id].id >= this.rechageStartId)
+                    && Config.goods[id].id != ConfigGoods2.Month_platina && Config.goods[id].id != ConfigGoods2.Week_card && Config.goods[id].id != ConfigGoods2.Week_card_bo && Config.goods[id].id != ConfigGoods2.Key_card && Config.goods[id].id != ConfigGoods2.Special_Goods && Config.goods[id].id >= this.rechageStartId)
                 {
                     rmbGoods.push(Config.goods[id]);
                 }
