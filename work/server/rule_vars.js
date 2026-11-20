@@ -349,6 +349,27 @@ function build() {
     cb_rank5_text: thousands(tune["coboss.rank_r5_gold"]) + " vàng + " + thousands(tune["coboss.rank_r5_stone"]) + " KC + " + thousands(tune["coboss.rank_r5_rose"]) + " Hoa Hồng + " + thousands(tune["coboss.rank_r5_silver"]) + " Chìa bạc",
     cb_rank_range4: "4–" + tune["coboss.rank_band2_to"],
     cb_rank_range5: (tune["coboss.rank_band2_to"] + 1) + "–" + tune["coboss.rank_band3_to"],
+    // Ví dụ quà 1 trận THẮNG (người góp sát thương trung bình, không MVP, không lần đầu) — cùng công thức
+    // coboss.js baseCells/mulCells/rulesOf, để Thể lệ so sánh "đánh 1 mình" với "phòng đủ người".
+    ...(() => {
+      const t = (k) => num(tune["coboss." + k], 0);
+      const cap = Math.max(1, Math.min(Math.floor(t("room_size")) || 5, Math.floor(t("slots")) || 5));
+      let soloD = 1, teamD = 1;
+      for (let d = 1; d <= 4; d += 1) { if (t("min_members_" + d) <= 1) soloD = d; if (t("min_members_" + d) <= cap) teamD = d; }
+      const ex = (d, n) => {
+        const k = 1 + (t("team_bonus_pct") * (n - 1) + (n >= cap && n > 1 ? t("full_room_bonus_pct") : 0)) / 100;
+        const parts = [thousands(t("reward_gold_base") * d * k) + " vàng", Math.round(t("reward_stone_base") * d * k) + " KC",
+          Math.round(t("reward_rose_base") * d * k) + " Hoa Hồng", Math.max(1, Math.floor(t("reward_silver_key_" + d) * k)) + " Chìa bạc"];
+        if (d >= Math.round(t("reward_key_min_diff"))) parts.push(Math.round(t("reward_key_base") * k) + " Chìa vàng");
+        return { d, k, text: parts.join(" · ") + " · " + Math.round(t("diff_points_" + d)) + " điểm BXH" };
+      };
+      const s = ex(soloD, 1), f = ex(teamD, cap);
+      return {
+        cb_ex_solo: "Đánh 1 mình (độ khó " + s.d + "): " + s.text,
+        cb_ex_full: "Phòng " + cap + " người (độ khó " + f.d + ", quà ×" + String(Math.round(f.k * 100) / 100).replace(".", ",") + "): " + f.text,
+        cb_solo_max_diff: s.d,
+      };
+    })(),
     cb_rank_point_per_diff: tune["coboss.diff_points_1"] + " / " + tune["coboss.diff_points_2"] + " / " + tune["coboss.diff_points_3"] + " / " + tune["coboss.diff_points_4"],
     cb_team_bonus_pct: tune["coboss.team_bonus_pct"] + "%",
     cb_full_room_bonus_pct: tune["coboss.full_room_bonus_pct"] + "%",

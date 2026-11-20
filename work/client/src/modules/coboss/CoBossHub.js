@@ -1394,17 +1394,34 @@ CoBoss.showNextInvite = function () {
 
 // ---------- LUẬT (chữ + số lấy từ RuleVars: cb_*) ----------
 CoBoss.RULE_TEXT =
-    "1. Mở từ cấp {cb_open_lv}. Phòng tối đa {cb_room_size} người, chơi một mình cũng được. Số người tối thiểu theo độ khó 1 / 2 / 3 / 4: {cb_min_members_text}. Tổng {cb_slots} ô ninja chia đều cho người trong phòng (1 người / 2 / 3 ...): {cb_slots_text}.\n" +
-    "2. Mỗi trận NHẬN THƯỞNG tốn {cb_key_cost} Chìa sắt. Mỗi ngày có {cb_daily_reward} miễn phí + {cb_help_daily} lượt trợ giúp ({cb_help_reward}; phòng từ 2 người chỉ nhận khi đóng góp ≥ {cb_min_share_pct}); trợ giúp không bao giờ được điểm BXH. Làm mới lúc {cb_day_reset_text}.\n" +
-    "3. Có {cb_diff_count} độ khó: máu boss ×{cb_diff_hp_text}, công ×{cb_diff_atk_text}. Vào được phòng độ khó cao hơn mức mình đã mở; thắng và đóng góp ≥ {cb_min_share_pct} thì mở luôn độ khó đó.\n" +
-    "4. Mỗi tuần đổi boss và +{cb_week_bonus_pct} sát thương cho nhóm ninja cường hoá. Máu boss gốc {cb_boss_hp}.\n" +
-    "5. Trận do server chốt; cả phòng xem chung sau {cb_play_delay_sec} giây. Bấm BỎ QUA vẫn nhận đủ thưởng.\n" +
-    "6. Thắng: thưởng = gốc (vàng, kim cương, Hoa Hồng, Chìa bạc theo độ khó 1 / 2 / 3 / 4: {cb_reward_silver_text}) × tỉ lệ đóng góp ({cb_reward_contrib}); Chìa bạc chỉ có khi thắng. Phòng từ 2 người: đóng góp dưới {cb_min_share_pct} tổng sát thương thì không nhận quà, không tính BXH, không mở độ khó. Thua: thưởng = gốc × {cb_loss_pct} × % máu boss đã phá × tỉ lệ đóng góp; không có thưởng đồng đội, MVP hay thắng lần đầu; phá dưới {cb_reward_min_hp_pct} máu boss thì không có thưởng.\n" +
-    "7. MVP +{cb_reward_mvp_pct} thưởng; lần đầu thắng mỗi độ khó +{cb_reward_first_pct} và +{cb_first_win_silver} Chìa bạc × độ khó. Mỗi người chơi thêm trong phòng +{cb_team_bonus_pct} thưởng; phòng đủ người và ai cũng đạt phần tối thiểu +{cb_full_room_bonus_pct} nữa. Quà gửi vào thư.\n" +
-    "8. Điểm BXH mỗi trận thắng = {cb_rank_point_per_diff} (độ khó 1 / 2 / 3 / 4) × tỉ lệ đóng góp; mỗi ngày chỉ tính {cb_rank_daily_count} trận thắng điểm cao nhất (làm mới {cb_day_reset_text}). BXH chốt {cb_rank_close_text}. Quà theo hạng (vàng + KC + Hoa Hồng + Chìa bạc): hạng 1: {cb_rank1_text}; hạng 2: {cb_rank2_text}; hạng 3: {cb_rank3_text}; hạng {cb_rank_range4}: {cb_rank4_text}; hạng {cb_rank_range5}: {cb_rank5_text}.\n" +
-    "9. Chỉ mời qua kênh Bang hoặc Thế giới (tối đa 1 lần/{cb_invite_cd_sec} giây); bấm vào dòng mời trong chat để vào phòng. Lời mời hết hạn sau {cb_invite_ttl_sec} giây. Phòng không hoạt động {cb_room_idle_sec} giây tự giải tán.\n" +
-    "10. Mỗi người chỉ ở MỘT phòng; không trùng ninja trong phòng.\n" +
-    "11. KIẾM CHÌA SẮT: {cb_daily_reward} miễn phí/ngày · cứ {cb_key_help_every} lượt trợ giúp có nhận quà +1 chìa · sự kiện/giftcode/admin.";
+    "★ HIỂU NHANH\n" +
+    "• Chìa sắt = VÉ vào trận có thưởng: mỗi trận tốn {cb_key_cost} chìa. Mỗi ngày tặng {cb_daily_reward} miễn phí (làm mới lúc {cb_day_reset_text}).\n" +
+    "• Hết chìa vẫn đánh được kiểu TRỢ GIÚP ({cb_help_daily} lượt/ngày): {cb_help_reward}; cứ {cb_key_help_every} lượt trợ giúp được +1 Chìa sắt. Trợ giúp không có điểm BXH.\n" +
+    "• Đánh 1 mình chỉ vào được tới độ khó {cb_solo_max_diff}. Số người tối thiểu theo độ khó 1 / 2 / 3 / 4: {cb_min_members_text}.\n" +
+    "• Độ khó càng cao, phòng càng đông thì quà càng nhiều ⇒ LỢI NHẤT là lập phòng đủ người đánh độ khó cao.\n\n" +
+    "★ VÍ DỤ QUÀ 1 TRẬN THẮNG (người góp sát thương trung bình)\n" +
+    "• {cb_ex_solo}\n" +
+    "• {cb_ex_full}\n\n" +
+    "★ QUÀ TÍNH THẾ NÀO\n" +
+    "• Quà gốc tăng theo độ khó: vàng, KC, Hoa Hồng × độ khó; Chìa bạc theo độ khó 1 / 2 / 3 / 4: {cb_reward_silver_text}; từ độ khó {cb_reward_key_min_diff} có thêm Chìa vàng.\n" +
+    "• Chia theo sát thương: góp nhiều hơn trung bình thì nhận nhiều hơn (hệ số {cb_reward_contrib}). Phòng từ 2 người: góp dưới {cb_min_share_pct} tổng sát thương thì KHÔNG có quà (cả trợ giúp), không mở độ khó.\n" +
+    "• Cộng thêm: mỗi người thêm trong phòng +{cb_team_bonus_pct}; phòng đủ người và ai cũng góp đủ +{cb_full_room_bonus_pct}; MVP +{cb_reward_mvp_pct}; thắng lần đầu mỗi độ khó +{cb_reward_first_pct} và +{cb_first_win_silver} Chìa bạc × độ khó.\n" +
+    "• Thua: vẫn được {cb_loss_pct} quà gốc × % máu boss đã phá × hệ số sát thương (phải phá ≥ {cb_reward_min_hp_pct} máu); không có Chìa bạc và các phần cộng thêm.\n" +
+    "• Quà gửi vào thư. Bấm BỎ QUA khi xem trận vẫn nhận đủ.\n\n" +
+    "★ BẢNG XẾP HẠNG TUẦN\n" +
+    "• Điểm mỗi trận thắng = {cb_rank_point_per_diff} (độ khó 1 / 2 / 3 / 4) × hệ số sát thương; mỗi ngày chỉ tính {cb_rank_daily_count} trận điểm cao nhất. Chốt {cb_rank_close_text}.\n" +
+    "• Hạng 1: {cb_rank1_text}\n" +
+    "• Hạng 2: {cb_rank2_text}\n" +
+    "• Hạng 3: {cb_rank3_text}\n" +
+    "• Hạng {cb_rank_range4}: {cb_rank4_text}\n" +
+    "• Hạng {cb_rank_range5}: {cb_rank5_text}\n\n" +
+    "★ CHI TIẾT KHÁC\n" +
+    "• Mở từ cấp {cb_open_lv}. Phòng tối đa {cb_room_size} người; tổng {cb_slots} ô ninja chia cho cả phòng (1 người / 2 / 3 ...): {cb_slots_text}.\n" +
+    "• Có {cb_diff_count} độ khó: máu boss ×{cb_diff_hp_text}, công ×{cb_diff_atk_text} (máu gốc {cb_boss_hp}). Thắng độ khó nào thì mở độ khó đó; vào phòng người khác được đánh độ khó cao hơn mức mình đã mở.\n" +
+    "• Mỗi tuần đổi boss; nhóm ninja cường hoá của tuần +{cb_week_bonus_pct} sát thương.\n" +
+    "• Trận do server chốt, cả phòng xem chung sau {cb_play_delay_sec} giây.\n" +
+    "• Mời qua kênh Bang hoặc Thế giới (1 lần/{cb_invite_cd_sec} giây, hết hạn sau {cb_invite_ttl_sec} giây); bấm dòng mời trong chat để vào phòng. Phòng không hoạt động {cb_room_idle_sec} giây tự giải tán. Mỗi người chỉ ở 1 phòng, không trùng ninja.\n" +
+    "• Kiếm thêm Chìa sắt: trợ giúp, sự kiện, giftcode.";
 CoBoss.openRule = function () {
     var scene = cc.director.getRunningScene();
     var dim = new cc.LayerColor(cc.color(0, 0, 0, 190), cc.winSize.width, cc.winSize.height);
@@ -1433,11 +1450,25 @@ CoBoss.openRule = function () {
     board.addChild(title);
     var text = CoBoss.RULE_TEXT;
     try { if (typeof RuleText !== 'undefined' && RuleText.fmt) text = RuleText.fmt(text); } catch (e) { /* dùng chuỗi gốc */ }
-    var body = new cc.LabelTTF(text, 'Arial', 13, cc.size(870, 340), cc.TEXT_ALIGNMENT_LEFT);
-    body.setAnchorPoint(0.5, 1);
-    body.setPosition(450, 424);
+    // Luật dài (có ví dụ quà + BXH) ⇒ khung CUỘN dọc; SCISSOR như danh sách ninja (JSB lọt chữ khi STENCIL).
+    var bw = 860, bh = 330;
+    var body = new cc.LabelTTF(text, 'Arial', 14, cc.size(bw - 10, 0), cc.TEXT_ALIGNMENT_LEFT);
     body.setColor(cc.color(238, 224, 206));
-    board.addChild(body);
+    var ch = Math.max(bh, Math.ceil(body.getContentSize().height) + 6);
+    var scroll = ccui.ScrollView.create();
+    scroll.setDirection(ccui.ScrollView.DIR_VERTICAL);
+    scroll.setClippingEnabled(true);
+    if (ccui.Layout.CLIPPING_SCISSOR !== undefined) scroll.setClippingType(ccui.Layout.CLIPPING_SCISSOR);
+    scroll.setTouchEnabled(true);
+    scroll.setBounceEnabled(true);
+    scroll.setSize(cc.size(bw, bh));
+    scroll.setInnerContainerSize(cc.size(bw, ch));
+    scroll.setPosition(450 - bw / 2, 424 - bh);
+    body.setAnchorPoint(0, 1);
+    body.setPosition(5, ch - 2);
+    scroll.addChild(body);
+    board.addChild(scroll, 2);
+    CoBoss.ruleScroll = scroll;
     // Badge chìa sắt (icon + chữ) cạnh nút ĐÓNG — đồng bộ với Hub/Phòng.
     var kbIcon = cc.Sprite.create(CoBossHub.prototype.IMG + 'key_sat.png');
     if (kbIcon) { kbIcon.setScale(26 / 96); kbIcon.setPosition(300, 66); board.addChild(kbIcon, 3); }
