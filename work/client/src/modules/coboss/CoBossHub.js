@@ -616,6 +616,8 @@ var CoBossHub = BaseLayer.extend({
             this._board.addChild(this._codeInput, 4);
         }
         this._codeInput.setVisible(true);
+        var inBg = new cc.LayerColor(cc.color(20, 8, 12, 230), 228, 48); inBg.setIgnoreAnchorPointForPosition(false); inBg.setAnchorPoint(0.5, 0.5); inBg.setPosition(430, 344); this._content.addChild(inBg, 1);
+        var inLine = new cc.DrawNode(); inLine.drawRect(cc.p(316, 320), cc.p(544, 368), cc.color(0,0,0,0), 2, cc.color(214, 168, 96, 255)); this._content.addChild(inLine, 2);
         this._codeInput.setPosition(430, 344);
         this.button('VÀO PHÒNG', 640, 344, 170, 42, function () {
             var code = String(self._codeInput.getString() || '').replace(/\D/g, '');

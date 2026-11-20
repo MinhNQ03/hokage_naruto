@@ -611,7 +611,7 @@ HotfixUpdater.prototype.nextDownload = function() {
         self.active -= 1;
         self.done += 1;
         self.setProgress(self.total ? Math.floor(self.done * 100 / self.total) : 100,
-            cc.formatStr(HOTFIX_TEXT.downloading + " %d%%", self.total ? Math.floor(self.done * 100 / self.total) : 100));
+            HOTFIX_TEXT.downloading + " " + (self.total ? Math.floor(self.done * 100 / self.total) : 100) + "%");
         if (err && !self.failed) self.failed = { key: key, reason: err };
         self.nextDownload();
     });
