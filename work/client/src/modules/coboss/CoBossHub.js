@@ -787,17 +787,17 @@ var CoBossHub = BaseLayer.extend({
                     try { cc.spriteFrameCache.addSpriteFrame(new cc.SpriteFrame('res/avatar_frames/' + fid + '.png', cc.rect(0, 0, 180, 180)), fname); } catch (eF) { /* thiếu ảnh */ }
                 }
                 if (!frameName) frameName = '#' + fname;
+                // Ghép ảnh + khung ở CỠ THẬT cùng tâm rồi thu CẢ CỤM theo cỡ avatar (như MainScene.js:3671 / Đấu Trường):
+                // scale riêng từng ảnh làm avatar lọt thỏm trong khung. getFrame lo cả khung động (LbReward).
                 var av = cc.Sprite.create(headName);
                 if (av && av.width > 1) {
-                    av.setScale(38 / Math.max(av.width, av.height));
-                    av.setPosition(x, 280);
-                    self._content.addChild(av, 3);
-                }
-                var fr = cc.Sprite.create(frameName);
-                if (fr && fr.width > 1) {
-                    fr.setScale(54 / Math.max(fr.width, fr.height));
-                    fr.setPosition(x, 280);
-                    self._content.addChild(fr, 4);
+                    var grp = cc.Node.create();
+                    grp.setPosition(x, 282);
+                    grp.addChild(av, 0);
+                    var fr = cc.Sprite.create(frameName);
+                    if (fr && fr.width > 1) grp.addChild(fr, 1);
+                    grp.setScale(50 / Math.max(av.width, av.height));
+                    self._content.addChild(grp, 3);
                 }
                 if (m.online) {
                     var dot = cc.DrawNode.create();
@@ -807,7 +807,13 @@ var CoBossHub = BaseLayer.extend({
                 self.label((Number(m.pid) === Number(room.host) ? '♛ ' : '') + String(m.name || ('#' + m.pid)).slice(0, 12), x, 246, 11,
                     Number(m.pid) === Number(room.host) ? cc.color(255, 214, 140) : cc.color(245, 228, 205));
                 var heroes = m.heroes || [];
-                var hn = Math.min(3, heroes.length); for (var h = 0; h < hn; h++) self.head(heroes[h].id, 1, x - (hn - 1) * 13 + h * 26, 226, 24);
+                var hn = Math.min(3, heroes.length);
+                for (var h = 0; h < hn; h++) {   // đầu ninja + khung phẩm chất thật (server gửi q), như thẻ bảng chọn
+                    var hc = Config.hero[heroes[h].id];
+                    var hs = hc ? NumUnit.initImageTwo(x - (hn - 1) * 14 + h * 28, 224, '#head_' + hc.icon + '.jpg', '#head_quality_' + (Number(heroes[h].q) || 1) + '.png', self._content) : null;
+                    if (hs) { hs.setScale(26 / Math.max(hs.width, hs.height)); hs.setLocalZOrder(3); }
+                    else self.head(heroes[h].id, Number(heroes[h].q) || 1, x - (hn - 1) * 14 + h * 28, 224, 26);
+                }
                 self.label(heroes.length ? (m.ready ? 'SẴN SÀNG' : 'Chưa sẵn sàng') : 'Chưa chọn ninja', x, 208, 11,
                     m.ready ? cc.color(79, 224, 176) : cc.color(220, 180, 150));
                 self.label(heroes.length + '/' + (room.slots && room.slots[i] || 0) + ' ninja  ·  Chìa ' + (Number(m.keys) || 0), x, 194, 10, cc.color(214, 190, 166));

@@ -520,7 +520,7 @@ function select(params) {
       if ((other.heroes || []).indexOf(id) >= 0) return { fail: E.invalidMsg("Ninja #" + id + " trùng với ninja " + (other.name || "người khác") + " đã chọn — mỗi ninja chỉ đánh 1 lần trong trận") };
     }
     const s = SNAP.snapshot(rec, (st.misc && st.misc.secrets) || [], st);
-    infos.push({ id, power: Math.round(SNAP.power(s) || 0), lv: Number(rec.lv) || 0 });
+    infos.push({ id, power: Math.round(SNAP.power(s) || 0), lv: Number(rec.lv) || 0, q: Number(rec.quality) || 1 });   // q: khung phẩm chất ở ghế
   }
   m.heroes = ids;
   m.heroInfo = infos;
