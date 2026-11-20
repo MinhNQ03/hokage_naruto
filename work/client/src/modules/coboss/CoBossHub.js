@@ -600,7 +600,7 @@ var CoBossHub = BaseLayer.extend({
         this.button('GHÉP NHANH', 830, 88, 150, 34, function () { self.request('CoBossQuick', [1]); });
         if (d.lastBattle) {
             this.label('Trận gần nhất: ' + (d.lastBattle.win ? 'THẮNG' : 'CHƯA HẠ') + ' · phá ' + (d.lastBattle.bossHpPct || 0) + '% máu boss',
-                205, 84, 12, cc.color(255, 166, 128));
+                205, 121, 11, cc.color(255, 166, 128));
         }
     },
 
