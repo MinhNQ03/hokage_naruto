@@ -99,6 +99,7 @@ const ROUTES = [
   ["GET", /^\/api\/giftcodes\/([^/]+)\/uses$/, giftcodes.uses, "viewer"],
   ["GET", /^\/api\/announcements$/, announcements.list, "viewer"],
   ["POST", /^\/api\/announcements$/, announcements.create, "gm"],
+  ["POST", /^\/api\/announcements\/(\d+)\/update$/, announcements.update, "gm"],
   ["POST", /^\/api\/announcements\/(\d+)\/disable$/, announcements.disable, "gm"],
   ["POST", /^\/api\/announcements\/(\d+)\/enable$/, announcements.enable, "gm"],
   ["POST", /^\/api\/announcements\/(\d+)\/delete$/, announcements.remove, "gm"],

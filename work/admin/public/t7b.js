@@ -936,6 +936,7 @@ async function loadAnnounceList() {
   if (!box) return;
   box.innerHTML = '<div class="empty">Đang tải…</div>';
   const d = await api("/api/announcements?server_id=" + state.serverId + "&limit=100");
+  anRows = new Map(d.rows.map((r) => [String(r.id), r]));
   if (!d.rows.length) { box.innerHTML = '<div class="empty">Chưa có thông báo nào.</div>'; return; }
   box.innerHTML = '<div class="table-wrap"><table><thead><tr><th>#</th><th>Loại</th><th>Nội dung</th><th>Server</th>' +
     "<th>Hiệu lực</th><th>Trạng thái</th><th></th></tr></thead><tbody>" +
@@ -946,11 +947,55 @@ async function loadAnnounceList() {
       "</td><td>" + (r.enabled
         ? '<button type="button" class="btn btn-sm btn-danger" data-anoff="' + r.id + '">Tắt</button>'
         : '<button type="button" class="btn btn-sm" data-anon="' + r.id + '">Bật</button>') +
-      ' <button type="button" class="btn btn-sm btn-danger" data-andel="' + r.id + '">Xoá</button>' + "</td></tr>").join("") +
+      ' <button type="button" class="btn btn-sm" data-anedit="' + r.id + '">Sửa</button>' + ' <button type="button" class="btn btn-sm btn-danger" data-andel="' + r.id + '">Xoá</button>' + "</td></tr>").join("") +
     "</tbody></table></div>";
   $$("#anList [data-anoff]").forEach((b) => b.addEventListener("click", () => toggleAnnounce(b.dataset.anoff, false)));
   $$("#anList [data-anon]").forEach((b) => b.addEventListener("click", () => toggleAnnounce(b.dataset.anon, true)));
   $$("#anList [data-andel]").forEach((b) => b.addEventListener("click", () => deleteAnnounce(b.dataset.andel)));
+  $$("#anList [data-anedit]").forEach((b) => b.addEventListener("click", () => editAnnounce(b.dataset.anedit)));
+}
+
+// Sửa thông báo: cùng các trường như lúc tạo, giữ nguyên số # và trạng thái bật/tắt.
+let anRows = new Map();
+function editAnnounce(id) {
+  if (!guardWrite()) return;
+  const r = anRows.get(String(id));
+  if (!r) return toast("Không thấy thông báo #" + id + ", tải lại trang", true);
+  openModal({
+    title: "Sửa thông báo #" + id,
+    body: '<div class="field-row">' +
+        '<div class="field"><label for="aeKind">Loại</label><select id="aeKind">' +
+          '<option value="marquee"' + (r.kind === "marquee" ? " selected" : "") + '>Chữ chạy trong làng</option>' +
+          '<option value="notice"' + (r.kind === "notice" ? " selected" : "") + ">Bảng thông báo màn đăng nhập</option></select></div>" +
+        '<div class="field"><label for="aeServer">Server</label><select id="aeServer"><option value="0">Mọi server</option>' +
+          state.servers.map((s) => '<option value="' + s.id + '"' + (Number(r.server_id) === Number(s.id) ? " selected" : "") + ">" + esc(s.name) + "</option>").join("") + "</select></div>" +
+        '<div class="field"><label for="aeInterval">Lặp lại (giây)</label><input id="aeInterval" type="number" min="1" max="3600" value="' + (Number(r.interval_sec) || 30) + '"></div>' +
+      "</div>" +
+      '<div class="field" style="margin-top:10px"><label for="aeTitle">Tiêu đề (chỉ bảng thông báo)</label><input id="aeTitle" maxlength="120" value="' + esc(r.title || "") + '"></div>' +
+      '<div class="field" style="margin-top:10px"><label for="aeText">Nội dung</label><textarea id="aeText" maxlength="2000" rows="6">' + esc(r.text || "") + "</textarea></div>" +
+      '<div class="field-row" style="margin-top:10px">' +
+        '<div class="field"><label for="aeStart">Bắt đầu (bỏ trống = ngay)</label><input id="aeStart" type="datetime-local" value="' + gcLocalInput(r.starts_at) + '"></div>' +
+        '<div class="field"><label for="aeEnd">Kết thúc (bỏ trống = không hạn)</label><input id="aeEnd" type="datetime-local" value="' + gcLocalInput(r.ends_at) + '"></div>' +
+      "</div>" +
+      '<div class="field" style="margin-top:10px"><label for="aeReason">Lý do (bắt buộc)</label><input id="aeReason" maxlength="300" placeholder="vd: sửa giờ bảo trì"></div>',
+    okLabel: "Lưu",
+    onOk: async () => {
+      const reason = $("#aeReason").value.trim();
+      if (!reason) throw new Error("Bắt buộc nhập lý do");
+      await api("/api/announcements/" + id + "/update", { method: "POST", body: {
+        kind: $("#aeKind").value,
+        server_id: Number($("#aeServer").value || 0),
+        interval_sec: Number($("#aeInterval").value || 30),
+        title: $("#aeTitle").value.trim(),
+        text: $("#aeText").value.trim(),
+        starts_at: $("#aeStart").value ? new Date($("#aeStart").value).toISOString() : "",
+        ends_at: $("#aeEnd").value ? new Date($("#aeEnd").value).toISOString() : "",
+        reason,
+      } });
+      toast("Đã sửa thông báo #" + id);
+      await loadAnnounceList();
+    },
+  });
 }
 
 // T178: xoá hẳn thông báo (audit vẫn giữ nội dung đã xoá).

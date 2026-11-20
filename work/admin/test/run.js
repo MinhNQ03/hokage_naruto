@@ -15,7 +15,7 @@ const OWN_COPY = !process.env.GAME_EVENTS_FILE;
 if (OWN_COPY) process.env.GAME_EVENTS_FILE = EVENTS_COPY;
 const u = require("./_util");
 
-const FILES = ["t7a_auth.js", "t7a_create_admin.js", "t7a_pages.js", "t7a_accounts.js", "t7a_adjust.js", "t12l_catalog.js", "t7a_contract.js", "t7a_history.js", "t12m_delete.js", "t31_cycle_chain.js", "t300_giftcode_edit.js"];
+const FILES = ["t7a_auth.js", "t7a_create_admin.js", "t7a_pages.js", "t7a_accounts.js", "t7a_adjust.js", "t12l_catalog.js", "t7a_contract.js", "t7a_history.js", "t12m_delete.js", "t31_cycle_chain.js", "t300_giftcode_edit.js", "t352_announce_edit.js"];
 
 (async () => {
   const pick = process.argv.slice(2).filter((a) => !a.startsWith("-"));

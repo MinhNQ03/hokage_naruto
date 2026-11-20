@@ -45,16 +45,17 @@ async function list(ctx) {
   };
 }
 
-async function create(ctx) {
-  const kind = String(bodyText(ctx.body, "kind", 12) || "marquee");
+// Đọc + kiểm form (dùng chung Tạo và Sửa).
+function parseForm(body) {
+  const kind = String(bodyText(body, "kind", 12) || "marquee");
   if (!KINDS[kind]) throw httpError(400, "Loại thông báo phải là marquee hoặc notice");
-  const title = bodyText(ctx.body, "title", TITLE_MAX);
-  const text = bodyText(ctx.body, "text", TEXT_MAX);
-  const reason = bodyText(ctx.body, "reason", 300);
-  const serverId = bodyInt(ctx.body, "server_id", 1e6);
-  const interval = bodyInt(ctx.body, "interval_sec", 3600) || 30;
-  const startsAt = bodyText(ctx.body, "starts_at", 40);
-  const endsAt = bodyText(ctx.body, "ends_at", 40);
+  const title = bodyText(body, "title", TITLE_MAX);
+  const text = bodyText(body, "text", TEXT_MAX);
+  const reason = bodyText(body, "reason", 300);
+  const serverId = bodyInt(body, "server_id", 1e6);
+  const interval = bodyInt(body, "interval_sec", 3600) || 30;
+  const startsAt = bodyText(body, "starts_at", 40);
+  const endsAt = bodyText(body, "ends_at", 40);
   if (kind === "notice" && title.length < 3) throw httpError(400, "Tiêu đề thông báo phải có ít nhất 3 ký tự");
   if (text.length < 3) throw httpError(400, "Nội dung thông báo phải có ít nhất 3 ký tự");
   if (reason.length < 3) throw httpError(400, "Bắt buộc nhập lý do (ít nhất 3 ký tự)");
@@ -64,12 +65,20 @@ async function create(ctx) {
   if (start && Number.isNaN(start.getTime())) throw httpError(400, "Thời gian bắt đầu không hợp lệ");
   if (end && Number.isNaN(end.getTime())) throw httpError(400, "Thời gian kết thúc không hợp lệ");
   if (start && end && end.getTime() <= start.getTime()) throw httpError(400, "Kết thúc phải sau bắt đầu");
+  return { kind, title, text, reason, serverId, interval, start, end };
+}
+
+async function checkServer(client, serverId) {
+  if (!serverId) return;
+  const sv = await client.query("SELECT id FROM servers WHERE id = $1", [serverId]);
+  if (!sv.rows.length) throw httpError(404, "Không tìm thấy server");
+}
+
+async function create(ctx) {
+  const { kind, title, text, reason, serverId, interval, start, end } = parseForm(ctx.body);
 
   return tx(async (client) => {
-    if (serverId) {
-      const sv = await client.query("SELECT id FROM servers WHERE id = $1", [serverId]);
-      if (!sv.rows.length) throw httpError(404, "Không tìm thấy server");
-    }
+    await checkServer(client, serverId);
     const { rows } = await client.query(
       `INSERT INTO announcements (server_id, title, text, kind, interval_sec, starts_at, ends_at, enabled, admin_id)
        VALUES ($1, $2, $3, $4, $5, $6::timestamptz, $7::timestamptz, true, $8)
@@ -114,6 +123,43 @@ async function setEnabled(ctx, enabled) {
   });
 }
 
+// Sửa thông báo (trước chỉ Tạo/Tắt/Xoá ⇒ gõ sai phải xoá tạo lại). Giữ nguyên id + trạng thái bật/tắt;
+// audit lưu bản trước/sau. Chữ chạy: đẩy lại LanternInfo cho người đang online (cả khi đổi loại/server).
+async function update(ctx) {
+  const id = Number(ctx.params[0]);
+  const { kind, title, text, reason, serverId, interval, start, end } = parseForm(ctx.body);
+  return tx(async (client) => {
+    const cur = await client.query(
+      "SELECT id, server_id, kind, title, text, interval_sec, starts_at, ends_at, enabled FROM announcements WHERE id = $1 FOR UPDATE", [id]);
+    if (!cur.rows.length) throw httpError(404, "Không tìm thấy thông báo");
+    await checkServer(client, serverId);
+    const old = cur.rows[0];
+    const { rows } = await client.query(
+      `UPDATE announcements SET server_id = $2, title = $3, text = $4, kind = $5, interval_sec = $6,
+              starts_at = $7::timestamptz, ends_at = $8::timestamptz
+        WHERE id = $1
+        RETURNING id, server_id, title, text, kind, interval_sec, starts_at, ends_at, enabled, created_at`,
+      [id, serverId || null, title, text, kind, interval, start, end]
+    );
+    const after = { kind, title, text, server_id: serverId || null, interval_sec: interval, starts_at: start, ends_at: end };
+    const audit = await writeAudit(client, {
+      adminId: ctx.admin.id, ip: ctx.ip, action: "announcement_update",
+      targetType: "announcement", targetId: id,
+      before: { kind: old.kind, title: old.title, text: old.text, server_id: old.server_id, interval_sec: old.interval_sec,
+        starts_at: old.starts_at, ends_at: old.ends_at },
+      after, reason,
+    });
+    const marquee = old.enabled && (old.kind === "marquee" || kind === "marquee");
+    const sameServer = (Number(old.server_id) || 0) === (serverId || 0);
+    await notify(client, {
+      type: "announcement", server_id: sameServer ? (serverId || null) : null,
+      announcement: marquee ? { id, kind: "marquee", text, enabled: true } : null,
+      audit_id: audit.id,
+    });
+    return { announcement: rows[0], audit };
+  });
+}
+
 const disable = (ctx) => setEnabled(ctx, false);
 const enable = (ctx) => setEnabled(ctx, true);
 
@@ -137,4 +183,4 @@ async function remove(ctx) {
   });
 }
 
-module.exports = { list, create, disable, enable, remove, KINDS };
+module.exports = { list, create, update, disable, enable, remove, KINDS };
