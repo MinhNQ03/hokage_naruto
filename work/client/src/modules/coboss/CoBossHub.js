@@ -909,6 +909,9 @@ var CoBossHub = BaseLayer.extend({
         var sw = PW - 50, sh = listTop - listBottom;
         var scroll = ccui.ScrollView.create();
         scroll.setDirection(ccui.ScrollView.DIR_VERTICAL);
+        // Native (JSB): cắt STENCIL để lọt chữ LabelTTF của hàng đã cuộn khuất ⇒ cắt SCISSOR (cắt mọi node).
+        scroll.setClippingEnabled(true);
+        if (ccui.Layout.CLIPPING_SCISSOR !== undefined) scroll.setClippingType(ccui.Layout.CLIPPING_SCISSOR);
         scroll.setTouchEnabled(true);
         scroll.setSize(cc.size(sw, sh));
         scroll.setPosition(cx - sw / 2, listBottom);
@@ -997,7 +1000,7 @@ var CoBossHub = BaseLayer.extend({
             box.setPlaceHolder('Tìm ninja…');
             box.setFont(font.font_name, 22);
             box.setFontColor(cc.color.BLACK);
-            var onText = function (sender, text) { var t = String(text === undefined ? (box.getString ? box.getString() : '') : text); if (t !== query) { query = t; buildList(); } };
+            var onText = function (sender, text) { var t = String(text === undefined ? (box.getString ? box.getString() : '') : text); if (t !== query) { query = t; if (t && tabSel !== Hero.TROOP_ALL) { tabSel = Hero.TROOP_ALL; syncTabs(); } buildList(); } };  // gõ tìm ⇒ tìm trên TẤT CẢ hàng
             box.setDelegate({ editBoxTextChanged: onText, editBoxReturn: function (sender) { onText(sender); }, editBoxEditingDidBegin: function () { }, editBoxEditingDidEnd: function () { } });
             overlay.addChild(box, 6);
         } catch (e) { /* engine không có EditBox */ }
