@@ -470,4 +470,6 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 
 ## 20/11 chiều — CHỜ PHÁT 1.0.7.86 (Huyết Nguyệt bảng chọn ninja/ghế J347n–v) + server master 2255d448 (J347m chuyển chủ, heroInfo.q, J350 nạp đơn cộng dồn)
 1. `cd ~/Downloads/ninja-worktrees/master && NINJA_VPS=192.206.117.29 bash work/deploy/update.sh`
-2. `cd ~/Downloads/ninja-worktrees/rel70 && bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.7.86` (= .85 + đúng 1 tệp CoBossHub.js; base = dist/hokage-naruto-1.0.7.apk sha 83fcfc49…)
+2. `cd ~/Downloads/ninja-worktrees/rel70 && bash work/deploy/hotfix.sh --no-web --dir work/hotfix-out/vn/1.0.7.86`
+3. Web từ master (54d9f85a: tuyết web DrawNode, lớp tối Sprite không texture): `cd ~/Downloads/ninja-worktrees/master && NINJA_VPS=192.206.117.29 bash work/deploy/hotfix.sh --web-only`
+- Web: thanh máu rời người khi bị hút/đẩy — CHƯA tái hiện (MoveTo trên nút nhân vật, thanh máu là con) ⇒ chờ ảnh/clip người dùng. (= .85 + đúng 1 tệp CoBossHub.js; base = dist/hokage-naruto-1.0.7.apk sha 83fcfc49…)
