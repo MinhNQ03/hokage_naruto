@@ -74,15 +74,18 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   let r = mkJob([{ p: A, dmg: 0 }, { p: B, dmg: 600 }, { p: C, dmg: 400 }], { win: true, diff: 1 });
   await settleWait(r.job);
   let ra = r.job.rows[0];
-  check(ra.reason === "low_share" && !cellsOf(r.job, A).length && ra.points === 0 && !ra.unlock, "a) AFK 0%: không thưởng/điểm/mở độ khó");
-  check((await kindsOf(A.id)).length === 0 && !(await winsOf(A.id))["1"], "a) AFK 0%: không thư, không mở độ khó (DB)");
+  // J356 người dùng 20/11: góp 0% / dưới min_share_pct ở chế độ THƯỞNG vẫn được quà TRỢ GIÚP + hoàn lượt
+  // (trước đây không có gì mà vẫn mất lượt); vẫn KHÔNG điểm BXH, KHÔNG mở độ khó.
+  check(ra.reason === "low_share" && cellsOf(r.job, A).length > 0 && ra.points === 0 && !ra.unlock, "a) AFK 0%: có quà trợ giúp (J356), không điểm/không mở độ khó");
+  check((await kindsOf(A.id)).length === 1 && !(await winsOf(A.id))["1"], "a) AFK 0%: có thư quà trợ giúp, không mở độ khó (DB)");
   r = mkJob([{ p: A, dmg: 40 }, { p: B, dmg: 560 }, { p: C, dmg: 400 }], { win: true, diff: 1 });
   await settleWait(r.job);
-  check(r.job.rows[0].reason === "low_share" && !cellsOf(r.job, A).length && r.job.rows[0].points === 0, "a) AFK 4%: bị chặn", "share=" + r.job.rows[0].share);
+  check(r.job.rows[0].reason === "low_share" && cellsOf(r.job, A).length > 0 && r.job.rows[0].points === 0, "a) AFK 4%: vẫn có quà trợ giúp nhưng không điểm (J356)", "share=" + r.job.rows[0].share);
+  const kKinds = (await kindsOf(A.id)).length;
   r = mkJob([{ p: A, dmg: 60 }, { p: B, dmg: 540 }, { p: C, dmg: 400 }], { win: true, diff: 1 });
   await settleWait(r.job);
   check(r.job.rows[0].reason === "" && cellsOf(r.job, A).length > 0 && r.job.rows[0].points > 0 && r.job.rows[0].unlock, "a) 6%: có thưởng + điểm + mở độ khó");
-  check((await winsOf(A.id))["1"] === 1 && (await kindsOf(A.id)).length === 1, "a) 6%: DB có unlock + đúng 1 thư");
+  check((await winsOf(A.id))["1"] === 1 && (await kindsOf(A.id)).length === kKinds + 1, "a) 6%: DB có unlock + đúng 1 thư của trận này");
 
   // ---- b) người thấp vào phòng độ khó 4
   r = mkJob([{ p: D, dmg: 300 }, { p: B, dmg: 700 }], { win: true, diff: 4 });
@@ -155,7 +158,7 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   // thua: nhân thêm hệ số cống hiến (clamp 0.25–1.5), vẫn không MVP/đội/chìa; AFK không nhận gì
   const l2 = CB.rulesOf({ win: false, diff: 1, bossHpPct: 50, rows: [{ pid: 1, dmg: 300, mode: "reward", winBefore: false, helpNo: 0 }, { pid: 2, dmg: 700, mode: "reward", winBefore: false, helpNo: 0 }, { pid: 3, dmg: 0, mode: "reward", winBefore: false, helpNo: 0 }] });
   const g0 = CB_T("reward_gold_base");
-  check(l2[0].cells.length > 0 && sum(l2[0].cells, 3) === Math.round(g0 * 0.2 * 0.5 * Math.max(0.25, 0.3 * 3)) && sum(l2[1].cells, 3) === Math.round(g0 * 0.2 * 0.5 * Math.min(1.5, 0.7 * 3)) && l2[2].cells.length === 0 && l2[2].reason === "low_share" && !l2[1].mvp, "e) thua: thưởng × cống hiến (0.9 / 1.5), AFK 0, không MVP", sum(l2[0].cells, 3) + "/" + sum(l2[1].cells, 3));
+  check(l2[0].cells.length > 0 && sum(l2[0].cells, 3) === Math.round(g0 * 0.2 * 0.5 * Math.max(0.25, 0.3 * 3)) && sum(l2[1].cells, 3) === Math.round(g0 * 0.2 * 0.5 * Math.min(1.5, 0.7 * 3)) && l2[2].cells.length > 0 && l2[2].reason === "low_share" && !l2[1].mvp, "e) thua: thưởng × cống hiến (0.9 / 1.5), AFK chỉ có quà trợ giúp (J356), không MVP", sum(l2[0].cells, 3) + "/" + sum(l2[1].cells, 3));
   rl = CB.rulesOf({ win: false, diff: 1, bossHpPct: 5, rows: [{ pid: 1, dmg: 100, mode: "reward", winBefore: false, helpNo: 0 }] })[0];
   check(rl.cells.length === 0, "e) thua 5% máu ⇒ 0");
 
