@@ -1283,6 +1283,20 @@ function sweep(sid, t) {
       for (const m of members) NOTIFY.sendTo(m.pid, { func_name: "CoBossRoom", data: { room: null, reason: "idle" } });
       continue;
     }
+    // J347m: chủ phòng offline quá `host_offline_sec` ⇒ chuyển cho thành viên online vào sớm nhất.
+    if (S.onlineState(room.host)) delete room.hostOffAt;
+    else {
+      room.hostOffAt = room.hostOffAt || now;
+      if (now - room.hostOffAt >= T("host_offline_sec")) {
+        const nm = room.members.find((m) => Number(m.pid) !== Number(room.host) && S.onlineState(m.pid));
+        if (nm) {
+          room.host = nm.pid;
+          delete room.hostOffAt;
+          bump(room, now);
+          dirty(sid);
+        }
+      }
+    }
     if (room.autoAt && now >= Number(room.autoAt) && room.members.length && room.members.every((m) => m.ready)) {
       const job = prepare(room, "auto:" + room.version);
       if (!job.fail) {

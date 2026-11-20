@@ -1056,6 +1056,12 @@ const DEFS = {
     src: "work/tools/reports/T279_coboss_design.md §3 (idle room disband 10 min)",
     warn: null,
   },
+  "coboss.host_offline_sec": {
+    def: 60, min: 5, max: 3600, unit: "giây",
+    desc: "Hợp Kích: chủ phòng offline quá lâu thì quyền chủ phòng chuyển cho thành viên đang online.",
+    src: "J347m — chuyển chủ phòng khi chủ phòng mất mạng",
+    warn: null,
+  },
   "coboss.autostart_sec": {
     def: 5, min: 0, max: 600, unit: "giây",
     desc: "Hợp Kích: phòng đủ người + tất cả sẵn sàng thì tự bắt đầu sau bao lâu.",

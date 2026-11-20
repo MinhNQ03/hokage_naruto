@@ -327,6 +327,7 @@ function build() {
     cb_invite_ttl_sec: tune["coboss.invite_ttl_sec"],
     cb_invite_cd_sec: tune["coboss.invite_cd_sec"],
     cb_room_idle_sec: tune["coboss.room_idle_sec"],
+    cb_host_offline_sec: tune["coboss.host_offline_sec"],
     cb_autostart_sec: tune["coboss.autostart_sec"],
     cb_rank_close_text: (() => {
       const names = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
