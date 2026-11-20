@@ -16,7 +16,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../../.." && pwd)
 NODE=${NODE:-node}
-SLOT=${SLOT:-21}
+SLOT=${SLOT:-39}   # khớp wd_remock.sh (:33900, n39) — lệch cổng ⇒ app tải lớp đè lỗi network
 MOCK=${MOCK_PORT:-$((30000 + 100 * SLOT))}
 SCHEMA=${SCHEMA:-n$SLOT}
 VER=${VER:-1.0.7}

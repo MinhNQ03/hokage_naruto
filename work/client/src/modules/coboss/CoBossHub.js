@@ -1000,7 +1000,8 @@ var CoBossHub = BaseLayer.extend({
             box.setPlaceHolder('Tìm ninja…');
             box.setFont(font.font_name, 22);
             box.setFontColor(cc.color.BLACK);
-            var onText = function (sender, text) { var t = String(text === undefined ? (box.getString ? box.getString() : '') : text); if (t !== query) { query = t; if (t && tabSel !== Hero.TROOP_ALL) { tabSel = Hero.TROOP_ALL; syncTabs(); } buildList(); } };  // gõ tìm ⇒ tìm trên TẤT CẢ hàng
+            // native: phím Enter để lại ký tự xuống dòng ⇒ gộp khoảng trắng + cắt 2 đầu. Gõ tìm ⇒ tìm trên TẤT CẢ hàng.
+            var onText = function (sender, text) { var t = String(text === undefined ? (box.getString ? box.getString() : '') : text).replace(/\s+/g, ' ').replace(/^ | $/g, ''); if (t !== query) { query = t; if (t && tabSel !== Hero.TROOP_ALL) { tabSel = Hero.TROOP_ALL; syncTabs(); } buildList(); } };
             box.setDelegate({ editBoxTextChanged: onText, editBoxReturn: function (sender) { onText(sender); }, editBoxEditingDidBegin: function () { }, editBoxEditingDidEnd: function () { } });
             overlay.addChild(box, 6);
         } catch (e) { /* engine không có EditBox */ }
