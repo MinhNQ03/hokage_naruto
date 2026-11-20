@@ -564,7 +564,7 @@ var CoBossHub = BaseLayer.extend({
             448, 104, 12, cc.color(255, 226, 160)).setAnchorPoint(0, 0.5);
 
         // Cột phải: 2×2 thẻ độ khó (ảnh gói Huyết Nguyệt); BẤM THẺ = tạo phòng ở mức đó.
-        this.label('CHỌN ĐỘ KHÓ (bấm thẻ để tạo phòng)', 700, 414, 15, cc.color(255, 214, 160));
+        this.label('CHỌN ĐỘ KHÓ (bấm thẻ để tạo phòng)', 700, 424, 15, cc.color(255, 214, 160));
         var diffs = d.diffs || [];
         for (var k = 0; k < diffs.length; k++) {
             (function (self, df, idx) {
@@ -572,12 +572,12 @@ var CoBossHub = BaseLayer.extend({
                 var file = df.unlocked ? ('the_do_kho_' + df.id + '.png') : 'the_do_kho_khoa.png';
                 self.pic(file, x, y, 180, 108, 1);
                 if (df.unlocked) {
-                    self.label('Mức ' + df.id, x, y + 42, 16, cc.color(255, 236, 200));
-                    self.label('HP ×' + df.hp_mul + ' · ATK ×' + df.atk_mul, x, y + 16, 11, cc.color(240, 228, 212));
+                    self.label('Mức ' + df.id, x, y + 24, 16, cc.color(255, 236, 200));
+                    self.label('HP ×' + df.hp_mul + ' · ATK ×' + df.atk_mul, x, y + 6, 11, cc.color(240, 228, 212));
                     var rw = df.reward || {};
-                    self.label('Vàng ' + (rw.gold || 0) + ' · KC ' + (rw.stone || 0), x, y + 1, 10, cc.color(255, 228, 176));
-                    if (rw.key || rw.silver) self.label((rw.key ? 'Chìa khóa ×' + rw.key + ' · ' : '') + 'Chìa bạc ×' + (rw.silver || 0), x, y - 14, 10, cc.color(255, 228, 176));
-                    self.label('Cần ≥' + (Number(df.min_members) || 1) + ' người', x, y - 29, 11, cc.color(255, 206, 150));
+                    self.label('Vàng ' + CoBoss.num(rw.gold || 0) + ' · KC ' + CoBoss.num(rw.stone || 0), x, y - 9, 10, cc.color(255, 228, 176));
+                    if (rw.key || rw.silver) self.label((rw.key ? 'Chìa khóa ×' + rw.key + ' · ' : '') + 'Chìa bạc ×' + (rw.silver || 0), x, y - 24, 10, cc.color(255, 228, 176));
+                    self.label('Cần ≥' + (Number(df.min_members) || 1) + ' người', x, y - 39, 11, cc.color(255, 206, 150));
                     var touch = cc.Sprite.create(res.Touming_png);
                     var btn = new cc.MenuItemSprite(touch, touch, function () {
                         self.request('CoBossCreate', [df.id, self._open ? 1 : 0]);
@@ -1011,7 +1011,7 @@ CoBoss.openResult = function (d) {
     var hpFill = cc.Sprite.create(IMG + 'thanh_mau_fill.png');
     if (hpFill) {
         hpFill.setAnchorPoint(0, 0.5);
-        hpFill.setScale((600 / 640) * (pct / 100), 22 / 28);
+        hpFill.setScale((576 / Math.max(1, hpFill.width)) * (pct / 100), 22 / Math.max(1, hpFill.height));
         hpFill.setPosition(470 - 300 + 12, 418);
         board.addChild(hpFill);
     }
