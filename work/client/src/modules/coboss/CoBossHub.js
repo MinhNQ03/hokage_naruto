@@ -1010,13 +1010,26 @@ var CoBossHub = BaseLayer.extend({
             var box = cc.EditBox.create(cc.size(Math.round(210 * bs), Math.round(50 * bs)), cc.Scale9Sprite.createWithSpriteFrameName('chat_text_frame.png', cc.rect(15, 15, 10, 10)));
             box.setPosition(0, 0);
             box.setMaxLength(20);
-            box.setPlaceHolder('Tìm ninja…');
+            box.setPlaceHolder('');
             box.setFont(font.font_name, Math.round(26 * bs));
             if (box.setPlaceholderFont) box.setPlaceholderFont(font.font_name, Math.round(24 * bs));
-            box.setFontColor(cc.color.BLACK);
+            box.setFontColor(cc.color(0, 0, 0, 0));   // cocos 3.12 native vẽ chữ ô (khi không gõ) dính mép trên-trái ⇒ ẩn, dùng nhãn riêng căn giữa
             // native: phím Enter để lại ký tự xuống dòng ⇒ gộp khoảng trắng + cắt 2 đầu. Gõ tìm ⇒ tìm trên TẤT CẢ hàng.
             var onText = function (sender, text) { var t = String(text === undefined ? (box.getString ? box.getString() : '') : text).replace(/\s+/g, ' ').replace(/^ | $/g, ''); if (t !== query) { query = t; if (t && tabSel !== Hero.TROOP_ALL) { tabSel = Hero.TROOP_ALL; syncTabs(); } buildList(); } };
-            box.setDelegate({ editBoxTextChanged: onText, editBoxReturn: function (sender) { onText(sender); }, editBoxEditingDidBegin: function () { }, editBoxEditingDidEnd: function (sender) { onText(sender); } });
+            // Nhãn riêng căn giữa ô: từ khoá (đen) hoặc gợi ý (xám). Chỉ dựa vào editBoxTextChanged (chạy cả native lẫn web).
+            var qLbl = new cc.LabelTTF('Tìm ninja…', 'Arial', 22);
+            qLbl.setAnchorPoint(0, 0.5);
+            qLbl.setPosition(right0 - 100 - 105 + 16, tabY);
+            overlay.addChild(qLbl, 8);
+            var showQ = function () { qLbl.setString(query || 'Tìm ninja…'); qLbl.setColor(query ? cc.color(30, 20, 20) : cc.color(140, 140, 140)); };
+            showQ();
+            var onT = function (sender, text) { onText(sender, text); showQ(); };
+            box.setDelegate({
+                editBoxTextChanged: onT,
+                editBoxReturn: function (sender) { onT(sender); qLbl.setVisible(true); },
+                editBoxEditingDidBegin: function () { if (!cc.sys.isNative) qLbl.setVisible(false); },   // web: ô HTML hiện chữ khi gõ ⇒ tránh chữ đôi; native gõ trong hộp Android, DidEnd có thể không bắn ⇒ không ẩn
+                editBoxEditingDidEnd: function (sender) { onT(sender); qLbl.setVisible(true); }
+            });
             boxWrap.addChild(box);
         } catch (e) { /* engine không có EditBox */ }
 
