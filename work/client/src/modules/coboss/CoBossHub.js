@@ -1000,31 +1000,24 @@ var CoBossHub = BaseLayer.extend({
         });
         syncTabs();
         try {
-            var box = cc.EditBox.create(cc.size(210, 50), cc.Scale9Sprite.createWithSpriteFrameName('chat_text_frame.png', cc.rect(15, 15, 10, 10)));
-            box.setPosition(right0 - 100, tabY);
+            // EditBox native KHÔNG theo scale của cha (board.setScale) ⇒ chữ vẽ lệch mép. Bọc trong nút bù scale để
+            // EditBox có scale thế giới = 1, kích thước/cỡ chữ nhân bs ⇒ nhìn y như cũ nhưng native vẽ đúng.
+            var bs = self._board.getScale() || 1;
+            var boxWrap = new cc.Node();
+            boxWrap.setPosition(right0 - 100, tabY);
+            boxWrap.setScale(1 / bs);
+            overlay.addChild(boxWrap, 7);
+            var box = cc.EditBox.create(cc.size(Math.round(210 * bs), Math.round(50 * bs)), cc.Scale9Sprite.createWithSpriteFrameName('chat_text_frame.png', cc.rect(15, 15, 10, 10)));
+            box.setPosition(0, 0);
             box.setMaxLength(20);
             box.setPlaceHolder('Tìm ninja…');
-            box.setFont(font.font_name, 26);   // cỡ ô 50 cao như ChatSocietyShareDescribePopup (40 ⇒ native vẽ chữ lệch, bé)
-            if (box.setPlaceholderFont) box.setPlaceholderFont(font.font_name, 24);
+            box.setFont(font.font_name, Math.round(26 * bs));
+            if (box.setPlaceholderFont) box.setPlaceholderFont(font.font_name, Math.round(24 * bs));
             box.setFontColor(cc.color.BLACK);
             // native: phím Enter để lại ký tự xuống dòng ⇒ gộp khoảng trắng + cắt 2 đầu. Gõ tìm ⇒ tìm trên TẤT CẢ hàng.
             var onText = function (sender, text) { var t = String(text === undefined ? (box.getString ? box.getString() : '') : text).replace(/\s+/g, ' ').replace(/^ | $/g, ''); if (t !== query) { query = t; if (t && tabSel !== Hero.TROOP_ALL) { tabSel = Hero.TROOP_ALL; syncTabs(); } buildList(); } };
-            // Native vẽ chữ của EditBox dính mép trên-trái ⇒ khi KHÔNG gõ: ô để trống, nhãn riêng căn giữa hiện từ khoá.
-            var qLbl = new cc.LabelTTF('', 'Arial', 22);
-            qLbl.setColor(cc.color(30, 20, 20));
-            qLbl.setAnchorPoint(0, 0.5);
-            qLbl.setPosition(right0 - 100 - 105 + 14, tabY);
-            overlay.addChild(qLbl, 8);
-            var showQ = function () { qLbl.setString(query); if (box.setPlaceHolder) box.setPlaceHolder(query ? '' : 'Tìm ninja…'); };
-            var editing = false;   // Return + DidEnd cùng bắn ⇒ chỉ chốt 1 lần (lần 2 đọc ô trống sẽ xoá từ khoá)
-            var endEdit = function () { if (!editing) return; editing = false; onText(null, box.getString ? box.getString() : query); box.setString(''); showQ(); };
-            box.setDelegate({
-                editBoxTextChanged: onText,
-                editBoxReturn: endEdit,
-                editBoxEditingDidBegin: function () { editing = true; qLbl.setString(''); box.setString(query); },
-                editBoxEditingDidEnd: endEdit
-            });
-            overlay.addChild(box, 6);
+            box.setDelegate({ editBoxTextChanged: onText, editBoxReturn: function (sender) { onText(sender); }, editBoxEditingDidBegin: function () { }, editBoxEditingDidEnd: function (sender) { onText(sender); } });
+            boxWrap.addChild(box);
         } catch (e) { /* engine không có EditBox */ }
 
         buildList = function () {
