@@ -1293,7 +1293,8 @@ CoBoss.playBattle = function (data) {
         rpd.data = replay;
         bm.replaydata = rpd;
         bm.result = replay.result;
-        bm._coboss = { playAt: Number(data.playAt) || 0, battleId: Number(data.battleId) || 0 };
+        var paRaw = Number(data.playAt) || 0;
+        bm._coboss = { playAt: paRaw && paRaw < 1e11 ? paRaw * 1000 : paRaw, battleId: Number(data.battleId) || 0 };
         bm.resetForReplay();
         CoBoss.installReplay();
         var bg = Cache.pkBg || 'res/background/bg_1001.jpg';
