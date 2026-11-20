@@ -364,10 +364,16 @@ function build() {
         return { d, k, text: parts.join(" · ") + " · " + Math.round(t("diff_points_" + d)) + " điểm BXH" };
       };
       const s = ex(soloD, 1), f = ex(teamD, cap);
+      const per = (fn) => [1, 2, 3, 4].map((d) => "độ khó " + d + ": " + String(fn(d)).replace(/(\d)\.(\d)/g, "$1,$2")).join(" · ");
       return {
         cb_ex_solo: "Đánh 1 mình (độ khó " + s.d + "): " + s.text,
         cb_ex_full: "Phòng " + cap + " người (độ khó " + f.d + ", quà ×" + String(Math.round(f.k * 100) / 100).replace(".", ",") + "): " + f.text,
         cb_solo_max_diff: s.d,
+        // Dạng "độ khó 1: X · độ khó 2: Y …" — kiểu "1 / 2 / 3 / 4: 1 / 2 / 3 / 3" người đọc lẫn 2 dãy (20/11).
+        cb_min_members_list: per((d) => t("min_members_" + d) + " người"),
+        cb_reward_silver_list: per((d) => t("reward_silver_key_" + d)),
+        cb_rank_point_list: per((d) => t("diff_points_" + d)),
+        cb_diff_list: per((d) => "máu ×" + t("diff_hp_" + d) + ", công ×" + t("diff_atk_" + d)),
       };
     })(),
     cb_rank_point_per_diff: tune["coboss.diff_points_1"] + " / " + tune["coboss.diff_points_2"] + " / " + tune["coboss.diff_points_3"] + " / " + tune["coboss.diff_points_4"],

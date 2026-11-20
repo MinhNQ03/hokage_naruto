@@ -1397,19 +1397,19 @@ CoBoss.RULE_TEXT =
     "★ HIỂU NHANH\n" +
     "• Chìa sắt = VÉ vào trận có thưởng: mỗi trận tốn {cb_key_cost} chìa. Mỗi ngày tặng {cb_daily_reward} miễn phí (làm mới lúc {cb_day_reset_text}).\n" +
     "• Hết chìa vẫn đánh được kiểu TRỢ GIÚP ({cb_help_daily} lượt/ngày): {cb_help_reward}; cứ {cb_key_help_every} lượt trợ giúp được +1 Chìa sắt. Trợ giúp không có điểm BXH.\n" +
-    "• Đánh 1 mình chỉ vào được tới độ khó {cb_solo_max_diff}. Số người tối thiểu theo độ khó 1 / 2 / 3 / 4: {cb_min_members_text}.\n" +
+    "• Đánh 1 mình chỉ vào được tới độ khó {cb_solo_max_diff}. Số người tối thiểu: {cb_min_members_list}.\n" +
     "• Độ khó càng cao, phòng càng đông thì quà càng nhiều ⇒ LỢI NHẤT là lập phòng đủ người đánh độ khó cao.\n\n" +
     "★ VÍ DỤ QUÀ 1 TRẬN THẮNG (người góp sát thương trung bình)\n" +
     "• {cb_ex_solo}\n" +
     "• {cb_ex_full}\n\n" +
     "★ QUÀ TÍNH THẾ NÀO\n" +
-    "• Quà gốc tăng theo độ khó: vàng, KC, Hoa Hồng × độ khó; Chìa bạc theo độ khó 1 / 2 / 3 / 4: {cb_reward_silver_text}; từ độ khó {cb_reward_key_min_diff} có thêm Chìa vàng.\n" +
+    "• Quà gốc tăng theo độ khó: vàng, KC, Hoa Hồng × độ khó; Chìa bạc ({cb_reward_silver_list}); từ độ khó {cb_reward_key_min_diff} có thêm Chìa vàng.\n" +
     "• Chia theo sát thương: góp nhiều hơn trung bình thì nhận nhiều hơn (hệ số {cb_reward_contrib}). Phòng từ 2 người: góp dưới {cb_min_share_pct} tổng sát thương thì KHÔNG có quà (cả trợ giúp), không mở độ khó.\n" +
     "• Cộng thêm: mỗi người thêm trong phòng +{cb_team_bonus_pct}; phòng đủ người và ai cũng góp đủ +{cb_full_room_bonus_pct}; MVP +{cb_reward_mvp_pct}; thắng lần đầu mỗi độ khó +{cb_reward_first_pct} và +{cb_first_win_silver} Chìa bạc × độ khó.\n" +
     "• Thua: vẫn được {cb_loss_pct} quà gốc × % máu boss đã phá × hệ số sát thương (phải phá ≥ {cb_reward_min_hp_pct} máu); không có Chìa bạc và các phần cộng thêm.\n" +
     "• Quà gửi vào thư. Bấm BỎ QUA khi xem trận vẫn nhận đủ.\n\n" +
     "★ BẢNG XẾP HẠNG TUẦN\n" +
-    "• Điểm mỗi trận thắng = {cb_rank_point_per_diff} (độ khó 1 / 2 / 3 / 4) × hệ số sát thương; mỗi ngày chỉ tính {cb_rank_daily_count} trận điểm cao nhất. Chốt {cb_rank_close_text}.\n" +
+    "• Điểm mỗi trận thắng ({cb_rank_point_list}) × hệ số sát thương; mỗi ngày chỉ tính {cb_rank_daily_count} trận điểm cao nhất. Chốt {cb_rank_close_text}.\n" +
     "• Hạng 1: {cb_rank1_text}\n" +
     "• Hạng 2: {cb_rank2_text}\n" +
     "• Hạng 3: {cb_rank3_text}\n" +
@@ -1417,7 +1417,7 @@ CoBoss.RULE_TEXT =
     "• Hạng {cb_rank_range5}: {cb_rank5_text}\n\n" +
     "★ CHI TIẾT KHÁC\n" +
     "• Mở từ cấp {cb_open_lv}. Phòng tối đa {cb_room_size} người; tổng {cb_slots} ô ninja chia cho cả phòng (1 người / 2 / 3 ...): {cb_slots_text}.\n" +
-    "• Có {cb_diff_count} độ khó: máu boss ×{cb_diff_hp_text}, công ×{cb_diff_atk_text} (máu gốc {cb_boss_hp}). Thắng độ khó nào thì mở độ khó đó; vào phòng người khác được đánh độ khó cao hơn mức mình đã mở.\n" +
+    "• Boss theo độ khó ({cb_diff_list}); máu gốc {cb_boss_hp}. Thắng độ khó nào thì mở độ khó đó; vào phòng người khác được đánh độ khó cao hơn mức mình đã mở.\n" +
     "• Mỗi tuần đổi boss; nhóm ninja cường hoá của tuần +{cb_week_bonus_pct} sát thương.\n" +
     "• Trận do server chốt, cả phòng xem chung sau {cb_play_delay_sec} giây.\n" +
     "• Mời qua kênh Bang hoặc Thế giới (1 lần/{cb_invite_cd_sec} giây, hết hạn sau {cb_invite_ttl_sec} giây); bấm dòng mời trong chat để vào phòng. Phòng không hoạt động {cb_room_idle_sec} giây tự giải tán. Mỗi người chỉ ở 1 phòng, không trùng ninja.\n" +
