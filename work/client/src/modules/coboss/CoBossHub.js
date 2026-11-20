@@ -915,12 +915,17 @@ var CoBossHub = BaseLayer.extend({
         overlay.addChild(scroll, 3);
 
         var cellW = 112, cellH = 136, cols = Math.max(1, Math.floor(sw / cellW));
-        var rows = Math.ceil(heroes.length / cols);
-        var innerH = Math.max(sh, rows * cellH + 10);
-        scroll.setInnerContainerSize(cc.size(sw, innerH));
         var x0 = (sw - cols * cellW) / 2 + cellW / 2;
         var cards = {};
-        if (!heroes.length) NumUnit.initLabel(sw / 2, innerH - 60, scroll, 22, 'Chưa có ninja nào', cc.color(200, 200, 200, 255));
+        var tabSel = Hero.TROOP_ALL, query = '';
+        var fold = function (t) {
+            t = String(t || '').toLowerCase();
+            try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { /* engine không có normalize */ }
+            return t.replace(/đ/g, 'd');
+        };
+        var nameOf = function (hero) { return String((Config.hero[hero.id] && Config.hero[hero.id].name) || (hero.config && hero.config.name) || hero.name || hero.id); };
+        var typeOf = function (hero) { var t = hero.type !== undefined ? hero.type : (hero.config && hero.config.type); return Number(t); };
+        var buildList;
 
         var strip = []; // ô đội đã chọn
         var refresh = function () {
@@ -951,7 +956,61 @@ var CoBossHub = BaseLayer.extend({
             refresh();
         };
 
-        heroes.forEach(function (hero, i) {
+        // Tab hàng (như EmbattlePanel: tap_up / tap_down + PkTeamSet_tabName01..04) và ô tìm tên.
+        var tabNames = [LANSTR.PkTeamSet_tabName01, LANSTR.PkTeamSet_tabName02, LANSTR.PkTeamSet_tabName03, LANSTR.PkTeamSet_tabName04];
+        var tabNodes = [];
+        var tabY = top - 80, tabW = 96, tabX0 = left + 210, right0 = left + PW - 30;
+        var syncTabs = function () { tabNodes.forEach(function (t, ti) { t.dn.setVisible(tabSel === Hero.TROOP_ALL + ti); t.up.setVisible(tabSel !== Hero.TROOP_ALL + ti); }); };
+        tabNames.forEach(function (nmTab, ti) {
+            // Cùng ảnh tab_off/tab_on với các tab BOSS/PHÒNG/LỜI MỜI/BXH của màn này (tap_up/tap_down là tab DỌC có mũi, nằm ngang bị méo).
+            var tabH = 40;
+            var up = cc.Sprite.create(self.IMG + 'tab_off.png'), dn = cc.Sprite.create(self.IMG + 'tab_on.png');
+            [up, dn].forEach(function (sp) { sp.setContentSize(cc.size(200, 64)); sp.setScale(tabW / 200, tabH / 64); });
+            var node = new cc.Node();
+            node.setPosition(tabX0 + ti * (tabW + 6), tabY);
+            node.addChild(up, 0); node.addChild(dn, 1);
+            var tl = new cc.LabelTTF(nmTab, 'Arial', 18);
+            tl.setColor(cc.color(236, 208, 170));
+            tl.enableStroke(cc.color(40, 8, 10), 2);
+            node.addChild(tl, 3);
+            overlay.addChild(node, 6);
+            var hit = new cc.LayerColor(cc.color(0, 0, 0, 0), tabW, tabH);
+            hit.setIgnoreAnchorPointForPosition(false);
+            hit.setAnchorPoint(0.5, 0.5);
+            node.addChild(hit, 4);
+            cc.eventManager.addListener(cc.EventListener.create({
+                event: cc.EventListener.TOUCH_ONE_BY_ONE,
+                swallowTouches: true,
+                onTouchBegan: function (touch) {
+                    if (!CoBoss.touchHit(hit, touch)) return false;
+                    if (tabSel !== Hero.TROOP_ALL + ti) { tabSel = Hero.TROOP_ALL + ti; syncTabs(); buildList(); }
+                    return true;
+                }
+            }), hit);
+            tabNodes.push({ up: up, dn: dn });
+        });
+        syncTabs();
+        try {
+            var box = cc.EditBox.create(cc.size(200, 40), cc.Scale9Sprite.createWithSpriteFrameName('chat_text_frame.png', cc.rect(15, 15, 10, 10)));
+            box.setPosition(right0 - 100, tabY);
+            box.setMaxLength(20);
+            box.setPlaceHolder('Tìm ninja…');
+            box.setFont(font.font_name, 22);
+            box.setFontColor(cc.color.BLACK);
+            var onText = function (sender, text) { var t = String(text === undefined ? (box.getString ? box.getString() : '') : text); if (t !== query) { query = t; buildList(); } };
+            box.setDelegate({ editBoxTextChanged: onText, editBoxReturn: function (sender) { onText(sender); }, editBoxEditingDidBegin: function () { }, editBoxEditingDidEnd: function () { } });
+            overlay.addChild(box, 6);
+        } catch (e) { /* engine không có EditBox */ }
+
+        buildList = function () {
+        scroll.removeAllChildren();
+        cards = {};
+        var q = fold(query);
+        var list = heroes.filter(function (h) { return (tabSel === Hero.TROOP_ALL || typeOf(h) === tabSel) && (!q || fold(nameOf(h)).indexOf(q) >= 0); });
+        var innerH = Math.max(sh, Math.ceil(list.length / cols) * cellH + 10);
+        scroll.setInnerContainerSize(cc.size(sw, innerH));
+        if (!list.length) NumUnit.initLabel(sw / 2, sh / 2, scroll, 22, heroes.length ? 'Không có ninja phù hợp' : 'Chưa có ninja nào', cc.color(200, 200, 200, 255));
+        list.forEach(function (hero, i) {
             var id = Number(hero.id);
             var x = x0 + (i % cols) * cellW, y = innerH - 6 - cellH / 2 - Math.floor(i / cols) * cellH;
             var frame = '#head_quality_' + qOf(hero) + '.png';
@@ -973,10 +1032,12 @@ var CoBossHub = BaseLayer.extend({
             grey.setVisible(false);
             var tick = NumUnit.initImage(btn.width - 20, btn.height / 2 - 20, MapRes.icon_choosed, btn, 5);
             tick.setVisible(false);
-            var nm = String((Config.hero[hero.id] && Config.hero[hero.id].name) || (hero.config && hero.config.name) || hero.name || hero.id);
+            var nm = nameOf(hero);
             NumUnit.initLabel(x, y - 50, scroll, 16, nm, cc.color(235, 222, 200, 255));
             cards[id] = { grey: grey, tick: tick };
         });
+        refresh();
+        };
 
         // Dải ninja đã chọn (chạm để bỏ chọn).
         var stripY = bottom + stripH / 2 + 4, gap = Math.min(76, (PW - 330) / Math.max(1, quota));
@@ -1001,7 +1062,7 @@ var CoBossHub = BaseLayer.extend({
                 }), hit);
             })(q);
         }
-        refresh();
+        buildList();
         this.button('CHỌN XONG', right(), stripY, 170, 40, function () {
             self.scheduleOnce(function () {
                 if (self._picker) { self._picker.removeFromParent(true); self._picker = null; }
