@@ -231,6 +231,9 @@ var SeasonFx = {
     // Ô: 0 bông 6 cánh (r=14) | 1 hạt mềm (quầng 14, lõi 6) | 2 lấp lánh (tia 14) | 3 cánh vàng | 4 cánh hồng.
     CELL: 32,
     bakeAtlas: function (layer, theme) {
+        // WEB (20/11): trên WebGL của trình duyệt RenderTexture.begin/visit/end KHÔNG vẽ DrawNode ra texture (dải ô gần như
+        // trống ⇒ tuyết mờ gần như không thấy). Web quay về DrawNode từng hạt (đã kiểm: rõ như native). Native giữ nguyên.
+        if (!cc.sys.isNative) return null;
         try {
             var C = this.CELL, i, dn, rt = cc.RenderTexture.create(C * 5, C);
             if (!rt || !rt.getSprite) return null;

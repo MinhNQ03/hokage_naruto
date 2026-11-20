@@ -4,6 +4,32 @@
 
 var NumUnit = {};
 
+// WEB-ONLY: lớp phủ màu kiểu gốc = cc.Sprite.create() KHÔNG ảnh + setTextureRect + setColor/setOpacity (23 chỗ: lớp tối
+// khi chọn ninja, greyMask trận...). Native vẽ khối màu; cocos2d-html5 KHÔNG vẽ sprite thiếu texture ⇒ web mất lớp tối
+// (ninja đã chọn vẫn sáng, khó nhìn — người dùng 20/11). Vá MỘT chỗ: sprite chưa có texture khi đặt khung ⇒ gán ảnh
+// trắng đúng cỡ khung (đệm theo cỡ) ⇒ màu/độ mờ tô lên như native. Native không đụng tới.
+if (typeof cc !== "undefined" && cc.sys && !cc.sys.isNative && cc.Sprite && cc.Sprite.prototype.setTextureRect) {
+    (function () {
+        var orig = cc.Sprite.prototype.setTextureRect, cache = {};
+        var whiteTex = function (w, h) {
+            w = Math.max(2, Math.ceil(w)); h = Math.max(2, Math.ceil(h));
+            var k = w + "x" + h;
+            if (cache[k]) return cache[k];
+            var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+            var g = cv.getContext("2d"); g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h);
+            var t = new cc.Texture2D(); t.initWithElement(cv); t.handleLoadedTexture();
+            return (cache[k] = t);
+        };
+        cc.Sprite.prototype.setTextureRect = function (rect) {
+            if (rect && !this._texture && rect.width > 0 && rect.height > 0 && !this._webWhite) {
+                this._webWhite = true;
+                try { this.setTexture(whiteTex(rect.width, rect.height)); } catch (e) { /* giữ hành vi cũ */ }
+            }
+            return orig.apply(this, arguments);
+        };
+    })();
+}
+
 /**
  * 文本
  * @param width     width == 0 无限长
