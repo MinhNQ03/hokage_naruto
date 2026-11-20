@@ -1009,7 +1009,21 @@ var CoBossHub = BaseLayer.extend({
             box.setFontColor(cc.color.BLACK);
             // native: phím Enter để lại ký tự xuống dòng ⇒ gộp khoảng trắng + cắt 2 đầu. Gõ tìm ⇒ tìm trên TẤT CẢ hàng.
             var onText = function (sender, text) { var t = String(text === undefined ? (box.getString ? box.getString() : '') : text).replace(/\s+/g, ' ').replace(/^ | $/g, ''); if (t !== query) { query = t; if (t && tabSel !== Hero.TROOP_ALL) { tabSel = Hero.TROOP_ALL; syncTabs(); } buildList(); } };
-            box.setDelegate({ editBoxTextChanged: onText, editBoxReturn: function (sender) { onText(sender); }, editBoxEditingDidBegin: function () { }, editBoxEditingDidEnd: function () { } });
+            // Native vẽ chữ của EditBox dính mép trên-trái ⇒ khi KHÔNG gõ: ô để trống, nhãn riêng căn giữa hiện từ khoá.
+            var qLbl = new cc.LabelTTF('', 'Arial', 22);
+            qLbl.setColor(cc.color(30, 20, 20));
+            qLbl.setAnchorPoint(0, 0.5);
+            qLbl.setPosition(right0 - 100 - 105 + 14, tabY);
+            overlay.addChild(qLbl, 8);
+            var showQ = function () { qLbl.setString(query); if (box.setPlaceHolder) box.setPlaceHolder(query ? '' : 'Tìm ninja…'); };
+            var editing = false;   // Return + DidEnd cùng bắn ⇒ chỉ chốt 1 lần (lần 2 đọc ô trống sẽ xoá từ khoá)
+            var endEdit = function () { if (!editing) return; editing = false; onText(null, box.getString ? box.getString() : query); box.setString(''); showQ(); };
+            box.setDelegate({
+                editBoxTextChanged: onText,
+                editBoxReturn: endEdit,
+                editBoxEditingDidBegin: function () { editing = true; qLbl.setString(''); box.setString(query); },
+                editBoxEditingDidEnd: endEdit
+            });
             overlay.addChild(box, 6);
         } catch (e) { /* engine không có EditBox */ }
 
