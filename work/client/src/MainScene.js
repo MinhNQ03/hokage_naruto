@@ -4275,13 +4275,12 @@ var UiConfigView = (function () {
             try { SeasonFx.install(self); } catch (e) { cc.log("SeasonFx.install: " + e); }
         };
         tryInstall();
-        this.scheduleOnce(tryInstall, 0.6);
-        this.scheduleOnce(tryInstall, 1.8);
-        this.scheduleOnce(tryInstall, 4);
-        this.scheduleOnce(tryInstall, 8);
+        this._seasonTry = tryInstall;
+        this.schedule(tryInstall, 2);
     };
     var ext = MainSceneLayer.prototype.onExit;
     MainSceneLayer.prototype.onExit = function () {
+        if (this._seasonTry) this.unschedule(this._seasonTry);
         try { SeasonFx.teardown(this); } catch (e2) { cc.log("SeasonFx.teardown: " + e2); }
         if (ext) ext.apply(this, arguments);
     };

@@ -170,7 +170,9 @@ function main() {
   const o = parseArgs(process.argv.slice(2));
   if (!M.LANG_RE.test(o.lang)) die("--lang không hợp lệ");
   if (!o.base && !o.baseTag) usage();
-  if (!o.dryRun) guardNativeReport(o.version);
+  // Bản test Waydroid xuất ra ngoài work/hotfix-out (deploy/hotfix.sh chỉ phát từ đó) ⇒ không cần báo cáo.
+  const relOut = path.resolve(o.out) === path.resolve(WORK, "hotfix-out");
+  if (!o.dryRun && relOut) guardNativeReport(o.version);
 
   const tmpdir = fs.mkdtempSync(path.join(os.tmpdir(), "hotfix-make-"));
   const cleanup = () => { try { fs.rmSync(tmpdir, { recursive: true, force: true }); } catch (e) { /* bỏ */ } };
@@ -300,6 +302,10 @@ function main() {
     if (o.dryRun) { log("(dry-run) sẽ ghi " + outDir); return; }
     if (!overlay.size) die("không có tệp nào phải phát so với gói " + baseVersion + " — không cần phát hành bản cập nhật");
 
+    // 20/11: app (AssetsManager.hotfixSafeKey) TỪ CHỐI CẢ BẢN nếu một khoá có ký tự ngoài [A-Za-z0-9_.-/]
+    // (ảnh "res/season/xmas/Bitmap 1.png" có dấu cách ⇒ 1.0.7.84 sẽ không vào máy nào). Chặn ngay lúc build.
+    const badKeys = Array.from(overlay.keys()).filter((k) => !/^[A-Za-z0-9_.\-\/]+$/.test(k) || k.split("/").some((x) => x === "" || x === "." || x === ".."));
+    if (badKeys.length) die("khoá manifest app sẽ từ chối (đổi tên tệp): " + badKeys.slice(0, 5).map((k) => JSON.stringify(k)).join(", "));
     const w = R.write({ outDir: outDir, version: o.version, lang: o.lang, server: server, assets: overlay, needed: Array.from(overlay.keys()), contentOf: contentOf });
     if (w.missing.length) die("không lấy được nội dung cho: " + w.missing.join(", "));
     const summary = {

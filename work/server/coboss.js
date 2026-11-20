@@ -72,9 +72,8 @@ function closeAt(t) {
   const hour = Math.min(23, Math.max(0, Math.round(T("rank_close_hour"))));
   const d = new Date(now * 1000);
   d.setHours(hour, 0, 0, 0);
-  let x = Math.floor(d.getTime() / 1000);
+  let x = Math.floor(d.getTime() / 1000) - ((d.getDay() - dow + 7) % 7) * 86400;
   if (x > now) x -= 7 * 86400;
-  x -= ((d.getDay() - dow + 7) % 7) * 86400;
   return x;
 }
 const periodKey = (t) => "p" + closeAt(t);
