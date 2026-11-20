@@ -1315,6 +1315,7 @@ CoBoss.installReplay = function () {
     var ready = ReplayLayer.prototype.onDataReady, render = ReplayLayer.prototype.render, end = ReplayLayer.prototype.onBattleEnd;
     ReplayLayer.prototype.onDataReady = function () {
         this.timepoint = 0;
+        this._cbT0 = undefined;
         this.endViewadded = false;
         ready.apply(this, arguments);
         if (this.bm && this.bm._coboss) {
@@ -1347,7 +1348,8 @@ CoBoss.installReplay = function () {
         }
         while (this.timepoint + 16 <= target && steps++ < 240) {
             this.timepoint += 16;
-            this._time = Math.max(0, max - this.timepoint);
+            if (this._cbT0 === undefined) this._cbT0 = this._time;
+            this._time = Math.max(0, this._cbT0 - this.timepoint);
             this.refreshPosHpMp();
             this.dispatchAction();
         }
