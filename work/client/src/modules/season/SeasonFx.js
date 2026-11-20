@@ -154,6 +154,12 @@ var SeasonFx = {
     // textureFile dạng "res/character/texture_mainscene_<x>.json" ⇒ bản tuyết nếu bật và đã nạp xong.
     atlasFor: function (textureFile) {
         if (!this.atlasWanted()) return textureFile;
+        if (cc.sys.isNative && typeof jsb !== "undefined" && jsb.fileUtils) {
+            var mn = /texture_((?:mainscene_)?[a-z0-9_]+)\.json$/.exec(textureFile);
+            if (mn) { var pj = this.dirFor(1) + "texture_" + mn[1] + ".json";
+                if (jsb.fileUtils.isFileExist(pj) && jsb.fileUtils.isFileExist(pj.replace(/\.json$/, ".png"))) { this._atlUsed = (this._atlUsed || 0) + 1; return pj; } }
+            return textureFile;
+        }
         if (this._atlState !== 2) { this.preloadAtlas(); return textureFile; }
         var m = /texture_((?:mainscene_)?[a-z0-9_]+)\.json$/.exec(textureFile);   // khoá = tên đầy đủ; chỉ stem có trong atlas_list.json mới được đổi
         if (m && this._atlReady[m[1]]) { this._atlUsed = (this._atlUsed || 0) + 1; return this.dirFor(1) + "texture_" + m[1] + ".json"; }

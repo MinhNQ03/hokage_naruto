@@ -214,6 +214,7 @@ var RuleText = (function () {
                 ConfigGlobalVar.GEM_SLOT456_OPEN_LV = Number(vars.gems_slot456_lv);
             }
         }, RuleText);
+        EventDispatcher.shared().addListener("PlayerInfo", function () { try { refresh(true); } catch (e) { } }, RuleText);
     }
 
     // Gọi một lần sau khi LANSTR nạp xong (Game.js). Chỉ gói tiếng Việt.

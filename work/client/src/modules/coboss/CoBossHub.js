@@ -572,7 +572,7 @@ var CoBossHub = BaseLayer.extend({
                 var file = df.unlocked ? ('the_do_kho_' + df.id + '.png') : 'the_do_kho_khoa.png';
                 self.pic(file, x, y, 180, 108, 1);
                 if (df.unlocked) {
-                    self.label('Mức ' + df.id, x, y + 34, 16, cc.color(255, 236, 200));
+                    self.label('Mức ' + df.id, x, y + 42, 16, cc.color(255, 236, 200));
                     self.label('HP ×' + df.hp_mul + ' · ATK ×' + df.atk_mul, x, y + 16, 11, cc.color(240, 228, 212));
                     var rw = df.reward || {};
                     self.label('Vàng ' + (rw.gold || 0) + ' · KC ' + (rw.stone || 0), x, y + 1, 10, cc.color(255, 228, 176));
@@ -596,7 +596,7 @@ var CoBossHub = BaseLayer.extend({
         this.label('Trợ giúp: ' + (turns.help || 0) + '/' + helpMax + '  ·  1 trận thưởng = ' + (d.key_cost || 1) + ' chìa',
             448, 86, 10, cc.color(232, 202, 172)).setAnchorPoint(0, 0.5);
         var self = this;
-        this.button(this._open ? 'CÔNG KHAI' : 'RIÊNG', 830, 128, 150, 30, function () { self._open = !self._open; self.render(); }, 'phu');
+        this.button(this._open ? 'CÔNG KHAI' : 'RIÊNG', 700, 80, 90, 26, function () { self._open = !self._open; self.render(); }, 'phu');
         this.button('GHÉP NHANH', 830, 88, 150, 34, function () { self.request('CoBossQuick', [1]); });
         if (d.lastBattle) {
             this.label('Trận gần nhất: ' + (d.lastBattle.win ? 'THẮNG' : 'CHƯA HẠ') + ' · phá ' + (d.lastBattle.bossHpPct || 0) + '% máu boss',
