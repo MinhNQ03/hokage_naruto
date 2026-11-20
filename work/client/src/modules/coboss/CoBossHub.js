@@ -666,7 +666,7 @@ var CoBossHub = BaseLayer.extend({
     rankDate: function (sec) {
         var t = Number(sec) * 1000;
         if (!t) return '—';
-        var d = new Date(t + (CoBoss.offset || 0));
+        var d = new Date(t + (CoBoss.offset || 0) + 7 * 3600000 + 30000);
         var hh = d.getUTCHours(), mm = d.getUTCMinutes();
         return d.getUTCDate() + '/' + (d.getUTCMonth() + 1) + ' ' + (hh < 10 ? '0' + hh : hh) + ':' + (mm < 10 ? '0' + mm : mm);
     },
@@ -707,8 +707,8 @@ var CoBossHub = BaseLayer.extend({
             ['Hạng ' + this.rv('cb_rank_range5', '11–50'), 'cb_rank5_text', cc.color(214, 196, 176)]
         ];
         for (var ri = 0; ri < rows5.length; ri++) {
-            this.label(rows5[ri][0], 650, 372 - ri * 26, 13, rows5[ri][2]);
-            this.label(this.rv(rows5[ri][1], ''), 790, 372 - ri * 26, 11, rows5[ri][2]);
+            this.label(rows5[ri][0], 548, 372 - ri * 26, 13, rows5[ri][2]).setAnchorPoint(0, 0.5);
+            this.label(this.rv(rows5[ri][1], ''), 618, 372 - ri * 26, 11, rows5[ri][2]).setAnchorPoint(0, 0.5);
         }
         this.label('Quà gửi qua thư sau khi chốt kỳ.', 760, 236, 12, cc.color(200, 180, 166));
         // Hạng của tôi.
