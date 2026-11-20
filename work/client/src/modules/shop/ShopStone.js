@@ -1115,7 +1115,9 @@ var ShopStone = BaseLayer.extend({
             '4. Thẻ ngày: còn ≤ ' + n + ' ngày mới mua GIA HẠN được; ngày mua thêm NỐI TIẾP hạn cũ, không mất ngày nào.',
             '5. Còn nhiều hơn ' + n + ' ngày: chưa gia hạn được, bấm mua chỉ hiện lời nhắc thời điểm gia hạn.',
             '6. Thẻ trọn đời chỉ mua 1 lần.',
-            '7. Mua gói kim cương hoặc thẻ đều được tính vào Nạp Mỗi Ngày / Nạp 3 Ngày / Nạp Tuần / Nạp Đơn.'
+            '7. Mua gói kim cương hoặc thẻ đều được tính vào Nạp Mỗi Ngày / Nạp 3 Ngày / Nạp Tuần.',
+            // J350 (người dùng chốt 20/11): Nạp Đơn cộng dồn gói KC lẻ trong cùng ngày (activity_store.lastPackOrder).
+            '8. Nạp Đơn: chỉ tính gói kim cương lẻ (không tính thẻ); tổng giá các gói mua trong cùng một ngày (làm mới ' + hour + 'h sáng) đạt mốc là nhận quà mốc đó. Đã nhận mốc thì gói mua sau đó mới được cộng để nhận lại.'
         ];
         ShopRuleView.show(this, 'Quy tắc nạp', lines.join('\n'));
     },
