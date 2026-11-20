@@ -93,6 +93,9 @@ function weekInfo(t) {
 const minMembers = (d) => Math.max(1, Math.round(T("min_members_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))))));
 const diffHp = (d) => T("diff_hp_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))));
 const diffAtk = (d) => T("diff_atk_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))));
+// J356: Odyssey XMAS nhân maxhp + physicDmg/magicDmg + physicDef/magicDef CÙNG hệ số theo độ khó
+// (work/tools/reports/T278/src/odyssey_xmas.js:1211-1228) ⇒ boss khó hơn vừa đánh mạnh hơn vừa TRÂU hơn.
+const diffDef = (d) => T("diff_def_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))));
 
 // Đội boss của trận: 1 đơn vị Vĩ thú (đúng đội hình boss nhóm), máu = boss_hp_base × diff_hp.
 function bossTeam(diff, t) {
@@ -103,10 +106,13 @@ function bossTeam(diff, t) {
   if (!base) return [];
   const rec = Object.assign({}, base);
   const a = diffAtk(diff);
+  const df = diffDef(diff);
   rec.hp = pool;
   rec.maxhp = pool;
   rec.atk = Math.round((Number(rec.atk) || 0) * a);
   rec.mp = Math.round((Number(rec.mp) || 0) * a);
+  rec.def = Math.round((Number(rec.def) || 0) * df);
+  rec.mp_def = Math.round((Number(rec.mp_def) || 0) * df);
   return [rec];
 }
 
@@ -278,7 +284,7 @@ function snap(room) {
   const q = quotasOf(room.members.length);
   return {
     code: room.code, version: room.version, diff: room.diff, open: !!room.open, host: room.host,
-    state: room.state, slots: q, min_members: minMembers(room.diff), autoAt: room.autoAt || 0, battleId: room.battleId || 0,
+    state: room.state, slots: q, min_members: minMembers(room.diff), autoAt: room.autoAt || 0, battleId: room.battleId || 0, nextReadyAt: room.nextReadyAt || 0,
     members: room.members.map((m, i) => ({
       pid: m.pid, name: m.name, lv: m.lv, ready: !!m.ready, quota: q[i] || 0,
       online: !!S.onlineState(m.pid), icon: Number(m.icon) || 0,
@@ -732,6 +738,10 @@ function start(params) {
     return { battle: { battleId: old.id, playAt: old.playAt, fightData: old.fightData, diff: old.diff, dup: 1 } };
   }
   if (room.state === "sim") return { fail: E.invalidMsg("Phòng đang mô phỏng trận trước đó, chờ kết quả") };
+  // J356 (người dùng 20/11): trận trước CHƯA chiếu xong thì KHÔNG mở trận mới đè lên (mất trận đang xem).
+  if (room.nextReadyAt && nowSec() < room.nextReadyAt) {
+    return { fail: E.invalidMsg("Đồng đội đang xem trận, chờ " + Math.ceil(room.nextReadyAt - nowSec()) + " giây") };
+  }
   if (!room.members.length) return { fail: E.invalidMsg("Phòng chưa có ai") };
   const noReady = room.members.filter((m) => !m.ready || !(m.heroes || []).length);
   if (noReady.length) return { fail: E.invalidMsg("Chưa sẵn sàng: " + noReady.map((m) => m.name || ("#" + m.pid)).join(", ")) };
@@ -879,7 +889,13 @@ function rulesOf(inp) {
     const { share, ok } = pre[i];
     const o = { pid: r.pid, share: Math.round(share * 1000) / 10, reason: "", contrib: 0, points: 0, unlock: false, first_win: false, cells: [], bonus: { team_pct: 0, full_room: false } };
     out.push(o);
-    if (!ok) { o.reason = "low_share"; return; }
+    if (!ok) {
+      o.reason = "low_share";
+      // J356 (người dùng 20/11): góp dưới min_share_pct / sát thương 0 ở chế độ THƯỞNG vẫn nhận QUÀ TRỢ GIÚP
+      // (quà nhỏ như trận trợ giúp; không điểm BXH, không mở độ khó) — trước đây không có gì mà vẫn mất lượt.
+      if (r.mode === "reward") o.cells = helpCells();
+      return;
+    }
     if (r.mode === "help") {
       o.cells = helpCells();
       const every = Math.max(1, Math.round(T("key_help_every")));
@@ -1008,8 +1024,16 @@ function finish(job, res, err) {
   job.rewards = rewards;
   // J328b: lượt trợ giúp chỉ tính khi người đó THỰC SỰ nhận quà. Lúc chuẩn bị đã trừ 1 lượt; low_share / dmg 0 ⇒ hoàn lại (không đốt lượt, không tính mốc chìa 3 lượt).
   for (const r of rows) {
-    if (r.mode !== "help" || (rewards[r.pid] || []).length) continue;
-    refundTurn(r.pid, "coboss_help", job.code);
+    if (r.mode === "help") {
+      if (!(rewards[r.pid] || []).length) refundTurn(r.pid, "coboss_help", job.code);
+      continue;
+    }
+    // J356: chế độ thưởng mà góp dưới min_share_pct (hoặc sát thương 0) ⇒ hoàn lượt; trả bằng túi thì hoàn chìa qua thư.
+    if (r.reason === "low_share") {
+      const sp = job.spans.find((x) => x.pid === r.pid) || {};
+      refundTurn(r.pid, "coboss_reward", job.code);
+      if (sp.pay === "bag") refundKeyMail(r.pid, job.id, T("key_cost"));
+    }
   }
   job.claimed = {};
   job.mailDone = {};
@@ -1076,6 +1100,8 @@ function backToWait(job) {
     room.battleId = job.id;
     for (const m of room.members) m.ready = false;
     room.autoAt = 0;
+    // J356: khoá mở trận mới tới khi trận vừa chốt chiếu xong (playAt + thời lượng trận + 5 giây đệm).
+    if (Number(job.ms) > 0) room.nextReadyAt = Math.round(Number(job.playAt) || nowSec()) + Math.ceil(Number(job.ms) / 1000) + 5;
     room.touchedAt = nowSec();
     bump(room);
   }

@@ -834,7 +834,17 @@ var CoBossHub = BaseLayer.extend({
         if (Number(room.host) === Number(gamePlayer.id)) {
             var need = Number(room.min_members) || 1;
             var few = room.members.length < need;
-            this.button(few ? 'CẦN ≥' + need + ' NGƯỜI' : 'BẮT ĐẦU', 840, 360, 160, 42, function () {
+            // J356 (người dùng 20/11): trận trước chưa chiếu xong thì server khoá mở trận mới (`nextReadyAt`, GIÂY giờ server).
+            var nrAt = Number(room.nextReadyAt) || 0;
+            var nrWait = nrAt ? Math.max(0, Math.ceil(nrAt - (Date.now() + (CoBoss.offset || 0)) / 1000)) : 0;
+            var locked = nrWait > 0;
+            this.button(locked ? 'CHỜ ' + nrWait + ' GIÂY' : (few ? 'CẦN ≥' + need + ' NGƯỜI' : 'BẮT ĐẦU'), 840, 360, 160, 42, function () {
+                if (locked) {
+                    self._msg = 'Đồng đội đang xem trận, chờ ' + nrWait + ' giây.';
+                    self._stickyMsg = { at: Date.now(), text: self._msg };
+                    self.showMsg();
+                    return;
+                }
                 if (few) {
                     self._msg = 'Độ khó ' + room.diff + ' cần ít nhất ' + need + ' người (phòng đang có ' + room.members.length + ').';
                     self._stickyMsg = { at: Date.now(), text: self._msg };
@@ -842,7 +852,9 @@ var CoBossHub = BaseLayer.extend({
                     return;
                 }
                 self.request('CoBossStart', []);
-            }, few ? 'phu' : undefined);
+            }, (few || locked) ? 'phu' : undefined);
+            // Còn khoá ⇒ vẽ lại mỗi giây để nhãn đếm ngược chạy (render() dựng lại `_content`, an toàn).
+            if (locked) this.scheduleOnce(function () { if (!self._closed) self.render(); }, 1);
             this.button('ĐỔI MỨC', 880, 402, 160, 26, function () {
                 var ds = (self._info && self._info.diffs) || [], nx = 0;
                 for (var k = 1; k <= 4 && !nx; k++) { var cand = (Number(room.diff) + k - 1) % 4 + 1; for (var q = 0; q < ds.length; q++) if (Number(ds[q].id) === cand && ds[q].unlocked) nx = cand; }
@@ -1404,7 +1416,7 @@ CoBoss.RULE_TEXT =
     "• {cb_ex_full}\n\n" +
     "★ QUÀ TÍNH THẾ NÀO\n" +
     "• Quà gốc tăng theo độ khó: vàng, KC, Hoa Hồng × độ khó; Chìa bạc ({cb_reward_silver_list}); từ độ khó {cb_reward_key_min_diff} có thêm Chìa vàng.\n" +
-    "• Chia theo sát thương: góp nhiều hơn trung bình thì nhận nhiều hơn (hệ số {cb_reward_contrib}). Phòng từ 2 người: góp dưới {cb_min_share_pct} tổng sát thương thì KHÔNG có quà (cả trợ giúp), không mở độ khó.\n" +
+    "• Chia theo sát thương: góp nhiều hơn trung bình thì nhận nhiều hơn (hệ số {cb_reward_contrib}). Phòng từ 2 người: góp dưới {cb_min_share_pct} tổng sát thương (hoặc 0 sát thương) thì KHÔNG có quà chia theo sát thương, không điểm BXH, không mở độ khó — nhưng VẪN nhận quà trợ giúp ({cb_help_cells_text}) và được HOÀN LƯỢT (hoàn cả Chìa sắt nếu trận đó trả bằng chìa).\n" +
     "• Cộng thêm: mỗi người thêm trong phòng +{cb_team_bonus_pct}; phòng đủ người và ai cũng góp đủ +{cb_full_room_bonus_pct}; MVP +{cb_reward_mvp_pct}; thắng lần đầu mỗi độ khó +{cb_reward_first_pct} và +{cb_first_win_silver} Chìa bạc × độ khó.\n" +
     "• Thua: vẫn được {cb_loss_pct} quà gốc × % máu boss đã phá × hệ số sát thương (phải phá ≥ {cb_reward_min_hp_pct} máu); không có Chìa bạc và các phần cộng thêm.\n" +
     "• Quà gửi vào thư. Bấm BỎ QUA khi xem trận vẫn nhận đủ.\n\n" +
@@ -1417,7 +1429,7 @@ CoBoss.RULE_TEXT =
     "• Hạng {cb_rank_range5}: {cb_rank5_text}\n\n" +
     "★ CHI TIẾT KHÁC\n" +
     "• Mở từ cấp {cb_open_lv}. Phòng tối đa {cb_room_size} người; tổng {cb_slots} ô ninja chia cho cả phòng (1 người / 2 / 3 ...): {cb_slots_text}.\n" +
-    "• Boss theo độ khó ({cb_diff_list}); máu gốc {cb_boss_hp}. Thắng độ khó nào thì mở độ khó đó; vào phòng người khác được đánh độ khó cao hơn mức mình đã mở.\n" +
+    "• Boss theo độ khó ({cb_diff_list}); máu gốc {cb_boss_hp}; hệ số công boss {cb_diff_atk_text}, hệ số thủ boss {cb_diff_def_text}. Thắng độ khó nào thì mở độ khó đó; vào phòng người khác được đánh độ khó cao hơn mức mình đã mở.\n" +
     "• Mỗi tuần đổi boss; nhóm ninja cường hoá của tuần +{cb_week_bonus_pct} sát thương.\n" +
     "• Trận do server chốt, cả phòng xem chung sau {cb_play_delay_sec} giây.\n" +
     "• Mời qua kênh Bang hoặc Thế giới (1 lần/{cb_invite_cd_sec} giây, hết hạn sau {cb_invite_ttl_sec} giây); bấm dòng mời trong chat để vào phòng. Phòng không hoạt động {cb_room_idle_sec} giây tự giải tán. Mỗi người chỉ ở 1 phòng, không trùng ninja.\n" +

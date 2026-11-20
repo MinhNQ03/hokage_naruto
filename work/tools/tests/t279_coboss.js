@@ -132,7 +132,8 @@ const noCobossKey = async (pid) => {
   let r = await rpc(A, "CoBossInfo");
   check(!!errOf(r) && errText(r).includes("cấp"), "cấp 60 < open_lv 999 ⇒ Info bị chặn, câu tiếng Việt", errText(r).slice(0, 90));
   await setTune("open_lv", 40);
-  await setTune("boss_hp_base", 100000);   // J321: boss d1 mặc định chỉ 2000 máu, một người hạ trước khi người khác ra đòn ⇒ test thưởng nhiều người cần trận đủ dài
+  // J356 người dùng 20/11: máu gốc mặc định 100.000, hệ số d1 = 22 ⇒ đặt 1.000 để trận d1 vẫn ~22.000 máu (dài như trước, J321).
+  await setTune("boss_hp_base", 1000);
   const i0 = D(await rpc(A, "CoBossInfo"));
   check(!errOf(await rpc(A, "CoBossInfo")) && i0.keys >= 3 && i0.turns && i0.turns.help === 10 && i0.key_item === 10410,
     "Info: nhận 3 Chìa sắt/ngày (item 10410) + 10 lượt trợ giúp", JSON.stringify({ keys: i0.keys, turns: i0.turns }));
@@ -355,12 +356,15 @@ const noCobossKey = async (pid) => {
   for (const row of rowsD) {
     const cells = (resD.rewards || {})[String(row.pid)] || [];
     const m = kindsAll.filter((x) => Number(x.character_id) === Number(row.pid) && x.kind === "coboss_" + BATTLE2 + "_" + row.pid);
-    if (cells.length) okMail = okMail && m.length === 1 && (JSON.parse(JSON.stringify(m[0].attachments)) || []).length === cells.length && row.reason === "";
+    // J356 người dùng 20/11: low_share ở chế độ THƯỞNG vẫn nhận quà trợ giúp qua thư (trước: không quà, không thư)
+    // + được hoàn lượt; vẫn không điểm BXH, không mở độ khó.
+    if (cells.length) okMail = okMail && m.length === 1 && (JSON.parse(JSON.stringify(m[0].attachments)) || []).length === cells.length;
     else okMail = okMail && m.length === 0 && row.reason === "low_share";
+    if (row.reason === "low_share") okMail = okMail && !Number(row.points) && row.unlock === false;
     detail.push(row.pid + ":" + cells.length + "/" + m.length + "/" + row.reason);
   }
   check(okMail && kindsAll.some((x) => Number(x.character_id) === Number(Dd.characterId)) === (((resD.rewards || {})[String(Dd.characterId)] || []).length > 0),
-    "thư quà đúng kind coboss_<trận>_<pid> khi có quà (kể cả D rớt mạng); low_share ⇒ không quà, không thư",
+    "thư quà đúng kind coboss_<trận>_<pid> khi có quà (kể cả D rớt mạng); low_share ⇒ vẫn có quà trợ giúp nhưng không điểm/không mở độ khó",
     detail.join(" ") + " | win " + resD.win + " hp " + resD.bossHpPct);
   await relogin(Dd);
 
@@ -462,7 +466,7 @@ const noCobossKey = async (pid) => {
   r = await rpc(A, "CoBossSetDiff", [3]);
   check(!!errOf(r) && /chưa mở/.test(errText(r)), "độ khó CHƯA thắng thì không đổi được", errText(r).slice(0, 90));
   await rpc(A, "CoBossLeave");
-  await setTune("boss_hp_base", 50000);
+  await setTune("boss_hp_base", 500);   // J356 người dùng 20/11: cùng lý do trên (hệ số d1 22 ⇒ ~11.000 máu)
 
   H.pass = passes; H.fail = fails;
   await H.finish();
