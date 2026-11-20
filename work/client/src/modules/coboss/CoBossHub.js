@@ -871,68 +871,144 @@ var CoBossHub = BaseLayer.extend({
         var quota = (room.slots && room.slots[me ? me.idx : 0]) || 1;
         if (!keepPick || !this._pick) this._pick = ((me && me.m.heroes) || []).map(function (h) { return Number(h.id); });
         if (this._picker) this._picker.removeFromParent(true);
-        var overlay = this._picker = new cc.LayerColor(cc.color(0, 0, 0, 180), this.BOARD_W, this.BOARD_H);
+        var overlay = this._picker = new cc.LayerColor(cc.color(0, 0, 0, 235), this.BOARD_W, this.BOARD_H);
         overlay.setIgnoreAnchorPointForPosition(false);
         overlay.setAnchorPoint(0, 0);
         overlay.setPosition(0, 0);
         this._board.addChild(overlay, 20);
         CoBoss.blockTouch(overlay);
-        var panel = new cc.LayerColor(cc.color(30, 14, 20, 250), 760, 420);
-        panel.setIgnoreAnchorPointForPosition(false);
-        panel.setAnchorPoint(0.5, 0.5);
-        panel.setPosition(this.BOARD_W / 2, this.BOARD_H / 2);
-        overlay.addChild(panel);
-        var title = new cc.LabelTTF('Chọn tối đa ' + quota + ' ninja', 'Arial', 20);
-        title.setPosition(380, 390);
-        title.setColor(cc.color(255, 220, 160));
-        panel.addChild(title);
-        var heroes = (gamePlayer.getHeros || []);
-        for (var i = 0; i < Math.min(30, heroes.length); i++) {
-            (function (self, hero, i) {
-                var x = 60 + (i % 6) * 120, y = 320 - Math.floor(i / 6) * 84;
-                var icon = self.head(hero.id, hero.quality || 1, x, y, 64, panel);
-                if (!icon) {
-                    icon = new cc.LayerColor(cc.color(90, 70, 60, 255), 56, 56);
-                    icon.setPosition(x - 28, y - 28);
-                    panel.addChild(icon);
+
+        // Khung 9-slice + dải tiêu đề + nút đóng — cùng bộ ảnh với GuildBossEmbattleView.
+        var PW = Math.min(this.BOARD_W - 40, 860), PH = Math.min(this.BOARD_H - 16, 540);
+        var cx = this.BOARD_W / 2, cy = this.BOARD_H / 2;
+        var bg = NumUnit.initScale9Sprite(cx, cy, PW, PH, overlay, 2);
+        var left = cx - PW / 2, top = cy + PH / 2, bottom = cy - PH / 2;
+        var di = NumUnit.initScale9Sprite(cx, top - 36, 520, 44, overlay, 6);
+        NumUnit.initImage(di.x - 190, di.y, UiRes.explain_zs, overlay);
+        NumUnit.initImage(di.x + 190, di.y, UiRes.explain_zs, overlay).scaleX = -1;
+        NumUnit.initLabel(cx, di.y, overlay, 28, 'Chọn ninja (tối đa ' + quota + ')');
+        NumUnit.initBtnClose(cx + PW / 2 - 10, top - 10, overlay, function () {
+            self.scheduleOnce(function () { if (self._picker) { self._picker.removeFromParent(true); self._picker = null; } }, 0);
+        });
+
+        // Danh sách ninja: phẩm chất giảm → cấp giảm → id.
+        var heroes = [];
+        var src = gamePlayer.getHeros || [];
+        for (var k in src) heroes.push(src[k]);
+        var qOf = function (h) { return Number((h.quality && h.quality.quality !== undefined) ? h.quality.quality : h.quality) || 1; };
+        heroes.sort(function (a, b) {
+            if (qOf(a) !== qOf(b)) return qOf(b) - qOf(a);
+            if ((b.level || 0) !== (a.level || 0)) return (b.level || 0) - (a.level || 0);
+            return Number(a.id) - Number(b.id);
+        });
+        var byId = {};
+        heroes.forEach(function (h) { byId[Number(h.id)] = h; });
+
+        var cnt = NumUnit.initLabel(left + 36, top - 80, overlay, 22, '', cc.color(255, 255, 255, 255), null, 0, 0, 0, 0.5);
+        var stripH = 110, listTop = top - 100, listBottom = bottom + stripH + 14;
+        var sw = PW - 50, sh = listTop - listBottom;
+        var scroll = ccui.ScrollView.create();
+        scroll.setDirection(ccui.ScrollView.DIR_VERTICAL);
+        scroll.setTouchEnabled(true);
+        scroll.setSize(cc.size(sw, sh));
+        scroll.setPosition(cx - sw / 2, listBottom);
+        overlay.addChild(scroll, 3);
+
+        var cellW = 112, cellH = 136, cols = Math.max(1, Math.floor(sw / cellW));
+        var rows = Math.ceil(heroes.length / cols);
+        var innerH = Math.max(sh, rows * cellH + 10);
+        scroll.setInnerContainerSize(cc.size(sw, innerH));
+        var x0 = (sw - cols * cellW) / 2 + cellW / 2;
+        var cards = {};
+        if (!heroes.length) NumUnit.initLabel(sw / 2, innerH - 60, scroll, 22, 'Chưa có ninja nào', cc.color(200, 200, 200, 255));
+
+        var strip = []; // ô đội đã chọn
+        var refresh = function () {
+            for (var id in cards) {
+                var on = self._pick.indexOf(Number(id)) >= 0;
+                cards[id].grey.setVisible(on);
+                cards[id].tick.setVisible(on);
+            }
+            cnt.setString('Đã chọn ' + self._pick.length + '/' + quota);
+            for (var i = 0; i < strip.length; i++) {
+                var s = strip[i];
+                if (s.head) { s.head.removeFromParent(true); s.head = null; }
+                var h = byId[self._pick[i]];
+                if (h && i < self._pick.length) {
+                    s.head = NumUnit.initImageTwo(s.x, s.y, '#head_' + Hero.getHeroAwakenIconId(h) + '.jpg', '#head_quality_' + qOf(h) + '.png', overlay);
+                    s.head.setScale(0.66);
+                    s.head.setLocalZOrder(5);
+                } else if (self._pick[i] !== undefined) {
+                    s.head = NumUnit.initLabel(s.x, s.y, overlay, 14, String(self._pick[i]));
                 }
-                var name = new cc.LabelTTF(String((Config.hero[hero.id] && Config.hero[hero.id].name) || hero.name || hero.id), 'Arial', 12);
-                name.setPosition(x, y - 40);
-                name.setColor(cc.color(230, 214, 190));
-                panel.addChild(name);
-                var mark = new cc.LabelTTF(self._pick.indexOf(Number(hero.id)) >= 0 ? '✔' : '', 'Arial', 22);
-                mark.setPosition(x + 26, y + 26);
-                mark.setColor(cc.color(90, 230, 160));
-                panel.addChild(mark);
-                var cell = new cc.Node();
-                cell.setPosition(x, y);
-                panel.addChild(cell, 5);
-                var hit = new cc.LayerColor(cc.color(0, 0, 0, 0), 100, 80);
+            }
+        };
+        var toggle = function (id) {
+            var at = self._pick.indexOf(id);
+            if (at >= 0) self._pick.splice(at, 1);
+            else if (self._pick.length >= quota) { self._msg = 'Ô của bạn chỉ có ' + quota + ' ninja.'; self.showMsg(); return; }
+            else self._pick.push(id);
+            refresh();
+        };
+
+        heroes.forEach(function (hero, i) {
+            var id = Number(hero.id);
+            var x = x0 + (i % cols) * cellW, y = innerH - 6 - cellH / 2 - Math.floor(i / cols) * cellH;
+            var frame = '#head_quality_' + qOf(hero) + '.png';
+            var btn = NumUnit.initButtonUI('#head_' + Hero.getHeroAwakenIconId(hero) + '.jpg', '#head_' + Hero.getHeroAwakenIconId(hero) + '.jpg', function () { toggle(id); }, self);
+            btn.setPosition(x, y + 16);
+            btn.setScale(0.88);
+            scroll.addChild(btn, 1);
+            NumUnit.initImage(btn.width / 2, btn.height / 2, frame, btn, 1);
+            var lv = NumUnit.initImage(14, 14, UiRes.team_level, btn, 3);
+            lv.scale = 0.8;
+            NumUnit.initLabel(lv.width / 2, lv.height / 2, lv, 26, String(hero.level || 1));
+            var grey = cc.Sprite.create();
+            grey.setTextureRect(cc.rect(0, 0, btn.width, btn.height));
+            grey.setColor(cc.color(0, 0, 0, 255));
+            grey.setOpacity(110);
+            grey.setAnchorPoint(0, 0);
+            grey.setPosition(0, 0);
+            btn.addChild(grey, 4);
+            grey.setVisible(false);
+            var tick = NumUnit.initImage(btn.width - 20, btn.height / 2 - 20, MapRes.icon_choosed, btn, 5);
+            tick.setVisible(false);
+            var nm = String((Config.hero[hero.id] && Config.hero[hero.id].name) || (hero.config && hero.config.name) || hero.name || hero.id);
+            NumUnit.initLabel(x, y - 50, scroll, 16, nm, cc.color(235, 222, 200, 255));
+            cards[id] = { grey: grey, tick: tick };
+        });
+
+        // Dải ninja đã chọn (chạm để bỏ chọn).
+        var stripY = bottom + stripH / 2 + 4, gap = Math.min(76, (PW - 330) / Math.max(1, quota));
+        var sx = left + 50;
+        for (var q = 0; q < quota; q++) {
+            (function (q) {
+                var slot = NumUnit.initScale9Sprite(sx + q * gap, stripY, 66, 66, overlay, 3);
+                strip.push({ x: slot.x, y: slot.y, head: null });
+                var hit = new cc.LayerColor(cc.color(0, 0, 0, 0), 66, 66);
                 hit.setIgnoreAnchorPointForPosition(false);
                 hit.setAnchorPoint(0.5, 0.5);
-                hit.setPosition(0, 0);
-                cell.addChild(hit);
+                hit.setPosition(slot.x, slot.y);
+                overlay.addChild(hit, 7);
                 cc.eventManager.addListener(cc.EventListener.create({
                     event: cc.EventListener.TOUCH_ONE_BY_ONE,
                     swallowTouches: true,
                     onTouchBegan: function (touch) {
                         if (!CoBoss.touchHit(hit, touch)) return false;
-                        var id = Number(hero.id), at = self._pick.indexOf(id);
-                        if (at >= 0) self._pick.splice(at, 1);
-                        else if (self._pick.length >= quota) { self._msg = 'Ô của bạn chỉ có ' + quota + ' ninja.'; self.showMsg(); return true; }
-                        else self._pick.push(id);
-                        self.scheduleOnce(function () { if (!self._closed) self.openPicker(true); }, 0);
+                        if (q < self._pick.length) { self._pick.splice(q, 1); refresh(); }
                         return true;
                     }
                 }), hit);
-            })(this, heroes[i], i);
+            })(q);
         }
-        this.button('CHỌN XONG', 380, 34, 170, 40, function () {
+        refresh();
+        this.button('CHỌN XONG', right(), stripY, 170, 40, function () {
             self.scheduleOnce(function () {
                 if (self._picker) { self._picker.removeFromParent(true); self._picker = null; }
                 self.request('CoBossSelect', self._pick.slice());
             }, 0);
-        }, 'chinh', panel);
+        }, 'chinh', overlay);
+        function right() { return cx + PW / 2 - 110; }
     },
 
     close: function () {

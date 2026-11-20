@@ -114,7 +114,7 @@ const noCobossKey = async (pid) => {
   const A = await newPlayer("a"), B = await newPlayer("b"), C = await newPlayer("c"), Dd = await newPlayer("d");
   check([A, B, C, Dd].every((p) => p.heroes.length >= 8), "4 tài khoản thật, mỗi người ≥ 8 ninja", A.heroes.length + "/" + Dd.heroes.length);
 
-  // D: một ninja đang TRẤN GIỮ cứ điểm (misc.treasures) ⇒ phải bị chặn khi chọn ô
+  // D: một ninja đang TRẤN GIỮ cứ điểm (misc.treasures) ⇒ VẪN chọn được (người dùng 20/11: không ràng buộc)
   // (đóng socket + chờ server ghi xong state RỒI mới UPDATE; bản ghi mỏ phải ĐÚNG dạng của mineral_state
   //  — có `plunder_time` còn hạn, thiếu là `live_state.sweepMines` dọn sạch lúc đăng nhập)
   try { Dd.ws.close(); } catch (e) { /* đã đóng */ }
@@ -176,7 +176,7 @@ const noCobossKey = async (pid) => {
   check(!!errOf(r), "chọn ninja không sở hữu ⇒ lỗi", errText(r).slice(0, 80));
   const roomD = D(await rpc(Dd, "CoBossCreate", [1, 0])).room;
   r = await rpc(Dd, "CoBossSelect", [Dd.heroes[5]]);
-  check(!!errOf(r) && /bận|cứ điểm|trại lính/.test(errText(r)), "ninja đang trấn giữ cứ điểm ⇒ bị chặn", errText(r).slice(0, 110));
+  check(!errOf(r) && D(r).room.members[0].heroes.length === 1, "ninja đang trấn giữ cứ điểm ⇒ vẫn chọn được", errText(r).slice(0, 110));
   await rpc(Dd, "CoBossLeave");
   room = D(await rpc(B, "CoBossSelect", hB)).room;
   room = D(await rpc(C, "CoBossSelect", hC)).room;

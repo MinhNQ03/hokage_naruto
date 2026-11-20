@@ -36,7 +36,6 @@ const MAIL = require("./mail_store");
 const NOTIFY = require("./admin_notify");
 const STORE = require("./server_store");
 const SIM = require("./battle/pool");
-const HB = require("./hero_busy");
 const PERSIST = require("./db/persist");
 const RANK = require("./rank_rewards");
 const TUNE = require("./tunables");
@@ -512,12 +511,10 @@ function select(params) {
   if (ids.length > q) return { fail: E.invalidMsg("Ô của bạn chỉ có " + q + " ninja (phòng " + room.members.length + " người chia " + quotasOf(room.members.length).join("+") + ")") };
   const heroes = st.heroes || {};
   const infos = [];
-  // Ninja đang bận (trại lính / cứ điểm) không vào trận — dùng đúng nguồn của hero_busy.js.
-  const sets = HB.busySets();
+  // Người dùng 20/11: ninja đang cho thuê / giữ cứ điểm VẪN vào được Huyết Nguyệt — không ràng buộc.
   for (const id of ids) {
     const rec = heroes[id];
     if (!rec) return { fail: E.invalidMsg("Bạn không sở hữu ninja #" + id) };
-    if (HB.statusOf(id, sets) !== HB.IDLE) return { fail: E.invalidMsg("Ninja " + HB.label(id, sets) + " đang bận — chọn ninja khác") };
     for (const other of room.members) {
       if (other === m) continue;
       if ((other.heroes || []).indexOf(id) >= 0) return { fail: E.invalidMsg("Ninja #" + id + " trùng với ninja " + (other.name || "người khác") + " đã chọn — mỗi ninja chỉ đánh 1 lần trong trận") };
