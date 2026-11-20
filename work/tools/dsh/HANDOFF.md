@@ -467,3 +467,7 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 2. `cd ~/Downloads/ninja-worktrees/rel70 && bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.7.84`
 3. Admin Thông số: season.theme=1, season.overlay=1, season.from=20261120, season.to=20261231. coboss.enabled GIỮ 0 tới khi người dùng chơi thử.
 - 20/11 11:10: 1.0.7.84 ĐÃ PHÁT (người dùng). CHỜ PHÁT 1.0.7.85: `cd ~/Downloads/ninja-worktrees/rel70 && bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.7.85` (chỉ client; server không đổi). Sau đó người dùng chơi thử boss rồi mới bật coboss.enabled=1.
+
+## 20/11 chiều — CHỜ PHÁT 1.0.7.86 (Huyết Nguyệt bảng chọn ninja/ghế J347n–v) + server master 2255d448 (J347m chuyển chủ, heroInfo.q, J350 nạp đơn cộng dồn)
+1. `cd ~/Downloads/ninja-worktrees/master && NINJA_VPS=192.206.117.29 bash work/deploy/update.sh`
+2. `cd ~/Downloads/ninja-worktrees/rel70 && bash work/deploy/hotfix.sh --dir work/hotfix-out/vn/1.0.7.86` (= .85 + đúng 1 tệp CoBossHub.js; base = dist/hokage-naruto-1.0.7.apk sha 83fcfc49…)
