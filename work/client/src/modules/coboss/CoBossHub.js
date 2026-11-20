@@ -456,7 +456,9 @@ var CoBossHub = BaseLayer.extend({
         if (this._pending && !this._msg) this._msg = 'Đang xử lý…';
         this.showMsg();
         var room = this._info && this._info.room;
-        if (room) this.renderRoom(room);
+        if (room && this._roomSeen !== room.code) { this._roomSeen = room.code; this._tab = 'boss'; for (var kk in this._tabBtns) if (this._tabBtns.hasOwnProperty(kk)) { if (this._tabBtns[kk].on) this._tabBtns[kk].on.setVisible(kk === 'boss'); } }
+        if (!room) this._roomSeen = null;
+        if (room && this._tab === 'boss') this.renderRoom(room);
         else if (this._tab === 'boss') this.renderBoss();
         else if (this._tab === 'room') this.renderRooms();
         else if (this._tab === 'invite') this.renderInvites();
@@ -836,7 +838,10 @@ var CoBossHub = BaseLayer.extend({
                 self.request('CoBossStart', []);
             }, few ? 'phu' : undefined);
             this.button('ĐỔI MỨC', 880, 402, 160, 26, function () {
-                self.request('CoBossSetDiff', [room.diff % 4 + 1]);
+                var ds = (self._info && self._info.diffs) || [], nx = 0;
+                for (var k = 1; k <= 4 && !nx; k++) { var cand = (Number(room.diff) + k - 1) % 4 + 1; for (var q = 0; q < ds.length; q++) if (Number(ds[q].id) === cand && ds[q].unlocked) nx = cand; }
+                if (!nx || nx === Number(room.diff)) { self._msg = 'Chưa mở độ khó khác — thắng mức hiện tại để mở mức kế.'; self.showMsg(); return; }
+                self.request('CoBossSetDiff', [nx]);
             });
         } else {
             this.label('Chờ chủ phòng bắt đầu', 864, 130, 15, cc.color(220, 190, 160));
