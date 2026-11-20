@@ -607,7 +607,7 @@ var CoBossHub = BaseLayer.extend({
     // ---------- tab PHÒNG ----------
     renderRooms: function () {
         var self = this;
-        this.label('Nhập mã phòng của bạn bè', 512, 392, 18, cc.color(255, 220, 160));
+        this.label('Nhập mã phòng CÔNG KHAI · phòng riêng chỉ vào qua lời mời', 512, 392, 16, cc.color(255, 220, 160));
         if (!this._codeInput) {
             this._codeInput = new cc.EditBox(cc.size(220, 44), new cc.Scale9Sprite(UiRes.button_blue_up));
             this._codeInput.setFontSize(22);
