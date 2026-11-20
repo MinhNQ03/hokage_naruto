@@ -712,7 +712,7 @@ var CoBossHub = BaseLayer.extend({
         ];
         for (var ri = 0; ri < rows5.length; ri++) {
             this.label(rows5[ri][0], 548, 372 - ri * 26, 13, rows5[ri][2]).setAnchorPoint(0, 0.5);
-            this.label(this.rv(rows5[ri][1], ''), 618, 372 - ri * 26, 11, rows5[ri][2]).setAnchorPoint(0, 0.5);
+            this.label(this.rv(rows5[ri][1], ''), 636, 372 - ri * 26, 11, rows5[ri][2]).setAnchorPoint(0, 0.5);
         }
         this.label('Quà gửi qua thư sau khi chốt kỳ.', 760, 236, 12, cc.color(200, 180, 166));
         // Hạng của tôi.
@@ -789,28 +789,28 @@ var CoBossHub = BaseLayer.extend({
                 if (!frameName) frameName = '#' + fname;
                 var av = cc.Sprite.create(headName);
                 if (av && av.width > 1) {
-                    av.setScale(40 / Math.max(av.width, av.height));
-                    av.setPosition(x, 302);
+                    av.setScale(38 / Math.max(av.width, av.height));
+                    av.setPosition(x, 280);
                     self._content.addChild(av, 3);
                 }
                 var fr = cc.Sprite.create(frameName);
                 if (fr && fr.width > 1) {
-                    fr.setScale(58 / Math.max(fr.width, fr.height));
-                    fr.setPosition(x, 302);
+                    fr.setScale(54 / Math.max(fr.width, fr.height));
+                    fr.setPosition(x, 280);
                     self._content.addChild(fr, 4);
                 }
                 if (m.online) {
                     var dot = cc.DrawNode.create();
-                    dot.drawDot(cc.p(x + 24, 316), 4, cc.color(79, 224, 176));
+                    dot.drawDot(cc.p(x + 22, 296), 4, cc.color(79, 224, 176));
                     self._content.addChild(dot, 5);
                 }
-                self.label((Number(m.pid) === Number(room.host) ? '♛ ' : '') + String(m.name || ('#' + m.pid)).slice(0, 12), x, 260, 11,
+                self.label((Number(m.pid) === Number(room.host) ? '♛ ' : '') + String(m.name || ('#' + m.pid)).slice(0, 12), x, 246, 11,
                     Number(m.pid) === Number(room.host) ? cc.color(255, 214, 140) : cc.color(245, 228, 205));
                 var heroes = m.heroes || [];
-                for (var h = 0; h < Math.min(3, heroes.length); h++) self.head(heroes[h].id, 1, x - 26 + h * 26, 238, 24);
-                self.label(heroes.length ? (m.ready ? 'SẴN SÀNG' : 'Chưa sẵn sàng') : 'Chưa chọn ninja', x, 220, 11,
+                for (var h = 0; h < Math.min(3, heroes.length); h++) self.head(heroes[h].id, 1, x - 26 + h * 26, 226, 24);
+                self.label(heroes.length ? (m.ready ? 'SẴN SÀNG' : 'Chưa sẵn sàng') : 'Chưa chọn ninja', x, 208, 11,
                     m.ready ? cc.color(79, 224, 176) : cc.color(220, 180, 150));
-                self.label(heroes.length + '/' + (room.slots && room.slots[i] || 0) + ' ninja  ·  Chìa ' + (Number(m.keys) || 0), x, 204, 10, cc.color(214, 190, 166));
+                self.label(heroes.length + '/' + (room.slots && room.slots[i] || 0) + ' ninja  ·  Chìa ' + (Number(m.keys) || 0), x, 194, 10, cc.color(214, 190, 166));
                 if (Number(room.host) === Number(gamePlayer.id) && Number(m.pid) !== Number(gamePlayer.id)) {
                     self.button('MỜI RA', x + 52, 330, 72, 22, function () { self.request('CoBossKick', [m.pid]); }, 'phu');
                 }
@@ -1321,11 +1321,10 @@ CoBoss.installReplay = function () {
     ReplayLayer.prototype.onDataReady = function () {
         this.timepoint = 0;
         this._cbT0 = undefined;
+        this._cbClock = undefined;
         this.endViewadded = false;
         ready.apply(this, arguments);
         if (this.bm && this.bm._coboss) {
-            if (this._btn_speed) this._btn_speed.setVisible(false);
-            try { BattleManager.shared().setSpeed(1); } catch (e) { /* bản cũ không có */ }
             this._cobossLabel = new cc.LabelTTF('Đang chờ đồng đội…', 'Arial', 24);
             this._cobossLabel.setPosition(cc.winSize.width / 2, cc.winSize.height - 100);
             this.addChild(this._cobossLabel, 999);
@@ -1344,10 +1343,11 @@ CoBoss.installReplay = function () {
         if (!cb) return render.apply(this, arguments);
         this.renderView(dt);
         this._characterLayer.updateZOrder(dt);
-        var elapsed = Math.max(0, Date.now() + CoBoss.offset - cb.playAt), max = this.bm.replaydata.data.maxframetime;
-        var target = Math.min(max, Math.floor(elapsed / 16) * 16), steps = 0;
+        var max = this.bm.replaydata.data.maxframetime, steps = 0;
+        var wait = cb.playAt - Date.now() - CoBoss.offset;
+        if (wait > 0) { this._cbClock = 0; } else { if (this._cbClock === undefined || this._cbClock === null) this._cbClock = Math.min(-wait, 2000); else this._cbClock += Math.max(0, dt || 0) * 1000; }
+        var target = Math.min(max, Math.floor(this._cbClock / 16) * 16);
         if (this._cobossLabel) {
-            var wait = cb.playAt - Date.now() - CoBoss.offset;
             this._cobossLabel.setVisible(wait > 0);
             if (wait > 0) this._cobossLabel.setString('Bắt đầu sau ' + Math.ceil(wait / 1000) + ' giây');
         }
@@ -1359,7 +1359,7 @@ CoBoss.installReplay = function () {
             this.dispatchAction();
         }
         this.onCountdown();
-        if (elapsed >= max && this.timepoint + 16 > max && !this.endViewadded) {
+        if (this._cbClock >= max && this.timepoint + 16 > max && !this.endViewadded) {
             this.endViewadded = true;
             this.onBattleEnd();
         }
@@ -1368,6 +1368,7 @@ CoBoss.installReplay = function () {
         if (!this.bm || !this.bm._coboss) return end.apply(this, arguments);
         this.unschedule(this.render);
         this.battleEnded = true;
+        try { BattleManager.shared().setSpeed(1); } catch (eS) { /* bản cũ không có */ }
         CoBoss.finishBattle(this.bm._coboss.battleId);
     };
 };
