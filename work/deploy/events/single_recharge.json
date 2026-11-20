@@ -8,7 +8,7 @@
   "cycle": "forever",
   "from": 1794668400,
   "to": 1893455940,
-  "content_note": "Mua một gói Kim cương lẻ (không tính thẻ) có giá từ mức của mốc trở lên là nhận quà mốc đó MIỄN PHÍ (một đơn mở mọi mốc thấp hơn hoặc bằng giá đơn). Mỗi đơn mua cho nhận lại các mốc — mỗi mốc 1 lần cho mỗi đơn.;Giá gói lẻ: $28 · $128 · $252 · $500 · $800 · $1.252 · $2.500 · $3.752.",
+  "content_note": "Mua gói Kim cương lẻ (không tính thẻ): tổng giá các gói mua TRONG CÙNG MỘT NGÀY (reset 5h sáng) đạt mức của mốc là nhận quà mốc đó MIỄN PHÍ (mở mọi mốc thấp hơn hoặc bằng tổng). Đã nhận một mốc thì chỉ các gói mua SAU lần nhận đó mới được cộng để nhận lại mốc ấy.;Giá gói lẻ: $28 · $128 · $252 · $500 · $800 · $1.252 · $2.500 · $3.752.",
   "tiers": [
     {
       "usd": 0.99,
@@ -384,7 +384,7 @@
         "pack_usd": 1249.75,
         "pack_days": 30
       },
-      "content_note": "Mua một gói Kim cương lẻ (không tính thẻ) có giá từ mức của mốc trở lên là nhận quà mốc đó MIỄN PHÍ (một đơn mở mọi mốc thấp hơn hoặc bằng giá đơn). Mỗi đơn mua cho nhận lại các mốc — mỗi mốc 1 lần cho mỗi đơn.;Giá gói lẻ: $28 · $128 · $252 · $500 · $800 · $1.252 · $2.500 · $3.752.;★ 1 gói $1.252 nhận NHIỀU quà hơn 2 gói $500 cộng lại, kèm Đá lv8 độc quyền."
+      "content_note": "Mua gói Kim cương lẻ (không tính thẻ): tổng giá các gói mua TRONG CÙNG MỘT NGÀY (reset 5h sáng) đạt mức của mốc là nhận quà mốc đó MIỄN PHÍ (mở mọi mốc thấp hơn hoặc bằng tổng). Đã nhận một mốc thì chỉ các gói mua SAU lần nhận đó mới được cộng để nhận lại mốc ấy.;Giá gói lẻ: $28 · $128 · $252 · $500 · $800 · $1.252 · $2.500 · $3.752.;★ 1 gói $1.252 nhận NHIỀU quà hơn 2 gói $500 cộng lại, kèm Đá lv8 độc quyền."
     },
     {
       "usd": 2499.75,

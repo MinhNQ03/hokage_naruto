@@ -212,27 +212,37 @@ function activityById(id) {
 //  · types 15 (đổi thưởng): SỐ LẦN đã đổi trong chu kỳ (zz_events.ReceivedEventAward cộng 1 mỗi lượt);
 //  · còn lại: bộ đếm trong S.misc.evProgress (side_effects.bumpType cộng).
 // T218/T220/J296 Single Recharge (người dùng chốt 17/11, thay luật 30 ngày của T220): dòng có `pack_usd`
-// = mốc NHẬN MIỄN PHÍ khi có MỘT đơn mua gói KC lẻ (sổ misc.wallet.log, chỉ goods 3001-3007 — T225),
+// = mốc NHẬN MIỄN PHÍ khi TỔNG đơn gói KC lẻ CÙNG NGÀY đạt mốc (J350 20/11; trước là MỘT đơn) mua gói KC lẻ (sổ misc.wallet.log, chỉ goods 3001-3007 — T225),
 // đơn nằm trong khung sự kiện và SAU lần nhận trước của mốc đó. Một đơn mở MỌI mốc ≤ giá đơn. "Đã nhận"
 // = đã nhận cho ĐƠN HIỆN TẠI (đơn cuối ≤ lần nhận cuối); mua đơn mới ⇒ mốc mở lại ngay, KHÔNG chờ ngày
 // (gói KC đã bị J282 giới hạn 1 lần/ngày nên không sợ cày trong ngày; `pack_days` giữ trong file nhưng
 // KHÔNG còn tác dụng). S.misc.packBuys {event_id: giây} = lần nhận cuối. Không trừ ví.
 const packUsdOf = (a) => Number(a && a.pack_usd) || 0;
 
-// Giây của đơn mua gói KC ĐỦ mốc `pack_usd` GẦN NHẤT trong khung sự kiện (0 = chưa có).
-function lastPackOrder(st, a) {
+// J350 (người dùng chốt 20/11, thay "một đơn" của T218/J296): CỘNG DỒN các đơn gói KC lẻ trong CÙNG
+// MỘT NGÀY server (side_effects.dayKey, mốc 05:00 — cùng ngày với giới hạn 1 lần/ngày/gói J282), chỉ
+// đơn trong khung sự kiện và SAU `after` (= lần nhận cuối của mốc, 0 = xét mọi đơn). Ngày có tổng ≥ mốc
+// ⇒ trả giây của đơn CUỐI ngày đó (mốc thời điểm của "đơn hiện tại"); nhiều ngày đạt ⇒ ngày mới nhất.
+// Ví dụ Linh1902 id25: $28 + $128 cùng ngày = $156 ⇒ mở mốc $149.99. 0 = chưa đạt.
+function lastPackOrder(st, a, after) {
   const s = st || S.getState();
   const w = windowOf(a, NOW());
   const need = Math.round(packUsdOf(a) * 100);
+  const since = Number(after) || 0;
   const wl = s.misc && s.misc.wallet && Array.isArray(s.misc.wallet.log) ? s.misc.wallet.log : [];
-  let best = 0;
+  const SE = require("./side_effects");
+  const days = {};
   for (const e of wl) {
     if (!e || String(e.kind) !== "buy" || !DIAMOND_PACK_GOODS.has(Number(e.goods_id))) continue;
     const t = Number(e.t) || 0;
-    if (t < w.from || t > w.to) continue;
-    if (Math.round(-(Number(e.usd) || 0) * 100) < need) continue;
-    if (t > best) best = t;
+    if (t < w.from || t > w.to || t <= since) continue;
+    const k = SE.dayKey(t);
+    const d = days[k] || (days[k] = { cents: 0, last: 0 });
+    d.cents += Math.round(-(Number(e.usd) || 0) * 100);
+    if (t > d.last) d.last = t;
   }
+  let best = 0;
+  for (const k of Object.keys(days)) if (days[k].cents >= need && days[k].last > best) best = days[k].last;
   return best;
 }
 // Đã nhận cho đơn hiện tại: lần nhận cuối KHÔNG CŨ hơn đơn đủ mốc cuối cùng ⇒ không còn gì để nhận.
@@ -286,7 +296,7 @@ function packQualified(st, a) {
   const s = st || S.getState();
   migratePackBuys(s);   // J310: dịch id mốc cũ TRƯỚC khi đọc "đã nhận"
   const last = Number((s.misc.packBuys || {})[a.id]) || 0;
-  const o = lastPackOrder(s, a);
+  const o = lastPackOrder(s, a, last);   // J350: chỉ cộng đơn SAU lần nhận cuối
   return o > 0 && o > last;      // có ĐƠN MỚI sau lần nhận cuối ⇒ mốc mở lại (không phụ thuộc thời gian)
 }
 function processOf(a, p, st) {
