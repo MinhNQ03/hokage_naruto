@@ -1000,11 +1000,12 @@ var CoBossHub = BaseLayer.extend({
         });
         syncTabs();
         try {
-            var box = cc.EditBox.create(cc.size(200, 40), cc.Scale9Sprite.createWithSpriteFrameName('chat_text_frame.png', cc.rect(15, 15, 10, 10)));
+            var box = cc.EditBox.create(cc.size(210, 50), cc.Scale9Sprite.createWithSpriteFrameName('chat_text_frame.png', cc.rect(15, 15, 10, 10)));
             box.setPosition(right0 - 100, tabY);
             box.setMaxLength(20);
             box.setPlaceHolder('Tìm ninja…');
-            box.setFont(font.font_name, 22);
+            box.setFont(font.font_name, 26);   // cỡ ô 50 cao như ChatSocietyShareDescribePopup (40 ⇒ native vẽ chữ lệch, bé)
+            if (box.setPlaceholderFont) box.setPlaceholderFont(font.font_name, 24);
             box.setFontColor(cc.color.BLACK);
             // native: phím Enter để lại ký tự xuống dòng ⇒ gộp khoảng trắng + cắt 2 đầu. Gõ tìm ⇒ tìm trên TẤT CẢ hàng.
             var onText = function (sender, text) { var t = String(text === undefined ? (box.getString ? box.getString() : '') : text).replace(/\s+/g, ' ').replace(/^ | $/g, ''); if (t !== query) { query = t; if (t && tabSel !== Hero.TROOP_ALL) { tabSel = Hero.TROOP_ALL; syncTabs(); } buildList(); } };
