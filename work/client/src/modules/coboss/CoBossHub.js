@@ -807,7 +807,7 @@ var CoBossHub = BaseLayer.extend({
                 self.label((Number(m.pid) === Number(room.host) ? '♛ ' : '') + String(m.name || ('#' + m.pid)).slice(0, 12), x, 246, 11,
                     Number(m.pid) === Number(room.host) ? cc.color(255, 214, 140) : cc.color(245, 228, 205));
                 var heroes = m.heroes || [];
-                for (var h = 0; h < Math.min(3, heroes.length); h++) self.head(heroes[h].id, 1, x - 26 + h * 26, 226, 24);
+                var hn = Math.min(3, heroes.length); for (var h = 0; h < hn; h++) self.head(heroes[h].id, 1, x - (hn - 1) * 13 + h * 26, 226, 24);
                 self.label(heroes.length ? (m.ready ? 'SẴN SÀNG' : 'Chưa sẵn sàng') : 'Chưa chọn ninja', x, 208, 11,
                     m.ready ? cc.color(79, 224, 176) : cc.color(220, 180, 150));
                 self.label(heroes.length + '/' + (room.slots && room.slots[i] || 0) + ' ninja  ·  Chìa ' + (Number(m.keys) || 0), x, 194, 10, cc.color(214, 190, 166));
