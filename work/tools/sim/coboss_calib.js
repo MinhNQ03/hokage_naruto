@@ -25,6 +25,8 @@ const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : arg
 const N = Number(opt('n', 3));
 const OUT = opt('out', '');
 const PHASE = Number(opt('phase', 1));
+const CHILD = !!process.env.CALIB_CHILD;   // J356f: tiến trình con, chạy ĐÚNG 1 ô (qua --d/--comps)
+const CELLSET = CHILD && process.env.CALIB_CELLS ? process.env.CALIB_CELLS.split(',').reduce((m, k) => { m[k] = 1; return m; }, {}) : null;
 const setStr = opt('set', '');
 for (const kv of setStr.split(',').filter(Boolean)) {
   const [k, v] = kv.split('=');
@@ -265,10 +267,49 @@ const secs1 = (o, n) => Object.keys(o).reduce((r, k) => { r[k] = Math.round(o[k]
     for (const m of [W42, W43]) { const r = C[m.cid].byPower[m.from]; if (r) stat(r, 'ninja ' + m.cid + '[0]'); }
     process.exit(0);
   }
+  // ---------- J356f: TĂNG TỐC — các ô (độ khó × đội × seed) chạy SONG SONG bằng child_process.fork ----------
+  // Số worker = CALIB_JOBS (mặc định nproc-1), mỗi worker nhận một PHẦN ô qua env CALIB_CELLS, tự chạy đúng
+  // các ô đó trong tiến trình của mình (nạp prod_teams + engine 1 lần). Cùng seed ⇒ số Y HỆT bản tuần tự;
+  // cha gộp lại theo ĐÚNG thứ tự ô của bản cũ rồi in + ghi --out.
+  if (!CHILD) {
+    const cells = [];
+    for (let d = 1; d <= 4; d += 1) { if (only && Number(only) !== d) continue; for (const name of Object.keys(COMPS[d])) { if (names.length && names.indexOf(name) < 0) continue; cells.push([d, name]); } }
+    const JOBS = Math.max(1, Number(process.env.CALIB_JOBS) || (require('os').cpus().length - 1));
+    if (JOBS > 1 && cells.length > 1) {
+      const t0 = Date.now();
+      const pass = ['--n', String(N), '--phase', String(PHASE), '--set', setStr];
+      if (CC) pass.push('--cc', '1');
+      const per = Math.ceil(cells.length / Math.min(JOBS, cells.length));
+      const groups = [];
+      for (let i = 0; i < cells.length; i += per) groups.push(cells.slice(i, i + per));
+      const got = await Promise.all(groups.map((g) => new Promise((resolve) => {
+        const cp = require('child_process').fork(__filename, pass, { env: Object.assign({}, process.env, { CALIB_CHILD: '1', CALIB_CELLS: g.map(([d, n]) => d + ':' + n).join(',') }), silent: true });
+        let buf = '', err = '';
+        cp.stdout.on('data', (b) => { buf += b; });
+        cp.stderr.on('data', (b) => { err += b; });
+        cp.on('close', (code) => {
+          const lines = buf.split('\n').filter((l) => l.indexOf('#CELL ') === 0).map((l) => JSON.parse(l.slice(6)));
+          if (lines.length !== g.length) { console.error('# fork LỖI (' + lines.length + '/' + g.length + ' ô) rc=' + code + ' ' + err.split('\n').slice(-3).join(' ')); }
+          resolve({ lines, rows: buf.split('\n').filter((l) => l.indexOf('#ROW ') === 0).map((l) => l.slice(5)) });
+        });
+      })));
+      const byKey = {}, rowByKey = {};
+      for (const g of got) {
+        for (const l of g.lines) byKey[l.d + ':' + l.comp] = l;
+        for (const r of g.rows) { const o = JSON.parse(r); (rowByKey[o.d + ':' + o.comp] = rowByKey[o.d + ':' + o.comp] || []).push(r); }
+      }
+      const all = [];
+      for (const [d, name] of cells) { const l = byKey[d + ':' + name]; if (!l) continue; console.log(JSON.stringify(l)); all.push(...(rowByKey[d + ':' + name] || [])); }
+      if (OUT) { fs.writeFileSync(OUT, all.join('\n') + (all.length ? '\n' : '')); console.log('# ghi ' + all.length + ' dòng → ' + OUT); }
+      console.error('# calib song song: ' + cells.length + ' ô · ' + groups.length + ' worker (CALIB_JOBS=' + JOBS + ') · ' + Math.round((Date.now() - t0) / 1000) + ' s');
+      process.exit(0);
+    }
+  }
   for (let d = 1; d <= 4; d += 1) {
     if (only && Number(only) !== d) continue;
     for (const name of Object.keys(COMPS[d])) {
       if (names.length && names.indexOf(name) < 0) continue;
+      if (CELLSET && !CELLSET[d + ':' + name]) continue;
       const ms = membersOf(COMPS[d][name]);
       const { atk, spans } = room(ms);
       if (!atk.length) { console.log('# bỏ ' + d + '/' + name + ' (thiếu ninja)'); continue; }
@@ -295,9 +336,10 @@ const secs1 = (o, n) => Object.keys(o).reduce((r, k) => { r[k] = Math.round(o[k]
       }
       // J356d — SÁT THƯƠNG BOSS GÂY RA (fightData.d của unit boss) + sát thương/giây, để đo "boss có đánh đau không".
       const avgSecs = Math.round(secs / N) || 1;
-      console.log(JSON.stringify({ phase: PHASE, set: setStr, d, comp: name, people: spans.length, ninja: atk.length, bossHp, win: Math.round(100 * w / N), secs: avgSecs, totalDmg: Math.round(dmg / N), deadTotal: +(dead / N).toFixed(1), bossHp0: Math.round(hp0 / N), bossDmg: Math.round(bdmg / N), bossDps: Math.round(bdmg / N / avgSecs), ...(CC ? { bossCasts: +(casts / N).toFixed(1), bossActs: +(acts / N).toFixed(1), ccPct: ccPct.map((v) => Math.round(v / N)), ccByNinja: secs1(ccByNinja, N), lockPct: Math.round(lockPct / N), lockCount: Math.round(lockN / N), lockBy: secs1(lockBy, N) } : {}) }));
+      console.log((CHILD ? '#CELL ' : '') + JSON.stringify({ phase: PHASE, set: setStr, d, comp: name, people: spans.length, ninja: atk.length, bossHp, win: Math.round(100 * w / N), secs: avgSecs, totalDmg: Math.round(dmg / N), deadTotal: +(dead / N).toFixed(1), bossHp0: Math.round(hp0 / N), bossDmg: Math.round(bdmg / N), bossDps: Math.round(bdmg / N / avgSecs), ...(CC ? { bossCasts: +(casts / N).toFixed(1), bossActs: +(acts / N).toFixed(1), ccPct: ccPct.map((v) => Math.round(v / N)), ccByNinja: secs1(ccByNinja, N), lockPct: Math.round(lockPct / N), lockCount: Math.round(lockN / N), lockBy: secs1(lockBy, N) } : {}) }));
     }
   }
-  if (OUT) { fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n'); console.log('# ghi ' + rows.length + ' dòng → ' + OUT); }
+  if (CHILD) { for (const r of rows) console.log('#ROW ' + JSON.stringify(r)); }
+  else if (OUT) { fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n'); console.log('# ghi ' + rows.length + ' dòng → ' + OUT); }
   process.exit(0);
 })().catch((e) => { console.error(e && e.stack || e); process.exit(1); });
