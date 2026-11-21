@@ -11,7 +11,7 @@
 /* BALANCE_PATCH_BEGIN */
 var BALANCE_PATCH = {
     "version": 3,
-    "note": "T158 vá cân bằng tướng dùng chung + J169 thêm hàng bảng qua rows_add (shop/box_drop): client (Config.initData) + server (state.CONFIG + engine trận). ConfigData.json không đi qua cập nhật nóng nên mọi lần cân bằng/thêm hàng sau chỉ sửa tệp này rồi chạy node work/tools/balance/sync_patch.js. J170: 3 loại đá mới ô 4/5/6 (Hổ Phách 40401-40410, Nguyệt Thạch 40501-40510, Tử Tinh 40601-40610). J205: Naruto thường 10020 ulti+ 30026 đổi sang SÁT THƯƠNG THEO % đúng cơ chế Madara 6P 30701 (var_1_type 1, 1.11 +0.01/lv, giữ var_1_effect 2); Ảnh Phân Thân+ 30023 thêm KẾT LIỄU địch dưới 5% máu (var_2_effect 49 = SKILLEFFECT_KILL, ngưỡng theo tỉ lệ máu); Hokage Kakashi ulti+ 30751 sang % (1.11/0.01); Killer Bee ulti+ 30171 thêm khống chế không giải được 3s (var_2_effect 65). J206: quality_gate — số vá của 30026/30751 (ulti % ) chỉ dùng khi tướng ĐẠT phẩm 13, 30023 (kết liễu 49) chỉ khi ĐẠT phẩm 15; dưới mốc engine dùng lại trường below (số cố định gốc). J357: Nhẫn cụ tím 'Shuriken quỷ' +1..+5 (skill 110202-110206) Công Chakra (var_3, effect 4) kẹt 15% mọi sao trong ConfigData dù mô tả vật phẩm ghi 18/21/24/27/30% — vá var_3_base = var_2_base (bằng Công vật lý, đúng chữ mô tả).",
+    "note": "T158 vá cân bằng tướng dùng chung + J169 thêm hàng bảng qua rows_add (shop/box_drop): client (Config.initData) + server (state.CONFIG + engine trận). ConfigData.json không đi qua cập nhật nóng nên mọi lần cân bằng/thêm hàng sau chỉ sửa tệp này rồi chạy node work/tools/balance/sync_patch.js. J170: 3 loại đá mới ô 4/5/6 (Hổ Phách 40401-40410, Nguyệt Thạch 40501-40510, Tử Tinh 40601-40610). J205: Naruto thường 10020 ulti+ 30026 đổi sang SÁT THƯƠNG THEO % đúng cơ chế Madara 6P 30701 (var_1_type 1, 1.11 +0.01/lv, giữ var_1_effect 2); Ảnh Phân Thân+ 30023 thêm KẾT LIỄU địch dưới 5% máu (var_2_effect 49 = SKILLEFFECT_KILL, ngưỡng theo tỉ lệ máu); Hokage Kakashi ulti+ 30751 sang % (1.11/0.01); Killer Bee ulti+ 30171 thêm khống chế không giải được 3s (var_2_effect 65). J206: quality_gate — số vá của 30026/30751 (ulti % ) chỉ dùng khi tướng ĐẠT phẩm 13, 30023 (kết liễu 49) chỉ khi ĐẠT phẩm 15; dưới mốc engine dùng lại trường below (số cố định gốc). J357: Nhẫn cụ tím 'Shuriken quỷ' +1..+5 (skill 110202-110206) Công Chakra (var_3, effect 4) kẹt 15% mọi sao trong ConfigData dù mô tả vật phẩm ghi 18/21/24/27/30% — vá var_3_base = var_2_base (bằng Công vật lý, đúng chữ mô tả). J358: Oonoki skill 2 'tăng tốc độ cho đội' 20432/30432 cd_rnd 99/10 → 3 để buff lặp lại mỗi 3 lượt (thay vì 1 lần cả trận).",
     "skill": {
         "20023": {
             "var_1_base": 0.855,
@@ -32,6 +32,9 @@ var BALANCE_PATCH = {
         },
         "20202": {
             "start_rnd": 1
+        },
+        "20432": {
+            "cd_rnd": 3
         },
         "30023": {
             "var_2_effect": 49,
@@ -291,6 +294,9 @@ var BALANCE_PATCH = {
             "var_3_inc": 0,
             "time": 9000,
             "intro2": "Giảm 80% sát thương vật lý, 80% sát thương chakra nhận vào cho toàn đội trong 9.00s, hồi cho toàn đội 10% máu tối đa của bản thân."
+        },
+        "30432": {
+            "cd_rnd": 3
         },
         "30481": {
             "var_1_effect": 2,

@@ -64,19 +64,19 @@ const prm = (m) => { const o = (typeof m.params === "string" ? JSON.parse(m.para
   for (const p of [9301, 9302, 9303]) { S.setState(sts[p]); S.setPlayerId(p); await CA.due(sts[p], clock); }
   const m1 = await mailsOf(sts[9301], 16), m2 = await mailsOf(sts[9302], 16), m3 = await mailsOf(sts[9303], 16);
   // J340 người dùng 19/11: thư 7v7 22:00 = Chìa bạc 10420 + Duel Coin theo REWARD_7V7 (KHÔNG còn
-  // hourRate×bonus_rate); hạng 1: 150 chìa + 2000 coin, hạng 150: 40 chìa + 400 coin.
+  // hourRate×bonus_rate); hạng 1: 400 chìa + 6000 coin, hạng 150: 40 chìa + 400 coin.
   const keyOf = (m) => (((typeof m.params === "string" ? JSON.parse(m.params) : m.params).items) || []).filter((a) => Number(a.item_id) === 10420).reduce((s, a) => s + Number(a.amount), 0);
-  check(m1.length === 1 && prm(m1[0]).bonus_point === 2000 && prm(m1[0]).rank === 1 && keyOf(m1[0]) === 150, "A1 hạng 1 ⇒ 150 Chìa bạc + 2000 Duel Coin");
+  check(m1.length === 1 && prm(m1[0]).bonus_point === 6000 && prm(m1[0]).rank === 1 && keyOf(m1[0]) === 400, "A1 hạng 1 ⇒ 400 Chìa bạc + 6000 Duel Coin");
   check(m1[0] && !(Number(prm(m1[0]).box_id) > 0) && Number(m1[0].box_id) === 0, "A1b box_id = 0");
   check(m2.length === 1 && prm(m2[0]).bonus_point === 400 && keyOf(m2[0]) === 40, "A2 hạng 150 ⇒ 40 chìa + 400 coin");
   check(m3.length === 0, "A3 hạng 250 không có thư (thư 7v7 chỉ top 200)");
   S.setState(sts[9301]); S.setPlayerId(9301);
   const KEY0 = Number(S.items[10420]) || 0;
   const r = EV.ReadMessage([m1[0].id]);
-  check(S.attr.cs_dark_arena_point === 2000 && S.attr.dark_arena_point === 0 && (Number(S.items[10420]) || 0) - KEY0 === 150,
-    "A4 nhận thư ⇒ cs_dark_arena_point +2000, túi +150 chìa bạc (" + S.attr.cs_dark_arena_point + "/" + (Number(S.items[10420]) - KEY0) + ")");
+  check(S.attr.cs_dark_arena_point === 6000 && S.attr.dark_arena_point === 0 && (Number(S.items[10420]) || 0) - KEY0 === 400,
+    "A4 nhận thư ⇒ cs_dark_arena_point +6000, túi +400 chìa bạc (" + S.attr.cs_dark_arena_point + "/" + (Number(S.items[10420]) - KEY0) + ")");
   const again = EV.ReadMessage([m1[0].id]);
-  check(S.attr.cs_dark_arena_point === 2000 && (Number(S.items[10420]) || 0) - KEY0 === 150, "A5 nhận lần 2 không nhân đôi");
+  check(S.attr.cs_dark_arena_point === 6000 && (Number(S.items[10420]) || 0) - KEY0 === 400, "A5 nhận lần 2 không nhân đôi");
 
   // ---- offline: hạng lúc chụp, đổi sau đó
   seedBoard("7v7", [[1, 9304], [2, 9305]]);
@@ -86,7 +86,7 @@ const prm = (m) => { const o = (typeof m.params === "string" ? JSON.parse(m.para
   CA.data().boards["7v7"][String(LV)].byRank = { 1: 9305, 2: 9304 };       // 9304 tụt xuống 2 sau khi chụp
   S.setState(off); S.setPlayerId(9304); await CA.due(off, clock + 600);
   const mo = await mailsOf(off, 16);
-  check(mo.length === 1 && prm(mo[0]).rank === 1 && prm(mo[0]).bonus_point === 2000 && keyOf(mo[0]) === 150, "B1 offline: dùng hạng lúc chụp (1) dù giờ là 2");
+  check(mo.length === 1 && prm(mo[0]).rank === 1 && prm(mo[0]).bonus_point === 6000 && keyOf(mo[0]) === 400, "B1 offline: dùng hạng lúc chụp (1) dù giờ là 2");
 
   // ---- 2 ngày lỡ ⇒ 2 thư, chạy lại không trùng
   seedBoard("7v7", [[1, 9304]]);
