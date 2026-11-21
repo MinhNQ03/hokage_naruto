@@ -95,8 +95,10 @@ class Harness {
       env: this.env(Object.assign({ MOCK_PORT: String(this.mockPort), MOCK_TEST: "1", MOCK_RESET: "0" }, extraEnv || {})),
       stdio: ["ignore", "pipe", "pipe"],
     });
-    child.stdout.on("data", (c) => logs.push(String(c)));
-    child.stderr.on("data", (c) => logs.push(String(c)));
+    // MOCK_LOG=<file>: chép log mock ra file (soi dòng [coboss] tran/tu_choi… khi test qua mà vẫn muốn xem log).
+    const mlog = process.env.MOCK_LOG ? require("fs").createWriteStream(process.env.MOCK_LOG, { flags: "a" }) : null;
+    child.stdout.on("data", (c) => { logs.push(String(c)); if (mlog) mlog.write(c); });
+    child.stderr.on("data", (c) => { logs.push(String(c)); if (mlog) mlog.write(c); });
     process.on("exit", () => { try { child.kill("SIGKILL"); } catch (e) { /* đã thoát */ } });   // J308b: test thoát (kể cả process.exit/lỗi) KHÔNG để mock mồ côi 100% CPU
     for (let i = 0; i < 200; i += 1) {
       await sleep(100);

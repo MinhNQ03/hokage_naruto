@@ -1041,6 +1041,16 @@ function refundKeyMail(pid, id, cost) {
     .catch((e) => console.log("[coboss] thu hoan chia loi: " + (e && e.message)));
 }
 // Chốt trận (chạy sau khi engine trả biên bản): bảng sát thương, MVP, quà từng người, mở độ khó, BXH tuần.
+// Độ dài trận (ms) từ fightData: các khoá số là mốc thời gian khung hình. Không đọc được ⇒ 0 (nơi dùng tự lấy trần).
+const FIGHT_MS_FALLBACK = 90000;   // trần thời gian trận Huyết Nguyệt (đồng hồ trận 1:30, J347i)
+function fightMsOf(fd) {
+  try {
+    const rec = typeof fd === "string" && fd ? JSON.parse(fd) : (fd || {});
+    let mx = 0;
+    for (const k of Object.keys(rec)) if (/^\d+$/.test(k)) mx = Math.max(mx, Number(k));
+    return mx > 0 ? Math.min(mx, 600000) : 0;
+  } catch (e) { return 0; }
+}
 function finish(job, res, err) {
   const sid = job.sid;
   const room = job.room;
@@ -1059,7 +1069,10 @@ function finish(job, res, err) {
   }
   job.fightData = String(res.fightData || "");
   job.win = Number(res.result) === 1 || res.result === true;
-  job.ms = Number(res.ms) || 0;
+  job.ms = Number(res.ms) || 0;   // LƯU Ý: res.ms = thời gian CPU mô phỏng (vài chục ms), KHÔNG phải độ dài trận
+  // J356 (21/11): độ dài trận THẬT = khoá số lớn nhất của fightData (ms trên dòng thời gian replay). Khoá nextReadyAt
+  // trước đây dùng res.ms ⇒ chỉ khoá ~6 s sau playAt trong khi trận chiếu tới 90 s (trận mới vẫn đè trận đang xem).
+  job.battleMs = fightMsOf(job.fightData);
   const u = unitsOf(job, res);
   // `fightData.d[unit]` = TỔNG SÁT THƯƠNG GÂY RA của unit đó (ReplayData.js:215, dmgTotal) ⇒ máu boss mất = tổng của đội công, KHÔNG phải d của boss.
   job.bossHpPct = job.win ? 100 : Math.min(100, Math.round((u.units.reduce((a, c) => a + c, 0) / job.bossHp) * 1000) / 10);
@@ -1116,14 +1129,14 @@ function finish(job, res, err) {
     pushAll(room, "CoBossBattle", { battleId: job.id, playAt: job.playAt, fightData: job.fightData, diff: job.diff, win: !!job.win, bossHpPct: job.bossHpPct });
     pushAll(room, "CoBossResult", { battle: resultOf(job, null) });
   }
+  backToWait(job);
   try {
     console.log("[coboss] tran " + JSON.stringify({
-      id: job.id, sid, room: room ? room.code : null, diff: job.diff, win: !!job.win, ms: job.ms, bossHp: job.bossHp, bossHpPct: job.bossHpPct,
+      id: job.id, sid, room: room ? room.code : null, diff: job.diff, win: !!job.win, battleMs: job.battleMs, simMs: Math.round(job.ms), nextReadyAt: room ? room.nextReadyAt : 0, bossHp: job.bossHp, bossHpPct: job.bossHpPct,
       boss: (job.def || []).map((d) => d.hero_id), playAt: job.playAt,
       rows: rows.map((r) => ({ pid: r.pid, mode: r.mode, pay: ((job.spans.find((x) => x.pid === r.pid) || {}).pay) || null, heroes: (r.heroes || []).map((h) => h.id), dmg: r.dmg, pct: r.pct, reason: r.reason || "", as_help: !!r.as_help, pts: r.points || 0, cells: (rewards[r.pid] || []).length })),
     }));
   } catch (e) { /* log không được làm hỏng chốt trận */ }
-  backToWait(job);
   return { battle: { battleId: job.id, playAt: job.playAt, fightData: job.fightData, diff: job.diff, win: job.win, bossHpPct: job.bossHpPct } };
 }
 
@@ -1171,7 +1184,7 @@ function backToWait(job) {
     for (const m of room.members) m.ready = false;
     room.autoAt = 0;
     // J356: khoá mở trận mới tới khi trận vừa chốt chiếu xong (playAt + thời lượng trận + 5 giây đệm).
-    if (Number(job.ms) > 0) room.nextReadyAt = Math.round(Number(job.playAt) || nowSec()) + Math.ceil(Number(job.ms) / 1000) + 5;
+    room.nextReadyAt = Math.round(Number(job.playAt) || nowSec()) + Math.ceil((Number(job.battleMs) || FIGHT_MS_FALLBACK) / 1000) + 5;
     room.touchedAt = nowSec();
     bump(room);
   }
@@ -1399,7 +1412,7 @@ function sweep(sid, t) {
         // Không đẩy gói rỗng trước: cả phòng chỉ nhận ĐÚNG MỘT `CoBossBattle` (kèm biên bản) khi có kết quả.
         job.sim.then((res) => { finish(job, res, null); }, (err) => { finish(job, null, err); });
       } else {
-        console.log("[coboss] tu_choi " + JSON.stringify({ cmd: "autostart", room: room.code, diff: room.diff, n: room.members.length, msg: String((job.fail && (job.fail.msg || job.fail.code)) || "").slice(0, 160) }));
+        console.log("[coboss] tu_choi " + JSON.stringify({ cmd: "autostart", room: room.code, diff: room.diff, n: room.members.length, msg: String((job.fail && ((job.fail.error && (job.fail.error.msg || job.fail.error.code)) || job.fail.msg || job.fail.code)) || "").slice(0, 160) }));
         room.autoAt = 0;
         bump(room);
       }
@@ -1441,7 +1454,7 @@ const cmd = (fn) => (params) => {
       const st = S.getState(); const pid = st && st.player && st.player.id;
       const room = pid ? roomOf(serverId(), pid) : null;
       const f = o.fail || {};
-      console.log("[coboss] tu_choi " + JSON.stringify({ cmd: fn.name, pid, room: room ? room.code : null, diff: room ? room.diff : null, n: room ? room.members.length : 0, msg: String(f.msg || f.message || f.code || "").slice(0, 160) }));
+      console.log("[coboss] tu_choi " + JSON.stringify({ cmd: fn.name, pid, room: room ? room.code : null, diff: room ? room.diff : null, n: room ? room.members.length : 0, msg: String((f.error && (f.error.msg || f.error.code)) || f.msg || f.message || f.code || "").slice(0, 160) }));
     } catch (e) { /* log không bao giờ được làm hỏng lệnh */ }
   }
   return o && o.fail ? o.fail : o;

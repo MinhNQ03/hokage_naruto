@@ -177,6 +177,17 @@ async function startFight(host, others, tag) {
   check(nr1 >= NOW() - 1, "chốt trận ⇒ phòng có nextReadyAt (khoá mở trận mới)", "nextReadyAt=" + nr1 + " now=" + NOW());
   const roomNow = (await info(A)).room || {};
   check(Number(roomNow.nextReadyAt) === nr1, "nextReadyAt có trong room snap gửi client", Number(roomNow.nextReadyAt));
+  // J356 21/11: khoá phải phủ HẾT trận đang chiếu (playAt + độ dài trận theo fightData). Lỗi cũ: dùng res.ms (thời
+  // gian CPU mô phỏng ~40 ms) ⇒ khoá chỉ ~6 s sau playAt trong khi trận chiếu tới 90 s.
+  {
+    const pk = (f1.got && f1.got.p0) || {};
+    const bt = (pk.data && (pk.data.battle || pk.data)) || pk.battle || pk;
+    let fdMs = 0;
+    try { const rec = JSON.parse(String(bt.fightData || "")); for (const k of Object.keys(rec)) if (/^\d+$/.test(k)) fdMs = Math.max(fdMs, Number(k)); } catch (e) { fdMs = 0; }
+    const pa = Number(bt.playAt) || 0;
+    check(fdMs > 5000 && pa > 0 && nr1 >= pa + Math.ceil(fdMs / 1000), "khoá nextReadyAt phủ hết trận: ≥ playAt + độ dài trận (fightData)",
+      JSON.stringify({ nextReadyAt: nr1, playAt: pa, fightSec: Math.ceil(fdMs / 1000) }));
+  }
   const setd = await rpc(A, "CoBossSetDiff", [2]);
   check(!errOf(setd) && Number((D(setd).room || {}).nextReadyAt) === nr1,
     "đổi sang độ khó 2 vẫn giữ khoá nextReadyAt (không reset)", JSON.stringify(errOf(setd) || (D(setd).room || {}).nextReadyAt));
