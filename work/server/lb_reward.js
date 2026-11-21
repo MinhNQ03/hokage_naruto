@@ -22,7 +22,7 @@ const TUNE = require("./tunables");
 const MAIL = require("./mail_store");
 const LB = require("./leaderboard");
 const PERIOD = require("./lb_period");       // J290: kỳ = chu kỳ tunable, cắt 00:00 VN (dùng chung với BXH)
-const RANKR = require("./rank_rewards");     // J290: quà hạng 1–10 do admin sửa (mode lb_nap)
+const RANKR = require("./rank_rewards");     // J290: quà hạng 1–10 do admin sửa (mode lb_nap / lb_power)
 
 const NAME = "lb_reward";
 // J286: bảng id + tên dùng CHUNG với admin console (server/lb_ids.js) — nguồn duy nhất cho các id động.
@@ -127,6 +127,11 @@ function napRankOf(row, pid) {
   const hit = top.find((x) => Number(x && x.id) === Number(pid));
   return hit ? Math.max(1, Math.min(TOP_NAP_N, Number(hit.rank) || 0)) : 0;
 }
+function powRankOf(row, pid) {
+  const top = row && Array.isArray(row.powTop) ? row.powTop : [];
+  const hit = top.find((x) => Number(x && x.id) === Number(pid));
+  return hit ? Math.max(1, Math.min(TOP_NAP_N, Number(hit.rank) || 0)) : 0;
+}
 const wantOf = (row, pid) => ({ nap: !!row && Number(row.nap) === pid, pow: !!row && Number(row.pow) === pid, napRank: napRankOf(row, pid) });
 
 // J290: thư quà có thể kèm `attachments` (ActiveItem numbering — đúng bảng ReadMessage trao quà).
@@ -148,10 +153,11 @@ const INTRO = {
 
 // Quà hạng 1–10 của BXH Nạp: ưu tiên bảng admin sửa (`lb_nap`), không có thì dùng mặc định trong
 // server/rank_rewards.js. `mailItems` đổi số hiệu BOXDROPTYPE → ActiveItem để thư trao đúng.
-function napRewardItems(rank) {
-  let list = RANKR.rewardFor("lb_nap", rank);
+function napRewardItems(rank, mode) {
+  const key = mode || "lb_nap";
+  let list = RANKR.rewardFor(key, rank);
   if (!list) {
-    const row = RANKR.defaults("lb_nap").find((r) => rank >= r.rank_start && rank <= r.rank_end);
+    const row = RANKR.defaults(key).find((r) => rank >= r.rank_start && rank <= r.rank_end);
     list = row ? row.items : null;
   }
   return RANKR.mailItems(list || []);
@@ -173,12 +179,16 @@ async function settleServer(serverId, t) {
     const napTopRaw = await LB.topRanked(serverId, "recharge", TOP_NAP_N, endedAt);
     const napTop = napTopRaw.map((x) => ({ id: Number(x.id), rank: Number(x.rank) }));
     const nap = napTop.length ? napTop[0].id : 0;
-    const pow = await LB.top1(serverId, "power");
-    const row = { idx, cycle: c, nap, pow, napTop };
+    // J360: Lực chiến không có giá trị theo kỳ ⇒ dùng ảnh chụp hiện tại lúc chốt, lấy top 10 (hạng 1 = pow).
+    const powTopRaw = await LB.topRanked(serverId, "power", TOP_NAP_N);
+    const powTop = powTopRaw.map((x) => ({ id: Number(x.id), rank: Number(x.rank) }));
+    const pow = powTop.length ? powTop[0].id : 0;
+    const row = { idx, cycle: c, nap, pow, napTop, powTop };
     await writeRow(serverId, row);                    // ghi sổ TRƯỚC khi sửa nhân vật (tick chồng không chốt hai lần)
     const oldTop = Array.isArray(old.napTop) ? old.napTop : [];
     const who = new Set([Number(old.nap), Number(old.pow), nap, pow,
-      ...oldTop.map((x) => Number(x.id)), ...napTop.map((x) => Number(x.id))].filter((v) => v > 0));
+      ...oldTop.map((x) => Number(x.id)), ...napTop.map((x) => Number(x.id)),
+      ...powTop.map((x) => Number(x.id))].filter((v) => v > 0));
     for (const pid of who) {
       const w = wantOf(row, pid), o = wantOf(old, pid);
       const holdChanged = w.nap !== o.nap || w.pow !== o.pow || Number(w.napRank) !== Number(o.napRank);
@@ -192,6 +202,12 @@ async function settleServer(serverId, t) {
       if (w.napRank >= 1) {
         const att = napRewardItems(w.napRank);
         await mailGain(pid, "nap_items", idx, "Chúc mừng! Bạn đạt TOP " + w.napRank + " BXH Nạp của server — nhận quà hạng trong thư này.", att);
+      }
+      // J360: quà hạng BXH Lực chiến (top 1–10), mỗi kỳ một thư (sổ ghi trước ⇒ khởi động lại không gửi lại).
+      const pr = powRankOf(row, pid);
+      if (pr >= 1) {
+        const att = napRewardItems(pr, "lb_power");
+        if (att.length) await mailGain(pid, "pow_items", idx, "Chúc mừng! Bạn đạt TOP " + pr + " BXH Lực chiến của server — nhận quà hạng trong thư này.", att);
       }
     }
     return row;

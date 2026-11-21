@@ -91,6 +91,13 @@ const MODES = [
     note: "Quà hạng NẠP TRONG KỲ; hạng 1 khung 901 + avatar 9004, hạng 2–3 khung 903 (code giữ/thu hồi theo hạng). Không sửa được ở đây: khung/avatar.",
   },
   {
+    // J360: quà hạng BXH LỰC CHIẾN theo kỳ (top 1–10). Khung/avatar hạng 1 vẫn giữ trong code.
+    key: "lb_power", label: "BXH Lực chiến (quà theo kỳ)", table: null, kind: "items", cols: [],
+    grant: "work/server/lb_reward.js settleServer (thư quà mỗi kỳ, attachments ActiveItem)",
+    screen: "work/client/src/modules/rank/LeaderboardView.js (tab Lực chiến)",
+    note: "Quà hạng LỰC CHIẾN lúc chốt kỳ (ảnh chụp BXH hiện tại); hạng 1 thêm avatar động + khung 902 (code giữ/thu hồi). Không sửa được ở đây: khung/avatar.",
+  },
+  {
     key: "guild_war", label: "Guild chiến", table: "war_rank_box", kind: "box", active: false, note: "Server chưa kết toán quà hạng chế độ này — chưa sửa được",
     cols: ["box_id"],
     grant: "chưa xác định — server mock không có đường trao quà hạng Guild chiến",
@@ -213,27 +220,70 @@ function modes() {
 // Số hiệu quà = BOXDROPTYPE (admin sửa theo bảng đó; `mailItems` đổi sang ActiveItem khi gửi thư).
 const NAP_DEFAULTS = [
   { rank_start: 1, rank_end: 1, level: 0, point: null, items: [
-    { type: 1, item_id: 10040, amount: 10 },   // Mật Quyển Ngày Lễ
-    { type: 1, item_id: 10430, amount: 10 },   // Chìa khóa vàng
+    { type: 1, item_id: 10040, amount: 40 },   // Mật Quyển Ngày Lễ
+    { type: 1, item_id: 10430, amount: 150 },   // Chìa khóa vàng
+    { type: 5, item_id: 0, amount: 50000 },   // Kim cương
     { type: 13, item_id: 100201, amount: 1 },  // Bí kíp: Băng đô huyền thoại
   ] },
   { rank_start: 2, rank_end: 2, level: 0, point: null, items: [
-    { type: 1, item_id: 10040, amount: 7 }, { type: 1, item_id: 10430, amount: 7 }, { type: 13, item_id: 100201, amount: 1 },
+    { type: 1, item_id: 10040, amount: 28 },   // Mật Quyển Ngày Lễ
+    { type: 1, item_id: 10430, amount: 110 },   // Chìa khóa vàng
+    { type: 5, item_id: 0, amount: 35000 },   // Kim cương
+    { type: 13, item_id: 100201, amount: 1 },  // Bí kíp: Băng đô huyền thoại
   ] },
   { rank_start: 3, rank_end: 3, level: 0, point: null, items: [
-    { type: 1, item_id: 10040, amount: 5 }, { type: 1, item_id: 10430, amount: 5 },
+    { type: 1, item_id: 10040, amount: 20 },   // Mật Quyển Ngày Lễ
+    { type: 1, item_id: 10430, amount: 80 },   // Chìa khóa vàng
+    { type: 5, item_id: 0, amount: 25000 },   // Kim cương
   ] },
   { rank_start: 4, rank_end: 4, level: 0, point: null, items: [
-    { type: 1, item_id: 10040, amount: 4 }, { type: 1, item_id: 10430, amount: 4 }, { type: 13, item_id: 100201, amount: 1 },
+    { type: 1, item_id: 10040, amount: 14 },   // Mật Quyển Ngày Lễ
+    { type: 1, item_id: 10430, amount: 55 },   // Chìa khóa vàng
+    { type: 5, item_id: 0, amount: 15000 },   // Kim cương
   ] },
   { rank_start: 5, rank_end: 5, level: 0, point: null, items: [
-    { type: 1, item_id: 10040, amount: 3 }, { type: 1, item_id: 10430, amount: 3 },
+    { type: 1, item_id: 10040, amount: 10 },   // Mật Quyển Ngày Lễ
+    { type: 1, item_id: 10430, amount: 40 },   // Chìa khóa vàng
+    { type: 5, item_id: 0, amount: 10000 },   // Kim cương
   ] },
   { rank_start: 6, rank_end: 7, level: 0, point: null, items: [
-    { type: 1, item_id: 10040, amount: 2 }, { type: 1, item_id: 10430, amount: 2 },
+    { type: 1, item_id: 10040, amount: 6 },   // Mật Quyển Ngày Lễ
+    { type: 1, item_id: 10430, amount: 25 },   // Chìa khóa vàng
+    { type: 5, item_id: 0, amount: 6000 },   // Kim cương
   ] },
   { rank_start: 8, rank_end: 10, level: 0, point: null, items: [
-    { type: 1, item_id: 10040, amount: 1 }, { type: 1, item_id: 10430, amount: 1 },
+    { type: 1, item_id: 10040, amount: 4 },   // Mật Quyển Ngày Lễ
+    { type: 1, item_id: 10430, amount: 15 },   // Chìa khóa vàng
+    { type: 5, item_id: 0, amount: 3000 },   // Kim cương
+  ] },
+];
+
+// J360: quà hạng BXH LỰC CHIẾN theo kỳ (thứ tự: Chìa khóa vàng, Mật Quyển, Kim cương).
+const POWER_DEFAULTS = [
+  { rank_start: 1, rank_end: 1, level: 0, point: null, items: [
+    { type: 1, item_id: 10430, amount: 80 },
+    { type: 1, item_id: 10040, amount: 15 },
+    { type: 5, item_id: 0, amount: 30000 },
+  ] },
+  { rank_start: 2, rank_end: 2, level: 0, point: null, items: [
+    { type: 1, item_id: 10430, amount: 60 },
+    { type: 1, item_id: 10040, amount: 10 },
+    { type: 5, item_id: 0, amount: 20000 },
+  ] },
+  { rank_start: 3, rank_end: 3, level: 0, point: null, items: [
+    { type: 1, item_id: 10430, amount: 45 },
+    { type: 1, item_id: 10040, amount: 7 },
+    { type: 5, item_id: 0, amount: 15000 },
+  ] },
+  { rank_start: 4, rank_end: 5, level: 0, point: null, items: [
+    { type: 1, item_id: 10430, amount: 30 },
+    { type: 1, item_id: 10040, amount: 5 },
+    { type: 5, item_id: 0, amount: 10000 },
+  ] },
+  { rank_start: 6, rank_end: 10, level: 0, point: null, items: [
+    { type: 1, item_id: 10430, amount: 20 },
+    { type: 1, item_id: 10040, amount: 3 },
+    { type: 5, item_id: 0, amount: 5000 },
   ] },
 ];
 
@@ -241,6 +291,7 @@ function defaults(mode) {
   const m = modeOf(mode);
   if (!m) return [];
   if (m.key === "lb_nap") return NAP_DEFAULTS.map((r) => rowOf(r));
+  if (m.key === "lb_power") return POWER_DEFAULTS.map((r) => rowOf(r));
   if (m.key === "cross_7v7") {   // J311: bảng gốc điều 13 CS_ShadowExplain_rule, một nguồn với hourRate
     return require("./cross_arena").HOUR_POINT_7V7.map((t) => ({ rank_start: t[0], rank_end: t[1], level: 0, point: t[2], items: [] }));
   }

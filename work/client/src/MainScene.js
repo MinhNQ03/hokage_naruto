@@ -3374,11 +3374,14 @@ var LeaderboardView = BaseLayer.extend({
         // Tên lệnh là chuỗi gói tin server trả (Netty.js:262-268 dispatchEvent theo func_name).
         this._listener = function (cmd, pkg) { self.onReply(pkg); };
         EventDispatcher.shared().addListener("GetLeaderboard", this._listener, this);
+        // J360: bảng quà hạng cho popup "Quà xếp hạng".
+        EventDispatcher.shared().addListener("GetLbRewardTable", function (cmd, pkg) { self.onRewardReply(pkg); }, this);
     },
 
     unlisten: function () {
         if (!this._listener) return;
         EventDispatcher.shared().removeListenerByDelgate(this, "GetLeaderboard");
+        EventDispatcher.shared().removeListenerByDelgate(this, "GetLbRewardTable");
         this._listener = null;
     },
 
@@ -3612,9 +3615,168 @@ var LeaderboardView = BaseLayer.extend({
             this.text(root, this._message, -107, -240, 16, [255, 180, 120]);
         }
 
+        // J360: nút "Quà xếp hạng" (hộp quà lắc nhẹ + chữ) — bấm xem quà từng hạng của tab đang xem.
+        this.renderRewardButton(root, res);
+
         // Nút đóng X đỏ.
         this.sprite(root, res + "close.png", 476, 240, 90, 93);
         this.hit(root, 476, 240, 100, 100, function () { self.onClose(); });
+    },
+
+
+    // ------------------------------------------------------------------ J360: nút + popup "Quà xếp hạng"
+    renderRewardButton: function (root, res) {
+        var bx = -470, by = 236;
+        var bar = this.sprite(root, res + "rw_bar_gold.png", bx, by - 52, 300, 130);
+        bar.setScale(0.5, 0.3);
+        var gift = this.sprite(root, res + "rw_gift_red.png", bx, by + 4, 100, 104);
+        gift.setScale(0.78);
+        gift.runAction(cc.repeatForever(cc.sequence(
+            cc.scaleTo(0.45, 0.9), cc.scaleTo(0.45, 0.78),
+            cc.rotateTo(0.07, -7), cc.rotateTo(0.12, 7), cc.rotateTo(0.12, -5), cc.rotateTo(0.08, 0),
+            cc.delayTime(0.5))));
+        var lb = this.text(root, "Quà xếp hạng", bx, by - 52, 17, [255, 250, 220], undefined, 2);
+        this.fitWidth(lb, 134);
+        lb.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.7, 170), cc.fadeTo(0.7, 255))));
+        this.hit(root, bx, by - 18, 150, 118, function () { this.openRewardPopup(); });
+    },
+
+    openRewardPopup: function () {
+        if (this._rwPending || this._rwNode) return;
+        this._rwPending = true;
+        this._rwTab = this._tab;
+        var self = this;
+        Netty.shared().sendPackage("GetLbRewardTable", [this._tab]);
+        this.scheduleOnce(function () { self._rwPending = false; }, 8);
+    },
+
+    closeRewardPopup: function () {
+        if (this._rwNode) { this._rwNode.removeFromParent(true); this._rwNode = null; }
+    },
+
+    onRewardReply: function (pkg) {
+        this._rwPending = false;
+        if (pkgReader.getPkgError(pkg) || this._rwNode) return;
+        var d = (pkg && pkg.data) || {};
+        this.showRewardPopup(d);
+    },
+
+    // "còn 3 ngày 5 giờ" / "còn 5 giờ 20 phút"
+    rwRemain: function (sec) {
+        sec = Math.max(0, Math.floor(Number(sec) || 0));
+        var dd = Math.floor(sec / 86400), hh = Math.floor((sec % 86400) / 3600), mm = Math.floor((sec % 3600) / 60);
+        if (dd > 0) return "còn " + dd + " ngày " + hh + " giờ";
+        return "còn " + hh + " giờ " + mm + " phút";
+    },
+
+    rwAmount: function (n) {
+        n = Math.floor(Number(n) || 0);
+        if (n >= 1000 && n % 1000 === 0) return (n / 1000) + "K";
+        return String(n);
+    },
+
+    // Icon quà thật của game: Activity.getItemIcon (bảng số hiệu BOXDROPTYPE), vật phẩm có khung phẩm chất.
+    rwIcon: function (parent, it, x, y, size) {
+        var file = Activity.getItemIcon(it, "box");
+        var img = null;
+        if (file) {
+            var row = Number(it.type) === 1 ? Config.item[it.item_id] : null;
+            if (row && row.quality !== undefined && row.icon_id !== undefined && file.indexOf("#item_") === 0) {
+                img = NumUnit.initImageTwo(x, y, file, "#item_frame_" + row.quality + ".png", parent);
+            } else {
+                img = NumUnit.initImage(x, y, file, parent);
+            }
+        }
+        if (!img) {
+            img = this.text(parent, "?", x, y, 20, [255, 255, 255]);
+            return img;
+        }
+        var w = img.width || 100, h = img.height || 100;
+        img.setScale(size / Math.max(w, h));
+        return img;
+    },
+
+    showRewardPopup: function (d) {
+        var self = this, res = "res/leaderboard/";
+        var win = cc.director.getWinSize();
+        var node = cc.Node.create();
+        this.addChild(node, 20);
+        this._rwNode = node;
+        var tab = d.tab === "power" ? "power" : "recharge";
+
+        // Nền tối + chạm ngoài đóng.
+        var shade = cc.DrawNode.create();
+        shade.drawPoly(this.rect(0, 0, win.width, win.height), cc.color(0, 0, 0, 160), 0, cc.color(0, 0, 0, 160));
+        node.addChild(shade);
+        var outside = cc.Node.create();
+        outside.setContentSize(cc.size(win.width, win.height));
+        var om = cc.Menu.create(new cc.MenuItemSprite(outside, null, function () { self.closeRewardPopup(); }, self));
+        om.setPosition(win.width / 2, win.height / 2);
+        node.addChild(om);
+
+        var root = cc.Node.create();
+        root.setPosition(win.width / 2, win.height / 2);
+        root.setScale(Math.min(win.width / 1136, win.height / 640));
+        node.addChild(root, 1);
+
+        // Chạm TRONG khung thì nuốt (không đóng).
+        var inner = cc.Node.create();
+        inner.setContentSize(cc.size(700, 620));
+        var im = cc.Menu.create(new cc.MenuItemSprite(inner, null, function () {}, self));
+        im.setPosition(0, 0);
+        root.addChild(im);
+
+        // Nền xanh đậm bán trong suốt sau khung (phần giữa khung trong suốt) + khung tuyết.
+        this.box(root, -208, -200, 416, 372, [8, 24, 66, 235]);
+        var fr = cc.Sprite.create(res + "rw_frame.png", cc.rect(0, 0, 560, 544));
+        fr.setScale(700 / 560, 620 / 544);
+        root.addChild(fr);
+
+        // Tiêu đề
+        var bar = this.sprite(root, res + "rw_bar_red.png", 0, 150, 300, 105);
+        bar.setScale(1.12, 0.6);
+        var title = this.text(root, tab === "power" ? "Quà Top BXH Lực Chiến" : "Quà Top BXH Nạp", 0, 148, 22, [255, 240, 190], undefined, 2.2);
+        this.fitWidth(title, 290);
+        this.text(root, "Chốt kỳ: " + this.rwRemain(d.next_settle_sec) + "  (kỳ " + (d.cycle_label || "7 ngày") + ")", 0, 104, 16, [255, 226, 130]);
+
+        // Các dòng hạng: gom theo mốc server trả; hiển thị đúng thứ tự.
+        var rows = d.rows || [];
+        var y0 = 80, step = 31;
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i], y = y0 - i * step;
+            this.box(root, -190, y - 14, 380, 28, i < 3 ? [70, 40, 10, 150] : [20, 50, 110, 150]);
+            this.stroke(root, -190, y - 14, 380, 28, i < 3 ? [255, 205, 90, 170] : [110, 170, 255, 120], 1);
+            var mk = r.rank_start <= 1 ? "rw_medal_gold" : r.rank_start === 2 ? "rw_medal_silver" : r.rank_start === 3 ? "rw_medal_bronze" : r.rank_start <= 5 ? "rw_medal_blue" : "rw_medal_purple";
+            var md = this.sprite(root, res + mk + ".png", -158, y, 120, 75);
+            md.setScale(0.5);
+            var rk = r.rank_start === r.rank_end ? "" + r.rank_start : r.rank_start + "-" + r.rank_end;
+            this.text(root, rk, -158, y - 1, rk.length > 3 ? 12 : 16, [255, 255, 255], undefined, 2);
+            var x = -122, its = r.items || [];
+            for (var k = 0; k < its.length; k++) {
+                this.rwIcon(root, its[k], x + 13, y, 26);
+                var al = this.text(root, "x" + this.rwAmount(its[k].amount), x + 29, y, 14, [255, 246, 200], undefined, 1.4);
+                al.setAnchorPoint(cc.p(0, 0.5));
+                x += 29 + al.getContentSize().width + 8;
+            }
+        }
+        // Lưu ý
+        var tail = "Quà gửi qua thư khi chốt kỳ.";
+        var notes = [];
+        if (tab === "recharge") notes.push("Top 1: khung động + avatar Naruto Cửu Vĩ; Top 2–3: khung TOP NẠP. " + tail);
+        else notes.push("Top 1: avatar động Naruto/Sasuke/Itachi + khung TOP SERVER. " + tail);
+        var note = cc.LabelTTF.create("Lưu ý: " + notes[0], font.font_name, 12, cc.size(390, 36), cc.TEXT_ALIGNMENT_CENTER, cc.VERTICAL_TEXT_ALIGNMENT_CENTER);
+        note.setPosition(0, y0 - Math.max(rows.length, 5) * step - 14);
+        note.setColor(cc.color(255, 226, 150));
+        root.addChild(note);
+
+        // Nút X
+        var cl = this.sprite(root, res + "rw_close.png", 312, 262, 80, 88);
+        cl.setScale(0.72);
+        var chit = cc.Node.create();
+        chit.setContentSize(cc.size(70, 70));
+        var cm = cc.Menu.create(new cc.MenuItemSprite(chit, null, function () { self.closeRewardPopup(); }, self));
+        cm.setPosition(312, 262);
+        root.addChild(cm);
     },
 
     switchTab: function (key) {
