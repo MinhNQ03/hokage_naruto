@@ -70,7 +70,7 @@ const tabShot = async (c, shots, key, name) => {
   // 4) VÒNG QUAY: mua Chocolate KC + mở màn quay
   await tabShot(c, shots, "wheel", "4_vong_quay.png");
   const kc0 = await ev(c, "gamePlayer.stone");
-  const r4 = await act.click(c, "Mua Chocolate", { byLabel: true, wait: 2000, prefix: true });
+  const r4 = await act.click(c, "+1 Chocolate", { byLabel: true, wait: 2000 });
   const kc1 = await ev(c, "gamePlayer.stone");
   result.check("[Vòng quay] mua Chocolate ⇒ XmasBuyChoco, −50 KC", /XmasBuyChoco/.test(JSON.stringify(r4.cmds || [])) && Number(kc0) - Number(kc1) === 50, kc0 + " → " + kc1 + " " + JSON.stringify(r4.cmds || []));
   const r5 = await act.click(c, "QUAY NGAY", { byLabel: true, wait: 3000 });
@@ -85,7 +85,7 @@ const tabShot = async (c, shots, key, name) => {
   await tabShot(c, shots, "gift", "5_qua_le.png");
   labs = await common.labels(c);
   result.check("[Quà Lễ] có 4 gói + Tích Nạp", ["Túi Quà Tuần Lộc", "Hộp Quà Ông Già Noel", "Rương Băng Vương"].every((t) => labs.indexOf(t) >= 0) && labs.some((t) => t.indexOf("TÍCH NẠP LỄ HỘI") === 0));
-  result.check("[Quà Lễ] hiện ưu đãi ×2 lần đầu", labs.some((t) => t.indexOf("ƯU ĐÃI") === 0));
+  result.check("[Quà Lễ] hiện ưu đãi ×2 lần đầu", labs.some((t) => t.indexOf("GÓI ĐẦU TIÊN") >= 0));
   const r6 = await act.click(c, "4.99$", { byLabel: true, wait: 2500 });
   result.check("[Quà Lễ] bấm 4.99$ ⇒ CreateOrder", /CreateOrder/.test(JSON.stringify(r6.cmds || [])), JSON.stringify(r6.cmds || []));
   await lib.shot(c, path.join(shots, "5b_vi_thieu.png"));

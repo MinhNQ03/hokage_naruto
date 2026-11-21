@@ -67,10 +67,10 @@ def gen_rays():
     mask = Image.new('L', (S, S), 0); d = ImageDraw.Draw(mask)
     for k in range(12):
         a = k * math.pi / 6; da = math.pi / 28
-        d.polygon([(c, c), (c + c * math.cos(a - da), c + c * math.sin(a - da)), (c + c * math.cos(a + da), c + c * math.sin(a + da))], fill=200)
+        d.polygon([(c, c), (c + c * math.cos(a - da), c + c * math.sin(a - da)), (c + c * math.cos(a + da), c + c * math.sin(a + da))], fill=235)
     mask = mask.filter(ImageFilter.GaussianBlur(7))
-    fade = Image.radial_gradient('L').resize((S, S)).point(lambda v: max(0, 255 - int(v * 1.1)))
+    fade = Image.radial_gradient('L').resize((S, S)).point(lambda v: max(0, min(255, int((255 - v) * 1.25))))
     alpha = ImageChops.multiply(mask, fade)
-    im = Image.new('RGBA', (S, S), (255, 222, 130, 0)); im.putalpha(alpha)   # màu vàng ĐỀU, chỉ alpha thay đổi
+    im = Image.new('RGBA', (S, S), (255, 196, 60, 0)); im.putalpha(alpha)   # màu vàng ĐỀU, chỉ alpha thay đổi
     im.resize((256, 256), Image.LANCZOS).save(os.path.join(OUT, 'rays.png'), optimize=True); print('OK rays.png (tự vẽ)')
 gen_rays()

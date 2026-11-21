@@ -15,7 +15,7 @@ var Xmas = {
     num: function (v) { return String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); },
     FILES: ['hub_bg.jpg', 'panel9.png', 'tab_on.png', 'tab_off.png', 'btn_red.png', 'btn_gold.png', 'btn_gray.png',
         'cell_lock.png', 'cell_ready.png', 'cell_done.png', 'cell_big_lock.png', 'cell_big_ready.png', 'cell_big_done.png',
-        'bar_bg.png', 'bar_fill.png', 'tick.png', 'lock.png', 'cur_sock.png', 'cur_choco.png', 'icon_lang.png'],
+        'bar_bg.png', 'bar_fill.png', 'tick.png', 'lock.png', 'cur_sock.png', 'cur_choco.png', 'icon_lang.png', 'showcase.png', 'rays.png'],
     // Nạp TRƯỚC toàn bộ ảnh rồi mới dựng Hub: Scale9/Sprite tạo khi texture chưa về (html5 nạp async) bị
     // đặt lại kích thước khi ảnh về ⇒ khung sai cỡ ở lần mở đầu (cùng lớp lỗi CoBoss.preload).
     open: function (tab) {
@@ -131,7 +131,8 @@ var XmasHub = BaseLayer.extend({
         'cell_lock.png': [120, 140], 'cell_ready.png': [120, 140], 'cell_done.png': [120, 140],
         'cell_big_lock.png': [120, 140], 'cell_big_ready.png': [120, 140], 'cell_big_done.png': [120, 140],
         'bar_bg.png': [600, 30], 'bar_fill.png': [600, 30], 'tick.png': [64, 64], 'lock.png': [48, 48],
-        'cur_sock.png': [40, 40], 'cur_choco.png': [40, 40], 'panel9.png': [300, 200] },
+        'cur_sock.png': [40, 40], 'cur_choco.png': [40, 40], 'panel9.png': [300, 200],
+        'showcase.png': [360, 150], 'rays.png': [256, 256] },
 
     ctor: function (tab) {
         this._tab = tab || 'cal';
@@ -163,9 +164,20 @@ var XmasHub = BaseLayer.extend({
     },
     panel: function (x, y, w, h, z, parent) {
         var sp = null;
+        // Hàng MỎNG (< 130 px): khung có hoa văn góc ~60 px không cắt 9 mảnh được ⇒ dải tối + viền vàng mảnh.
+        if (h < 130) {
+            var strip = new cc.Node();
+            strip.setPosition(x, y);
+            var dn = new cc.DrawNode();
+            var pts = [cc.p(-w / 2, -h / 2), cc.p(w / 2, -h / 2), cc.p(w / 2, h / 2), cc.p(-w / 2, h / 2)];
+            dn.drawPoly(pts, cc.color(12, 26, 62, 215), 1.5, cc.color(226, 180, 90, 255));
+            strip.addChild(dn);
+            (parent || this._content).addChild(strip, z || 0);
+            return strip;
+        }
         try { sp = cc.Scale9Sprite.create(Xmas.IMG + 'panel9.png'); } catch (e) { sp = null; }
         if (sp) {
-            try { sp.setCapInsets(cc.rect(34, 34, 232, 132)); sp.setContentSize(w, h); } catch (e2) { sp.setScale(w / 300, h / 200); }
+            try { sp.setCapInsets(cc.rect(64, 64, 172, 72)); sp.setContentSize(w, h); } catch (e2) { sp.setScale(w / 300, h / 200); }
             sp.setPosition(x, y);
         } else {
             sp = new cc.LayerColor(cc.color(18, 34, 76, 235), w, h);
@@ -265,6 +277,63 @@ var XmasHub = BaseLayer.extend({
             break;
         }
         return { xs: xs, ratio: Math.min(1, ratio) };
+    },
+
+    // ---------- điểm nhấn: tia sáng xoay, bệ trưng quà, nhấp nháy ----------
+    rays: function (x, y, size, z, parent) {
+        var r = this.pic('rays.png', x, y, size, size, z || 1, parent);
+        if (!r) return null;
+        try { r.setBlendFunc(cc.SRC_ALPHA, cc.ONE); } catch (e) { /* engine cũ: trộn thường */ }
+        r.runAction(cc.repeatForever(cc.rotateBy(10, 360)));
+        return r;
+    },
+    pulse: function (node, amp) {
+        if (!node) return node;
+        var a = amp || 1.07, s0 = node.getScale();
+        node.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(0.55, s0 * a), cc.scaleTo(0.55, s0))));
+        return node;
+    },
+    bob: function (node) {
+        if (!node) return node;
+        node.runAction(cc.repeatForever(cc.sequence(cc.moveBy(1.1, cc.p(0, 6)).easing(cc.easeSineInOut()), cc.moveBy(1.1, cc.p(0, -6)).easing(cc.easeSineInOut()))));
+        return node;
+    },
+    // Ảnh đầu ninja (skin) — thử đủ kiểu tên sprite (bài học J279b6: id trần ⇒ sprite rỗng).
+    heroHead: function (heroId, x, y, box, parent) {
+        var h = Config.hero && Config.hero[heroId], sp = null;
+        var names = h ? ['#head_' + h.icon + '.jpg', '#head_' + h.icon + '.png'] : [];
+        for (var k = 0; k < names.length && !sp; k++) {
+            try { if (cc.spriteFrameCache.getSpriteFrame(names[k].slice(1))) sp = cc.Sprite.create(names[k]); } catch (e) { sp = null; }
+        }
+        if (!sp) return null;
+        sp.setScale(box / Math.max(sp.width || box, sp.height || box));
+        sp.setPosition(x, y);
+        (parent || this._content).addChild(sp, 8);
+        return sp;
+    },
+    // Ô TRƯNG BÀY quà đỉnh: tia sáng xoay + bệ + quà nhấp nhô + tên. what = {reward} | {skin:[heroId]} | {text}
+    showcase: function (x, y, title, what, sub) {
+        this.rays(x, y + 70, 250, 1);
+        this.pic('showcase.png', x, y - 10, 220, 92, 2);
+        var holder = new cc.Node();
+        holder.setPosition(x, y + 66);
+        this._content.addChild(holder, 7);
+        var shown = null;
+        if (what.skin) {
+            shown = this.heroHead(what.skin[0], 0, 0, 96, holder);
+            if (!shown) shown = this.label('SKIN', 0, 0, 26, cc.color(255, 220, 140), holder);
+        } else if (what.reward) shown = this.reward(what.reward, 0, 6, 1.15, holder);
+        this.bob(holder);
+        var t = this.label(title, x, y + 136, 18, cc.color(255, 228, 150), null, 220, 8);
+        try { t.enableStroke(cc.color(110, 20, 20), 3); } catch (e) { /* */ }
+        if (sub) this.label(sub, x, y - 62, 14, cc.color(210, 230, 255), null, 230, 8);
+        return holder;
+    },
+    // Hiển thị quà "đại diện" của một dòng: ưu tiên món KHÔNG phải Tất (để 14 ô lịch không cùng một icon).
+    mainReward: function (rows) {
+        var sock = this._info && this._info.socks_id;
+        for (var k = 0; k < (rows || []).length; k++) if (Number(rows[k].item_id) !== Number(sock)) return rows[k];
+        return (rows || [])[0];
     },
 
     drawShell: function () {
@@ -429,24 +498,23 @@ var XmasHub = BaseLayer.extend({
     // --- LỊCH TUYẾT: 14 ô, ô n mở khi đã đăng nhập n ngày trong mùa ---
     renderCal: function () {
         var i = this._info, self = this;
-        this.label('Đăng nhập ' + Math.min(14, i.days) + '/14 ngày · lỡ ngày không mất ô, chỉ mở chậm hơn', 606, 462, 17, cc.color(255, 236, 190), null, 760);
+        this.label('Đã đăng nhập ' + Math.min(14, i.days) + '/14 ngày', 606, 466, 19, cc.color(255, 236, 190), null, 600);
+        this.label('lỡ ngày không mất ô', 606, 444, 13, cc.color(190, 210, 240), null, 400);
         for (var n = 0; n < i.calendar.length; n++) {
             (function (c, idx) {
                 var col = idx % 7, row = Math.floor(idx / 7);
-                var x = 262 + col * 115, y = 340 - row * 170;
+                var x = 262 + col * 115, y = 330 - row * 186;
                 var st = c.state === 2 ? 'done' : (c.state === 1 ? 'ready' : 'lock');
-                var cellPic = self.pic((c.big ? 'cell_big_' : 'cell_') + st + '.png', x, y, 104, 150, 2);
-                if (!cellPic) self.panel(x, y, 104, 150, 2);
-                self.label('NGÀY ' + c.day, x, y + 58, 16, cc.color(255, 244, 220), null, 96);
-                if (c.rewards[0]) self.reward(c.rewards[0], x, y + 16, 0.68);
-                if (c.rewards.length > 1) self.label('+' + (c.rewards.length - 1) + ' quà', x, y - 36, 13, cc.color(200, 226, 255), null, 96);
-                if (st === 'done') self.pic('tick.png', x + 30, y - 40, 40, 40, 9);
-                else if (st === 'lock') self.pic('lock.png', x + 32, y + 30, 28, 28, 9);
-                if (st === 'ready') {
-                    self.button('NHẬN', x, y - 62, 86, 34, function () { this.request('XmasClaimDay', [c.day]); }, 'gold');
-                } else if (st !== 'done') {
-                    self.label(c.big ? 'QUÀ LỚN' : 'Chờ', x, y - 62, 14, c.big ? cc.color(255, 210, 120) : cc.color(170, 186, 214), null, 96);
-                }
+                if (st === 'ready') self.rays(x, y + 10, 190, 1);
+                var cellPic = self.pic((c.big ? 'cell_big_' : 'cell_') + st + '.png', x, y, 108, 126, 2);
+                if (!cellPic) self.panel(x, y, 108, 126, 2);
+                if (st === 'ready') self.pulse(cellPic, 1.04);
+                self.label('NGÀY ' + c.day, x, y + 74, 15, c.big ? cc.color(255, 214, 110) : cc.color(236, 244, 255), null, 100);
+                var rw = self.mainReward(c.rewards);
+                if (rw && st !== 'lock') self.reward(rw, x, y + 2, 0.62);
+                else if (rw) { var ic = self.reward(rw, x, y + 2, 0.55); if (ic) ic.setOpacity(150); }
+                if (c.rewards.length > 1) self.label('+' + (c.rewards.length - 1), x + 40, y + 44, 13, cc.color(255, 236, 170), null, 40);
+                if (st === 'ready') self.pulse(self.button('NHẬN', x, y - 80, 92, 34, function () { this.request('XmasClaimDay', [c.day]); }, 'gold'), 1.06);
             })(i.calendar[n], n);
         }
     },
@@ -454,7 +522,8 @@ var XmasHub = BaseLayer.extend({
     // --- NHIỆM VỤ NGÀY ---
     renderTask: function () {
         var i = this._info, self = this;
-        this.label('Nhiệm vụ ngày (làm mới lúc 5:00) · làm việc vốn có mỗi ngày để nhận Tất', 606, 462, 17, cc.color(255, 236, 190), null, 760);
+        this.label('NHIỆM VỤ HÔM NAY', 606, 466, 19, cc.color(255, 236, 190), null, 600);
+        this.label('làm mới lúc 5:00', 606, 444, 13, cc.color(190, 210, 240), null, 400);
         for (var n = 0; n < i.tasks.length; n++) {
             (function (t, idx) {
                 var y = 410 - idx * 58;
@@ -465,7 +534,7 @@ var XmasHub = BaseLayer.extend({
                 self.pic('cur_sock.png', 718, y, 30, 30, 6);
                 self.label('+' + t.socks, 756, y, 18, cc.color(255, 230, 160), null, 60);
                 if (t.state === 2) self.pic('tick.png', 900, y, 40, 40, 7);
-                else if (t.state === 1) self.button('NHẬN', 900, y, 110, 40, function () { this.request('XmasClaimTask', [t.id]); }, 'gold');
+                else if (t.state === 1) self.pulse(self.button('NHẬN', 900, y, 110, 40, function () { this.request('XmasClaimTask', [t.id]); }, 'gold'), 1.05);
                 else self.button('CHƯA XONG', 900, y, 110, 40, function () { Xmas.flash('Hoàn thành: ' + t.name); }, 'gray');
             })(i.tasks[n], n);
         }
@@ -475,63 +544,71 @@ var XmasHub = BaseLayer.extend({
         else this.button('NHẬN THÊM', 900, y2, 130, 40, function () { this.request('XmasClaimTask', [0]); }, a.state === 1 ? 'gold' : 'gray');
     },
 
-    // --- TIỆM TẤT ---
+    // --- TIỆM TẤT: quà đỉnh trưng bên trái, các món khác lưới bên phải ---
     renderShop: function () {
-        var i = this._info, self = this;
-        var note = i.phase === 'shop' ? 'Lễ Hội đã kết thúc — tiêu nốt Tất trước khi tiệm đóng' : 'Đổi Tất Giáng Sinh lấy quà · ★ = quà đỉnh';
-        this.label(note, 606, 462, 17, cc.color(255, 236, 190), null, 760);
-        for (var n = 0; n < i.shop.length; n++) {
+        var i = this._info, self = this, top = null, rest = [];
+        for (var k = 0; k < i.shop.length; k++) { if (i.shop[k].top && !top) top = i.shop[k]; else rest.push(i.shop[k]); }
+        if (i.phase === 'shop') this.label('Lễ Hội đã kết thúc — tiêu nốt Tất trước khi tiệm đóng', 606, 466, 16, cc.color(255, 200, 120), null, 700);
+        var buy = function (it) {
+            if (it.left === 0) { Xmas.flash('Đã đổi hết lượt'); return; }
+            if (i.socks < it.cost) { Xmas.flash('Không đủ Tất Giáng Sinh (cần ' + Xmas.num(it.cost) + ')'); return; }
+            self.request('XmasShopBuy', [it.id, 1]);
+        };
+        var can = function (it) { return it.left !== 0 && i.socks >= it.cost && (i.phase === 'open' || i.phase === 'shop'); };
+        if (top) {
+            this.showcase(322, 250, 'QUÀ ĐỈNH', { reward: top.rewards[0] }, top.name);
+            var bt = this.button(Xmas.num(top.cost) + ' Tất', 322, 120, 170, 46, function () { buy(top); }, top.left === 0 ? 'gray' : (can(top) ? 'gold' : 'red'));
+            if (can(top)) this.pulse(bt, 1.05);
+            this.label(top.left === 0 ? 'Đã đổi' : ('Còn ' + top.left + '/' + top.limit), 322, 86, 13, cc.color(190, 214, 250), null, 180);
+        }
+        for (var n = 0; n < rest.length; n++) {
             (function (it, idx) {
-                var col = idx % 4, row = Math.floor(idx / 4);
-                var x = 306 + col * 200, y = 330 - row * 200;
-                self.panel(x, y, 186, 188, 2);
-                if (it.top) self.label('★ QUÀ ĐỈNH', x, y + 104, 14, cc.color(255, 214, 90), null, 160);
-                self.label(it.name, x, y + 72, 16, cc.color(255, 244, 220), null, 168);
-                if (it.rewards[0]) self.reward(it.rewards[0], x, y + 18, 0.8);
+                var col = idx % 3, row = Math.floor(idx / 3);
+                var x = 540 + col * 180, y = 344 - row * 196;
+                self.panel(x, y, 168, 184, 2);
+                self.label(it.name, x, y + 70, 15, cc.color(255, 244, 220), null, 154);
+                if (it.rewards[0]) self.reward(it.rewards[0], x, y + 18, 0.78);
                 var left = it.limit ? ('Còn ' + it.left + '/' + it.limit + (it.per === 'day' ? ' hôm nay' : '')) : 'Không giới hạn';
-                self.label(left, x, y - 34, 13, cc.color(190, 214, 250), null, 170);
-                var can = it.left !== 0 && i.socks >= it.cost && (i.phase === 'open' || i.phase === 'shop');
-                self.button(Xmas.num(it.cost) + ' Tất', x, y - 66, 140, 40, function () {
-                    if (it.left === 0) { Xmas.flash('Đã đổi hết lượt'); return; }
-                    if (i.socks < it.cost) { Xmas.flash('Không đủ Tất Giáng Sinh (cần ' + Xmas.num(it.cost) + ')'); return; }
-                    this.request('XmasShopBuy', [it.id, 1]);
-                }, can ? 'gold' : 'gray');
-            })(i.shop[n], n);
+                self.label(left, x, y - 34, 12, cc.color(190, 214, 250), null, 156);
+                self.button(Xmas.num(it.cost) + ' Tất', x, y - 64, 132, 38, function () { buy(it); }, can(it) ? 'gold' : 'gray');
+            })(rest[n], n);
         }
     },
 
-    // --- VÒNG QUAY: mốc tích luỹ + bảo hiểm + mở màn quay sẵn có (LotteryView) ---
+    // --- VÒNG QUAY: skin trưng bên trái, nút quay + bảo hiểm bên phải, mốc tích luỹ bên dưới ---
     renderWheel: function () {
-        var i = this._info, w = i.wheel, self = this;
-        this.label('VÒNG QUAY GIÁNG SINH · 1 Chocolate/lượt · x10 chỉ tốn 9', 606, 462, 18, cc.color(255, 236, 190), null, 760);
-        this.label('Đã quay: ' + Xmas.num(w.spins) + ' lượt', 330, 410, 20, cc.color(255, 244, 220), null, 260).setAnchorPoint(0, 0.5);
-        if (i.pity && i.pity.every) this.label('Còn ' + i.pity.left + ' lượt nữa chắc chắn trúng QUÀ LỚN', 330, 380, 17, cc.color(255, 200, 120), null, 360).setAnchorPoint(0, 0.5);
-        this.button('QUAY NGAY', 820, 410, 200, 56, function () { this.openWheel(); }, i.phase === 'open' ? 'red' : 'gray');
+        var i = this._info, w = i.wheel, self = this, ms = w.milestones;
+        var skinM = null;
+        for (var q = 0; q < ms.length; q++) if (ms[q].skin) skinM = ms[q];
+        if (skinM) this.showcase(322, 292, 'SKIN HAKU – ĐÊM TUYẾT', { skin: skinM.skin }, 'Quay đủ ' + skinM.spins + ' lượt');
+        this.label('ĐÃ QUAY', 700, 440, 15, cc.color(190, 210, 240), null, 200);
+        this.label(Xmas.num(w.spins) + ' lượt', 700, 410, 30, cc.color(255, 240, 200), null, 260);
+        if (i.pity && i.pity.every) this.label('Còn ' + i.pity.left + ' lượt nữa chắc chắn trúng QUÀ LỚN', 700, 376, 15, cc.color(255, 200, 120), null, 330);
+        var go = this.button('QUAY NGAY', 700, 326, 220, 60, function () { this.openWheel(); }, i.phase === 'open' ? 'red' : 'gray');
+        if (i.phase === 'open' && i.choco > 0) this.pulse(go, 1.05);
+        this.label('Có ' + Xmas.num(i.choco) + ' Chocolate · 1 lượt = 1 viên, x10 = 9', 700, 284, 13, cc.color(210, 226, 250), null, 330);
         var cb = i.choco_buy || {};
         var left = Math.max(0, (cb.daily || 0) - (cb.used || 0));
-        this.button('Mua Chocolate ' + (cb.price || 0) + ' KC (' + left + '/' + (cb.daily || 0) + ')', 820, 352, 260, 42, function () {
+        this.button('+1 Chocolate · ' + (cb.price || 0) + ' KC (' + left + '/' + (cb.daily || 0) + ')', 700, 248, 250, 38, function () {
             if (left <= 0) { Xmas.flash('Hôm nay đã mua đủ ' + cb.daily + ' Chocolate'); return; }
             this.request('XmasBuyChoco', [1]);
         }, left > 0 && i.phase === 'open' ? 'gold' : 'gray');
-        // thanh mốc
-        var ms = w.milestones, sv = [];
-        for (var q = 0; q < ms.length; q++) sv.push(ms[q].spins);
+        // mốc tích luỹ (chia đều)
+        var sv = [];
+        for (var k = 0; k < ms.length; k++) sv.push(ms[k].spins);
         var tr = this.track(sv, w.spins, 236, 700);
-        this.bar(606, 280, 700, 18, tr.ratio);
+        this.bar(606, 182, 700, 16, tr.ratio);
         for (var n = 0; n < ms.length; n++) {
             (function (m, x) {
                 x -= 70;
-                self.label(m.spins + ' lượt', x, 304, 14, cc.color(255, 230, 170), null, 80);
-                var y = 200;
-                self.panel(x, y, 120, 120, 2);
-                if (m.skin) self.label('SKIN HAKU', x, y + 18, 15, cc.color(255, 200, 120), null, 110);
-                else if (m.rewards[0]) self.reward(m.rewards[0], x, y + 16, 0.7);
-                if (m.state === 2) self.pic('tick.png', x + 36, y - 36, 36, 36, 9);
-                else if (m.state === 1) self.button('NHẬN', x, y - 44, 90, 32, function () { this.request('XmasClaimSpin', [m.spins]); }, 'gold');
-                else self.label('Chưa đủ', x, y - 44, 13, cc.color(170, 186, 214), null, 100);
+                self.label(m.spins + ' lượt', x, 204, 13, cc.color(255, 230, 170), null, 80);
+                var y = 112;
+                self.pic(m.state === 2 ? 'cell_done.png' : (m.state === 1 ? 'cell_ready.png' : 'cell_lock.png'), x, y, 84, 98, 2);
+                if (m.skin) { if (!self.heroHead(m.skin[0], x, y + 4, 50)) self.label('SKIN', x, y + 4, 16, cc.color(255, 210, 120)); }
+                else if (m.rewards[0]) self.reward(m.rewards[0], x, y + 4, 0.5);
+                if (m.state === 1) self.pulse(self.button('NHẬN', x, y - 58, 80, 28, function () { this.request('XmasClaimSpin', [m.spins]); }, 'gold'), 1.06);
             })(ms[n], tr.xs[n]);
         }
-        this.label('Tỉ lệ ô: bấm ? để xem', 606, 82, 14, cc.color(180, 200, 230), null, 400);
     },
     openWheel: function () {
         var i = this._info, self = this, id = i.wheel.id;
@@ -564,8 +641,8 @@ var XmasHub = BaseLayer.extend({
     renderGift: function () {
         var i = this._info, self = this;
         var first = i.packs.length && i.packs[0].first_double;
-        this.label(first ? 'ƯU ĐÃI: gói Lễ Hội ĐẦU TIÊN bạn mua được ×2 Chocolate!' : 'Gói Lễ Hội — mua bằng ví, tính vào Tích Nạp, VIP và BXH Nạp',
-            606, 462, 17, first ? cc.color(255, 210, 110) : cc.color(255, 236, 190), null, 760);
+        if (first) this.pulse(this.label('★ GÓI ĐẦU TIÊN: ×2 CHOCOLATE ★', 606, 466, 20, cc.color(255, 214, 100), null, 600), 1.04);
+        else this.label('GÓI LỄ HỘI', 606, 466, 19, cc.color(255, 236, 190), null, 600);
         for (var n = 0; n < i.packs.length; n++) {
             (function (pk, idx) {
                 var x = 306 + idx * 200, y = 330;
@@ -578,7 +655,7 @@ var XmasHub = BaseLayer.extend({
                     if (first && Number(dr.item_id) === Number(i.choco_id)) dr = { type: dr.type, item_id: dr.item_id, amount: dr.amount * 2 };
                     self.reward(dr, dx, dy, 0.58);
                 }
-                if (pk.drops.length > 4) self.label('+' + (pk.drops.length - 4) + ' quà khác', x, y - 66, 12, cc.color(255, 220, 150), null, 160);
+                if (pk.drops.length > 4) self.label('+' + (pk.drops.length - 4) + ' quà', x + 62, y + 48, 13, cc.color(255, 220, 150), null, 60);
                 var left = pk.per === 'day' ? (pk.left > 0 ? 'Hôm nay còn ' + pk.left : 'Mai mua lại') : ('Còn ' + pk.left + '/' + pk.limit);
                 self.label(left, x, y - 82, 13, cc.color(190, 214, 250), null, 170);
                 self.button(pk.usd.toFixed(2) + '$', x, y - 110, 140, 40, function () { this.buyPack(pk); }, pk.on_sale ? 'gold' : 'gray');
