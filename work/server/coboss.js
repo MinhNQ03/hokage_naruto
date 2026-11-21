@@ -750,6 +750,10 @@ function start(params) {
   }
   if (room.state === "sim") return { fail: E.invalidMsg("Phòng đang mô phỏng trận trước đó, chờ kết quả") };
   // J356c: khoá "trận trước CHƯA chiếu xong" nằm trong prepare() — MỘT cửa cho cả bấm tay lẫn tự bắt đầu.
+  // Bấm tay: báo khoá này TRƯỚC "chưa sẵn sàng" (sau trận mọi người bị bỏ sẵn sàng ⇒ câu kia che mất lý do thật).
+  if (room.nextReadyAt && nowSec() < Number(room.nextReadyAt)) {
+    return { fail: E.invalidMsg("Đồng đội đang xem trận, chờ " + Math.ceil(Number(room.nextReadyAt) - nowSec()) + " giây") };
+  }
   if (!room.members.length) return { fail: E.invalidMsg("Phòng chưa có ai") };
   const noReady = room.members.filter((m) => !m.ready || !(m.heroes || []).length);
   if (noReady.length) return { fail: E.invalidMsg("Chưa sẵn sàng: " + noReady.map((m) => m.name || ("#" + m.pid)).join(", ")) };
