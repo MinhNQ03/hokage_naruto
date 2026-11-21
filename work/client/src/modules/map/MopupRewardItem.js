@@ -15,6 +15,9 @@ var MopupRewardItem = ccui.Widget.extend({
 
         var item = Config.item[obj.item_id];
         var equip = Config.equip[obj.item_id];
+        var itemImg = null;
+        if((obj.type == BOXDROPTYPE_ITEM || obj.type == BOXDROPTYPE_SOUL || obj.type == BOXDROPTYPE_CHIP) && !item) return;
+        if(obj.type == BOXDROPTYPE_EQUIP && !equip) return;
         if(obj.type == BOXDROPTYPE_ITEM)          // 道具
         {
             var itemImg = NumUnit.initImageTwo(0, 0, "#item_" + item.icon_id + ".jpg", "#item_frame_" + item.quality + ".png", this, 1);
@@ -38,6 +41,28 @@ var MopupRewardItem = ccui.Widget.extend({
             var itemImg = NumUnit.initImageTwo(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_WAR), "#item_frame_1.png", this, 2);
         }
 
+        else if(obj.type == BOXDROPTYPE_GOLD)
+        {
+            itemImg = NumUnit.initImageTwo(0, 0, UiRes.icon_gold_big, "#item_frame_1.png", this, 2);
+        }
+        else if(obj.type == BOXDROPTYPE_COIN)
+        {
+            itemImg = NumUnit.initImageTwo(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_STONE), "#item_frame_1.png", this, 2);
+        }
+        else if(obj.type == BOXDROPTYPE_PK)
+        {
+            itemImg = NumUnit.initImageTwo(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_PK), "#item_frame_1.png", this, 2);
+        }
+        else if(obj.type == BOXDROPTYPE_SP)
+        {
+            itemImg = NumUnit.initImageTwo(0, 0, UiRes.icon_sp_big, "#item_frame_1.png", this, 2);
+        }
+        else if(obj.type == BOXDROPTYPE_SHADOW)
+        {
+            itemImg = NumUnit.initImageTwo(0, 0, ConfigGoods2.getTexture(ConfigGoods2.PRICE_SHADOW), "#item_frame_1.png", this, 2);
+        }
+
+        if(!itemImg) return;
         var amount = NumUnit.initLabel(itemImg.width - 20, 15, itemImg, 26, obj.amount, cc.color.WHITE);
         if(obj.amount <= 1)
             amount.visible = false;

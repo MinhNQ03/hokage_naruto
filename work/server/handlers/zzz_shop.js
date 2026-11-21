@@ -180,18 +180,19 @@ module.exports = {
     } else if (GOODS_TYPE[type]) S.attr[GOODS_TYPE[type]] += n;
     // ArenaInfo.fightCount is the number of fights ALREADY used (PkView: còn lại = DAILY_FIGHTS
     // - fightCount), so buying extra fights lowers it instead of raising it.
-    else if (type === 3) S.arena.fight_count = Math.max(0, S.arena.fight_count - n);
+    // J365: mua lượt mới = bỏ thời gian chờ 10 phút của trận cuối (người dùng 21/11)
+    else if (type === 3) { S.arena.fight_count = Math.max(0, S.arena.fight_count - n); require("../live_state").setCd(S.getState(), "arena", 0); }
     // Lôi Đài: cùng nghĩa "số lượt ĐÃ dùng" (ShadowView còn lại = 5 - fightCount) nhưng là bộ đếm
     // RIÊNG (server/dark_arena.js) — trước đây goods2 12001 bị từ chối, và nếu gộp vào arena.fight_count
     // thì mua lượt Lôi Đài lại làm tăng lượt Đấu trường (J63/#137).
-    else if (type === 14) require("../dark_arena").addFights(n);
+    else if (type === 14) { require("../dark_arena").addFights(n); require("../live_state").setCd(S.getState(), "dark", 0); }
     // Cứ Điểm "Cướp tiếp N lần" (goods2 type 12, id 10001, value 5): bộ đếm PLUNDER_COUNT là số lượt
     // ĐÃ dùng hôm nay nên mua = giảm bộ đếm (mineral_state.addPlunderTurns). Hạn mức = số dòng goods2
     // type 12 mở với VIP hiện tại: hết dòng ⇒ goodsRow() null ⇒ E.buyLimit; dòng cần VIP cao hơn ⇒
     // E.noVip ở trên (ConfigData goods2: 21 dòng 10001, need_vip_lv 0..18, giá 10..150 KC).
     // J322: Liên server — goods2 15001 (type 17, 7v7/3v3) và 18001 (type 20, 1v1), value 3 lượt; bộ đếm lượt
     // RIÊNG của cross_arena (dayKey), không động tới Lôi Đài/Đấu trường thường.
-    else if (type === 17 || type === 20) { const CA = require("../cross_arena"); CA.addFights(S.getState(), CA.buyKind(S.getState(), id), n); }
+    else if (type === 17 || type === 20) { const CA = require("../cross_arena"); const kd = CA.buyKind(S.getState(), id); CA.addFights(S.getState(), kd, n); CA.clearBuyCd(S.getState(), kd); }
     else if (type === 12) MINERAL.addPlunderTurns(n);
     else if (type === 10) require("./zz_hero").addSkillPoints(n);
     // J338: làm mới tháp — "Trở về cấp 1 sau khi làm mới, cấp tối đa giữ nguyên"

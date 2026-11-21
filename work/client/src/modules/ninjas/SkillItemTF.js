@@ -44,12 +44,17 @@ var SkillItemTF = cc.Node.extend({
                     var hei = intro.getContentSize().height;
                     var intro2 = NumUnit.initLabel(20, 0, null, 20, self._skill.getSkillIntro(), gameColor.gold, null, 260, 0, 0, 1);
                     var hei2 = intro2.getContentSize().height;
+                    var curLv = self._skill.getLevel();
+                    var maxLen = ConfigGlobalVar.TF_SKILL_UPGRADE_COST_SOUL.split(",").length;
+                    var nextTxt = (curLv > maxLen) ? "Đã đạt cấp tối đa" : ("Cấp sau (Lv." + (curLv + 1) + "): " + self._skill.getSkillIntro(curLv + 1));
+                    var intro3 = NumUnit.initLabel(20, 0, null, 20, nextTxt, gameColor.gold, null, 260, 0, 0, 1);
+                    var hei3 = intro3.getContentSize().height + 6;
 
                     var target = cc.director.getRunningScene();
-                    self.popup = NumUnit.initScale9Sprite(0,0, 300, hei + hei2 + 40, target, 2,0,0,1);
+                    self.popup = NumUnit.initScale9Sprite(0,0, 300, hei + hei2 + hei3 + 40, target, 2,0,0,1);
                     var pY = self.skillImg.height;
-                    if ((self._skill.config.quality == 4 || self._skill.config.quality == 5) && self.skillImg.height - hei - hei2 < 0) {
-                        pY = hei + hei2 + 20;  // 最后一个技能 防止说明过长超出边框
+                    if ((self._skill.config.quality == 4 || self._skill.config.quality == 5) && self.skillImg.height - hei - hei2 - hei3 < 0) {
+                        pY = hei + hei2 + hei3 + 20;  // 最后一个技能 防止说明过长超出边框
                     }
 
                     var pos = ccui.Widget.prototype.getWorldPosition.call(self.skillImg);
@@ -58,6 +63,8 @@ var SkillItemTF = cc.Node.extend({
                     intro2.y = self.popup.height - hei - 20;
                     self.popup.addChild(intro);
                     self.popup.addChild(intro2);
+                    intro3.y = self.popup.height - hei - hei2 - 26;
+                    self.popup.addChild(intro3);
 
                     return true;
                 }
@@ -172,9 +179,11 @@ var SkillItemTF = cc.Node.extend({
             }
 
             var costStr =  cc.formatStr(LANSTR.SkillTFCost, costSoulList[level-1], costGoldList[level-1]);
-            NumUnit.confirmNew(costStr, function() {
+            var cfmMsg = costStr + "\nHiện tại Lv." + level + ": " + this._skill.getSkillIntro(level) +
+                "\nLên Lv." + (level + 1) + ": " + this._skill.getSkillIntro(level + 1);
+            NumUnit.confirmNew(cfmMsg, function() {
                 callBack();
-            }, this, 22);
+            }, this, 20);
         }, this);
         upBtn.setScale(0.9);
 

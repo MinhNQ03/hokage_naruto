@@ -433,6 +433,8 @@ function buyKind(st, goodsId) {
   return c === "3v3" ? "3v3" : "7v7";
 }
 function fightCount(st, kind) { return S.dayCount(kindOf(kind).dayKey); }
+// J365: mua lượt mới = bỏ thời gian chờ 10 phút của trận cuối (người dùng 21/11)
+function clearBuyCd(st, kind) { return LIVE.setCd(st, kindOf(kind).liveKind, 0); }
 // T12j [A3]: mốc chờ của Liên server là CÙNG nguồn với Đấu trường/Lôi Đài — `misc.chargesCd` do
 // live_state.setCd ghi (zz_arena lúc vào trận, zzz_charges lúc xoá chờ). Trước đây cross_arena giữ mốc
 // riêng ở misc.crossArena.lastFight nên CrossClearArenaFightCD trả 43003 "không có thời gian chờ" dù
@@ -1293,7 +1295,7 @@ async function dueAll(nowSec) {
 }
 
 module.exports = {
-  addFights, buyKind,
+  addFights, buyKind, clearBuyCd,
   MAIL_HOUR, MAIL_HOUR_7V7, MAIL_7V7_MAX_RANK, HOUR_POINT_7V7, SILVER_KEY_ID, FLOWER_ID, REWARD_7V7, COIN_BOX_TYPE, defaultRows1v1, defaultRows7v7Mail, splitOverrideMail, mailJob, flowerText, flowersOfBox, roses1v1, SILVER_KEY_7V7, COIN_7V7, silverKeys7v7, coin7v7, bandText, snapshotAll, bonusPoint7, Q_BAN, Q_BAN_MIN, BAN_MAX, hourRate, rateRows,   // T181: rule_vars.js đọc đúng hằng/bảng đang chạy
   NAME, CROSS_SERVER, KINDS, LEVELS, levelOf, maxLvOf, idle, data, save: dirty, ensureLoaded, saveAllCards, refreshCards, saveMyCard,
   open, status, info, matchFighters, ranks, allRankInfo, playerInfo, setLineup, history, historyInfo, clearCd,
