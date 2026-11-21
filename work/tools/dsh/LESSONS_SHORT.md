@@ -15,3 +15,4 @@
 - Test tự restart mock PHẢI đặt MOCK_RESET "" trong env con: regress.sh export MOCK_RESET=1 ⇒ restart xoá DB test (t28b 2026-11-07).
 - J152 (12/11): đề click đòi 1884x827 không cần ⇒ 6M token chỉnh Chrome. Kiểm logic dùng kích thước mặc định; tỉ lệ điện thoại chỉ cho lỗi bố cục (click/README.md mục Kích thước màn).
 - UI/icon/ảnh mới: KHÔNG reload+đăng nhập mỗi vòng — dùng work/tools/click/ui_live.js (nạp lại code vào trang đang chạy, ~2 s/vòng, chụp JPG nhỏ); click thật chỉ 1 lần cuối (T165: job vision reload mỗi vòng ⇒ chậm, tốn token).
+- (21/11 J356e) Claude KHÔNG commit/sửa file trong clone của job đang chạy: supervise coi commit mới + báo cáo cũ là 'xong' và giết job (đã chặn bằng code 061f56ac, nhưng vẫn tránh).

@@ -332,3 +332,4 @@ J338: làm mới Tháp Vô Cực/Tháp Mở rộng 1 lượt/THÁNG theo `reset_
 - Hiệu chỉnh: diff_hp 10/11/13/30 · diff_atk 1/3/5/5.5 · diff_def 1/1/1.2/1.5 · kaguya_hp_share 0.25; boss ra chiêu 39–260 lần/trận ở cả 15 ô (trước: d4 5 mạnh 1,7 chiêu).
 - coboss_calib.js chạy song song bằng fork (CALIB_JOBS): 15,1 s → 9,6 s; t356 35/0, t181 PASS (coboss.kaguya_hp_share vào NOT_RULE_TEXT).
 - CÒN ĐỎ t279 81/2 · t294 9/2 · t295 16/2: đội test cấp 60 gây 0 sát thương ⇒ luật J356c hoàn chìa/thành lượt trợ giúp. Cần người dùng chốt hạ Kaguya hay sửa 3 bài test (xem reports/J356.md mục J356e/f).
+- J356 (21/11, DeepSeek J356b–f + Claude): Huyết Nguyệt boss 2 đơn vị (Raid gốc), ô theo người, hệ số tăng dần, người góp ít = trợ giúp, khoá trận đang chiếu; công tắc kaguya_enabled; run_par.sh + calib song song; supervise/stop_job sửa giết oan. Gộp master 3685ff6b, 9 test coboss xanh. Chờ update.sh + gói nóng CoBossHub.
