@@ -14,7 +14,8 @@ new)
   git -C "$M" worktree add -q --no-checkout -b "task/$id-$name" "$d" master
   git -C "$d" sparse-checkout set --no-cone '/*' '!/work/ipa/' '!/work/venv/' '!/work/tools/reports/' '!/work/tools/playtest/'
   git -C "$d" checkout -q
-  ln -sfn "$M/work/server/node_modules" "$d/work/server/node_modules"
+  # node_modules có phần được git theo dõi (thiếu pg-protocol/dist, esm…) ⇒ ln sẽ lồng sai; chép bù phần thiếu
+  rsync -a --ignore-existing "$M/work/server/node_modules/" "$d/work/server/node_modules/"
   echo "OK $d"; df -h ~ | tail -1 ;;
 clean)
   yes=${1:-}; mh=$(git -C "$M" rev-parse master); mkdir -p "$ROOT/_patches"
