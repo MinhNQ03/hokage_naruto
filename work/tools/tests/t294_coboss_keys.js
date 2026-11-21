@@ -59,6 +59,8 @@ async function solo(p, heroes) {
   await H.prepare(); await H.startMock(); await H.startAdmin(); await H.loginAdmin();
   ADMIN_ID = Number((await pg("SELECT id FROM admin_users ORDER BY id LIMIT 1"))[0].id);
   await setTune("min_members_1", 1);   // J356b 21/11: t294 do chia/sat thuong bang phong 1 nguoi; luat ">=2 nguoi" do t318/t356 kiem
+  // J356 (21/11): boss 2 đơn vị đánh mạnh ⇒ đội test cấp 60 chết trước khi gây sát thương ⇒ luật J356c (0 sát thương = lượt trợ giúp + hoàn chìa) che mất điều bài này kiểm (kinh tế chìa/lượt). Tắt Kaguya (boss 1 đơn vị như trước J356e, A/B J356f: xanh) — bài này KHÔNG kiểm cân bằng/boss 2 đơn vị (t356 + coboss_calib kiểm).
+  await setTune("kaguya_enabled", 0);
   await setTune("per_member_slots", 5);   // J356b 21/11: bai cu do chia/sat thuong voi 5 ninja/nguoi (luat 1 o/nguoi do t356/t295/t279 kiem)
   const A = await H.playAs(1, "g294a" + STAMP);
   const heroes = await heroIds(A);

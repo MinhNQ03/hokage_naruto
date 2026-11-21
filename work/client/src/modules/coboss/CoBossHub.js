@@ -854,7 +854,12 @@ var CoBossHub = BaseLayer.extend({
                 self.request('CoBossStart', []);
             }, (few || locked) ? 'phu' : undefined);
             // Còn khoá ⇒ vẽ lại mỗi giây để nhãn đếm ngược chạy (render() dựng lại `_content`, an toàn).
-            if (locked) this.scheduleOnce(function () { if (!self._closed) self.render(); }, 1);
+            // Một vòng hẹn giờ duy nhất: render() còn được gọi bởi push/poll ⇒ mỗi lần gọi lại hẹn thêm sẽ cộng dồn
+            // nhiều vòng vẽ lại song song trong ~95 s chờ (giật trên máy yếu).
+            if (locked && !this._nrTick) {
+                this._nrTick = true;
+                this.scheduleOnce(function () { self._nrTick = false; if (!self._closed) self.render(); }, 1);
+            }
             this.button('ĐỔI MỨC', 880, 402, 160, 26, function () {
                 var ds = (self._info && self._info.diffs) || [], nx = 0;
                 for (var k = 1; k <= 4 && !nx; k++) { var cand = (Number(room.diff) + k - 1) % 4 + 1; for (var q = 0; q < ds.length; q++) if (Number(ds[q].id) === cand && ds[q].unlocked) nx = cand; }

@@ -58,6 +58,9 @@ const goldOf = (p) => Number(D(rpc(p, "PlayerInfo")).player_attr && D(rpc(p, "Pl
 
 (async () => {
   await H.prepare(); await H.startMock(); await H.startAdmin(); await H.loginAdmin();
+  // J356 (21/11): boss 2 đơn vị đánh mạnh ⇒ đội test cấp 60 chết trước khi gây sát thương ⇒ luật J356c (0 sát thương = lượt trợ giúp + hoàn chìa) che mất điều bài này kiểm (kinh tế chìa/lượt). Tắt Kaguya (boss 1 đơn vị như trước J356e, A/B J356f: xanh) — bài này KHÔNG kiểm cân bằng/boss 2 đơn vị (t356 + coboss_calib kiểm).
+  { const r = await H.api.post("/api/tunables", { key: "coboss.kaguya_enabled", value: 0, reason: "T295 J356" }); if (r.status !== 200) throw new Error("đặt kaguya_enabled lỗi " + r.status); }
+  await new Promise((r) => setTimeout(r, 450));
   ADMIN_ID = Number((await pg("SELECT id FROM admin_users ORDER BY id LIMIT 1"))[0].id);
   const A = await player("a", [10010]), B = await player("b", [10020, 10040]), C = await player("c", [10030]);
   check(A.heroes.length >= 1 && B.heroes.length >= 1 && C.heroes.length >= 1, "3 tài khoản đủ ninja cho ô mỗi người 1 ninja", [A.heroes.length, B.heroes.length, C.heroes.length].join("/"));

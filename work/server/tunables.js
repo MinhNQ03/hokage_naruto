@@ -893,6 +893,12 @@ const DEFS = {
     src: "J356e — RAID gốc: boss = 2 đơn vị Kaguya + Vĩ thú (odyssey_raid.js:6-9 · shinobi_raid.js:7-10)",
     warn: null,
   },
+  "coboss.kaguya_enabled": {
+    def: 1, min: 0, max: 1, unit: "bật/tắt", step: 1,
+    desc: "Hợp Kích: 1 = boss 2 đơn vị (Vĩ thú + Kaguya, chống bị khoá khống chế khi phòng đông); 0 = chỉ Vĩ thú nhận trọn máu (công tắc khẩn cấp, không cần deploy).",
+    src: "J356e — RAID gốc: boss = 2 đơn vị Kaguya + Vĩ thú (odyssey_raid.js:6-9 · shinobi_raid.js:7-10)",
+    warn: null,
+  },
   "coboss.diff_atk_1": {
     def: 1, min: 0.1, max: 100, unit: "×công", step: 0.1,
     desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 1.",

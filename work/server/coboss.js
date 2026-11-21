@@ -133,10 +133,11 @@ function bossTeam(diff, t) {
   // Chia TỔNG máu: Kaguya `kaguya_hp_share` (mặc định 0.4), Vĩ thú phần còn lại. Đơn vị ĐẦU vẫn là
   // Vĩ thú để tên + ảnh boss của tuần (weekInfo) không đổi.
   const share = Math.max(0, Math.min(0.9, Number(T("kaguya_hp_share")) || 0));
-  const kaguyaHp = Math.max(1, Math.floor(pool * share));
+  const kg = Number(T("kaguya_enabled")) ? kaguyaRec(base) : null;
+  // Thiếu Kaguya trong ConfigData ⇒ Vĩ thú nhận TRỌN máu (tổng máu boss không bao giờ hụt).
+  const kaguyaHp = kg ? Math.max(1, Math.floor(pool * share)) : 0;
   const beastHp = Math.max(1, pool - kaguyaHp);
   const out = [scale(Object.assign({}, base), beastHp)];
-  const kg = kaguyaRec(base);
   if (kg) out.push(scale(kg, kaguyaHp));
   return out;
 }
