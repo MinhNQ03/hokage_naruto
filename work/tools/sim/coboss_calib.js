@@ -119,6 +119,7 @@ const framesOf = (rec) => Object.keys(rec).filter((k) => /^\d+$/.test(k)).map(Nu
 function measure(fd, atk, spans, bossHp) {
   const rec = parseFd(fd);
   const d = rec.d || {};
+  const dKeys = Object.keys(d);
   const total = spans.map((sp) => {
     let x = 0; for (let i = 0; i < sp.n; i += 1) x += Math.max(0, Number(d[String(sp.from + i + 1)]) || 0);
     return Math.round(x);
@@ -140,7 +141,7 @@ function measure(fd, atk, spans, bossHp) {
   // Máu boss THẬT mà engine dựng (frame đầu) — tunable chỉ là đầu vào, engine có thể tính lại từ snapshot.
   const f0 = ((rec[String(fr.length ? fr[0] : 0)] || {}).p) || {};
   const bossHp0 = Math.max(0, Number((f0[String(atk.length + 1)] || [0, 0, 0])[2]) || 0);
-  return { dmg: total, total: total.reduce((a, b) => a + b, 0), boss, bossHp0, dead, secs: +(last / 1000).toFixed(0), bossHpPct: Math.round(1000 * (1 - bossHpLeft / (bossHp0 || bossHp || 1))) / 10 };
+  return { dmg: total, total: total.reduce((a, b) => a + b, 0), boss, bossHp0, dead, dKeys, secs: +(last / 1000).toFixed(0), bossHpPct: Math.round(1000 * (1 - bossHpLeft / (bossHp0 || bossHp || 1))) / 10 };
 }
 
 (async () => {
@@ -148,6 +149,15 @@ function measure(fd, atk, spans, bossHp) {
   const rows = [];
   console.log('# ninja: ' + ids.map((i) => i + '(lv' + C[i].lv + ',' + C[i].byPower.length + ')').join(' '));
   console.log('# strong: ' + STRONG.map((m) => { const r = C[m.cid].byPower[m.from]; return m.cid + '[' + m.from + ']=h' + (r ? (r.hero_id !== undefined ? r.hero_id : r.id) : 'NA') + '/p' + (r ? Math.round(SNAP.heroPower(r)) : 0); }).join(' ') + ' | lv40: ' + [W42, W43].map((m) => m.cid + '=h' + (C[m.cid].byPower[0] ? (C[m.cid].byPower[0].hero_id !== undefined ? C[m.cid].byPower[0].hero_id : C[m.cid].byPower[0].id) : 'NA')).join(' '));
+  // J356d — chỉ số hai bên: boss (sau diff_atk/diff_def) và ninja mạnh nhất, để thấy vì sao 1 đòn boss bé.
+  if (opt('dump', '')) {
+    const stat = (r, tag) => console.log('# ' + tag + ' h' + (r.hero_id !== undefined ? r.hero_id : r.id) + ' hp=' + Math.round(r.maxhp || r.hp || 0) +
+      ' atk=' + Math.round(r.atk || 0) + ' mp=' + Math.round(r.mp || 0) + ' def=' + Math.round(r.def || 0) + ' mp_def=' + Math.round(r.mp_def || 0));
+    for (let d = 1; d <= 4; d += 1) { const bt = CB.bossTeam(d, Math.floor(Date.now() / 1000)); if (bt.length) stat(bt[0], 'boss d' + d); }
+    for (const m of STRONG) { const r = C[m.cid].byPower[m.from]; if (r) stat(r, 'ninja ' + m.cid + '[' + m.from + ']'); }
+    for (const m of [W42, W43]) { const r = C[m.cid].byPower[m.from]; if (r) stat(r, 'ninja ' + m.cid + '[0]'); }
+    process.exit(0);
+  }
   for (let d = 1; d <= 4; d += 1) {
     if (only && Number(only) !== d) continue;
     for (const name of Object.keys(COMPS[d])) {
@@ -155,7 +165,7 @@ function measure(fd, atk, spans, bossHp) {
       const ms = membersOf(COMPS[d][name]);
       const { atk, spans } = room(ms);
       if (!atk.length) { console.log('# bỏ ' + d + '/' + name + ' (thiếu ninja)'); continue; }
-      let w = 0, secs = 0, dmg = 0, dead = 0, bossHp = 0, hp0 = 0;
+      let w = 0, secs = 0, dmg = 0, dead = 0, bossHp = 0, hp0 = 0, bdmg = 0;
       for (let s = 1; s <= N; s += 1) {
         const def = CB.bossTeam(d, Math.floor(Date.now() / 1000));
         if (!def.length) throw new Error('bossTeam rỗng d=' + d);
@@ -163,10 +173,12 @@ function measure(fd, atk, spans, bossHp) {
         const r = await SIM.simulate({ atk, def, seed: 910000 + d * 1000 + s * 7919 }, {});
         const m = measure(r.fightData, atk, spans, bossHp);
         if (Number(r.result) === 1 || r.result === true) w += 1;
-        secs += m.secs; dmg += m.total; dead += m.dead.reduce((a, b) => a + b, 0); hp0 += m.bossHp0;
-        rows.push({ phase: PHASE, set: setStr, d, comp: name, seed: s, bossHp, win: Number(r.result) === 1 || r.result === true ? 1 : 0, secs: m.secs, totalDmg: m.total, perPlayer: m.dmg, dead: m.dead, bossHpPct: m.bossHpPct });
+        secs += m.secs; dmg += m.total; dead += m.dead.reduce((a, b) => a + b, 0); hp0 += m.bossHp0; bdmg += m.boss;
+        rows.push({ phase: PHASE, set: setStr, d, comp: name, seed: s, bossHp, win: Number(r.result) === 1 || r.result === true ? 1 : 0, secs: m.secs, totalDmg: m.total, perPlayer: m.dmg, dead: m.dead, bossHpPct: m.bossHpPct, bossDmg: m.boss, dKeys: m.dKeys });
       }
-      console.log(JSON.stringify({ phase: PHASE, set: setStr, d, comp: name, people: spans.length, ninja: atk.length, bossHp, win: Math.round(100 * w / N), secs: Math.round(secs / N), totalDmg: Math.round(dmg / N), deadTotal: +(dead / N).toFixed(1), bossHp0: Math.round(hp0 / N) }));
+      // J356d — SÁT THƯƠNG BOSS GÂY RA (fightData.d của unit boss) + sát thương/giây, để đo "boss có đánh đau không".
+      const avgSecs = Math.round(secs / N) || 1;
+      console.log(JSON.stringify({ phase: PHASE, set: setStr, d, comp: name, people: spans.length, ninja: atk.length, bossHp, win: Math.round(100 * w / N), secs: avgSecs, totalDmg: Math.round(dmg / N), deadTotal: +(dead / N).toFixed(1), bossHp0: Math.round(hp0 / N), bossDmg: Math.round(bdmg / N), bossDps: Math.round(bdmg / N / avgSecs) }));
     }
   }
   if (OUT) { fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n'); console.log('# ghi ' + rows.length + ' dòng → ' + OUT); }

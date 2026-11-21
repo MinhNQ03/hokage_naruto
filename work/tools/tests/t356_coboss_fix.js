@@ -280,6 +280,15 @@ async function startFight(host, others, tag) {
     check(!!r4 && r4.win === false, "hai người không đủ sức ⇒ THUA (không phải muốn là thắng)",
       JSON.stringify({ win: r4 && r4.win, hp: r4 && r4.bossHpPct }));
 
+  // ===== 6. J356d 21/11 — ba dãy hệ số độ khó KHÔNG được GIẢM (Odyssey nhân CÙNG hệ số cho máu/công/thủ) ===
+  const TDEF = require(path.join(__dirname, "../../server/tunables")).DEFS;
+  for (const kind of ["hp", "atk", "def"]) {
+    const seq = [1, 2, 3, 4].map((i) => Number(((TDEF["coboss.diff_" + kind + "_" + i] || {}).def)));
+    const down = [1, 2, 3].filter((i) => !(seq[i] >= seq[i - 1]));
+    check(seq.every((v) => Number.isFinite(v) && v > 0) && down.length === 0,
+      "J356d 21/11 — dãy diff_" + kind + "_1..4 KHÔNG giảm dần", seq.join(" / ") + (down.length ? " GIẢM tại " + down : ""));
+  }
+
   await setTune("boss_hp_base", 100000); await setTune("min_share_pct", 5);
   H.pass = passes; H.fail = fails;
   console.log("TỔNG: " + passes + " PASS / " + fails + " FAIL");
