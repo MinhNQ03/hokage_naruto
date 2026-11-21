@@ -20,7 +20,10 @@ while kill -0 $wp 2>/dev/null; do
     [ $restarts -ge 2 ] && { log "đã chạy lại 2 lần, bỏ"; break; }
     restarts=$((restarts+1)); tmp=$(mktemp); cat "$pf" > "$tmp"; echo "LÀM TIẾP (lần trước bị treo, đã dừng): git log/diff trước, giữ phần đã làm, làm nốt, commit, báo cáo rồi DỪNG." >> "$tmp"; run "$tmp"; continue
   fi
-  if [ "$h" != "$base" ] && [ -n "${REPORT:-}" ] && [ -f "$clone/$REPORT" ] && [ $(( now - lastc )) -gt $(( IDLE*60 )) ]; then
+  # 21/11 J356e: báo cáo phải được job SỬA SAU lúc bắt đầu (báo cáo cũ của job trước + một commit tay của
+  # Claude từng bị coi là "xong" ⇒ giết job đang làm dở) và cây làm việc phải sạch (còn sửa dở = chưa xong).
+  if [ "$h" != "$base" ] && [ -n "${REPORT:-}" ] && [ -f "$clone/$REPORT" ] && [ "$(stat -c %Y "$clone/$REPORT")" -gt "$t0" ] \
+     && [ -z "$(git -C "$clone" status --porcelain --untracked-files=no)" ] && [ $(( now - lastc )) -gt $(( IDLE*60 )) ]; then
     log "đã commit + có báo cáo, ${IDLE}′ không commit thêm ⇒ dừng (xong mà không tự dừng)"; kill $wp 2>/dev/null; bash "$D/stop_job.sh" "$(basename "$clone")" >/dev/null 2>&1; break
   fi
   [ $(( now - t0 )) -gt $(( MAXMIN*60 )) ] && { log "QUÁ GIỜ ${MAXMIN}′ ⇒ dừng"; kill $wp 2>/dev/null; bash "$D/stop_job.sh" "$(basename "$clone")" >/dev/null 2>&1; break; }

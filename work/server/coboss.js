@@ -98,22 +98,47 @@ const diffAtk = (d) => T("diff_atk_" + Math.min(4, Math.max(1, Math.floor(Number
 const diffDef = (d) => T("diff_def_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))));
 
 // Đội boss của trận: 1 đơn vị Vĩ thú (đúng đội hình boss nhóm), máu = boss_hp_base × diff_hp.
+// J356e — ĐỘI BOSS = 2 ĐƠN VỊ, đúng khuôn RAID gốc "Kaguya + Vĩ thú"
+// (odyssey_raid.js:6-9 · shinobi_raid.js:7-10). Trước đây chỉ 1 đơn vị: 5 ninja + chiêu phụ đẩy/cứng
+// nó liên tục (đo J356e d4 5 người: bị khoá 79 % trận, chỉ ra chiêu 1.7 lần/trận) nên boss gần như không đánh.
+const KAGUYA_ID = 17001;   // "Kaguya Otsutsuki" — ConfigData hero 17001
+
+function kaguyaRec(like) {
+  const lv = Math.max(1, Math.floor(Number(like && like.lv) || 1));   // cùng cấp Vĩ thú của tuần
+  const qs = (S.heroQualities && S.heroQualities[KAGUYA_ID]) || [];
+  const q = qs.length ? Math.max(...qs) : Math.max(1, Math.floor(Number(like && like.quality) || 1));
+  const rec = S.npcHeroQ(KAGUYA_ID, lv, q);
+  if (!rec) return null;
+  rec.lv = lv;
+  return Object.assign({}, rec);
+}
+
 function bossTeam(diff, t) {
   const wi = weekIdx(t);
   const tier = (wi % BOSS_NAMES.length) + 1;
-  const pool = Math.max(1, Math.floor(T("boss_hp_base") * diffHp(diff)));
+  const pool = Math.max(1, Math.floor(T("boss_hp_base") * diffHp(diff)));   // TỔNG máu cả đội boss
   const base = GB.teamFor(tier, pool)[0];
   if (!base) return [];
-  const rec = Object.assign({}, base);
   const a = diffAtk(diff);
   const df = diffDef(diff);
-  rec.hp = pool;
-  rec.maxhp = pool;
-  rec.atk = Math.round((Number(rec.atk) || 0) * a);
-  rec.mp = Math.round((Number(rec.mp) || 0) * a);
-  rec.def = Math.round((Number(rec.def) || 0) * df);
-  rec.mp_def = Math.round((Number(rec.mp_def) || 0) * df);
-  return [rec];
+  const scale = (rec, hp) => {
+    rec.hp = hp;
+    rec.maxhp = hp;
+    rec.atk = Math.round((Number(rec.atk) || 0) * a);
+    rec.mp = Math.round((Number(rec.mp) || 0) * a);
+    rec.def = Math.round((Number(rec.def) || 0) * df);
+    rec.mp_def = Math.round((Number(rec.mp_def) || 0) * df);
+    return rec;
+  };
+  // Chia TỔNG máu: Kaguya `kaguya_hp_share` (mặc định 0.4), Vĩ thú phần còn lại. Đơn vị ĐẦU vẫn là
+  // Vĩ thú để tên + ảnh boss của tuần (weekInfo) không đổi.
+  const share = Math.max(0, Math.min(0.9, Number(T("kaguya_hp_share")) || 0));
+  const kaguyaHp = Math.max(1, Math.floor(pool * share));
+  const beastHp = Math.max(1, pool - kaguyaHp);
+  const out = [scale(Object.assign({}, base), beastHp)];
+  const kg = kaguyaRec(base);
+  if (kg) out.push(scale(kg, kaguyaHp));
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -826,7 +851,7 @@ function prepare(room, reqId) {
   }
   const job = {
     id: nextId(sid), sid, code: room.code, diff, at: t, playAt: t + Math.max(1, Math.round(T("play_delay_sec"))),
-    room, atk: flat, def, spans, plan, mode: {}, reqId, seed: (t * 7919) % 2147483647, bossHp: Number(def[0].hp) || 1,
+    room, atk: flat, def, spans, plan, mode: {}, reqId, seed: (t * 7919) % 2147483647, bossHp: def.reduce((x, r) => x + (Number(r.hp) || 0), 0) || 1,   // J356e — TỔNG máu đội boss (2 đơn vị)
     bossName: weekInfo(t).boss.name, fightData: "", win: false, bossHpPct: 0,
   };
   for (const pl of plan) job.mode[pl.m.pid] = pl.mode;

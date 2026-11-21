@@ -887,6 +887,12 @@ const DEFS = {
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
   },
+  "coboss.kaguya_hp_share": {
+    def: 0.4, min: 0, max: 0.9, unit: "phần máu", step: 0.05,
+    desc: "Hợp Kích: phần TỔNG máu boss chia cho KAGUYA (đơn vị boss thứ 2); phần còn lại cho Vĩ thú của tuần. Đổi số này KHÔNG đổi tổng máu boss, chỉ đổi độ dày từng đơn vị.",
+    src: "J356e — RAID gốc: boss = 2 đơn vị Kaguya + Vĩ thú (odyssey_raid.js:6-9 · shinobi_raid.js:7-10)",
+    warn: null,
+  },
   "coboss.diff_atk_1": {
     def: 1, min: 0.1, max: 100, unit: "×công", step: 0.1,
     desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 1.",
