@@ -84,3 +84,13 @@ for (const q of ['green', 'blue', 'purple', undefined]) { const f = fails.filter
   for (const x of f) console.log([x.id, x.name, x.q, '*' + x.star, x.eff, 'exp', x.expected, 'got', x.got].join(' | ')); }
 if (process.env.DBG) for (const id of [110201, 110202, 110203, 110206]) console.log(id, JSON.stringify(delta[id]));
 process.exitCode = fail ? 1 : 0;
+// J357b: reply UpgradeNinjaTool — món mới phải là type 13 (BOXDROPTYPE_NINJA_TOOL) thì PartnerNinjaToolPopup
+// mới vẽ được (type 1 ⇒ findItem null ⇒ văng lỗi, client không làm mới danh sách). Gọi thẳng handler.
+{ const G = require(path.join(ROOT, 'server/handlers/zzz_hero_growth'));
+  const st = S.makeState(); S.setState(st);
+  st.tools[110201] = 3; st.attr.gold = 1e8; st.attr.stone = 1e6; st.items[10630] = 5;
+  const r = G.UpgradeNinjaTool([110201, '110201,110201']);
+  const first = r && r.items && r.items[0];
+  const ok = !!first && first.type === 13 && first.item_id === 110202 && (st.tools[110202] || 0) >= 1;
+  console.log((ok ? 'PASS' : 'FAIL') + ' UpgradeNinjaTool reply món mới type 13 + vào túi: ' + JSON.stringify(r && r.items));
+  if (ok) pass++; else { fail++; process.exitCode = 1; } }

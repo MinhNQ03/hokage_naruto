@@ -135,7 +135,10 @@ module.exports = {
     S.attr.gold -= gold;
     S.attr.stone -= stone;
     if (itemId && itemNum) S.addItem(itemId, -itemNum);
-    const items = [{ type: 1, item_id: target, amount: 1 }];
+    // J357: popup PartnerNinjaToolPopup vẽ theo `type` (ConfigBoxDrop.js): 13 = BOXDROPTYPE_NINJA_TOOL đọc
+    // Config.ninja_tool. Trả 1 (vật phẩm) ⇒ findItem(110202) = null ⇒ văng lỗi :48, client bỏ dở cập nhật danh
+    // sách + đóng cửa sổ ⇒ người chơi tưởng "lên sao không ăn" (prod 20/11: 7 lần lerr key=UpgradeNinjaTool).
+    const items = [{ type: 13, item_id: target, amount: 1 }];
     S.addTool(target, 1);
     const bonus = cfg.forge_box ? S.drawFrom(Number(cfg.forge_box)) : null;
     if (bonus) { S.grant(bonus); items.push(bonus); }
