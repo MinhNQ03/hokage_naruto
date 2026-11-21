@@ -16,6 +16,20 @@ var NoEndRewardBoxItem = cc.Layer.extend({
     index : 0,
 
 
+    // J359: cùng phép với server towerVcRows/towerVcPumpkin (zz_modes.js): Bí đỏ rương Tháp Vô Cực theo tầng.
+    towerVcRows : function (rows, layer, cfg) {
+        var base = Number(cfg.pumpkin_base) || 0, step = Math.max(1, Number(cfg.pumpkin_step) || 1);
+        var n = base > 0 ? Math.min(Number(cfg.pumpkin_cap) || 0, base + Math.floor((Math.max(1, Number(layer) || 1) - 1) / step)) : 0;
+        var out = [];
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            if (Number(r.type) == 1 && Number(r.item_id) == 10140) continue;
+            out.push({type: r.type, item_id: r.item_id, amount: r.amount});
+        }
+        if (n > 0) out.push({type: 1, item_id: 10140, amount: n});
+        return out;
+    },
+
     // Cùng phép biến đổi với server towerExRows (zz_modes.js): hiển thị == nhận.
     towerExRows : function (rows, cfg) {
         var out = [], hasPumpkin = false;
@@ -40,11 +54,12 @@ var NoEndRewardBoxItem = cc.Layer.extend({
         return out;
     },
 
-    ctor : function (chapterId, difficult, towerEx) {
+    ctor : function (chapterId, difficult, towerEx, towerVc) {
         this._super();
         this._chapterId = chapterId;
         this._difficult = difficult
         this._towerEx = towerEx || null;
+        this._towerVc = towerVc || null;
         this.initBoxClose(1);
     },
 
@@ -90,6 +105,7 @@ var NoEndRewardBoxItem = cc.Layer.extend({
             // Use server-granted amounts; old servers retain their original display.
             var rewards = (data.data && data.data.rewards) || Config.box_drop[boxId];
             if (!(data.data && data.data.rewards) && this._towerEx && rewards) rewards = this.towerExRows(rewards, this._towerEx);
+            if (!(data.data && data.data.rewards) && this._towerVc && rewards) rewards = this.towerVcRows(rewards, this._chapterId - 85000, this._towerVc);
             var layer = new NOEndRewardView(rewards);
             target.addChild(layer, 1);
 

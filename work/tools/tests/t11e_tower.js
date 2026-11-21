@@ -168,8 +168,8 @@ const beforeBox = snapshot();
 const ob = handlers.OpenNoEndTowerBox([10]);
 const dOb = delta(beforeBox, snapshot());
 const wantOb = expectOf(boxRows(box100));
-check(!ob.error && (ob.rewards || []).length === boxRows(box100).length &&
-  dOb.gold === wantOb.gold && dOb.stone === wantOb.stone && dOb.itemSum === wantOb.itemSum && Number(ob.status) === 0,
+check(!ob.error && (ob.rewards || []).length === boxRows(box100).length + 1 /* J359: +1 Bí đỏ tầng 1 */ &&
+  dOb.gold === wantOb.gold && dOb.stone === wantOb.stone && dOb.itemSum === wantOb.itemSum + 1 && Number(ob.status) === 0,
   "#92 rương tháp vô hạn = cả rương " + box100 + " (chapter_box 85001): +" + dOb.gold + " vàng, +" + dOb.stone +
   " KC, +" + dOb.itemSum + " vật phẩm, status về 0");
 const ob2 = handlers.OpenNoEndTowerBox([10]);

@@ -34,6 +34,7 @@ var RuleText = (function () {
         // J338b: giá 1 lần làm mới Tháp mở rộng (11-14) — gương của tunables tower_ex.refresh_kc
         // (server/rule_vars.js tower_ex_refresh_kc); dùng khi chưa nhận được RuleVars.
         tower_ex_refresh_kc: 5000,
+        tower_vc_pumpkin_base: 1, tower_vc_pumpkin_step: 5, tower_vc_pumpkin_cap: 15, tower_vc_cap_layer: 71,
         // J274 — Liên server 3v3 (server/rule_vars.js: cs3_*)
         cs3_teams: 3, cs3_team_size: 5, cs3_awake_need: 15, cs3_daily: 5,
         cs3_cd_min: 10, cs3_mail_hour: 22, cs7_mail_hour: 22, cs3_open_lv: 70, cs3_clear_cd_stone: 100,
@@ -137,6 +138,9 @@ var RuleText = (function () {
         // Khoáng sản (MineralExplain.js)
         MineralExplain_2: "2. Thời gian khai thác là {mineral_dig_h} giờ, {mineral_protect_h} giờ đầu sẽ không bị cướp.",
         MineralExplain_6: "6. Lượng cướp được sẽ bằng {mineral_plunder_pct}% số tài nguyên đã khai thác.",
+        // J359: Tháp Vô Cực (NoEndRuleView.js:42) thêm dòng Bí đỏ mỗi tầng (tunables tower_vc.*).
+        NoEndRuleText:
+            "1. Tháp Vô Cực sẽ không được thiết lập lại, người chơi có thể tiếp tục thử thách.\n2. Đội hình phòng thủ cố định. Sẽ có một giai đoạn khó hơn sau mỗi 5 cấp độ.\n3. Sẽ có một số hạn chế đối với các anh hùng sẽ được luân phiên mỗi 1 giai đoạn: ninja chỉ Konoha, Ninja không phải Konoha, ninja chỉ Akatsuki và các tổ chức khác. Chu kỳ sẽ thiết lập lại sau mỗi 20 giai đoạn.\n4. Sẽ không có tổn thất hoặc tiêu hao trong trận chiến Tháp Vô cực, những anh hùng bị đánh bại sẽ được hồi sinh sau trận chiến và bạn có thể thách đấu lại bằng cách sử dụng những anh hùng tương tự.\n5. Sẽ có phần thưởng lớn cho các thử thách thành công. Tất cả các thành viên của guild sẽ nhận được một gói quà mỗi khi người chơi hoàn thành 20 màn.\n6. Mỗi tầng nhận Bí đỏ: tầng 1–{tower_vc_pumpkin_step} ×{tower_vc_pumpkin_base}, cứ mỗi {tower_vc_pumpkin_step} tầng +1, tối đa ×{tower_vc_pumpkin_cap} (từ tầng {tower_vc_cap_layer})",
         // Tháp mở rộng (NoEndRuleView.js:45-57): bỏ mâu thuẫn "không làm mới miễn phí/chỉ kim cương" vs "1 lần mỗi tháng".
         NoEndTowerEX_Rule1:
             "Chỉ những ninja bình thường mới có thể thách thức Tháp thường, nhưng đừng đánh giá thấp họ!\n" +

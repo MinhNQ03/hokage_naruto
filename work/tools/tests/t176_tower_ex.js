@@ -46,9 +46,9 @@ function openLayer(d, n) {
         `d=${d} ải ${ch} (${name}): Bí +${r.d.p}, Chìa +${r.d.k}, vàng +${r.d.gold}, KC +${r.d.stone}`);
     }
   }
-  // đối chứng d=10: y như config
+  // đối chứng d=10: y như config (trừ Bí đỏ theo tầng — J359, xem t359_vocuc_pumpkin.js)
   { const r = openLayer(10, 1), rows = rowsOf(85001);
-    check(!r.ob.error && r.d.p === amt(rows, 1, 10140) && r.d.k === amt(rows, 1, 10420) && r.d.gold === amt(rows, 4), "d=10 y như config (Bí " + r.d.p + ", Chìa " + r.d.k + ")"); }
+    check(!r.ob.error && r.d.p === 1 /* J359: Tháp Vô Cực tầng 1 = 1 Bí (tower_vc.*) */ && r.d.k === amt(rows, 1, 10420) && r.d.gold === amt(rows, 4), "d=10 y như config (Bí " + r.d.p + ", Chìa " + r.d.k + ")"); }
   // đổi tunable
   await setTune({ "tower_ex.pumpkin": 7, "tower_ex.silver_key": 0, "tower_ex.gold_mul": 2 });
   { const n = find(12, hasKey), ch = 95000 + n, rows = rowsOf(ch), r = openLayer(12, n);

@@ -529,6 +529,24 @@ const DEFS = {
     desc: "Tầng Thủ Lĩnh 5/10/15/20/25/30/35: phẩm cộng thêm, tối đa 7; đội cùng hero.type hợp lệ qua engine.",
     src: "work/server/handlers/zz_modes.js towerLayer; người dùng J248 15/11",
   },
+  "tower_vc.pumpkin_base": {
+    def: 1, min: 0, max: 1000, unit: "Bí đỏ",
+    desc: "Tháp Vô Cực (độ khó 10): số Bí đỏ (item 10140) trong rương tầng 1..step. Số Bí = min(cap, base + floor((tầng-1)/step)). 0 = tắt Bí đỏ.",
+    src: "work/server/handlers/zz_modes.js towerVcRows; J359",
+    warn: null,
+  },
+  "tower_vc.pumpkin_step": {
+    def: 5, min: 1, max: 1000, step: 1, unit: "tầng",
+    desc: "Tháp Vô Cực: cứ mỗi bấy nhiêu tầng thì rương thêm 1 Bí đỏ.",
+    src: "work/server/handlers/zz_modes.js towerVcRows; J359",
+    warn: null,
+  },
+  "tower_vc.pumpkin_cap": {
+    def: 15, min: 0, max: 100000, unit: "Bí đỏ",
+    desc: "Tháp Vô Cực: trần số Bí đỏ mỗi rương tầng (chống lạm phát).",
+    src: "work/server/handlers/zz_modes.js towerVcRows; J359",
+    warn: null,
+  },
   "tower_ex.pumpkin": {
     def: 5, min: 0, max: 100000, unit: "Bí đỏ / ải",
     desc: "Số Bí đỏ (item 10140) trong rương MỖI ải của Tháp mở rộng (độ khó 11-14); ải chưa có dòng Bí thì thêm. 0 = bỏ Bí đỏ khỏi rương.",
