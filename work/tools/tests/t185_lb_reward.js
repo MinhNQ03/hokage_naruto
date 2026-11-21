@@ -28,7 +28,7 @@ const STAMP = Date.now().toString(36).slice(-5);
 async function tick(sec) { await (await fetch(H.mock + "/__tick?now=" + sec)).json(); await sleep(900); }
 const attrOf = async (p) => (D(await rpc(p, "PlayerInfo")).player_attr) || {};
 const dbMisc = async (id) => (await pg("SELECT data#>'{misc,lbReward}' AS m, data#>>'{attr,icon}' AS icon FROM characters WHERE id=$1", [id]))[0] || {};
-const mails = (id) => pg("SELECT params->>'kind' AS kind, attachments FROM mail WHERE character_id=$1 AND params->>'kind' LIKE 'lb_reward_%' ORDER BY id", [id]);
+const mails = (id) => pg("SELECT params->>'kind' AS kind, attachments FROM mail WHERE character_id=$1 AND params->>'kind' LIKE 'lb_reward_%' AND params->>'kind' NOT LIKE 'lb_reward_pow_items_%' ORDER BY id", [id]);
 // Nạp THẬT qua console (đường thật ghi sổ), rồi DỜI mốc `t` của đơn vừa thêm sang GIỜ ẢO trong kỳ cần
 // chốt và đăng nhập lại để mock đọc lại sổ từ DB (state RAM ghi đè DB nên phải qua Login).
 async function charge(p, pkgId, at) {
@@ -83,12 +83,12 @@ async function relogin(p) {
   check(JSON.stringify(aC.lb_owned) === '{"frames":[903],"heads":[]}', "C.attr.lb_owned = khung 903 của hạng 2 — " + JSON.stringify(aC.lb_owned));
   // Quà hạng gửi kèm trong THƯ riêng (Mật Quyển / Chìa khóa vàng / Bí kíp) — số hiệu ActiveItem.
   const attA = await attOf(A.characterId), attC = await attOf(C.characterId);
-  check(attA.some((x) => x.type === 1 && x.item_id === 10040 && x.amount === 10) &&
-        attA.some((x) => x.type === 1 && x.item_id === 10430 && x.amount === 10) &&
+  check(attA.some((x) => x.type === 1 && x.item_id === 10040 && x.amount === 40) &&
+        attA.some((x) => x.type === 1 && x.item_id === 10430 && x.amount === 150) &&
         attA.some((x) => x.type === 12 && x.item_id === 100201 && x.amount === 1),
-    "A hạng 1: thư quà có Mật Quyển ×10 + Chìa khóa vàng ×10 + Bí kíp (ninja_tool) ×1 — " + JSON.stringify(attA));
-  check(attC.some((x) => x.type === 1 && x.item_id === 10040 && x.amount === 7) && attC.some((x) => x.type === 12 && x.item_id === 100201),
-    "C hạng 2: Mật Quyển ×7 + bí kíp ×1 — " + JSON.stringify(attC));
+    "A hạng 1: thư quà có Mật Quyển ×40 + Chìa khóa vàng ×150 + Bí kíp (ninja_tool) ×1 — " + JSON.stringify(attA));
+  check(attC.some((x) => x.type === 1 && x.item_id === 10040 && x.amount === 28) && attC.some((x) => x.type === 12 && x.item_id === 100201),
+    "C hạng 2: Mật Quyển ×28 + bí kíp ×1 — " + JSON.stringify(attC));
   check((await mails(A.characterId)).length === 2 && (await mails(B.characterId)).length === 1,
     "thư: A 2 thư (khung + quà hạng), B 1 thư (lực chiến)");
   // BXH Nạp xếp theo $ TRONG KỲ: người chỉ nạp kỳ cũ không còn hạng.

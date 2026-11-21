@@ -78,11 +78,11 @@ async function charge(p, pkgId, at) {
       !!nap.key && /Nạp/.test(String(nap.label)) && nap.active !== false, JSON.stringify(nap).slice(0, 160));
     const rows = (ov.body.rows || {}).lb_nap || [];
     const r1 = rows.find((r) => r.rank_start === 1) || {};
-    H.check("(b) mặc định hạng 1: Mật Quyển ×10 + Chìa khóa vàng ×10 + Bí kíp ×1; hạng 2–3 khác nhau",
-      (r1.items || []).some((x) => x.item_id === 10040 && x.amount === 10) &&
-      (r1.items || []).some((x) => x.item_id === 10430 && x.amount === 10) &&
+    H.check("(b) mặc định hạng 1: Mật Quyển ×40 + Chìa khóa vàng ×150 + Bí kíp ×1; hạng 2–3 khác nhau",
+      (r1.items || []).some((x) => x.item_id === 10040 && x.amount === 40) &&
+      (r1.items || []).some((x) => x.item_id === 10430 && x.amount === 150) &&
       (r1.items || []).some((x) => x.type === 13 && x.item_id === 100201) &&
-      rows.filter((r) => r.rank_start === 2)[0].items[0].amount === 7,
+      rows.filter((r) => r.rank_start === 2)[0].items[0].amount === 28,
       JSON.stringify({ r1: r1.texts, r2: rows.filter((r) => r.rank_start === 2)[0] && rows.filter((r) => r.rank_start === 2)[0].texts }));
     const badTool = await H.api.post("/api/rankrewards", { mode: "lb_nap", reason: "T290: bí kíp sai id", rows: [
       { rank_start: 1, rank_end: 10, items: [{ type: 13, item_id: 999999, amount: 1 }] },
