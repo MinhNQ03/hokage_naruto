@@ -510,3 +510,10 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Client gói nóng (dựng từ rel70 release/1.0.7.89 + đúng các tệp): src/MainScene.js, src/mainCtrl/RuleText.js, src/mainCtrl/Config.js (balance patch), src/modules/losttower/NoEndRewardBoxItem.js, NOEndTowerView.js, res/leaderboard/rw_*.png (13). Kiểm Waydroid (waydroid.sh của MASTER) rồi hotfix.sh --no-web; web --web-only từ master.
 - Chưa kiểm: popup quà ở tỉ lệ màn thứ 2; Oonoki buff chưa đo bằng mô phỏng (đọc code: cộng dồn theo instance, giới hạn bởi cd 3 + 10 s).
 - Worktree job mới: `bash work/tools/dsh/wt.sh new J### ten` (thưa ~1 GB); dọn: `wt.sh clean --yes`.
+
+## 21/11 tối — ĐÃ PHÁT HẾT (Claude, theo lệnh người dùng)
+- Server: update.sh master 6bacf0b9 (J358 LSV 7v7, J359 Bí Vô Cực, J360 BXH Nạp/Lực chiến + GetLbRewardTable, J362 đổi Gem/Equip không chặn bận, balance_patch Oonoki). verify.sh: game chạy, tunnel OK, journey 36/36 (multi FAIL [DB] = guard công cụ chặn DB thật, không phải lỗi).
+- Web: hotfix.sh --web-only từ master (có J363 ActiveItem chỉ số bí kíp).
+- iOS/Android: hotfix 1.0.7.90 (rel70 release/1.0.7.90 = .89 + 6 src + 13 ảnh rw_*; Waydroid PASS 5/5, reports/native/1.0.7.90.md; J363 chưa bấm được trên Waydroid do mock thiếu quà bí kíp — đã click trên Chrome 8/8). Bản điện thoại sau dựng từ release/1.0.7.90. Lùi: hotfix.sh --rollback --lang vn.
+- Regress: 93 đỏ = đỏ có sẵn/chỉ-song-song (so bản cd67aa39, chạy tuần tự từng test: 0 hồi quy). Thông báo đăng nhập: `ADMIN_PASS=… node work/deploy/announce_create.js --spec work/deploy/announces/2026-11-21.json` (cần tunnel admin_tunnel.sh) — CHƯA tạo (thiếu mật khẩu).
+- Giáng sinh: work/docs/design/xmas/PLAN.md (+ quyết định 21/11), bước kế: P0 kiểm + sim_economy.py trước 08/12.
