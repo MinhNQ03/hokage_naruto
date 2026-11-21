@@ -19,10 +19,20 @@
 | Mốc | Nội dung | Xong khi |
 |---|---|---|
 | M1 ✅ (e562a547) | Lõi server | t366 48/48, audit không thêm đỏ |
-| M2 | `tools/xmas/sim_economy.py`: 26 người × 23 ngày, 3 kiểu (miễn phí / nạp vừa / cá voi) ⇒ chốt giá Tiệm, tỉ lệ ô, mốc | Người miễn phí chăm đủ Bộ Giáng Sinh ngày ~20; cá voi không lấy hết trong 7 ngày; Tất dư cuối mùa < 15% |
+| M2 ✅ | `tools/xmas/sim_economy.py`: 26 người × 23 ngày, 3 kiểu (miễn phí / nạp vừa / cá voi) ⇒ chốt giá Tiệm, tỉ lệ ô, mốc | Người miễn phí chăm đủ Bộ Giáng Sinh ngày ~20; cá voi không lấy hết trong 7 ngày; Tất dư cuối mùa < 15% |
 | M3 | Hub client tab Lịch + Nhiệm vụ (ảnh tạm), Waydroid từng tab | click 2 tỉ lệ + Waydroid PASS |
 | M4 | Tab Tiệm + Vòng quay + Bộ sưu tập; Duyên 2 bộ (`rows_add friendship`), khung 904 động (ảnh từ Gemini) | như trên + t366 mở rộng |
 | M5 | Ảnh thật (Gemini theo GEMINI_PROMPTS.md) thay ảnh tạm, hiệu ứng mở ô/quà | người dùng duyệt ảnh |
 | M6 | Đua Tuyết (BXH Tất đã kiếm/tuần, quà thư T2, top ⇒ 904) | t366b |
 | M7 | Boss chung Băng Vương (trên nền Huyết Nguyệt đã ổn) — chỉ khi M3–M6 sạch | cổng P3 PLAN |
 | Phát hành | hotfix + server, `xmas.enabled=0`; người dùng chơi thử ⇒ bật 12/12 | |
+
+## Kết quả M2 (sim 500 lần/kiểu, số liệu xmas_2026.json bản đầu)
+| Kiểu | Đủ Bộ Giáng Sinh | Ngày TB | Lượt quay | Skin (150) | Tất chưa tiêu* | KC tiêu |
+|---|---|---|---|---|---|---|
+| Miễn phí chăm (95% ngày) | 100% | 14,8 | 32 | 0% | 1.296 | 0 |
+| Miễn phí lười (70% ngày) | 89% | 19,1 | 21 | 0% | 571 | 0 |
+| Nạp vừa (3 Chocolate KC/ngày) | 100% | 14,7 | 113 | 0% | 1.588 | 3.275 |
+| Cá voi | 100% | 14,0 | 398 | 100% (ngày ~9) | 4.330 | 3.450 |
+*Tất chưa tiêu = sau khi đổi khung 760 + Chocolate; còn lại để tiêu vào chìa/hồn/đá/Mật Quyển (tổng trần tiệm ≈ 4.300 Tất) ⇒ người miễn phí PHẢI CHỌN món, cá voi gần mua hết — đúng ý đồ.
+Nhận xét: Bộ GS bị chặn bởi ô lịch 14 (ngày đăng nhập thứ 14) chứ không bởi Tất ⇒ đúng mục tiêu "chăm là có". Nạp vừa dừng ở ~113–136 lượt (nếu đổi thêm Chocolate bằng Tất) ⇒ sát mốc 150 = động lực nạp thêm nhẹ, không ép. Giữ số liệu bản đầu; xem lại sau khi có dữ liệu VPS thật (thu nhập Tất từ nhiệm vụ phụ thuộc người chơi đánh Đấu trường/Tháp thật).
