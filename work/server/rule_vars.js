@@ -290,24 +290,25 @@ function build() {
     cb_open_lv: tune["coboss.open_lv"],
     cb_room_size: tune["coboss.room_size"],
     cb_slots: tune["coboss.slots"],
+    cb_per_member_slots: tune["coboss.per_member_slots"],
     cb_slots_text: (() => {
-      const s = Math.max(1, Math.min(5, Math.floor(Number(tune["coboss.slots"]) || 5)));
-      const cap = Math.max(1, Math.min(s, Math.floor(Number(tune["coboss.room_size"]) || 5)));
-      const out = [];
-      for (let n = 1; n <= cap; n += 1) {
-        const q = []; for (let i = 0; i < n; i += 1) q.push(Math.floor(s / n) + (i < s % n ? 1 : 0));
-        out.push(q.join("+"));
-      }
-      return out.join(" / ");
+      // J356b — ô THEO NGƯỜI (kiểu Raid), không còn chia chung 5 ô; câu chữ sinh từ tunable.
+      const per = Math.max(1, Math.min(5, Math.floor(Number(tune["coboss.per_member_slots"]) || 1)));
+      const cap = Math.max(1, Math.min(5, Math.floor(Number(tune["coboss.room_size"]) || 5)));
+      const minM = Math.max(1, Math.min(5, Math.floor(Number(tune["coboss.min_members_1"]) || 2)));
+      return "mỗi người " + per + " ninja, tối đa " + cap + " người, cần ≥" + minM + " người";
     })(),
     cb_daily_reward: tune["coboss.daily_reward"] + " chìa sắt",
     cb_key_cost: tune["coboss.key_cost"],
     cb_key_help_every: tune["coboss.key_help_every"],
     cb_help_daily: tune["coboss.help_daily"],
     cb_help_reward: thousands(tune["coboss.help_reward_gold"]) + " vàng + " + tune["coboss.help_reward_stone"] + " kim cương + " + tune["coboss.help_reward_rose"] + " Hoa Hồng mỗi lượt trợ giúp",
+    // J356: phần quà trợ giúp KHÔNG kèm chữ "mỗi lượt" — dùng khi in "góp dưới min_share_pct vẫn nhận quà trợ giúp (...)".
+    cb_help_cells_text: thousands(tune["coboss.help_reward_gold"]) + " vàng + " + tune["coboss.help_reward_stone"] + " kim cương + " + tune["coboss.help_reward_rose"] + " Hoa Hồng",
     cb_diff_hp_text: tune["coboss.diff_hp_1"] + " / " + tune["coboss.diff_hp_2"] + " / " + tune["coboss.diff_hp_3"] + " / " + tune["coboss.diff_hp_4"],
     cb_min_members_text: tune["coboss.min_members_1"] + " / " + tune["coboss.min_members_2"] + " / " + tune["coboss.min_members_3"] + " / " + tune["coboss.min_members_4"],
     cb_diff_atk_text: tune["coboss.diff_atk_1"] + " / " + tune["coboss.diff_atk_2"] + " / " + tune["coboss.diff_atk_3"] + " / " + tune["coboss.diff_atk_4"],
+    cb_diff_def_text: tune["coboss.diff_def_1"] + " / " + tune["coboss.diff_def_2"] + " / " + tune["coboss.diff_def_3"] + " / " + tune["coboss.diff_def_4"],
     cb_boss_hp: thousands(tune["coboss.boss_hp_base"]),
     // T279a: các tunable này đã là ĐƠN VỊ %, không phải tỉ lệ 0..1 ⇒ KHÔNG dùng pct() (pct nhân 100
     // lần nữa: 20% thành 2000). J279b2 phát hiện khi màn Luật in số.
@@ -494,5 +495,8 @@ const NOT_RULE_TEXT = [
   ["gems.cap_vampire", "như gems.cap_crit"],
   ["tower_ex.gold_mul", "hệ số thưởng rương hiện ở số thưởng thật"],
   ["tower_ex.stone_mul", "như tower_ex.gold_mul"],
+  // J356e — boss Huyết Nguyệt = 2 đơn vị: tỉ lệ chia MÁU nội bộ giữa Kaguya và Vĩ thú, luật chỉ nêu tổng máu theo độ khó.
+  ["coboss.kaguya_enabled", "công tắc vận hành boss 2 đơn vị; luật chỉ nêu boss và tổng máu"],
+  ["coboss.kaguya_hp_share", "tỉ lệ chia máu nội bộ giữa 2 đơn vị boss (Kaguya/Vĩ thú); luật chỉ nêu tổng máu"],
 ];
 module.exports = { build, minOf, thousands, NOT_RULE_TEXT };

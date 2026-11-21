@@ -1,0 +1,30 @@
+J356 — SỬA boss Huyết Nguyệt Thảo Phạt (coboss) theo số liệu THẬT trên server 20/11. Clone j356, nhánh task/J356-coboss-fix (đã có commit J355: work/tools/tests/t355_coboss_audit.js + reports/J355.md — đọc trước).
+TÁI HIỆN: node work/tools/sim/coboss_calib.js (sửa để nạp đội thật từ work/tools/sim/prod/prod_teams.json) với đội nhân vật 38 (lv74) ở độ khó 4 ⇒ hiện tại một mình hạ boss 50.000 máu (thật: best d4 = 63.614); đội 42/43 (lv40) sát thương ~1% ⇒ 0 quà mà mất lượt. Kỳ vọng sau sửa: đúng mục tiêu ở mục 2.
+SỐ LIỆU THẬT (Claude đã đọc DB VPS, chỉ đọc):
+- server_tunables chỉ ghi đè coboss.enabled=1, team_bonus_pct=15, full_room_bonus_pct=25, reward_contrib_min=0.8 ⇒ máu boss = mặc định code: boss_hp_base 10000 × diff_hp 0.2/2/3/5 = 2.000/20.000/30.000/50.000.
+- misc.coboss.best (sát thương tốt nhất theo độ khó): id38 lv74 {1:9120, 2:4544, 3:35733, 4:63614} thắng cả 4; id25 lv79 {1:16233, 3:30880}; id42 lv40 {4:681}; id43 lv40 {3:2724, 4:681}; id17 lv62 {1:7, 3:0}.
+- id42, id43 mỗi người dayCounts.coboss_reward=6 nhưng KHÔNG có thư quà nào (dưới min_share_pct 5%) ⇒ mất lượt/chìa.
+- Log: chủ phòng 38 bấm CoBossStart 22:21:30 rồi 22:21:54 (cách 24 s, trận phát ~1:30) trong khi 42/43 còn trong phòng ⇒ người khác đang xem trận cũ thì bị trận mới đè ⇒ "treo ngoài phòng, không thấy gì".
+- Mọi máy đã ở client 1.0.7.86 (người dùng xác nhận) ⇒ lỗi playAt J347e đã hết; server chạy coboss.js = 6df1bb64.
+- Dữ liệu đội thật: work/tools/sim/prod/prod_teams.json {characters[id,name,level,data], heroes[], equips[], tunables[]} của id 17,25,38,42,43. DỮ LIỆU NGƯỜI CHƠI — KHÔNG commit (đã .git/info/exclude), không chép vào báo cáo ngoài số tổng.
+NGUỒN GAME GỐC (người dùng yêu cầu làm theo Odyssey/Shinobi — boss phải TRÂU, ĐÁNH ĐAU):
+- work/tools/reports/T278/src/odyssey_xmas.js:1211-1228: boss = MonsterUnitGenerater.gen(hero_id, quality, level, isboss) rồi theo độ khó nhân CÙNG hệ số statMultiplier lên maxhp VÀ physicDmg/magicDmg VÀ physicDef/magicDef (Khó 2.5|4.5, Ác mộng 2|3.6).
+- work/tools/reports/T278/src/shinobi_raid.js:115,239,308: phòng có state 'replay' + nextReadyAt — nút bắt đầu/phá phòng chỉ bật khi serverNow ≥ nextReadyAt (mọi người xem xong trận).
+- Ta hiện tại: coboss.js bossTeam 98-111 lấy guild_boss.teamFor(tier theo TUẦN, pool) — máu = pool phẳng, atk/mp × diff_atk 1/1.2/1.5/2, def KHÔNG nhân theo độ khó.
+VIỆC (codebase-memory trước: search_code → get_code_snippet → trace_path; đọc đúng đoạn):
+1. Boss theo độ khó kiểu Odyssey: thêm tunable coboss.diff_def_1..4 và nhân def/mp_def của boss theo độ khó (giống atk). Giữ boss theo tuần (không đổi tên/model).
+2. HIỆU CHỈNH bằng engine thật (coboss_calib.js, đội nạp từ prod_teams.json, ≥3 seed mỗi ô, đo sát thương CẢ TRẬN với boss máu rất lớn rồi mới chọn máu): mục tiêu (luật min_members 1/2/3/3 có sẵn J321 làm gốc):
+   - d1: đội mạnh nhất (38 hoặc 25) một mình thắng trong 40–70 s; đội lv40 một mình KHÔNG thắng.
+   - d2: một đội mạnh một mình KHÔNG thắng (chỉ ~50–70% máu); 2 đội mạnh thắng.
+   - d3: cần 3 người (2 mạnh + 1 lv40 vừa đủ, sát sao); d4: phòng 4–5 người mạnh thắng sát giờ (≥70 s), thiếu người là thua.
+   - Boss ĐÁNH ĐAU: trong trận d3/d4 đội lv40 phải có ninja bị hạ; đội mạnh không bất tử (đo số ninja chết). Chỉnh diff_atk/diff_def/boss_hp_base/diff_hp — CHỈ đổi giá trị mặc định trong tunables.js (def/min/max/desc), không đổi luật khác. Ghi bảng số đo trước/sau vào work/tools/sim/coboss_calib_J356.jsonl (chỉ số tổng, không tên).
+3. Người yếu trong phòng (người dùng chốt 20/11): dưới min_share_pct hoặc dmg 0 ở chế độ reward ⇒ VẪN nhận quà trợ giúp (helpCells, không điểm BXH, không mở độ khó) VÀ hoàn lượt reward (refundTurn coboss_reward; pay 'bag' ⇒ refundKeyMail). Sửa rulesOf/finish (coboss.js 859-1034) + chữ luật RuleVars/RuleText cho khớp (t181: chữ == thứ trao).
+4. Không cho trận mới đè trận đang phát: sau finish phòng có nextReadyAt = playAt + thời lượng trận (job.ms) + 5 s; CoBossStart trước mốc ⇒ lỗi rõ ("Đồng đội đang xem trận, chờ N giây"), gửi nextReadyAt trong snap phòng; client CoBossHub: nút Bắt đầu mờ + đếm ngược tới nextReadyAt (theo giờ server, có offset). Người vào sau khi trận đã phát vẫn xem được trận gần nhất từ CoBossResult.
+5. Không sửa ConfigData, Files.js, engine. Không đổi lượt/chìa/quà ngoài mục 3.
+KIỂM (người dùng rất bực vì sót — kỹ):
+- t356_coboss_fix.js qua handler THẬT (bot WS mock): (a) phòng 3 người (đội 38 + 42 + 43 nạp từ prod) d3: cả 3 nhận CoBossBattle + CoBossResult, 42/43 có quà trợ giúp + lượt reward được hoàn (dayCounts trước/sau), (b) start lần 2 trước nextReadyAt ⇒ lỗi, sau mốc ⇒ chạy, (c) 1 người d1 đội 38 thắng; đội 42 một mình d1 thua.
+- Chạy lại t279_coboss, t294_coboss_keys, t295_coboss_three, t318_coboss_rules, t324_coboss_gate, t347_coboss_host, t355, t181; đổi kỳ vọng nào phải ghi 1 dòng lý do "J356 người dùng 20/11".
+- Click (slot 21, MOCK_PORT=53956, 2 trình duyệt: chủ + 1 thành viên): thành viên THẤY trận phát hết, thấy quà; chủ thấy nút Bắt đầu đếm ngược. Chụp + XEM ẢNH.
+- es5_check các file client đã sửa. Commit tiếng Việt từng phần, COMMIT NGAY.
+Môi trường: MOCK_PORT=53956, PGDATABASE=ninja_test, schema j356, click slot 21. Không ssh VPS. Không chạy regress cả bộ (chỉ các test trên).
+BÁO CÁO work/tools/reports/J356.md ≤ 50 dòng: bảng số đo trước/sau từng độ khó (máu, thời lượng, thắng/thua, ninja chết), giá trị tunable mới, danh sách file đổi, test PASS/FAIL, cách phát (server update.sh; client hotfix tệp nào). Commit rồi DỪNG.

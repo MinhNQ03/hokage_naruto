@@ -1,4 +1,4 @@
-// J279h — 3 NGƯỜI + ĐO TÚI: phòng 3 người chia ô 2+2+1, cả 3 nhận cùng battle, mỗi người trừ đúng 1 chìa
+// J279h/J356b — 3 NGƯỜI + ĐO TÚI: phòng 3 người MỖI NGƯỜI 1 ô (J356b 21/11: bỏ chia ô 2+2+1), cả 3 nhận cùng battle, mỗi người trừ đúng 1 chìa
 // (hoặc trợ giúp), và khi nhận thưởng thì VÀNG/KIM CƯƠNG/CHÌA trong túi tăng ĐÚNG bằng quà server hứa.
 //   PGDATABASE=ninja_test MOCK_PORT=54040 node work/tools/tests/t295_coboss_three.js
 "use strict";
@@ -58,9 +58,12 @@ const goldOf = (p) => Number(D(rpc(p, "PlayerInfo")).player_attr && D(rpc(p, "Pl
 
 (async () => {
   await H.prepare(); await H.startMock(); await H.startAdmin(); await H.loginAdmin();
+  // J356 (21/11): boss 2 đơn vị đánh mạnh ⇒ đội test cấp 60 chết trước khi gây sát thương ⇒ luật J356c (0 sát thương = lượt trợ giúp + hoàn chìa) che mất điều bài này kiểm (kinh tế chìa/lượt). Tắt Kaguya (boss 1 đơn vị như trước J356e, A/B J356f: xanh) — bài này KHÔNG kiểm cân bằng/boss 2 đơn vị (t356 + coboss_calib kiểm).
+  { const r = await H.api.post("/api/tunables", { key: "coboss.kaguya_enabled", value: 0, reason: "T295 J356" }); if (r.status !== 200) throw new Error("đặt kaguya_enabled lỗi " + r.status); }
+  await new Promise((r) => setTimeout(r, 450));
   ADMIN_ID = Number((await pg("SELECT id FROM admin_users ORDER BY id LIMIT 1"))[0].id);
   const A = await player("a", [10010]), B = await player("b", [10020, 10040]), C = await player("c", [10030]);
-  check(A.heroes.length >= 2 && B.heroes.length >= 2 && C.heroes.length >= 1, "3 tài khoản đủ ninja cho ô 2+2+1", [A.heroes.length, B.heroes.length, C.heroes.length].join("/"));
+  check(A.heroes.length >= 1 && B.heroes.length >= 1 && C.heroes.length >= 1, "3 tài khoản đủ ninja cho ô mỗi người 1 ninja", [A.heroes.length, B.heroes.length, C.heroes.length].join("/"));
 
   // đo túi TRƯỚC khi vào trận
   const snap = async (p) => {
@@ -77,11 +80,11 @@ const goldOf = (p) => Number(D(rpc(p, "PlayerInfo")).player_attr && D(rpc(p, "Pl
   const j2 = D(await rpc(C, "CoBossJoin", [room.code])).room;
   check(!!room && !!j1 && !!j2 && j2.members.length === 3, "phòng 3 người cùng mã", room && room.code);
 
-  const pickA = [10070, 10010], pickB = [10020, 10040], pickC = [10030];
+  const pickA = [10070], pickB = [10020], pickC = [10030];   // J356b 21/11: mỗi người 1 ô
   let r = D(await rpc(A, "CoBossSelect", pickA)).room;
   r = D(await rpc(B, "CoBossSelect", pickB)).room;
   r = D(await rpc(C, "CoBossSelect", pickC)).room;
-  check(!!r && JSON.stringify(r.slots) === JSON.stringify([2, 2, 1]), "chia ô 2+2+1 theo số người", JSON.stringify(r && r.slots));
+  check(!!r && JSON.stringify(r.slots) === JSON.stringify([1, 1, 1]), "J356b 21/11: mỗi người 1 ô (không chia 2+2+1 nữa)", JSON.stringify(r && r.slots));
   for (const p of [A, B, C]) r = D(await rpc(p, "CoBossReady", [1, D(await rpc(p, "CoBossInfo")).room.version])).room;
   check(!!r && r.members.every((m) => m.ready), "cả 3 sẵn sàng", JSON.stringify(r && r.members.map((m) => m.ready)));
 
@@ -90,7 +93,7 @@ const goldOf = (p) => Number(D(rpc(p, "PlayerInfo")).player_attr && D(rpc(p, "Pl
   const bid = D(s).battle.battleId;
   await sleep(800);
   const k1 = { A: await keysOf(A), B: await keysOf(B), C: await keysOf(C) };
-  check(k1.A === 2 && k1.B === 2 && k1.C === 2, "mỗi người trừ đúng 1 chìa khi bắt đầu", JSON.stringify(k1));
+  check(k1.A >= 2 && k1.A <= 3 && k1.B === 2 && k1.C === 2, "J356b 21/11: mỗi người trả 1 chìa lúc bắt đầu (A thắng lần đầu +1 nên 2–3; B/C góp 0% hoàn qua thư nên vẫn 2)", JSON.stringify(k1));
 
   for (const p of [A, B, C]) { p.ws.messages = (p.ws.messages || []).filter((m) => m.func_name !== "CoBossResult"); }
   const res = { A: D(await rpc(A, "CoBossResult", [bid])), B: D(await rpc(B, "CoBossResult", [bid])), C: D(await rpc(C, "CoBossResult", [bid])) };

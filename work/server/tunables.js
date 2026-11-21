@@ -803,11 +803,17 @@ const DEFS = {
     warn: null,
   },
   "coboss.slots": {
-    def: 5, min: 1, max: 5, unit: "ninja/người",
-    desc: "Hợp Kích: tổng số ô ninja của cả phòng; chia 5 / 3+2 / 2+2+1 (chủ lấy phần lớn nhất).",
+    def: 5, min: 1, max: 5, unit: "ninja/phòng",
+    desc: "Hợp Kích: TRẦN tổng số ô ninja của cả phòng. Ô là THEO NGƯỜI (mỗi người `per_member_slots` ô); tổng vượt trần thì người vào sau bị cắt ô — KHÔNG chia lại.",
     // Trần 5 = giới hạn THẬT của engine: BattleManager.js:706-716 chỉ có 5 toạ độ mỗi bên (xem đầu coboss.js).
-    src: "work/tools/reports/T279_coboss_design.md §3 + work/server/battle/vendor/src/modules/battle/BattleManager.js:706-716",
+    src: "J356b — Raid Odyssey/Shinobi: ô theo NGƯỜI (odyssey_raid.js:184,227 · shinobi_raid.js:256,284,302) + work/server/battle/vendor/src/modules/battle/BattleManager.js:706-716",
     warn: "quá 5 ô/bên: engine không có toạ độ thứ 6, trận sẽ lỗi",
+  },
+  "coboss.per_member_slots": {
+    def: 1, min: 1, max: 5, unit: "ninja/người", step: 1,
+    desc: "Hợp Kích: số ô ninja MỖI NGƯỜI được mang (kiểu Raid: mỗi người 1 ninja). Tổng cả phòng ≤ trần `slots`; vượt thì cắt người sau.",
+    src: "J356b — Raid gốc Odyssey + Shinobi: phòng tối đa 5, MỖI NGƯỜI ĐÚNG 1 ninja (odyssey_raid.js:184,227 · shinobi_raid.js:256,284,302)",
+    warn: null,
   },
   "coboss.daily_reward": {
     def: 3, min: 0, max: 50, unit: "chìa sắt/ngày",
@@ -858,27 +864,39 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_hp_1": {
-    def: 0.2, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 10, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 1.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
   },
   "coboss.diff_hp_2": {
-    def: 2, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 11, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 2.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
   },
   "coboss.diff_hp_3": {
-    def: 3, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 13, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 3.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
   },
   "coboss.diff_hp_4": {
-    def: 5, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 30, min: 0.1, max: 100, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 4.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
+    warn: null,
+  },
+  "coboss.kaguya_hp_share": {
+    def: 0.25, min: 0, max: 0.9, unit: "phần máu", step: 0.05,
+    desc: "Hợp Kích: phần TỔNG máu boss chia cho KAGUYA (đơn vị boss thứ 2); phần còn lại cho Vĩ thú của tuần. Đổi số này KHÔNG đổi tổng máu boss, chỉ đổi độ dày từng đơn vị.",
+    src: "J356e — RAID gốc: boss = 2 đơn vị Kaguya + Vĩ thú (odyssey_raid.js:6-9 · shinobi_raid.js:7-10)",
+    warn: null,
+  },
+  "coboss.kaguya_enabled": {
+    def: 1, min: 0, max: 1, unit: "bật/tắt", step: 1,
+    desc: "Hợp Kích: 1 = boss 2 đơn vị (Vĩ thú + Kaguya, chống bị khoá khống chế khi phòng đông); 0 = chỉ Vĩ thú nhận trọn máu (công tắc khẩn cấp, không cần deploy).",
+    src: "J356e — RAID gốc: boss = 2 đơn vị Kaguya + Vĩ thú (odyssey_raid.js:6-9 · shinobi_raid.js:7-10)",
     warn: null,
   },
   "coboss.diff_atk_1": {
@@ -888,27 +906,51 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_atk_2": {
-    def: 1.2, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    def: 3, min: 0.1, max: 100, unit: "×công", step: 0.1,
     desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 2.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_atk)",
     warn: null,
   },
   "coboss.diff_atk_3": {
-    def: 1.5, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    def: 5, min: 0.1, max: 100, unit: "×công", step: 0.1,
     desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 3.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_atk)",
     warn: null,
   },
   "coboss.diff_atk_4": {
-    def: 2, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    def: 5.5, min: 0.1, max: 100, unit: "×công", step: 0.1,
     desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 4.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_atk)",
     warn: null,
   },
+  "coboss.diff_def_1": {
+    def: 1, min: 0.1, max: 100, unit: "×thủ", step: 0.1,
+    desc: "Hợp Kích: hệ số thủ (def/mp_def) của boss độ khó 1.",
+    src: "J356 — Odyssey XMAS nhân maxhp + physicDmg/magicDmg + physicDef/magicDef CÙNG một hệ số theo độ khó (odyssey_xmas.js:1211-1228)",
+    warn: null,
+  },
+  "coboss.diff_def_2": {
+    def: 1, min: 0.1, max: 100, unit: "×thủ", step: 0.1,
+    desc: "Hợp Kích: hệ số thủ (def/mp_def) của boss độ khó 2.",
+    src: "J356 — Odyssey XMAS nhân maxhp + physicDmg/magicDmg + physicDef/magicDef CÙNG một hệ số theo độ khó (odyssey_xmas.js:1211-1228)",
+    warn: null,
+  },
+  "coboss.diff_def_3": {
+    def: 1.2, min: 0.1, max: 100, unit: "×thủ", step: 0.1,
+    desc: "Hợp Kích: hệ số thủ (def/mp_def) của boss độ khó 3.",
+    src: "J356 — Odyssey XMAS nhân maxhp + physicDmg/magicDmg + physicDef/magicDef CÙNG một hệ số theo độ khó (odyssey_xmas.js:1211-1228)",
+    warn: null,
+  },
+  "coboss.diff_def_4": {
+    def: 1.5, min: 0.1, max: 100, unit: "×thủ", step: 0.1,
+    desc: "Hợp Kích: hệ số thủ (def/mp_def) của boss độ khó 4.",
+    src: "J356 — Odyssey XMAS nhân maxhp + physicDmg/magicDmg + physicDef/magicDef CÙNG một hệ số theo độ khó (odyssey_xmas.js:1211-1228)",
+    warn: null,
+  },
   "coboss.min_members_1": {
-    def: 1, min: 1, max: 5, unit: "người", step: 1,
-    desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 1.",
-    src: "J321 — chủ game quyết 19/11: độ khó cao cần đồng đội (chống một người mạnh gánh cả phòng)",
+    def: 2, min: 1, max: 5, unit: "người", step: 1,
+    desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 1 (Raid gốc: bắt đầu cần ≥2 người).",
+    src: "J356b — Raid gốc Odyssey bắt đầu cần ≥2 người (odyssey_raid.js:227) · J321 chủ game quyết 19/11",
     warn: null,
   },
   "coboss.min_members_2": {
@@ -930,7 +972,7 @@ const DEFS = {
     warn: null,
   },
   "coboss.boss_hp_base": {
-    def: 10000, min: 1, max: 1000000000000, unit: "máu",
+    def: 100000, min: 1, max: 1000000000000, unit: "máu",
     desc: "Hợp Kích: máu boss độ khó 1 (các độ khó sau nhân diff_hp_*).",
     // Thay máu gốc của Vĩ thú trong ConfigData (bậc 1 chỉ vài nghìn) để trận dài đúng nhịp đội 5 ninja.
     src: "work/tools/reports/T279_coboss_design.md §3 + work/server/guild_boss.js teamFor (Vĩ thú chapter_npc)",

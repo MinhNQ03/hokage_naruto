@@ -1,0 +1,23 @@
+J356b — LÀM TIẾP J356 (clone j356, nhánh task/J356-coboss-fix, đã có 3f507048 + 0de30e4f; J356 bị ngắt khi chưa viết báo cáo/click). Đọc `git show --stat 3f507048 0de30e4f` + prompts/J356_coboss_fix.txt trước.
+TÁI HIỆN: node work/tools/sim/coboss_calib.js (đội thật prod_teams.json) — hiện tại d2 và d3 đội 38 MỘT MÌNH vẫn thắng (2,5tr/2,6tr máu, 68 s/79 s) và 38+42 ở d2 THUA trong khi 38 solo thắng: do luật chia CHUNG 5 ô (quotasOf: 1p=5, 2p=3+2, 3p=2+2+1…) ⇒ thêm người = người mạnh bị bớt ninja. Kỳ vọng sau sửa: thêm người luôn mạnh hơn, d1..d4 cần 2/3/4/5 người mạnh.
+QUYẾT ĐỊNH (Claude đã đối chiếu nguồn gốc, người dùng giao Claude chốt 21/11):
+- Raid gốc Odyssey + Shinobi (work/tools/reports/T278/src/odyssey_raid.js:184,227 · shinobi_raid.js:256,284,302): phòng tối đa 5, MỖI NGƯỜI ĐÚNG 1 NINJA (member.heroId), bắt đầu cần ≥2 người; XMAS Odyssey (odyssey_xmas.js:728,849,859): mỗi người 1–2 ninja CỐ ĐỊNH. Cả hai đều là ô THEO NGƯỜI, không chia chung. Trần engine 5 đơn vị (coboss.js đầu file) ⇒ chọn kiểu Raid: mỗi người 1 ninja, 5 người = 5 ninja.
+VIỆC:
+1. quotasOf (coboss.js ~270): mỗi thành viên = coboss.per_member_slots ô (tunable MỚI, def 1, min 1, max 5), tổng ≤ trần 5 (vượt thì cắt người sau, không bao giờ chia lại). Giữ tunable coboss.slots làm trần. Client đọc room.slots ⇒ không cần sửa client chọn ninja; kiểm lại chữ "Ô của bạn chỉ có N ninja" vẫn đúng.
+2. min_members_1 def 1 → 2 (Raid: bắt đầu cần ≥2 người, odyssey_raid.js:227); giữ 2/3/3 cho d2..d4 (gate cứng); độ khó thật đến từ máu/công/thủ.
+3. HIỆU CHỈNH LẠI bằng engine thật, mỗi người mang NINJA MẠNH NHẤT của mình (lực chiến cao nhất trong prod_teams.json). "Người mạnh" thứ 3–5: dùng các ninja mạnh kế tiếp của 38/25 (mỗi "người" 1 ninja, không trùng). Mục tiêu (≥3 seed/ô):
+   - d1: 2 người mạnh thắng 50–80 s; 1 mạnh + 1 lv40 thua sát (≥60% máu).
+   - d2: 3 người mạnh thắng 60–85 s; 2 mạnh thua.
+   - d3: 4 người mạnh thắng 70–88 s; 3 mạnh thua.
+   - d4: 5 người mạnh thắng sát giờ (≥75 s); 4 mạnh thua. Phòng 5 có 1–2 lv40 ở d1–d2 vẫn thắng (người yếu không phá phòng).
+   - Boss đánh đau: d3/d4 phải hạ ≥1 ninja (đếm ĐÚNG số ninja phe ta chết — cột `dead` J356 đang bằng số người, kiểm lại cách đếm).
+   Chỉ đổi giá trị mặc định tunables.js (boss_hp_base, diff_hp_*, diff_atk_*, diff_def_*). Ghi bảng trước/sau vào coboss_calib_J356b.jsonl.
+4. Chữ luật RuleText/rule_vars: thay mô tả chia 5 ô bằng "mỗi người 1 ninja, tối đa 5 người, cần ≥2 người" (sinh từ tunable). t181 PASS.
+5. Giữ nguyên phần J356 đã làm (diff_def, nextReadyAt, người góp ít nhận quà trợ giúp + hoàn lượt).
+KIỂM (kỹ — người dùng rất bực vì sót):
+- t356 cập nhật: phòng 2/3/5 người ⇒ room.slots = [1,1..]; phòng 1 người không start được d1 (lỗi rõ); 3 người d3 (38+42+43) cả 3 nhận CoBossBattle + CoBossResult, 42/43 quà trợ giúp + hoàn lượt; start lần 2 trước nextReadyAt ⇒ lỗi.
+- Chạy t279, t294, t295, t318, t324, t347, t355, t356, t181; kỳ vọng đổi ghi lý do "J356b 21/11".
+- Click slot 21, MOCK_PORT=53956, 2 trình duyệt (chủ + thành viên): chọn đúng 1 ninja, thành viên THẤY trận phát hết + quà, nút Bắt đầu đếm ngược. Chụp + XEM ẢNH.
+- es5_check file client đã sửa. Commit tiếng Việt từng phần, COMMIT NGAY.
+Môi trường: MOCK_PORT=53956, PGDATABASE=ninja_test, schema j356, click slot 21. Không ssh VPS. prod_teams.json là dữ liệu người chơi — KHÔNG commit.
+BÁO CÁO work/tools/reports/J356.md ≤ 50 dòng: bảng số đo trước/sau mỗi độ khó × số người (máu, giây, thắng, ninja chết), tunable mới, file đổi, test PASS/FAIL, cách phát (server update.sh; client hotfix tệp nào, nếu có). Commit rồi DỪNG.

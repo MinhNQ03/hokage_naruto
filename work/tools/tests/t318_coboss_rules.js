@@ -74,15 +74,18 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   let r = mkJob([{ p: A, dmg: 0 }, { p: B, dmg: 600 }, { p: C, dmg: 400 }], { win: true, diff: 1 });
   await settleWait(r.job);
   let ra = r.job.rows[0];
-  check(ra.reason === "low_share" && !cellsOf(r.job, A).length && ra.points === 0 && !ra.unlock, "a) AFK 0%: không thưởng/điểm/mở độ khó");
-  check((await kindsOf(A.id)).length === 0 && !(await winsOf(A.id))["1"], "a) AFK 0%: không thư, không mở độ khó (DB)");
+  // J356 người dùng 20/11: góp 0% / dưới min_share_pct ở chế độ THƯỞNG vẫn được quà TRỢ GIÚP + hoàn lượt
+  // (trước đây không có gì mà vẫn mất lượt); vẫn KHÔNG điểm BXH, KHÔNG mở độ khó.
+  check(ra.reason === "low_share" && cellsOf(r.job, A).length > 0 && ra.points === 0 && !ra.unlock, "a) AFK 0%: có quà trợ giúp (J356), không điểm/không mở độ khó");
+  check((await kindsOf(A.id)).length === 1 && !(await winsOf(A.id))["1"], "a) AFK 0%: có thư quà trợ giúp, không mở độ khó (DB)");
   r = mkJob([{ p: A, dmg: 40 }, { p: B, dmg: 560 }, { p: C, dmg: 400 }], { win: true, diff: 1 });
   await settleWait(r.job);
-  check(r.job.rows[0].reason === "low_share" && !cellsOf(r.job, A).length && r.job.rows[0].points === 0, "a) AFK 4%: bị chặn", "share=" + r.job.rows[0].share);
+  check(r.job.rows[0].reason === "low_share" && cellsOf(r.job, A).length > 0 && r.job.rows[0].points === 0, "a) AFK 4%: vẫn có quà trợ giúp nhưng không điểm (J356)", "share=" + r.job.rows[0].share);
+  const kKinds = (await kindsOf(A.id)).length;
   r = mkJob([{ p: A, dmg: 60 }, { p: B, dmg: 540 }, { p: C, dmg: 400 }], { win: true, diff: 1 });
   await settleWait(r.job);
   check(r.job.rows[0].reason === "" && cellsOf(r.job, A).length > 0 && r.job.rows[0].points > 0 && r.job.rows[0].unlock, "a) 6%: có thưởng + điểm + mở độ khó");
-  check((await winsOf(A.id))["1"] === 1 && (await kindsOf(A.id)).length === 1, "a) 6%: DB có unlock + đúng 1 thư");
+  check((await winsOf(A.id))["1"] === 1 && (await kindsOf(A.id)).length === kKinds + 1, "a) 6%: DB có unlock + đúng 1 thư của trận này");
 
   // ---- b) người thấp vào phòng độ khó 4
   r = mkJob([{ p: D, dmg: 300 }, { p: B, dmg: 700 }], { win: true, diff: 4 });
@@ -155,7 +158,7 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   // thua: nhân thêm hệ số cống hiến (clamp 0.25–1.5), vẫn không MVP/đội/chìa; AFK không nhận gì
   const l2 = CB.rulesOf({ win: false, diff: 1, bossHpPct: 50, rows: [{ pid: 1, dmg: 300, mode: "reward", winBefore: false, helpNo: 0 }, { pid: 2, dmg: 700, mode: "reward", winBefore: false, helpNo: 0 }, { pid: 3, dmg: 0, mode: "reward", winBefore: false, helpNo: 0 }] });
   const g0 = CB_T("reward_gold_base");
-  check(l2[0].cells.length > 0 && sum(l2[0].cells, 3) === Math.round(g0 * 0.2 * 0.5 * Math.max(0.25, 0.3 * 3)) && sum(l2[1].cells, 3) === Math.round(g0 * 0.2 * 0.5 * Math.min(1.5, 0.7 * 3)) && l2[2].cells.length === 0 && l2[2].reason === "low_share" && !l2[1].mvp, "e) thua: thưởng × cống hiến (0.9 / 1.5), AFK 0, không MVP", sum(l2[0].cells, 3) + "/" + sum(l2[1].cells, 3));
+  check(l2[0].cells.length > 0 && sum(l2[0].cells, 3) === Math.round(g0 * 0.2 * 0.5 * Math.max(0.25, 0.3 * 3)) && sum(l2[1].cells, 3) === Math.round(g0 * 0.2 * 0.5 * Math.min(1.5, 0.7 * 3)) && l2[2].cells.length > 0 && l2[2].reason === "low_share" && !l2[1].mvp, "e) thua: thưởng × cống hiến (0.9 / 1.5), AFK chỉ có quà trợ giúp (J356), không MVP", sum(l2[0].cells, 3) + "/" + sum(l2[1].cells, 3));
   rl = CB.rulesOf({ win: false, diff: 1, bossHpPct: 5, rows: [{ pid: 1, dmg: 100, mode: "reward", winBefore: false, helpNo: 0 }] })[0];
   check(rl.cells.length === 0, "e) thua 5% máu ⇒ 0");
 
@@ -168,7 +171,7 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   check(r.job.bossHpPct === 100 && r.job.rows[0].reason === "" && cellsOf(r.job, A).length > 0, "5) thua mà tổng sát thương 1500 > máu 1000: kẹp 100%, có thưởng thua");
 
   // ---- h) phòng 5 người
-  check(JSON.stringify(CB.quotasOf(1)) === "[5]" && JSON.stringify(CB.quotasOf(2)) === "[3,2]" && JSON.stringify(CB.quotasOf(3)) === "[2,2,1]" && JSON.stringify(CB.quotasOf(4)) === "[2,1,1,1]" && JSON.stringify(CB.quotasOf(5)) === "[1,1,1,1,1]", "h) chia ô 5/3+2/2+2+1/2+1+1+1/1×5");
+  check(JSON.stringify(CB.quotasOf(1)) === "[1]" && JSON.stringify(CB.quotasOf(2)) === "[1,1]" && JSON.stringify(CB.quotasOf(3)) === "[1,1,1]" && JSON.stringify(CB.quotasOf(4)) === "[1,1,1,1]" && JSON.stringify(CB.quotasOf(5)) === "[1,1,1,1,1]", "h) J356b 21/11: MỖI NGƯỜI 1 ô (1/1+1/1+1+1/…), không chia 5/3+2/2+2+1 nữa");
   const five = [1, 2, 3, 4, 5].map((i) => ({ pid: i, dmg: 200, mode: "reward", winBefore: true, helpNo: 0 }));
   const o5 = CB.rulesOf({ win: true, diff: 1, bossHpPct: 100, rows: five });
   const kk = Math.min(1.5, Math.max(0.25, 0.2 * 5)) * (1 + (CB_T("team_bonus_pct") * 4 + CB_T("full_room_bonus_pct")) / 100);
@@ -363,10 +366,10 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   // J321 — số người TỐI THIỂU theo độ khó (min_members_1..4 = 1/2/3/3): prepare từ chối phòng thiếu người.
   const mem = (n) => Array.from({ length: n }, (_, i) => ({ pid: 900000 + i, name: "x" + i, heroes: [1], ready: true }));
   const tryPrep = (n, diff) => { try { const r = CB._prepare({ sid: 1, code: "ZZ", diff, members: mem(n), version: 0 }, "t321"); return r && r.fail ? JSON.stringify(r.fail) : "OK"; } catch (e) { return "EXC " + e.message; } };
-  check([1, 2, 3, 4].map((d) => CB.minMembers(d)).join("/") === "1/2/3/3", "J321) min_members mặc định 1/2/3/3", [1, 2, 3, 4].map((d) => CB.minMembers(d)).join("/"));
+  check([1, 2, 3, 4].map((d) => CB.minMembers(d)).join("/") === "2/2/3/3", "J356b 21/11: min_members mặc định 2/2/3/3", [1, 2, 3, 4].map((d) => CB.minMembers(d)).join("/"));
   check(/cần ít nhất 3 người/.test(tryPrep(2, 3)) && /cần ít nhất 3 người/.test(tryPrep(2, 4)), "J321) độ khó 3/4 với 2 người ⇒ bị từ chối, nêu rõ số người", tryPrep(2, 3));
   check(!/cần ít nhất/.test(tryPrep(3, 3)) && !/cần ít nhất/.test(tryPrep(3, 4)), "J321) độ khó 3/4 với 3 người ⇒ qua cổng số người", tryPrep(3, 3).slice(0, 80));
-  check(!/cần ít nhất/.test(tryPrep(1, 1)) && /cần ít nhất 2 người/.test(tryPrep(1, 2)) && !/cần ít nhất/.test(tryPrep(2, 2)), "J321) độ khó 1 một mình được; độ khó 2 cần 2 người", tryPrep(1, 1).slice(0, 80));
+  check(/cần ít nhất 2 người/.test(tryPrep(1, 1)) && !/cần ít nhất/.test(tryPrep(2, 1)) && !/cần ít nhất/.test(tryPrep(2, 2)), "J356b 21/11: độ khó 1 cần ≥2 người (như Raid gốc), đủ 2 thì mở", JSON.stringify({ d1_1: tryPrep(1, 1).slice(0, 70), d1_2: tryPrep(2, 1).slice(0, 70), d2_2: tryPrep(2, 2).slice(0, 70) }));
 
   // ---- J335) quà Hoa Hồng 8×d + Chìa bạc theo độ khó; promised = received
   {

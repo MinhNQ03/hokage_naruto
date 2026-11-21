@@ -93,21 +93,53 @@ function weekInfo(t) {
 const minMembers = (d) => Math.max(1, Math.round(T("min_members_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))))));
 const diffHp = (d) => T("diff_hp_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))));
 const diffAtk = (d) => T("diff_atk_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))));
+// J356: Odyssey XMAS nhân maxhp + physicDmg/magicDmg + physicDef/magicDef CÙNG hệ số theo độ khó
+// (work/tools/reports/T278/src/odyssey_xmas.js:1211-1228) ⇒ boss khó hơn vừa đánh mạnh hơn vừa TRÂU hơn.
+const diffDef = (d) => T("diff_def_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))));
 
 // Đội boss của trận: 1 đơn vị Vĩ thú (đúng đội hình boss nhóm), máu = boss_hp_base × diff_hp.
+// J356e — ĐỘI BOSS = 2 ĐƠN VỊ, đúng khuôn RAID gốc "Kaguya + Vĩ thú"
+// (odyssey_raid.js:6-9 · shinobi_raid.js:7-10). Trước đây chỉ 1 đơn vị: 5 ninja + chiêu phụ đẩy/cứng
+// nó liên tục (đo J356e d4 5 người: bị khoá 79 % trận, chỉ ra chiêu 1.7 lần/trận) nên boss gần như không đánh.
+const KAGUYA_ID = 17001;   // "Kaguya Otsutsuki" — ConfigData hero 17001
+
+function kaguyaRec(like) {
+  const lv = Math.max(1, Math.floor(Number(like && like.lv) || 1));   // cùng cấp Vĩ thú của tuần
+  const qs = (S.heroQualities && S.heroQualities[KAGUYA_ID]) || [];
+  const q = qs.length ? Math.max(...qs) : Math.max(1, Math.floor(Number(like && like.quality) || 1));
+  const rec = S.npcHeroQ(KAGUYA_ID, lv, q);
+  if (!rec) return null;
+  rec.lv = lv;
+  return Object.assign({}, rec);
+}
+
 function bossTeam(diff, t) {
   const wi = weekIdx(t);
   const tier = (wi % BOSS_NAMES.length) + 1;
-  const pool = Math.max(1, Math.floor(T("boss_hp_base") * diffHp(diff)));
+  const pool = Math.max(1, Math.floor(T("boss_hp_base") * diffHp(diff)));   // TỔNG máu cả đội boss
   const base = GB.teamFor(tier, pool)[0];
   if (!base) return [];
-  const rec = Object.assign({}, base);
   const a = diffAtk(diff);
-  rec.hp = pool;
-  rec.maxhp = pool;
-  rec.atk = Math.round((Number(rec.atk) || 0) * a);
-  rec.mp = Math.round((Number(rec.mp) || 0) * a);
-  return [rec];
+  const df = diffDef(diff);
+  const scale = (rec, hp) => {
+    rec.hp = hp;
+    rec.maxhp = hp;
+    rec.atk = Math.round((Number(rec.atk) || 0) * a);
+    rec.mp = Math.round((Number(rec.mp) || 0) * a);
+    rec.def = Math.round((Number(rec.def) || 0) * df);
+    rec.mp_def = Math.round((Number(rec.mp_def) || 0) * df);
+    return rec;
+  };
+  // Chia TỔNG máu: Kaguya `kaguya_hp_share` (mặc định 0.4), Vĩ thú phần còn lại. Đơn vị ĐẦU vẫn là
+  // Vĩ thú để tên + ảnh boss của tuần (weekInfo) không đổi.
+  const share = Math.max(0, Math.min(0.9, Number(T("kaguya_hp_share")) || 0));
+  const kg = Number(T("kaguya_enabled")) ? kaguyaRec(base) : null;
+  // Thiếu Kaguya trong ConfigData ⇒ Vĩ thú nhận TRỌN máu (tổng máu boss không bao giờ hụt).
+  const kaguyaHp = kg ? Math.max(1, Math.floor(pool * share)) : 0;
+  const beastHp = Math.max(1, pool - kaguyaHp);
+  const out = [scale(Object.assign({}, base), beastHp)];
+  if (kg) out.push(scale(kg, kaguyaHp));
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -259,12 +291,20 @@ function rewardView(d) { return { gold: Math.round(T("reward_gold_base") * d), s
 
 // ---------------------------------------------------------------------------------------------
 // Phòng
-// 1p = 5, 2p = 3+2, 3p = 2+2+1, 4p = 2+1+1+1, 5p = 1 mỗi người (phần dư chia lần lượt cho người đầu).
+// J356b — Ô THEO NGƯỜI (kiểu Raid Odyssey/Shinobi: phòng ≤ 5, MỖI NGƯỜI ĐÚNG 1 ninja):
+// mỗi người `per_member_slots` ô, tổng cả phòng ≤ trần `slots`; vượt trần thì CẮT người vào sau (ô 0), KHÔNG chia lại.
+const perSlotOf = () => Math.max(1, Math.min(5, Math.floor(T("per_member_slots")) || 1));
 const quotasOf = (n, slots) => {
   const s = Math.min(5, Math.max(1, Math.floor(slots === undefined ? T("slots") : slots) || 5));   // trần engine = 5 (xem đầu file)
-  const c = Math.max(1, Math.min(capOf(), s, Math.floor(n) || 1));
+  const per = perSlotOf();
+  const c = Math.max(1, Math.min(capOf(), Math.floor(n) || 1));
   const out = [];
-  for (let i = 0; i < c; i += 1) out.push(Math.floor(s / c) + (i < s % c ? 1 : 0));
+  let used = 0;
+  for (let i = 0; i < c && used < s; i += 1) {
+    const q = Math.min(per, s - used);
+    out.push(q);
+    used += q;
+  }
   return out;
 };
 
@@ -278,7 +318,7 @@ function snap(room) {
   const q = quotasOf(room.members.length);
   return {
     code: room.code, version: room.version, diff: room.diff, open: !!room.open, host: room.host,
-    state: room.state, slots: q, min_members: minMembers(room.diff), autoAt: room.autoAt || 0, battleId: room.battleId || 0,
+    state: room.state, slots: q, min_members: minMembers(room.diff), autoAt: room.autoAt || 0, battleId: room.battleId || 0, nextReadyAt: room.nextReadyAt || 0,
     members: room.members.map((m, i) => ({
       pid: m.pid, name: m.name, lv: m.lv, ready: !!m.ready, quota: q[i] || 0,
       online: !!S.onlineState(m.pid), icon: Number(m.icon) || 0,
@@ -310,7 +350,9 @@ function reschedule(room) {
   const t = nowSec();
   const full = room.members.length >= capOf();
   const allReady = room.members.length > 0 && room.members.every((m) => m.ready) && room.members.every((m) => (m.heroes || []).length > 0);
-  room.autoAt = full && allReady ? t + Math.max(1, Math.round(T("autostart_sec"))) : 0;
+  // J356c: tự bắt đầu cũng phải tôn trọng khoá "trận trước chưa chiếu xong" (cùng chốt với prepare()).
+  const lock = Number(room.nextReadyAt) || 0;
+  room.autoAt = full && allReady ? Math.max(t + Math.max(1, Math.round(T("autostart_sec"))), lock) : 0;
 }
 
 function bindRoom(sid, room) {
@@ -498,7 +540,8 @@ function select(params) {
   const busy = room.state === "result" ? "Xem kết quả trận trước rồi đổi đội hình" : "Phòng đang mô phỏng trận, chờ kết quả";
   if (room.state !== "wait") return { fail: E.invalidMsg(busy) };
   const m = memberOf(room, st.player.id);
-  const q = quotasOf(room.members.length)[room.members.indexOf(m)] || 1;
+  const q = quotasOf(room.members.length)[room.members.indexOf(m)] || 0;
+  if (!q) return { fail: E.invalidMsg("Phòng đã hết ô ninja (trần " + Math.max(1, Math.round(T("slots"))) + " ô cho cả phòng) — bớt người rồi chọn lại") };
   const raw = Array.isArray(p[0]) ? p[0] : p;
   const ids = [];
   for (const v of raw) {
@@ -508,7 +551,7 @@ function select(params) {
     ids.push(id);
   }
   if (!ids.length) return { fail: E.invalidMsg("Hãy chọn ninja cho ô của bạn") };
-  if (ids.length > q) return { fail: E.invalidMsg("Ô của bạn chỉ có " + q + " ninja (phòng " + room.members.length + " người chia " + quotasOf(room.members.length).join("+") + ")") };
+  if (ids.length > q) return { fail: E.invalidMsg("Ô của bạn chỉ có " + q + " ninja (mỗi người " + perSlotOf() + " ô, trần cả phòng " + Math.max(1, Math.round(T("slots"))) + " ô)") };
   const heroes = st.heroes || {};
   const infos = [];
   // Người dùng 20/11: ninja đang cho thuê / giữ cứ điểm VẪN vào được Huyết Nguyệt — không ràng buộc.
@@ -732,6 +775,11 @@ function start(params) {
     return { battle: { battleId: old.id, playAt: old.playAt, fightData: old.fightData, diff: old.diff, dup: 1 } };
   }
   if (room.state === "sim") return { fail: E.invalidMsg("Phòng đang mô phỏng trận trước đó, chờ kết quả") };
+  // J356c: khoá "trận trước CHƯA chiếu xong" nằm trong prepare() — MỘT cửa cho cả bấm tay lẫn tự bắt đầu.
+  // Bấm tay: báo khoá này TRƯỚC "chưa sẵn sàng" (sau trận mọi người bị bỏ sẵn sàng ⇒ câu kia che mất lý do thật).
+  if (room.nextReadyAt && nowSec() < Number(room.nextReadyAt)) {
+    return { fail: E.invalidMsg("Đồng đội đang xem trận, chờ " + Math.ceil(Number(room.nextReadyAt) - nowSec()) + " giây") };
+  }
   if (!room.members.length) return { fail: E.invalidMsg("Phòng chưa có ai") };
   const noReady = room.members.filter((m) => !m.ready || !(m.heroes || []).length);
   if (noReady.length) return { fail: E.invalidMsg("Chưa sẵn sàng: " + noReady.map((m) => m.name || ("#" + m.pid)).join(", ")) };
@@ -753,6 +801,11 @@ function start(params) {
 function prepare(room, reqId) {
   const sid = room.sid;
   const t = nowSec();
+  // J356c: trận trước CHƯA chiếu xong thì KHÔNG mở trận mới đè lên (mất trận đang xem) — chặn Ở ĐÂY để
+  // cả `start()` (bấm tay) lẫn `sweep()` (tự bắt đầu) đi qua cùng một cửa (trước J356c chỉ start() chặn).
+  if (room.nextReadyAt && t < Number(room.nextReadyAt)) {
+    return { fail: E.invalidMsg("Đồng đội đang xem trận, chờ " + Math.ceil(Number(room.nextReadyAt) - t) + " giây") };
+  }
   const diff = Math.floor(Number(room.diff) || 1);
   const need = minMembers(diff);
   if (room.members.length < need) return { fail: E.invalidMsg("Độ khó " + Math.floor(Number(diff) || 1) + " cần ít nhất " + need + " người (phòng đang có " + room.members.length + ")") };
@@ -799,7 +852,7 @@ function prepare(room, reqId) {
   }
   const job = {
     id: nextId(sid), sid, code: room.code, diff, at: t, playAt: t + Math.max(1, Math.round(T("play_delay_sec"))),
-    room, atk: flat, def, spans, plan, mode: {}, reqId, seed: (t * 7919) % 2147483647, bossHp: Number(def[0].hp) || 1,
+    room, atk: flat, def, spans, plan, mode: {}, reqId, seed: (t * 7919) % 2147483647, bossHp: def.reduce((x, r) => x + (Number(r.hp) || 0), 0) || 1,   // J356e — TỔNG máu đội boss (2 đơn vị)
     bossName: weekInfo(t).boss.name, fightData: "", win: false, bossHpPct: 0,
   };
   for (const pl of plan) job.mode[pl.m.pid] = pl.mode;
@@ -877,9 +930,26 @@ function rulesOf(inp) {
   const d = Math.max(1, Math.min(4, Math.floor(Number(inp.diff) || 1)));
   rows.forEach((r, i) => {
     const { share, ok } = pre[i];
-    const o = { pid: r.pid, share: Math.round(share * 1000) / 10, reason: "", contrib: 0, points: 0, unlock: false, first_win: false, cells: [], bonus: { team_pct: 0, full_room: false } };
+    const o = { pid: r.pid, share: Math.round(share * 1000) / 10, reason: "", contrib: 0, points: 0, unlock: false, first_win: false, cells: [], as_help: false, bonus: { team_pct: 0, full_room: false } };
     out.push(o);
-    if (!ok) { o.reason = "low_share"; return; }
+    if (!ok) {
+      o.reason = "low_share";
+      // J356c: góp dưới min_share_pct / sát thương 0 ở chế độ THƯỞNG = 1 LƯỢT TRỢ GIÚP (không phải quà vô hạn):
+      // còn lượt trợ giúp hôm nay (coboss_help < help_daily) ⇒ quà trợ giúp + tính 1 lượt + mốc +1 Chìa sắt mỗi
+      // key_help_every như trận trợ giúp thường; HẾT lượt ⇒ KHÔNG quà (finish vẫn hoàn lượt thưởng).
+      // Không điểm BXH, không mở độ khó.
+      if (r.mode === "reward") {
+        const helpCap = Math.max(0, Math.round(T("help_daily")));
+        const usedHelp = Math.max(0, Number(r.helpNo) || 0);
+        if (usedHelp < helpCap) {
+          o.cells = helpCells();
+          o.as_help = true;                             // finish: +1 coboss_help (tính là lượt trợ giúp)
+          const every = Math.max(1, Math.round(T("key_help_every")));
+          if ((usedHelp + 1) % every === 0) o.cells.push({ type: 1, item_id: KEY_SAT_ITEM, amount: 1 });
+        }
+      }
+      return;
+    }
     if (r.mode === "help") {
       o.cells = helpCells();
       const every = Math.max(1, Math.round(T("key_help_every")));
@@ -925,14 +995,18 @@ function addPoints(board, pid, name, day, pts, diff) {
   cur.wins = (Number(cur.wins) || 0) + 1;
 }
 
-const mailIntro = (job, r, o) => "Huyết Nguyệt Thảo Phạt — " + job.bossName + " độ khó " + job.diff + ": " + (r.mode === "help" ? "trợ giúp" : (job.win ? "thắng" : "thua")) + ". Phần thưởng của bạn:";
+const mailIntro = (job, r, o) => "Huyết Nguyệt Thảo Phạt — " + job.bossName + " độ khó " + job.diff + ": " + (r.mode === "help" ? "trợ giúp" : (job.win ? "thắng" : "thua")) + ". Phần thưởng của bạn:"
+  + (r.reason === "low_share" ? (r.as_help
+    ? " (Góp dưới " + T("min_share_pct") + "% — tính là lượt trợ giúp, có hoàn lượt thưởng)"
+    : " (Góp dưới " + T("min_share_pct") + "% — đã hết lượt trợ giúp hôm nay, chỉ hoàn lượt thưởng)") : "");
 
-// J328b: hoàn 1 lượt (dayCounts[field] −1). Online ⇒ sửa state RAM (editOther); offline ⇒ sửa thẳng DB (giống saveProgress) — một luật, không rẽ nhánh theo online.
-function refundTurn(pid, field, code) {
+// J328b/J356c: dịch chuyển số lượt (delta âm = hoàn lượt, dương = tính thêm lượt). Online ⇒ sửa state RAM
+// (editOther); offline ⇒ sửa thẳng DB (giống saveProgress) — một luật, không rẽ nhánh theo online.
+function shiftTurn(pid, field, delta, code, kind) {
   if (S.onlineState(pid)) {
-    PERSIST.editOther(pid, "coboss_turn_refund", [code], () => {
+    PERSIST.editOther(pid, kind, [code], () => {
       const dc = ((S.getState().misc || {}).dayCounts) || {};
-      dc[field] = Math.max(0, (Number(dc[field]) || 0) - 1);
+      dc[field] = Math.max(0, (Number(dc[field]) || 0) + delta);
     });
     return;
   }
@@ -944,7 +1018,7 @@ function refundTurn(pid, field, code) {
       if (q.rows[0]) {
         const cd = q.rows[0].data || {};
         const counts = ((cd.misc || (cd.misc = {})).dayCounts || (cd.misc.dayCounts = {}));
-        counts[field] = Math.max(0, (Number(counts[field]) || 0) - 1);
+        counts[field] = Math.max(0, (Number(counts[field]) || 0) + delta);
         await c.query("UPDATE characters SET data = $2 WHERE id = $1", [pid, JSON.stringify(cd)]);
       }
       await c.query("COMMIT");
@@ -954,6 +1028,8 @@ function refundTurn(pid, field, code) {
     } finally { c.release(); }
   })();
 }
+function refundTurn(pid, field, code) { return shiftTurn(pid, field, -1, code, "coboss_turn_refund"); }
+function bumpHelpTurn(pid, code) { return shiftTurn(pid, "coboss_help", 1, code, "coboss_help_as"); }
 // Hoàn Chìa sắt đã trừ (pay 'bag') bằng THƯ hệ thống — cùng đường với refundStale, nên online/offline đều nhận đúng 1 lần.
 function refundKeyMail(pid, id, cost) {
   MAIL.sendSystem(pid, {
@@ -1001,15 +1077,25 @@ function finish(job, res, err) {
   rows.forEach((r, i) => {
     const o = outc[i];
     r.pct = o.share; r.share = o.share; r.reason = o.reason; r.contrib = o.contrib; r.points = o.points;
-    r.unlock = !!o.unlock; r.first_win = !!o.first_win; r.mvp = !!o.mvp; r.bonus = o.bonus;
+    r.unlock = !!o.unlock; r.first_win = !!o.first_win; r.mvp = !!o.mvp; r.bonus = o.bonus; r.as_help = !!o.as_help;
     rewards[r.pid] = o.cells;
   });
   job.rows = rows;
   job.rewards = rewards;
   // J328b: lượt trợ giúp chỉ tính khi người đó THỰC SỰ nhận quà. Lúc chuẩn bị đã trừ 1 lượt; low_share / dmg 0 ⇒ hoàn lại (không đốt lượt, không tính mốc chìa 3 lượt).
   for (const r of rows) {
-    if (r.mode !== "help" || (rewards[r.pid] || []).length) continue;
-    refundTurn(r.pid, "coboss_help", job.code);
+    if (r.mode === "help") {
+      if (!(rewards[r.pid] || []).length) refundTurn(r.pid, "coboss_help", job.code);
+      continue;
+    }
+    // J356c: chế độ thưởng mà góp dưới min_share_pct (hoặc sát thương 0) ⇒ hoàn lượt; trả bằng túi thì hoàn chìa qua thư.
+    // Hôm nay còn lượt trợ giúp thì trận này TÍNH là 1 lượt trợ giúp (rulesOf đã cấp quà trợ giúp + cờ as_help).
+    if (r.reason === "low_share") {
+      const sp = job.spans.find((x) => x.pid === r.pid) || {};
+      refundTurn(r.pid, "coboss_reward", job.code);
+      if (sp.pay === "bag") refundKeyMail(r.pid, job.id, T("key_cost"));
+      if (r.as_help) bumpHelpTurn(r.pid, job.code);
+    }
   }
   job.claimed = {};
   job.mailDone = {};
@@ -1076,6 +1162,8 @@ function backToWait(job) {
     room.battleId = job.id;
     for (const m of room.members) m.ready = false;
     room.autoAt = 0;
+    // J356: khoá mở trận mới tới khi trận vừa chốt chiếu xong (playAt + thời lượng trận + 5 giây đệm).
+    if (Number(job.ms) > 0) room.nextReadyAt = Math.round(Number(job.playAt) || nowSec()) + Math.ceil(Number(job.ms) / 1000) + 5;
     room.touchedAt = nowSec();
     bump(room);
   }
@@ -1093,7 +1181,7 @@ function clearResult(room) {
 function resultOf(job, pid) {
   const rows = (job.rows || []).map((r) => ({
     pid: r.pid, name: r.name, dmg: r.dmg, pct: r.pct, mvp: !!r.mvp, first_win: !!r.first_win, mode: r.mode || "reward",
-    share: r.share, reason: r.reason || "", points: r.points || 0, unlock: !!r.unlock, contrib: r.contrib || 0, bonus: r.bonus || { team_pct: 0, full_room: false },
+    share: r.share, reason: r.reason || "", as_help: !!r.as_help, points: r.points || 0, unlock: !!r.unlock, contrib: r.contrib || 0, bonus: r.bonus || { team_pct: 0, full_room: false },
     heroes: (r.heroes || []).map((h) => ({ id: h.id, dmg: h.dmg, pct: r.dmg ? Math.round((h.dmg / r.dmg) * 1000) / 10 : 0 })),
   }));
   const out = {
