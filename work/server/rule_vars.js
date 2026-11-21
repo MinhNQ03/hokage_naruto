@@ -364,10 +364,12 @@ function build() {
         if (d >= Math.round(t("reward_key_min_diff"))) parts.push(Math.round(t("reward_key_base") * k) + " Chìa vàng");
         return { d, k, text: parts.join(" · ") + " · " + Math.round(t("diff_points_" + d)) + " điểm BXH" };
       };
-      const s = ex(soloD, 1), f = ex(teamD, cap);
+      // J356b: độ khó 1 cần ≥ min_members_1 người ⇒ ví dụ "nhỏ" là phòng ÍT NGƯỜI NHẤT được phép, không phải "đánh 1 mình".
+      const n0 = Math.max(1, Math.min(cap, Math.round(t("min_members_" + soloD)) || 1));
+      const s = ex(soloD, n0), f = ex(teamD, cap);
       const per = (fn) => [1, 2, 3, 4].map((d) => "độ khó " + d + ": " + String(fn(d)).replace(/(\d)\.(\d)/g, "$1,$2")).join(" · ");
       return {
-        cb_ex_solo: "Đánh 1 mình (độ khó " + s.d + "): " + s.text,
+        cb_ex_solo: (n0 > 1 ? "Phòng " + n0 + " người" : "Đánh 1 mình") + " (độ khó " + s.d + (n0 > 1 ? ", quà ×" + String(Math.round(s.k * 100) / 100).replace(".", ",") : "") + "): " + s.text,
         cb_ex_full: "Phòng " + cap + " người (độ khó " + f.d + ", quà ×" + String(Math.round(f.k * 100) / 100).replace(".", ",") + "): " + f.text,
         cb_solo_max_diff: s.d,
         // Dạng "độ khó 1: X · độ khó 2: Y …" — kiểu "1 / 2 / 3 / 4: 1 / 2 / 3 / 3" người đọc lẫn 2 dãy (20/11).
