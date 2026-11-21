@@ -1,0 +1,75 @@
+PASS  a) AFK 0%: có quà trợ giúp (J356), không điểm/không mở độ khó
+PASS  a) AFK 0%: có thư quà trợ giúp, không mở độ khó (DB)
+PASS  a) AFK 4%: vẫn có quà trợ giúp nhưng không điểm (J356) — share=4
+PASS  a) 6%: có thưởng + điểm + mở độ khó
+PASS  a) 6%: DB có unlock + đúng 1 thư của trận này
+PASS  b) share 30% thắng độ khó 4 ⇒ mở độ khó 4 (theo luật)
+PASS  b) share 2% ⇒ KHÔNG mở độ khó 4
+PASS  c) help dmg 0 ⇒ không có gì
+PASS  c) help share 30% ⇒ thưởng cố định, 0 điểm, không mở độ khó
+PASS  t318 help share 2% (2 người) ⇒ không nhận quà, lượt trợ giúp được hoàn (không bị đốt) — count=0
+PASS  t318 help share 30% (2 người) ⇒ có quà, lượt trợ giúp giữ nguyên (đã +1 lúc chuẩn bị) — count=1
+PASS  t318 help 2% offline lúc chốt ⇒ DB coboss_help 1→0 (hoàn lượt) — db=0
+[coboss] sim loi: boom
+PASS  t318 lỗi mô phỏng, offline ⇒ DB coboss_reward 1→0 (hoàn lượt) — db=0
+PASS  t318 lỗi mô phỏng, offline ⇒ thư hoàn 1 Chìa sắt 10410 (đúng 1 lần)
+PASS  d) 10 thắng/ngày ⇒ chỉ top-3 (230) — 230
+PASS  d) ngày kế tiếp tính lại (+40) — 270
+PASS  e) thua 50% máu ⇒ 20%×50% thưởng gốc, không chìa, không mở, không điểm — 100000
+PASS  e) thua: thưởng × cống hiến (0.9 / 1.5), AFK chỉ có quà trợ giúp (J356), không MVP — 90000/150000
+PASS  e) thua 5% máu ⇒ 0
+PASS  5) thắng overkill 5000 > máu 1000: máu mất = 100, share tính đủ (80/20)
+PASS  5) thua mà tổng sát thương 1500 > máu 1000: kẹp 100%, có thưởng thua
+PASS  h) chia ô 5/3+2/2+2+1/2+1+1+1/1×5
+PASS  h) 5 người: thưởng đội + phòng đầy áp đúng — 1430000
+PASS  h) có người dưới mức tối thiểu ⇒ không có thưởng phòng đầy
+PASS  h) tạo phòng — {"room":{"code":"426927","version":1,"diff":1,"open":true,"host":1,"state":"wait","slots":[5],"min_members":1,"autoAt":0
+PASS  h) 5 người vào được, người thứ 6 bị từ chối
+PASS  i) mời 'world' ⇒ đăng chat thế giới có coboss_room
+PASS  i) kênh 'lsv' bị từ chối
+PASS  i) kênh 'private' bị từ chối
+PASS  i) kênh 'horn' bị từ chối
+PASS  i) kênh 'cross' bị từ chối
+PASS  i) kênh '-4' bị từ chối
+PASS  j) thắng: quà hiện = túi tăng — {"g":6930000,"s":416,"r":55,"k":0,"kk":2}
+PASS  f) gọi lại màn kết quả ⇒ không trao thêm
+PASS  f) thư cùng trận có trong DB và đã đánh dấu nhận (không nhận lại bằng Thư)
+PASS  f) thư đã nhận không còn trong hộp thư
+PASS  j) thua: quà hiện = túi tăng — {"g":120000,"s":7,"r":1,"k":0,"kk":0}
+PASS  f) thư help có trong hộp thư
+PASS  j) help: quà hiện = túi tăng (đường Thư) — {"g":200000,"s":20,"r":1,"k":0,"kk":0}
+PASS  f) nhận Thư rồi → màn kết quả KHÔNG trao lần hai
+PASS  f) đua: result trước khi thư ghi ⇒ trao đúng 1 lần
+PASS  f) đua: thư ghi muộn được đánh dấu đã nhận
+PASS  f) đua: ReadMessage trao 0 (không nhận đúp)
+PASS  f) sendSystem claimed:true chèn thư đã nhận trong cùng INSERT
+PASS  f) đua 2: result trước ⇒ thư chèn ra đã nhận
+PASS  f) Thư trước ⇒ result trao 0
+PASS  f) khe refresh: ReadMessage thư đã nhận ở result ⇒ trao 0
+PASS  f) khe refresh: thư được đánh dấu đã nhận
+PASS  f) khởi động lại: BXH tuần còn nguyên — [["1",[["diff",4],["name","J318a"],["pid",1],["score",200],["wins",7]]],["2",[["
+PASS  f) số trận (seq) không lùi ⇒ không trùng kind thư — 20 -> 20
+PASS  f) khởi động lại: thư quà vẫn còn
+PASS  g) lượt miễn phí cùng ngày ⇒ trả lại lượt (2→1), không thư; chạy lại 2 lần vẫn 1 lần
+PASS  g) lượt trợ giúp cùng ngày ⇒ trả lại (1→0)
+PASS  g) chìa trong túi ⇒ đúng 1 thư Chìa sắt, không đụng lượt
+PASS  g) lượt miễn phí qua ngày ⇒ thư 1 Chìa sắt
+PASS  g) thư hoàn là Chìa sắt 10410; danh sách trận dở dang trống
+PASS  J321) min_members mặc định 1/2/3/3 — 1/2/3/3
+PASS  J321) độ khó 3/4 với 2 người ⇒ bị từ chối, nêu rõ số người — {"error":{"code":43003,"msg":"Độ khó 3 cần ít nhất 3 người (phòng đang có 2)"}}
+PASS  J321) độ khó 3/4 với 3 người ⇒ qua cổng số người — {"error":{"code":43003,"msg":"x0 đã rời mạng — cả phòng phải online mới bắt đầu 
+PASS  J321) độ khó 1 một mình được; độ khó 2 cần 2 người — {"error":{"code":43003,"msg":"x0 đã rời mạng — cả phòng phải online mới bắt đầu 
+PASS  J335) thắng độ khó 1: Hoa Hồng 8×d, Chìa bạc 1 — [{"type":3,"item_id":0,"amount":1000000},{"type":4,"item_id":0,"amount":60},{"type":1,"item_id":10120,"amount":8},{"type":1,"item_id":10420,"amount":1}]
+PASS  J335) thắng độ khó 4: Hoa Hồng 8×d, Chìa bạc 5 — [{"type":3,"item_id":0,"amount":4000000},{"type":4,"item_id":0,"amount":240},{"type":1,"item_id":10120,"amount":32},{"type":1,"item_id":10430,"amount":1},{"type":1,"item_id":10420,"amount":5}]
+PASS  J335) thắng lần đầu độ khó 4: Chìa bạc ⌊5×1.5⌋ + 4, KHÔNG có Chìa sắt (J336) — [{"type":3,"item_id":0,"amount":6000000},{"type":4,"item_id":0,"amount":360},{"type":1,"item_id":10120,"amount":48},{"type":1,"item_id":10430,"amount":2},{"type":1,"item_id":10420,"amount":11}]
+PASS  J335) thua: không Chìa bạc, vẫn có Hoa Hồng theo công thức thua — [{"type":3,"item_id":0,"amount":400000},{"type":4,"item_id":0,"amount":24},{"type":1,"item_id":10120,"amount":3}]
+PASS  J335) trợ giúp: 200k + 20 KC + 1 Hoa Hồng, không Chìa bạc — [{"type":3,"item_id":0,"amount":200000},{"type":4,"item_id":0,"amount":20},{"type":1,"item_id":10120,"amount":1}]
+PASS  J335) hệ số nhỏ vẫn tối thiểu 1 Chìa bạc — [{"type":3,"item_id":0,"amount":420000},{"type":4,"item_id":0,"amount":25},{"type":1,"item_id":10120,"amount":3},{"type":1,"item_id":10420,"amount":1}]
+PASS  J336) BXH hạng 1 đúng bảng 5000000/600/200/50, không Chìa sắt — [{"type":3,"item_id":0,"amount":5000000},{"type":4,"item_id":0,"amount":600},{"type":1,"item_id":10120,"amount":200},{"type":1,"item_id":10420,"amount":50}]
+PASS  J336) BXH hạng 2 đúng bảng 4000000/450/150/40, không Chìa sắt — [{"type":3,"item_id":0,"amount":4000000},{"type":4,"item_id":0,"amount":450},{"type":1,"item_id":10120,"amount":150},{"type":1,"item_id":10420,"amount":40}]
+PASS  J336) BXH hạng 3 đúng bảng 3000000/350/120/30, không Chìa sắt — [{"type":3,"item_id":0,"amount":3000000},{"type":4,"item_id":0,"amount":350},{"type":1,"item_id":10120,"amount":120},{"type":1,"item_id":10420,"amount":30}]
+PASS  J336) BXH hạng 5 đúng bảng 1500000/200/60/15, không Chìa sắt — [{"type":3,"item_id":0,"amount":1500000},{"type":4,"item_id":0,"amount":200},{"type":1,"item_id":10120,"amount":60},{"type":1,"item_id":10420,"amount":15}]
+PASS  J336) BXH hạng 20 đúng bảng 600000/80/25/5, không Chìa sắt — [{"type":3,"item_id":0,"amount":600000},{"type":4,"item_id":0,"amount":80},{"type":1,"item_id":10120,"amount":25},{"type":1,"item_id":10420,"amount":5}]
+PASS  J336) hạng 51 không có quà
+PASS  J335) ô BXH hợp lệ để gửi thư (type + amount > 0)
+TỔNG: 73 PASS, 0 FAIL

@@ -1,0 +1,6 @@
+PASS  A lập phòng, B vào — 620114
+PASS  đối chứng: A còn online sau 8 s ⇒ host vẫn là A — 1
+PASS  A mất mạng > 5 s ⇒ host chuyển sang B — 2 (A=1)
+PASS  kho còn sống
+host mới=2
+TỔNG: 4 PASS / 0 FAIL

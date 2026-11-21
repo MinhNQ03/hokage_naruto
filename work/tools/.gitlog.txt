@@ -1,0 +1,4 @@
+3eda4dc56a7cc8979ed6f2a77551c92273ca723c J356b: t356 (o theo nguoi, chan phong 1 nguoi o d1, phong 3 nguoi d3 nhan tran + qua tro giup + hoan luot) + cap nhat ky vong t279/t294/t295/t318/t355 + hieu chuan lai 4 do kho bang engine that
+eef642fd3ec2b4ad07b0f3943284e5d52444738d J356b: client Huyet Nguyet doc lai luat chia o (moi nguoi 1 o, tran 5 o ca phong) trong khung Luat
+5f49988ae61ad0866f2b4345cbdf6f1d2b437b8a J356b (nguoi dung 21/11): Huyet Nguyet chia o ninja theo NGUOI — moi nguoi coboss.per_member_slots o (mac dinh 1), tran ca phong van 5 o; bo kieu chia 5/3+2/2+2+1 lam nguoi manh mat ninja khi them nguoi; d1 can it nhat 2 nguoi
+0de30e4f85274dafc2d909e6f3cb73fa2e9fb563 J356 (nguoi dung 20/11): test quy tac Huyet Nguyet theo du lieu that — nguoi gop it van co qua tro giup + hoan luot, khoa mo tran moi, d2 can 2 nguoi
