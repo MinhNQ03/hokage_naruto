@@ -141,6 +141,9 @@ function info() {
       left: shopLeft(x, it, e.dayN), top: !!it.top, rewards: toRewards(it.rewards) })),
     choco_buy: { price: num(T.get("xmas.choco_kc")), daily: num(T.get("xmas.choco_daily")), used: e.choco },
     wheel: { id: w.id, cost: w.cost, spins: num(x.spins),
+      // Tỉ lệ CÔNG KHAI (hiện ở luật màn Lễ Hội): trọng số / tổng, 2 chữ số thập phân.
+      cells: w.cells.map((c) => ({ type: c[0], item_id: c[1], amount: c[2],
+        pct: Math.round(c[3] * 10000 / w.cells.reduce((a, r) => a + r[3], 0)) / 100 })),
       milestones: w.milestones.map((m) => ({ spins: m.spins, rewards: toRewards(m.rewards), skin: m.skin || null,
         state: x.ms.includes(m.spins) ? 2 : (num(x.spins) >= m.spins ? 1 : 0) })) },
     packs: (DATA.packs || []).map((pk) => ({ goods_id: pk.goods_id, name: pk.name, usd: num(pk.price_cents) / 100,

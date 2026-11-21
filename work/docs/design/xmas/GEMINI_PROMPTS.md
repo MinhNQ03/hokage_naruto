@@ -138,3 +138,28 @@ D) Notice chip 360x56: small ice-blue capsule with a gold snowflake at left, emp
 **Thẻ skin "Haku – Đêm Tuyết"** — "Vertical character card 512x768, anime ninja youth with long dark hair and a white-and-red winter hunter mask pushed to the side, wearing a white fur-trimmed winter haori with ice-blue patterns, ice senbon needles floating around, snowy pine forest at night with warm lantern bokeh. Dynamic 3/4 pose, mobile gacha card style, rim light cold blue, no text, no logos. Original design — do not reproduce any existing franchise character."
 **Vòng Quay Giáng Sinh (nền + kim)** — "Circular prize wheel 720x720 PNG transparent outside, 10 equal segments alternating deep red and ice white with gold dividers, candy-cane outer rim with small glowing bulbs, center hub = golden bell with a ribbon. Separate PNG: pointer shaped like an icicle with a red bow. Flat anime game UI, no text in segments."
 **Biểu tượng Duyên "Bộ Giáng Sinh"/"Bộ Băng Vương"** — "Two 128x128 badge icons: (a) a pair of crossed snowflake frames tied with a red ribbon, warm; (b) ice crown over two frames, cold blue with gold. Game UI icon style, thick outline, transparent bg."
+
+## v3 (22/11) — BỘ ẢNH MÀN LỄ HỘI (thay ảnh tạm trong client/res/xmas/, GIỮ ĐÚNG TÊN FILE + KÍCH THƯỚC)
+**Câu phong cách dán vào ĐẦU mọi prompt:**
+"Mobile anime ninja game UI art, bright saturated cartoon style, thick clean outlines, cel shading, ornate golden swirl-cloud ornaments, Christmas winter theme (snow, holly, red ribbons, golden bells, pine), warm lantern glow against deep blue night. Original design, no logos, no text, no watermark."
+Ghi chú chung: PNG nền TRONG SUỐT (trừ ảnh nền), không có chữ (chữ do game vẽ ⇒ đổi ngôn ngữ được), tạo xong gửi file, mình thu về đúng cỡ.
+
+| # | File | Cỡ (px) | Prompt (sau câu phong cách) |
+|---|---|---|---|
+| 1 | `hub_bg.jpg` | 1024×576 (16:9) | "Wide background of a snowy ninja village at night: wooden houses with snow-covered roofs, red paper lanterns, a big decorated Christmas tree glowing in the right-center, falling snow, distant mountains. Left 20% of the image darker and calm (UI tabs sit there), center area softly blurred and less detailed (content panel sits there)." |
+| 2 | `title_banner.png` | 640×120 | "Horizontal title banner: wide red silk ribbon with golden swirl-cloud ends on both sides, snow piled on top edge, holly leaves and two small golden bells at the ends. Empty smooth center for text." |
+| 3 | `panel9.png` | 300×200 | "Rectangular content panel, deep navy blue translucent glass interior, ornate gold border 8px with small ice crystals at the four corners, subtle snowflake pattern inside. Corners decorated, edges plain and uniform (will be 9-slice stretched)." |
+| 4 | `tab_on.png` / `tab_off.png` | 180×58 mỗi ảnh | ON: "Glossy red lacquer tab button, gold rim, small snow cap on top-left, soft warm glow." OFF: "Same tab shape in muted dark blue with thin silver rim, no glow." |
+| 5 | `btn_red.png` / `btn_gold.png` / `btn_gray.png` | 220×64 mỗi ảnh | "Rounded game button, glossy, gold rim, tiny snow on the top edge" — bản ĐỎ (nút chính), bản VÀNG (nhận/mua, nổi bật nhất), bản XÁM (khoá). |
+| 6 | `cell_lock.png` / `cell_ready.png` / `cell_done.png` | 120×140 mỗi ảnh | "Advent calendar card shaped like a small wooden window with a red ribbon header band at the top." LOCK: "closed shutters, frosted, cool grey-blue." READY: "shutters open, warm golden light spilling out, sparkles." DONE: "opened, dim, a small green check ribbon." |
+| 7 | `cell_big_lock.png` / `cell_big_ready.png` / `cell_big_done.png` | 120×140 | Như #6 nhưng "grander: golden frame, big bow on top, glowing star" (ô ngày 7 và 14). |
+| 8 | `showcase.png` | 360×300 | "Display pedestal for a prize: round snowy stone pedestal with gold trim, rays of golden light behind it, sparkles, empty space above the pedestal for the prize item." |
+| 9 | `rays.png` | 256×256 | "Radial golden light rays burst, soft edges, transparent background (will rotate behind prizes)." |
+| 10 | `mascot.png` | 300×400 | "Chibi ninja girl in a red-and-white Santa outfit with a headband, cheerful, holding a gift box, standing in snow. Original character, full body, transparent background." |
+| 11 | `pack_red.png` / `pack_green.png` / `pack_blue.png` / `pack_gold.png` | 186×220 mỗi ảnh | "Vertical shop card frame for a gift pack: gift-wrap pattern background, ribbon top header area, gold border; color variant red / green / blue / gold (gold = premium, extra ornate)." |
+| 12 | `icon_lang.png` | 100×100 | "Round village event icon: snow globe with a tiny Christmas tree and gift inside, red bow on top, gold rim." |
+| 13 | `cur_sock.png` / `cur_choco.png` | 80×80 | "Item icon: red Christmas stocking with white fur cuff" / "Item icon: chocolate bar in festive gold-and-red wrapper." |
+| 14 | `bar_bg.png` / `bar_fill.png` | 600×30 | BG: "Empty progress bar track, dark navy with gold rim." FILL: "Progress bar fill, candy-cane red and white diagonal stripes, glossy." |
+
+Ưu tiên nếu làm từng đợt: 1 → 3 → 5 → 6/7 → 8/9 → 11 → còn lại.
+Sau khi có ảnh, mình làm luôn lớp A: ô trưng bày quà đỉnh mỗi tab, tia sáng xoay, nút nháy, lịch xen kẽ quà, bớt chữ.

@@ -1,0 +1,679 @@
+/**
+ * J366 Lễ Hội Tuyết Trắng — màn Hub (Lịch Tuyết · Nhiệm Vụ · Tiệm Tất · Vòng Quay · Quà Lễ).
+ * Server: handlers/zzz_xmas.js (XmasInfo + lệnh ghi trả lại TOÀN BỘ info ⇒ vẽ lại một lần).
+ * Luật cứng rút từ Huyết Nguyệt (docs/design/xmas/BUILD.md):
+ *  - KHÔNG dùng cc.Menu: nút = LayerColor trong suốt + touch listener + Xmas.touchHit (nút trong board scale
+ *    trên JSB không nhận chạm khi dùng Menu).
+ *  - Gói về khi Hub đã đóng ⇒ bỏ qua (this._closed), không đụng node đã free (Invalid Native Object).
+ *  - Ảnh thiếu ⇒ vẽ hình thay thế, không để sprite rỗng; chữ dài ⇒ co cỡ chữ (Xmas.fit).
+ * Ảnh: res/xmas/ (bộ TẠM từ tools/xmas/gen_hub_art.py; ảnh Gemini thay đúng tên file).
+ */
+var Xmas = {
+    view: null,
+    IMG: 'res/xmas/',
+    offset: 0,
+    num: function (v) { return String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); },
+    FILES: ['hub_bg.jpg', 'panel9.png', 'tab_on.png', 'tab_off.png', 'btn_red.png', 'btn_gold.png', 'btn_gray.png',
+        'cell_lock.png', 'cell_ready.png', 'cell_done.png', 'cell_big_lock.png', 'cell_big_ready.png', 'cell_big_done.png',
+        'bar_bg.png', 'bar_fill.png', 'tick.png', 'lock.png', 'cur_sock.png', 'cur_choco.png', 'icon_lang.png'],
+    // Nạp TRƯỚC toàn bộ ảnh rồi mới dựng Hub: Scale9/Sprite tạo khi texture chưa về (html5 nạp async) bị
+    // đặt lại kích thước khi ảnh về ⇒ khung sai cỡ ở lần mở đầu (cùng lớp lỗi CoBoss.preload).
+    open: function (tab) {
+        var self = this, list = [];
+        for (var i = 0; i < this.FILES.length; i++) list.push(this.IMG + this.FILES[i]);
+        var go = function () {
+            if (self.view) self.view.close();
+            self.view = new XmasHub(tab);
+            cc.director.getRunningScene().addChild(self.view, 10000);
+        };
+        if (this._loaded) { go(); return; }
+        try { cc.loader.load(list, function () { self._loaded = true; go(); }); } catch (e) { go(); }
+    },
+    flash: function (msg) {
+        var scene = cc.director.getRunningScene();
+        if (!scene) return;
+        var lb = new cc.LabelTTF(String(msg), 'Arial', 22);
+        lb.setPosition(cc.winSize.width / 2, cc.winSize.height * 0.7);
+        lb.setColor(cc.color(255, 236, 190));
+        lb.enableStroke(cc.color(10, 20, 50), 3);
+        scene.addChild(lb, 100001);
+        lb.runAction(cc.sequence(cc.delayTime(1.8), cc.fadeOut(0.5), cc.removeSelf()));
+    },
+    touchHit: function (node, touch) {
+        try {
+            for (var n = node; n; n = n.getParent ? n.getParent() : null) {
+                if (n.isVisible && !n.isVisible()) return false;
+            }
+            var p = node.convertToNodeSpace(touch.getLocation());
+            var s = node.getContentSize();
+            return p.x >= 0 && p.y >= 0 && p.x <= s.width && p.y <= s.height;
+        } catch (e) { return false; }
+    },
+    blockTouch: function (node) {
+        try {
+            cc.eventManager.addListener({ event: cc.EventListener.TOUCH_ONE_BY_ONE, swallowTouches: true,
+                onTouchBegan: function () { return true; }, onTouchMoved: function () {}, onTouchEnded: function () {} }, node);
+        } catch (e) { /* engine cũ */ }
+    },
+    // Co cỡ chữ cho vừa bề rộng (không tràn khung).
+    fit: function (label, maxW) {
+        try {
+            var size = label.getFontSize();
+            while (label.getContentSize().width > maxW && size > 11) { size -= 1; label.setFontSize(size); }
+        } catch (e) { /* bỏ qua */ }
+        return label;
+    },
+    itemName: function (r) {
+        var t = Number(r.type), id = Number(r.item_id);
+        if (t === 3) return 'Vàng';
+        if (t === 4 || t === 5) return 'Kim cương';
+        var it = Config.item && Config.item[id];
+        return it ? it.name : ('Vật phẩm ' + id);
+    },
+    rewardText: function (list) {
+        var out = [];
+        for (var i = 0; i < (list || []).length; i++) out.push(Xmas.itemName(list[i]) + ' ×' + Xmas.num(list[i].amount));
+        return out.join(', ');
+    },
+    timeLeft: function (sec) {
+        sec = Math.max(0, Math.floor(sec));
+        var d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+        return d > 0 ? d + ' ngày ' + h + ' giờ' : (h > 0 ? h + ' giờ ' + m + ' phút' : m + ' phút');
+    },
+    // Icon làng: hỏi XmasInfo (lệnh đọc) một lần; phase khác off mới hiện.
+    installEntry: function (layer) {
+        var host = layer && layer.zhuangPanMenu;
+        if (!host || host._xmasEntry || host._xmasAsked) return;
+        host._xmasAsked = true;
+        var self = this;
+        EventDispatcher.shared().addListener('XmasInfo', function (cmd, packet) {
+            EventDispatcher.shared().removeListenerByDelgate(host, 'XmasInfo');
+            if (pkgReader.getPkgError(packet)) { host._xmasAsked = false; return; }
+            var d = (packet && packet.data) || {};
+            if (!d.phase || d.phase === 'off' || d.phase === 'closed') return;
+            try { self.addEntry(layer, host); } catch (e) { cc.log('Xmas entry: ' + e); }
+        }, host);
+        Netty.shared().sendPackage('XmasInfo', []);
+    },
+    addEntry: function (layer, host) {
+        if (host._xmasEntry) return;
+        var children = host.getChildren();
+        for (var i = 0; i < children.length; i++) children[i].setPositionX(children[i].getPositionX() + 105);
+        var mk = function (pressed) {
+            var sp = cc.Sprite.create();
+            sp.setContentSize(cc.size(100, 100));
+            var art = null;
+            try { var tex = cc.textureCache.addImage(Xmas.IMG + 'icon_lang.png'); if (tex) art = cc.Sprite.create(tex); } catch (e) { art = null; }
+            if (art) { art.setPosition(50, 52); sp.addChild(art); }
+            else { var dn = cc.DrawNode.create(); dn.drawDot(cc.p(50, 52), 42, cc.color(40, 90, 170)); sp.addChild(dn); }
+            var lb = new cc.LabelTTF('LỄ HỘI TUYẾT', 'Arial', 14);
+            lb.setPosition(50, 16);
+            lb.setColor(cc.color(255, 240, 200));
+            lb.enableStroke(cc.color(14, 26, 70), 2);
+            sp.addChild(lb);
+            if (pressed) sp.setColor(cc.color(185, 185, 185));
+            return sp;
+        };
+        var item = new cc.MenuItemSprite(mk(false), mk(true), function () { Xmas.open(); }, layer);
+        item.setPosition(0, 0);
+        item.setScale(0.8);
+        host.addChild(item);
+        host._xmasEntry = item;
+    }
+};
+
+var XmasHub = BaseLayer.extend({
+    TABS: [['cal', 'LỊCH TUYẾT'], ['task', 'NHIỆM VỤ'], ['shop', 'TIỆM TẤT'], ['wheel', 'VÒNG QUAY'], ['gift', 'QUÀ LỄ']],
+    BOARD_W: 1024, BOARD_H: 576,
+    // Kích thước GỐC ảnh (sprite mới tạo có width 0 khi texture chưa nạp ⇒ không chia cho width).
+    SIZES: { 'hub_bg.jpg': [1024, 576], 'tab_on.png': [180, 58], 'tab_off.png': [180, 58],
+        'btn_red.png': [220, 64], 'btn_gold.png': [220, 64], 'btn_gray.png': [220, 64],
+        'cell_lock.png': [120, 140], 'cell_ready.png': [120, 140], 'cell_done.png': [120, 140],
+        'cell_big_lock.png': [120, 140], 'cell_big_ready.png': [120, 140], 'cell_big_done.png': [120, 140],
+        'bar_bg.png': [600, 30], 'bar_fill.png': [600, 30], 'tick.png': [64, 64], 'lock.png': [48, 48],
+        'cur_sock.png': [40, 40], 'cur_choco.png': [40, 40], 'panel9.png': [300, 200] },
+
+    ctor: function (tab) {
+        this._tab = tab || 'cal';
+        this._info = null;
+        this._msg = 'Đang tải…';
+        this._pending = false;
+        this._closed = false;
+        this._super();
+    },
+    initLayer: function () {
+        this._super();
+        this.drawShell();
+        this.request('XmasInfo', []);
+        this.schedule(this.tick, 1);
+    },
+
+    // ---------- vẽ cơ bản ----------
+    pic: function (name, x, y, w, h, z, parent) {
+        var sp = null;
+        try { var tex = cc.textureCache.addImage(Xmas.IMG + name); if (tex) sp = cc.Sprite.create(tex); } catch (e) { sp = null; }
+        if (!sp) return null;
+        var nat = this.SIZES[name] || [sp.width || 1, sp.height || 1];
+        var sx = w ? w / nat[0] : (h ? h / nat[1] : 1);
+        var sy = h ? h / nat[1] : sx;
+        sp.setScale(sx, sy);
+        sp.setPosition(x, y);
+        (parent || this._content).addChild(sp, z || 0);
+        return sp;
+    },
+    panel: function (x, y, w, h, z, parent) {
+        var sp = null;
+        try { sp = cc.Scale9Sprite.create(Xmas.IMG + 'panel9.png'); } catch (e) { sp = null; }
+        if (sp) {
+            try { sp.setCapInsets(cc.rect(34, 34, 232, 132)); sp.setContentSize(w, h); } catch (e2) { sp.setScale(w / 300, h / 200); }
+            sp.setPosition(x, y);
+        } else {
+            sp = new cc.LayerColor(cc.color(18, 34, 76, 235), w, h);
+            sp.setIgnoreAnchorPointForPosition(false);
+            sp.setAnchorPoint(0.5, 0.5);
+            sp.setPosition(x, y);
+        }
+        (parent || this._content).addChild(sp, z || 0);
+        return sp;
+    },
+    label: function (text, x, y, size, color, parent, maxW, z) {
+        var n = new cc.LabelTTF(String(text), 'Arial', size || 17);
+        n.setPosition(x, y);
+        n.setColor(color || cc.color(236, 244, 255));
+        try { n.enableStroke(cc.color(8, 16, 44), 2); } catch (e) { /* html5 cũ */ }
+        if (maxW) Xmas.fit(n, maxW);
+        (parent || this._content).addChild(n, z || 6);
+        return n;
+    },
+    // Nút: ảnh + nhãn + vùng chạm LayerColor (KHÔNG cc.Menu). kind: red | gold | gray.
+    button: function (text, x, y, w, h, cb, kind, parent) {
+        var self = this;
+        var node = new cc.Node();
+        node.setPosition(x, y);
+        node._xmasBtn = text;
+        (parent || this._content).addChild(node, 8);
+        var file = kind === 'gold' ? 'btn_gold.png' : (kind === 'gray' ? 'btn_gray.png' : 'btn_red.png');
+        var bg = this.pic(file, 0, 0, w, h, 0, node);
+        if (!bg) {
+            var c = kind === 'gold' ? cc.color(230, 170, 60) : (kind === 'gray' ? cc.color(100, 108, 124) : cc.color(196, 40, 52));
+            var lc = new cc.LayerColor(c, w, h);
+            lc.setIgnoreAnchorPointForPosition(false); lc.setAnchorPoint(0.5, 0.5);
+            node.addChild(lc, 0);
+        }
+        if (text) {
+            var lb = new cc.LabelTTF(text, 'Arial', Math.max(13, Math.min(20, Math.floor(h * 0.42))));
+            lb.setColor(kind === 'gold' ? cc.color(70, 30, 6) : cc.color(255, 246, 226));
+            try { if (kind !== 'gold') lb.enableStroke(cc.color(60, 8, 12), 2); } catch (e) { /* */ }
+            Xmas.fit(lb, w - 14);
+            node.addChild(lb, 3);
+        }
+        var hit = new cc.LayerColor(cc.color(0, 0, 0, 0), w, h);
+        hit.setIgnoreAnchorPointForPosition(false);
+        hit.setAnchorPoint(0.5, 0.5);
+        node.addChild(hit, 5);
+        cc.eventManager.addListener(cc.EventListener.create({
+            event: cc.EventListener.TOUCH_ONE_BY_ONE,
+            swallowTouches: true,
+            onTouchBegan: function (touch) {
+                if (self._closed || !Xmas.touchHit(hit, touch)) return false;
+                node.setScale(0.94);
+                return true;
+            },
+            onTouchEnded: function (touch) {
+                node.setScale(1);
+                if (self._closed || !Xmas.touchHit(hit, touch)) return;
+                if (typeof cb === 'function') cb.call(self);
+            },
+            onTouchCancelled: function () { node.setScale(1); }
+        }), hit);
+        return node;
+    },
+    reward: function (r, x, y, scale, parent) {
+        var data = { type: Number(r.type) === 5 ? 4 : Number(r.type), item_id: Number(r.item_id), amount: Number(r.amount) };
+        var cell = null;
+        try { cell = new ActiveItem(data); } catch (e) { cell = null; }
+        if (!cell) {
+            this.label(Xmas.itemName(r) + ' ×' + Xmas.num(r.amount), x, y, 14, null, parent, 110);
+            return null;
+        }
+        // ActiveItem là cc.Layer cỡ màn hình: điểm neo giữa màn ⇒ thu nhỏ bị trôi. Neo (0,0) = tâm icon.
+        cell.setAnchorPoint(0, 0);
+        cell.setPosition(x, y);
+        cell.setScale(scale || 0.8);
+        (parent || this._content).addChild(cell, 7);
+        return cell;
+    },
+    bar: function (x, y, w, h, ratio, parent) {
+        var bg = this.pic('bar_bg.png', x, y, w, h, 2, parent);
+        if (!bg) { var l = new cc.LayerColor(cc.color(20, 34, 70), w, h); l.setPosition(x - w / 2, y - h / 2); (parent || this._content).addChild(l, 2); }
+        ratio = Math.max(0, Math.min(1, ratio || 0));
+        if (ratio > 0.001) {
+            var fw = Math.max(h, w * ratio);
+            var f = this.pic('bar_fill.png', x - w / 2 + fw / 2, y, fw, h - 4, 3, parent);
+            if (!f) { var lf = new cc.LayerColor(cc.color(250, 190, 70), fw, h - 4); lf.setPosition(x - w / 2, y - h / 2 + 2); (parent || this._content).addChild(lf, 3); }
+        }
+    },
+
+    // Trục mốc chia ĐỀU (mốc 10/30 hay 25$/2500$ không đè chữ): x của mốc thứ k và tỉ lệ thanh theo đoạn.
+    track: function (vals, cur, x0, w) {
+        var n = vals.length, xs = [], ratio = 0;
+        for (var k = 0; k < n; k++) xs.push(x0 + w * (k + 1) / n);
+        for (var j = 0; j < n; j++) {
+            var lo = j === 0 ? 0 : vals[j - 1], hi = vals[j];
+            if (cur >= hi) { ratio = (j + 1) / n; continue; }
+            ratio = (j + Math.max(0, cur - lo) / Math.max(1, hi - lo)) / n;
+            break;
+        }
+        return { xs: xs, ratio: Math.min(1, ratio) };
+    },
+
+    drawShell: function () {
+        var self = this;
+        var dim = new cc.LayerColor(cc.color(4, 8, 20, 210), cc.winSize.width, cc.winSize.height);
+        this.addChild(dim, 0);
+        Xmas.blockTouch(dim);
+        var board = this._board = new cc.Node();
+        Xmas.auditRoot = board;
+        board.setContentSize(this.BOARD_W, this.BOARD_H);
+        board.setAnchorPoint(0.5, 0.5);
+        board.setPosition(cc.winSize.width / 2, cc.winSize.height / 2);
+        board.setScale(Math.min(cc.winSize.width / this.BOARD_W, cc.winSize.height / this.BOARD_H) * 0.98);
+        this.addChild(board, 1);
+        if (!this.pic('hub_bg.jpg', 512, 288, 1024, 576, 0, board)) {
+            var g = new cc.LayerGradient(cc.color(10, 18, 44), cc.color(40, 78, 140));
+            g.setContentSize(1024, 576);
+            board.addChild(g, 0);
+        }
+        var title = this.label('LỄ HỘI TUYẾT TRẮNG', 512, 548, 32, cc.color(255, 236, 170), board, 520, 6);
+        try { title.enableStroke(cc.color(120, 14, 24), 4); } catch (e) { /* */ }
+        this._sub = this.label(' ', 512, 518, 15, cc.color(206, 230, 255), board, 520, 6);
+        // tiền mùa (góc trái trên)
+        this._curNode = new cc.Node();
+        board.addChild(this._curNode, 6);
+        this.button('?', 920, 546, 46, 42, function () { this.openRule(); }, 'gold', board);
+        this.button('X', 978, 546, 46, 42, function () { this.close(); }, 'red', board);
+        // tab dọc bên trái
+        this._tabBtns = {};
+        for (var i = 0; i < this.TABS.length; i++) this._tabBtns[this.TABS[i][0]] = this.tabButton(this.TABS[i][0], this.TABS[i][1], 96, 448 - i * 74);
+        this.panel(606, 262, 812, 446, 1, board);
+        this._msgLabel = this.label(' ', 606, 24, 16, cc.color(255, 214, 140), board, 780, 9);
+        this._content = new cc.Node();
+        board.addChild(this._content, 3);
+    },
+    tabButton: function (key, text, x, y) {
+        var self = this, board = this._board;
+        var off = this.pic('tab_off.png', x, y, 172, 58, 2, board);
+        var on = this.pic('tab_on.png', x, y, 172, 58, 3, board);
+        if (on) on.setVisible(false);
+        var txt = this.label(text, x, y, 19, cc.color(226, 236, 255), board, 150, 5);
+        var dot = new cc.DrawNode();
+        dot.drawDot(cc.p(x + 76, y + 20), 8, cc.color(240, 50, 50));
+        dot.setVisible(false);
+        board.addChild(dot, 6);
+        var hit = new cc.LayerColor(cc.color(0, 0, 0, 0), 172, 58);
+        hit.setIgnoreAnchorPointForPosition(false);
+        hit.setAnchorPoint(0.5, 0.5);
+        hit.setPosition(x, y);
+        board.addChild(hit, 7);
+        cc.eventManager.addListener(cc.EventListener.create({
+            event: cc.EventListener.TOUCH_ONE_BY_ONE,
+            swallowTouches: true,
+            onTouchBegan: function (touch) {
+                if (self._closed || !Xmas.touchHit(hit, touch)) return false;
+                self._tab = key;
+                self.render();
+                return true;
+            }
+        }), hit);
+        return { on: on, off: off, txt: txt, dot: dot };
+    },
+
+    // ---------- lệnh ----------
+    request: function (cmd, args, cb) {
+        if (this._pending) { this.setMsg('Chờ lệnh trước xong…'); return; }
+        this._pending = true;
+        this.setMsg('Đang xử lý…');
+        var self = this;
+        var timeout = function () {
+            if (self._closed || !self._pending) return;
+            self._pending = false;
+            EventDispatcher.shared().removeListenerByDelgate(self, cmd);
+            self.setMsg('Mất kết nối — thử lại.');
+        };
+        EventDispatcher.shared().addListener(cmd, function (command, packet) {
+            EventDispatcher.shared().removeListenerByDelgate(self, cmd);
+            if (self._closed) return;
+            self.unschedule(timeout);
+            self._pending = false;
+            if (pkgReader.getPkgError(packet)) {
+                self.setMsg((packet && packet.msg) || 'Không thực hiện được.');
+                return;
+            }
+            var d = (packet && packet.data) || {};
+            if (cmd.indexOf('Xmas') === 0 && d.phase) {
+                if (d.now) Xmas.offset = Number(d.now) * 1000 - Date.now();
+                self._info = d;
+                self._msg = '';
+                if (d.got && d.got.length) self.showGot(d.got, d.skin);
+                self.render();
+            }
+            if (cb) cb.call(self, d);
+        }, this);
+        Netty.shared().sendPackage(cmd, args || []);
+        this.scheduleOnce(timeout, 12);
+    },
+    setMsg: function (t) { this._msg = t || ''; if (this._msgLabel) { this._msgLabel.setString(this._msg || ' '); Xmas.fit(this._msgLabel, 780); } },
+    showGot: function (got, skin) {
+        var t = 'Nhận: ' + Xmas.rewardText(got);
+        if (skin === 1) t += ' + Skin Haku – Đêm Tuyết!';
+        if (skin === 2) t += ' · Skin Haku được GIỮ CHỖ, tự nhận khi Skin mở';
+        Xmas.flash(t);
+    },
+    tick: function () {
+        if (!this._info || !this._sub) return;
+        var now = (Date.now() + Xmas.offset) / 1000, i = this._info, t = '';
+        if (i.phase === 'teaser') t = 'Mở sau ' + Xmas.timeLeft(i.open_at - now);
+        else if (i.phase === 'open') t = 'Còn ' + Xmas.timeLeft(i.end_at - now) + ' · Tiệm mở tới ' + Xmas.timeLeft(i.shop_end_at - now);
+        else if (i.phase === 'shop') t = 'Lễ Hội đã kết thúc · Tiệm Tất còn ' + Xmas.timeLeft(i.shop_end_at - now);
+        else t = 'Lễ Hội đã kết thúc';
+        this._sub.setString(t);
+    },
+
+    // ---------- render ----------
+    render: function () {
+        if (!this._content || this._closed) return;
+        this._content.removeAllChildren(true);
+        var i = this._info;
+        for (var k in this._tabBtns) {
+            if (!this._tabBtns.hasOwnProperty(k)) continue;
+            var b = this._tabBtns[k], on = k === this._tab;
+            if (b.on) b.on.setVisible(on);
+            b.txt.setColor(on ? cc.color(255, 240, 200) : cc.color(200, 216, 244));
+            b.dot.setVisible(!!(i && this.hasRed(k)));
+        }
+        this.setMsg(this._msg);
+        this.renderCurrency();
+        if (!i) return;
+        if (i.phase === 'off') { this.label('Lễ Hội Tuyết Trắng chưa mở', 606, 262, 26); return; }
+        this.tick();
+        if (this._tab === 'cal') this.renderCal();
+        else if (this._tab === 'task') this.renderTask();
+        else if (this._tab === 'shop') this.renderShop();
+        else if (this._tab === 'wheel') this.renderWheel();
+        else this.renderGift();
+    },
+    // chấm đỏ: có thứ nhận được ngay
+    hasRed: function (k) {
+        var i = this._info, n, a;
+        if (!i || i.phase === 'off') return false;
+        var any = function (list) { for (var j = 0; j < (list || []).length; j++) if (list[j].state === 1) return true; return false; };
+        if (k === 'cal') return any(i.calendar);
+        if (k === 'task') return any(i.tasks) || (i.task_all && i.task_all.state === 1);
+        if (k === 'wheel') return i.wheel && any(i.wheel.milestones);
+        if (k === 'gift') return i.recharge && any(i.recharge.tiers);
+        return false;
+    },
+    renderCurrency: function () {
+        var c = this._curNode;
+        if (!c) return;
+        c.removeAllChildren(true);
+        var i = this._info || {};
+        var put = function (self, img, val, x) {
+            var ic = self.pic(img, x, 548, 32, 32, 1, c);
+            self.label(Xmas.num(val), x + 46, 548, 18, cc.color(255, 240, 210), c, 70);
+        };
+        put(this, 'cur_sock.png', i.socks, 40);
+        put(this, 'cur_choco.png', i.choco, 160);
+    },
+
+    // --- LỊCH TUYẾT: 14 ô, ô n mở khi đã đăng nhập n ngày trong mùa ---
+    renderCal: function () {
+        var i = this._info, self = this;
+        this.label('Đăng nhập ' + Math.min(14, i.days) + '/14 ngày · lỡ ngày không mất ô, chỉ mở chậm hơn', 606, 462, 17, cc.color(255, 236, 190), null, 760);
+        for (var n = 0; n < i.calendar.length; n++) {
+            (function (c, idx) {
+                var col = idx % 7, row = Math.floor(idx / 7);
+                var x = 262 + col * 115, y = 340 - row * 170;
+                var st = c.state === 2 ? 'done' : (c.state === 1 ? 'ready' : 'lock');
+                var cellPic = self.pic((c.big ? 'cell_big_' : 'cell_') + st + '.png', x, y, 104, 150, 2);
+                if (!cellPic) self.panel(x, y, 104, 150, 2);
+                self.label('NGÀY ' + c.day, x, y + 58, 16, cc.color(255, 244, 220), null, 96);
+                if (c.rewards[0]) self.reward(c.rewards[0], x, y + 16, 0.68);
+                if (c.rewards.length > 1) self.label('+' + (c.rewards.length - 1) + ' quà', x, y - 36, 13, cc.color(200, 226, 255), null, 96);
+                if (st === 'done') self.pic('tick.png', x + 30, y - 40, 40, 40, 9);
+                else if (st === 'lock') self.pic('lock.png', x + 32, y + 30, 28, 28, 9);
+                if (st === 'ready') {
+                    self.button('NHẬN', x, y - 62, 86, 34, function () { this.request('XmasClaimDay', [c.day]); }, 'gold');
+                } else if (st !== 'done') {
+                    self.label(c.big ? 'QUÀ LỚN' : 'Chờ', x, y - 62, 14, c.big ? cc.color(255, 210, 120) : cc.color(170, 186, 214), null, 96);
+                }
+            })(i.calendar[n], n);
+        }
+    },
+
+    // --- NHIỆM VỤ NGÀY ---
+    renderTask: function () {
+        var i = this._info, self = this;
+        this.label('Nhiệm vụ ngày (làm mới lúc 5:00) · làm việc vốn có mỗi ngày để nhận Tất', 606, 462, 17, cc.color(255, 236, 190), null, 760);
+        for (var n = 0; n < i.tasks.length; n++) {
+            (function (t, idx) {
+                var y = 410 - idx * 58;
+                self.panel(606, y, 760, 52, 2);
+                self.label(t.name, 330, y + 8, 17, null, null, 300).setAnchorPoint(0, 0.5);
+                self.label(t.progress + '/' + t.target, 330, y - 12, 14, cc.color(190, 214, 250), null, 120).setAnchorPoint(0, 0.5);
+                self.bar(560, y - 12, 180, 12, t.progress / t.target);
+                self.pic('cur_sock.png', 718, y, 30, 30, 6);
+                self.label('+' + t.socks, 756, y, 18, cc.color(255, 230, 160), null, 60);
+                if (t.state === 2) self.pic('tick.png', 900, y, 40, 40, 7);
+                else if (t.state === 1) self.button('NHẬN', 900, y, 110, 40, function () { this.request('XmasClaimTask', [t.id]); }, 'gold');
+                else self.button('CHƯA XONG', 900, y, 110, 40, function () { Xmas.flash('Hoàn thành: ' + t.name); }, 'gray');
+            })(i.tasks[n], n);
+        }
+        var a = i.task_all, y2 = 60;
+        this.label('Xong cả ' + i.tasks.length + ' nhiệm vụ: ' + Xmas.rewardText(a.rewards), 500, y2, 17, cc.color(255, 220, 150), null, 520);
+        if (a.state === 2) this.pic('tick.png', 900, y2, 40, 40, 7);
+        else this.button('NHẬN THÊM', 900, y2, 130, 40, function () { this.request('XmasClaimTask', [0]); }, a.state === 1 ? 'gold' : 'gray');
+    },
+
+    // --- TIỆM TẤT ---
+    renderShop: function () {
+        var i = this._info, self = this;
+        var note = i.phase === 'shop' ? 'Lễ Hội đã kết thúc — tiêu nốt Tất trước khi tiệm đóng' : 'Đổi Tất Giáng Sinh lấy quà · ★ = quà đỉnh';
+        this.label(note, 606, 462, 17, cc.color(255, 236, 190), null, 760);
+        for (var n = 0; n < i.shop.length; n++) {
+            (function (it, idx) {
+                var col = idx % 4, row = Math.floor(idx / 4);
+                var x = 306 + col * 200, y = 330 - row * 200;
+                self.panel(x, y, 186, 188, 2);
+                if (it.top) self.label('★ QUÀ ĐỈNH', x, y + 104, 14, cc.color(255, 214, 90), null, 160);
+                self.label(it.name, x, y + 72, 16, cc.color(255, 244, 220), null, 168);
+                if (it.rewards[0]) self.reward(it.rewards[0], x, y + 18, 0.8);
+                var left = it.limit ? ('Còn ' + it.left + '/' + it.limit + (it.per === 'day' ? ' hôm nay' : '')) : 'Không giới hạn';
+                self.label(left, x, y - 34, 13, cc.color(190, 214, 250), null, 170);
+                var can = it.left !== 0 && i.socks >= it.cost && (i.phase === 'open' || i.phase === 'shop');
+                self.button(Xmas.num(it.cost) + ' Tất', x, y - 66, 140, 40, function () {
+                    if (it.left === 0) { Xmas.flash('Đã đổi hết lượt'); return; }
+                    if (i.socks < it.cost) { Xmas.flash('Không đủ Tất Giáng Sinh (cần ' + Xmas.num(it.cost) + ')'); return; }
+                    this.request('XmasShopBuy', [it.id, 1]);
+                }, can ? 'gold' : 'gray');
+            })(i.shop[n], n);
+        }
+    },
+
+    // --- VÒNG QUAY: mốc tích luỹ + bảo hiểm + mở màn quay sẵn có (LotteryView) ---
+    renderWheel: function () {
+        var i = this._info, w = i.wheel, self = this;
+        this.label('VÒNG QUAY GIÁNG SINH · 1 Chocolate/lượt · x10 chỉ tốn 9', 606, 462, 18, cc.color(255, 236, 190), null, 760);
+        this.label('Đã quay: ' + Xmas.num(w.spins) + ' lượt', 330, 410, 20, cc.color(255, 244, 220), null, 260).setAnchorPoint(0, 0.5);
+        if (i.pity && i.pity.every) this.label('Còn ' + i.pity.left + ' lượt nữa chắc chắn trúng QUÀ LỚN', 330, 380, 17, cc.color(255, 200, 120), null, 360).setAnchorPoint(0, 0.5);
+        this.button('QUAY NGAY', 820, 410, 200, 56, function () { this.openWheel(); }, i.phase === 'open' ? 'red' : 'gray');
+        var cb = i.choco_buy || {};
+        var left = Math.max(0, (cb.daily || 0) - (cb.used || 0));
+        this.button('Mua Chocolate ' + (cb.price || 0) + ' KC (' + left + '/' + (cb.daily || 0) + ')', 820, 352, 260, 42, function () {
+            if (left <= 0) { Xmas.flash('Hôm nay đã mua đủ ' + cb.daily + ' Chocolate'); return; }
+            this.request('XmasBuyChoco', [1]);
+        }, left > 0 && i.phase === 'open' ? 'gold' : 'gray');
+        // thanh mốc
+        var ms = w.milestones, sv = [];
+        for (var q = 0; q < ms.length; q++) sv.push(ms[q].spins);
+        var tr = this.track(sv, w.spins, 236, 700);
+        this.bar(606, 280, 700, 18, tr.ratio);
+        for (var n = 0; n < ms.length; n++) {
+            (function (m, x) {
+                x -= 70;
+                self.label(m.spins + ' lượt', x, 304, 14, cc.color(255, 230, 170), null, 80);
+                var y = 200;
+                self.panel(x, y, 120, 120, 2);
+                if (m.skin) self.label('SKIN HAKU', x, y + 18, 15, cc.color(255, 200, 120), null, 110);
+                else if (m.rewards[0]) self.reward(m.rewards[0], x, y + 16, 0.7);
+                if (m.state === 2) self.pic('tick.png', x + 36, y - 36, 36, 36, 9);
+                else if (m.state === 1) self.button('NHẬN', x, y - 44, 90, 32, function () { this.request('XmasClaimSpin', [m.spins]); }, 'gold');
+                else self.label('Chưa đủ', x, y - 44, 13, cc.color(170, 186, 214), null, 100);
+            })(ms[n], tr.xs[n]);
+        }
+        this.label('Tỉ lệ ô: bấm ? để xem', 606, 82, 14, cc.color(180, 200, 230), null, 400);
+    },
+    openWheel: function () {
+        var i = this._info, self = this, id = i.wheel.id;
+        if (i.phase !== 'open') { Xmas.flash('Vòng quay chỉ mở trong Lễ Hội'); return; }
+        Loading.add();
+        EventDispatcher.shared().addListener(SVRCMD.LuckyInfo, function (cmd, data) {
+            EventDispatcher.shared().removeListenerByDelgate(self, SVRCMD.LuckyInfo);
+            if (pkgReader.getPkgError(data) || self._closed) { Loading.remove(); return; }
+            var lotteryData = { basic: data.data.luckys[id], items: data.data.items[id], consume: null };
+            EventDispatcher.shared().addListener(SVRCMD.PlayerLuckyInfo, function (cmd2, d2) {
+                EventDispatcher.shared().removeListenerByDelgate(self, SVRCMD.PlayerLuckyInfo);
+                Loading.remove();
+                if (pkgReader.getPkgError(d2) || self._closed) return;
+                lotteryData.consume = d2.data;
+                var layer = new LotteryView(lotteryData);
+                // Đóng màn quay ⇒ Hub hỏi lại XmasInfo (lượt quay/mốc/Chocolate mới).
+                var oldExit = layer.onExit;
+                layer.onExit = function () {
+                    if (oldExit) oldExit.apply(layer, arguments);
+                    if (!self._closed) self.scheduleOnce(function () { self.request('XmasInfo', []); }, 0.1);
+                };
+                cc.director.getRunningScene().addChild(layer, 10001);
+            }, self);
+            Netty.shared().sendPackage(SVRCMD.PlayerLuckyInfo, [id]);
+        }, self);
+        Netty.shared().sendPackage(SVRCMD.LuckyInfo, [id]);
+    },
+
+    // --- QUÀ LỄ: gói nạp ví + Tích Nạp Lễ Hội ---
+    renderGift: function () {
+        var i = this._info, self = this;
+        var first = i.packs.length && i.packs[0].first_double;
+        this.label(first ? 'ƯU ĐÃI: gói Lễ Hội ĐẦU TIÊN bạn mua được ×2 Chocolate!' : 'Gói Lễ Hội — mua bằng ví, tính vào Tích Nạp, VIP và BXH Nạp',
+            606, 462, 17, first ? cc.color(255, 210, 110) : cc.color(255, 236, 190), null, 760);
+        for (var n = 0; n < i.packs.length; n++) {
+            (function (pk, idx) {
+                var x = 306 + idx * 200, y = 330;
+                self.panel(x, y, 186, 220, 2);
+                self.label(pk.name, x, y + 90, 16, cc.color(255, 244, 220), null, 168);
+                if (pk.tag) self.label(pk.tag, x, y + 68, 13, cc.color(255, 196, 120), null, 160);
+                for (var r = 0; r < Math.min(4, pk.drops.length); r++) {
+                    var dx = x - 44 + (r % 2) * 88, dy = y + 22 - Math.floor(r / 2) * 64;
+                    var dr = pk.drops[r];
+                    if (first && Number(dr.item_id) === Number(i.choco_id)) dr = { type: dr.type, item_id: dr.item_id, amount: dr.amount * 2 };
+                    self.reward(dr, dx, dy, 0.58);
+                }
+                if (pk.drops.length > 4) self.label('+' + (pk.drops.length - 4) + ' quà khác', x, y - 66, 12, cc.color(255, 220, 150), null, 160);
+                var left = pk.per === 'day' ? (pk.left > 0 ? 'Hôm nay còn ' + pk.left : 'Mai mua lại') : ('Còn ' + pk.left + '/' + pk.limit);
+                self.label(left, x, y - 82, 13, cc.color(190, 214, 250), null, 170);
+                self.button(pk.usd.toFixed(2) + '$', x, y - 110, 140, 40, function () { this.buyPack(pk); }, pk.on_sale ? 'gold' : 'gray');
+            })(i.packs[n], n);
+        }
+        // Tích Nạp Lễ Hội
+        var rc = i.recharge, tiers = rc.tiers, maxU = tiers.length ? tiers[tiers.length - 1].usd : 1;
+        this.label('TÍCH NẠP LỄ HỘI: ' + Xmas.num(rc.usd) + '$', 330, 170, 18, cc.color(255, 230, 160), null, 300).setAnchorPoint(0, 0.5);
+        var uv = [];
+        for (var q = 0; q < tiers.length; q++) uv.push(tiers[q].usd);
+        var tk = this.track(uv, rc.usd, 236, 700);
+        this.bar(606, 136, 700, 14, tk.ratio);
+        for (var t = 0; t < tiers.length; t++) {
+            (function (tr, x) {
+                x -= 58;
+                self.label(tr.usd + '$', x, 112, 14, cc.color(255, 230, 170), null, 70);
+                var desc = tr.skin ? 'Skin Haku' : (tr.rewards[0] ? Xmas.itemName(tr.rewards[0]) + ' ×' + tr.rewards[0].amount : '');
+                self.label(desc, x, 90, 12, cc.color(200, 220, 250), null, 104);
+                if (tr.state === 2) self.pic('tick.png', x, 62, 30, 30, 9);
+                else if (tr.state === 1) self.button('NHẬN', x, 62, 80, 30, function () { this.request('XmasClaimRecharge', [tr.usd]); }, 'gold');
+            })(tiers[t], tk.xs[t]);
+        }
+    },
+    buyPack: function (pk) {
+        var self = this;
+        if (!pk.on_sale) { Xmas.flash(pk.left <= 0 ? 'Đã mua hết lượt gói này' : 'Gói chưa mở bán'); return; }
+        if (this._pending) return;
+        this._pending = true;
+        Loading.add();
+        EventDispatcher.shared().addListener(SVRCMD.CreateOrder, function (cmd, data) {
+            EventDispatcher.shared().removeListenerByDelgate(self, SVRCMD.CreateOrder);
+            Loading.remove();
+            self._pending = false;
+            if (self._closed) return;
+            if (pkgReader.getPkgError(data)) { self.setMsg((data && data.msg) || 'Không mua được gói'); return; }
+            var reply = data.data || {};
+            var bal = Number(reply.balance);
+            if (isFinite(bal) && bal >= 0) gamePlayer.wallet_balance = bal;
+            if (Number(reply.paid) === 1) {
+                Xmas.flash('Mua ' + pk.name + ' thành công!');
+                EventDispatcher.shared().dispatchEvent(EventConst.rechargeSuccessUpdate);
+                self.request('XmasInfo', []);
+            } else if (Number(reply.paid) === 0) {
+                self.addChild(new WalletPayView(reply), 20);   // ví thiếu ⇒ popup chuyển khoản (J136)
+            }
+        }, self);
+        Netty.shared().sendPackage(SVRCMD.CreateOrder, [pk.goods_id, Cache.sdk_channelId ? Cache.sdk_channelId : gameFrom]);
+    },
+
+    // --- Luật (sinh từ dữ liệu server; tỉ lệ vòng quay công khai) ---
+    openRule: function () {
+        var i = this._info;
+        if (!i || i.phase === 'off') return;
+        var self = this;
+        var layer = new cc.Node();
+        var dim = new cc.LayerColor(cc.color(0, 0, 0, 170), 1024, 576);
+        layer.addChild(dim);
+        Xmas.blockTouch(dim);
+        this._board.addChild(layer, 50);
+        this.panel(512, 288, 800, 480, 1, layer);
+        this.label('LUẬT LỄ HỘI TUYẾT TRẮNG', 512, 500, 24, cc.color(255, 230, 160), layer, 600);
+        var lines = [
+            '• Lịch Tuyết: mỗi NGÀY đăng nhập trong mùa mở 1 ô (14 ô). Ô 14 = Khung Tuyết Hoa.',
+            '• Nhiệm vụ ngày làm mới lúc 5:00. Xong đủ ' + i.tasks.length + ' nhiệm vụ nhận thêm Chocolate.',
+            '• Tiệm Tất mở tới hết ngày Tiệm đóng; Tất/Chocolate dư vẫn nằm trong túi.',
+            '• Vòng Quay: 1 Chocolate/lượt (x10 = 9). Cứ ' + i.pity.every + ' lượt chắc chắn trúng quà lớn.',
+            '• Mua Chocolate: ' + i.choco_buy.price + ' KC/viên, tối đa ' + i.choco_buy.daily + ' viên/ngày.',
+            '• Gói Lễ Hội mua bằng ví; tính vào Tích Nạp Lễ Hội, EXP VIP và BXH Nạp.',
+            '• Tỉ lệ ô vòng quay:'
+        ];
+        var cells = (i.wheel && i.wheel.cells) || [];
+        var row = '';
+        for (var c = 0; c < cells.length; c++) {
+            row += Xmas.itemName(cells[c]) + ' ×' + cells[c].amount + ': ' + cells[c].pct + '%' + (c % 3 === 2 ? '\n' : '   ·   ');
+        }
+        var body = new cc.LabelTTF(lines.join('\n') + '\n' + row, 'Arial', 15, cc.size(740, 0), cc.TEXT_ALIGNMENT_LEFT);
+        body.setAnchorPoint(0.5, 1);
+        body.setPosition(512, 470);
+        body.setColor(cc.color(230, 240, 255));
+        layer.addChild(body, 3);
+        if (body.getContentSize().height > 380) body.setScale(380 / body.getContentSize().height);
+        this.button('ĐÓNG', 512, 78, 160, 44, function () { layer.removeFromParent(true); }, 'red', layer);
+    },
+
+    close: function () {
+        if (this._closed) return;
+        this._closed = true;
+        EventDispatcher.shared().removeListenerByDelgate(this);
+        if (Xmas.view === this) Xmas.view = null;
+        this.removeFromParent(true);
+    },
+    onExit: function () {
+        this._closed = true;
+        EventDispatcher.shared().removeListenerByDelgate(this);
+        if (Xmas.view === this) Xmas.view = null;
+        this._super();
+    }
+});

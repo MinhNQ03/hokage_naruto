@@ -581,6 +581,7 @@ var jsFiles = [
     "src/modules/losttower/NoEndExChooseView.js",
 
     "src/modules/coboss/CoBossHub.js",
+    "src/modules/xmas/XmasHub.js",
     "src/modules/season/SeasonFx.js",
 
     "src/SdkManager.js"
