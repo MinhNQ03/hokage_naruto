@@ -71,3 +71,4 @@ work/tools/reports/T45d/_*.txt
 .dsh_stop
 work/tools/pack/android/build/
 work/web-out/
+work/tools/.run_par/
