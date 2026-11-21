@@ -15,4 +15,5 @@ module.exports = {
   XmasShopBuy: (p) => wrap(X.shopBuy(arg(p, 0), arg(p, 1))),
   XmasBuyChoco: (p) => wrap(X.buyChoco(arg(p, 0))),
   XmasClaimSpin: (p) => wrap(X.claimMilestone(arg(p, 0))),
+  XmasClaimRecharge: (p) => wrap(X.claimRecharge(arg(p, 0))),
 };

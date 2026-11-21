@@ -475,7 +475,9 @@ module.exports = {
     };
     const logs = [], wonRows = [];
     for (let i = 0; i < count; i++) {
-      const won = pick();
+      // J366: bảo hiểm vòng Giáng sinh — lượt thứ 50, 100… chắc chắn ra ô lớn (đếm trước noteSpins).
+      const forced = xmasWheel ? XMAS.pityCell(i) : -1;
+      const won = forced >= 0 && pool[forced] ? pool[forced] : pick();
       grant([{ type: won.item_type, item_id: won.item_id, amount: won.item_amount }]);
       const log = { seq: won.seq, player_name: String(S.attr.team_name || ""), item: won.item_id };
       logs.push(log);

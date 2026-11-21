@@ -162,6 +162,10 @@ const needVndOf = (usd) => Math.ceil((usdCents(usd) * RATE_VND) / (RATE_USD * 10
 function priceOf(goodsId) {
   const id = Number(goodsId);
   if (!id) return null;
+  // J366: gói Lễ Hội Tuyết Trắng (data/xmas_2026.json packs) — giá ở file mùa, kind "xmas" (giới hạn riêng
+  // của mùa thay cho luật 1 lần/ngày của gói KC).
+  const xp = require("./xmas").packPrice(id);
+  if (xp) return { kind: "xmas", goods_id: id, usd: xp.usd, vnd: needVndOf(xp.usd), need_vnd: needVndOf(xp.usd) };
   // J162: admin ĐẶT GIÁ (goods_override.price_cents, cent USD) thì giá đó là giá THU — cho CẢ thẻ lẫn
   // gói lẻ — và cũng là đúng con số client đang hiện (Config.applyGoodsOverride ← cùng bảng). Không có
   // ghi đè thì giữ nguyên luật cũ: thẻ theo CARD_VND, gói lẻ theo goods.price.
@@ -232,6 +236,8 @@ function qrUrl(cfg, needVnd, content) {
 
 // ---------- trao quà gói (dùng chung bảng goods_drop, không chép số) ----------
 function rewardsOf(goodsId, st, firstTime) {
+  const xd = require("./xmas").packDrops(st, goodsId);
+  if (xd) return xd.filter((r) => r.amount);
   const rows = dropRows(goodsId);
   const out = rows.filter((r) => r.amount || r.type === 14)
     .map((r) => ({ type: r.type, item_id: r.item_id, amount: r.amount }));
@@ -319,6 +325,10 @@ function createOrder(st, goodsId, opts) {
   if (price.kind === "goods" && goodsBoughtToday(st, goodsId, at)) {
     return E.invalidMsg("Gói này hôm nay đã mua, " + resetHourOf() + "h sáng mai mua lại được");
   }
+  if (price.kind === "xmas") {
+    const deny = require("./xmas").packDeny(st, goodsId);
+    if (deny) return E.invalidMsg(deny);
+  }
   const content = contentOf(st);
   const balance = balanceOf(st);
   const cents = centsOf(st);
@@ -343,6 +353,7 @@ function createOrder(st, goodsId, opts) {
   const vip = VIP.addExp(st.attr, vipGain, VIP_ROWS);
   require("./ninja_vip_bonus").note(st);   // T306: ngày lên VIP10 thêm lượt Bắt đầu lại Tranh Bá
   const rewards = grantToState(st, goodsId, firstTime);
+  if (price.kind === "xmas") require("./xmas").notePack(st, goodsId);
   if (vipGain) st.push("PlayerAttr", st.attr);
   notePaid(st, price.usd, at);
   // Client chờ push này để hiện thông báo nạp thành công (Command.js:336 → MainScene toast).

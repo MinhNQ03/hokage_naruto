@@ -809,6 +809,7 @@ const EXEMPT = {
   XmasClaimTask: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta (trừ Tất/KC/Chocolate, cấp quà, giới hạn) kiểm ở tests/t366_xmas_core.js",
   XmasShopBuy: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta (trừ Tất/KC/Chocolate, cấp quà, giới hạn) kiểm ở tests/t366_xmas_core.js",
   XmasBuyChoco: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta (trừ Tất/KC/Chocolate, cấp quà, giới hạn) kiểm ở tests/t366_xmas_core.js",
+  XmasClaimRecharge: "xmas.enabled=0 mặc định ⇒ lỗi; delta mốc Tích Nạp kiểm ở tests/t366_xmas_core.js",
   XmasClaimSpin: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta (trừ Tất/KC/Chocolate, cấp quà, giới hạn) kiểm ở tests/t366_xmas_core.js",
   // T174: cần nhân vật tạo TRƯỚC hôm nay trong tháng (created_at từ DB) + đã điểm danh hôm nay; tài khoản mới
   // của audit luôn 0 ngày lỡ ⇒ từ chối đúng luật. Delta vàng/quà kiểm ở tests/t174_signin_makeup.js (12 ca).

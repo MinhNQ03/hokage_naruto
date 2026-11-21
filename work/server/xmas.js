@@ -44,10 +44,11 @@ function bag(st, readOnly) {
   let x = st.misc.xmas;
   if (!x || x.season !== DATA.season) {
     const fresh = { season: DATA.season, days: 0, lastDay: 0, cal: [], task: { day: 0, got: [], all: 0 },
-      shop: {}, shopDay: { day: 0, n: {} }, choco: { day: 0, n: 0 }, spins: 0, ms: [], earned: 0, week: {}, skinPending: 0 };
+      shop: {}, shopDay: { day: 0, n: {} }, choco: { day: 0, n: 0 }, spins: 0, ms: [], earned: 0, week: {}, skinPending: 0, packs: {}, packDay: { day: 0, n: {} }, packFirst: 0, rch: [], pity: 0 };
     if (readOnly) return fresh;
     x = st.misc.xmas = fresh;
   }
+  if (!x.packs) { x.packs = {}; x.packDay = { day: 0, n: {} }; x.packFirst = 0; x.rch = []; x.pity = 0; }
   return x;
 }
 
@@ -84,6 +85,7 @@ function touch(x) {
   if (x.task.day !== d) x.task = { day: d, got: [], all: 0 };
   if (x.shopDay.day !== d) x.shopDay = { day: d, n: {} };
   if (x.choco.day !== d) x.choco = { day: d, n: 0 };
+  if (x.packDay.day !== d) x.packDay = { day: d, n: {} };
   return x;
 }
 
@@ -92,7 +94,8 @@ function eff(x) {
   const d = gameDay(), open = phase() === "open", same = (o) => o && o.day === d;
   return { days: num(x.days) + (open && x.lastDay !== d ? 1 : 0), today: open || x.lastDay === d,
     got: same(x.task) ? x.task.got : [], all: same(x.task) ? num(x.task.all) : 0,
-    dayN: same(x.shopDay) ? x.shopDay.n : {}, choco: same(x.choco) ? num(x.choco.n) : 0 };
+    dayN: same(x.shopDay) ? x.shopDay.n : {}, choco: same(x.choco) ? num(x.choco.n) : 0,
+    packDayN: same(x.packDay) ? x.packDay.n : {} };
 }
 function dailyProgress(st) {
   const sd = st.misc && st.misc.sideDaily;
@@ -140,6 +143,14 @@ function info() {
     wheel: { id: w.id, cost: w.cost, spins: num(x.spins),
       milestones: w.milestones.map((m) => ({ spins: m.spins, rewards: toRewards(m.rewards), skin: m.skin || null,
         state: x.ms.includes(m.spins) ? 2 : (num(x.spins) >= m.spins ? 1 : 0) })) },
+    packs: (DATA.packs || []).map((pk) => ({ goods_id: pk.goods_id, name: pk.name, usd: num(pk.price_cents) / 100,
+      tag: pk.tag || "", per: pk.per, limit: num(pk.limit), left: packLeft(x, pk, e.packDayN),
+      on_sale: !packDenyMsg(x, pk, e.packDayN), first_double: !num(x.packFirst),
+      drops: packDropsOf(pk) })),
+    recharge: { usd: seasonUsd(st), tiers: (DATA.recharge_tiers || []).map((t) => ({ usd: t.usd,
+      rewards: toRewards(t.rewards), skin: t.skin || null,
+      state: x.rch.includes(t.usd) ? 2 : (seasonUsd(st) >= t.usd && ph !== "teaser" ? 1 : 0) })) },
+    pity: { every: num((DATA.wheel.pity || {}).every), left: pityLeft(x) },
     earned: num(x.earned), week_earned: num(x.week[weekKey()]),
     skin_pending: num(x.skinPending),
   };
@@ -255,6 +266,80 @@ function wheelRing() {
   return { tab: 3, name: w.name, cost: { kind: "item", item_id: DATA.choco_id, item_name: "Chocolate", amount: w.cost },
     cells: w.cells.map((c) => ({ item_type: c[0], item_id: c[1], amount: c[2], weight: c[3] })) };
 }
+// ---------------- Kích nạp (PLAN.md v3) ----------------
+// Gói bán bằng VÍ qua CreateOrder (wallet.js gọi packPrice/packDrops/packDeny/notePack). Đơn ghi sổ nạp như
+// mọi gói ⇒ tự tính VIP exp, BXH Nạp, sự kiện nạp, và Tích Nạp Lễ Hội bên dưới.
+const packOf = (id) => (DATA.packs || []).find((p) => p.goods_id === num(id)) || null;
+const packDropsOf = (pk) => (pk.drops || []).map((r) => ({ type: num(r[0]), item_id: num(r[1]), amount: num(r[2]) }));
+function packLeft(x, pk, dayN) {
+  const used = pk.per === "day" ? lim(dayN || x.packDay.n, pk.goods_id) : lim(x.packs, pk.goods_id);
+  return Math.max(0, num(pk.limit) - used);
+}
+// Lý do KHÔNG bán (chuỗi) hoặc "" — kiểm TRƯỚC khi trừ ví.
+function packDenyMsg(x, pk, dayN) {
+  if (phase() !== "open") return "Gói Lễ Hội chỉ bán trong thời gian Lễ Hội Tuyết Trắng";
+  const d = gameDay();
+  if (pk.from && d < pk.from) return pk.name + " mở bán từ " + dayStr(pk.from).split("-").reverse().slice(0, 2).join("/");
+  if (pk.to && d > pk.to) return pk.name + " đã hết thời gian bán";
+  if (packLeft(x, pk, dayN) <= 0) return pk.per === "day" ? "Hôm nay đã mua " + pk.name + ", mai mua lại được" : "Đã mua hết lượt " + pk.name;
+  return "";
+}
+function packPrice(id) {
+  const pk = packOf(id);
+  return pk ? { usd: Math.round(num(pk.price_cents)) / 100, name: pk.name } : null;
+}
+// Quà của gói; lần mua gói Lễ Hội ĐẦU TIÊN trong mùa ⇒ ×2 Chocolate (hiện rõ trên thẻ gói: first_double).
+function packDrops(st, id) {
+  const pk = packOf(id); if (!pk) return null;
+  const x = bag(st, true), rows = packDropsOf(pk);
+  if (!num(x.packFirst)) return rows.map((r) => (r.type === 1 && r.item_id === DATA.choco_id ? Object.assign({}, r, { amount: r.amount * 2 }) : r));
+  return rows;
+}
+function packDeny(st, id) {
+  const pk = packOf(id); if (!pk) return "";
+  const x = touch(bag(st));
+  return packDenyMsg(x, pk);
+}
+function notePack(st, id) {
+  const pk = packOf(id); if (!pk) return;
+  const x = touch(bag(st));
+  if (pk.per === "day") x.packDay.n[pk.goods_id] = lim(x.packDay.n, pk.goods_id) + 1;
+  else x.packs[pk.goods_id] = lim(x.packs, pk.goods_id) + 1;
+  x.packFirst = 1;
+  const socks = packDropsOf(pk).filter((r) => r.type === 1 && r.item_id === DATA.socks_id).reduce((a, r) => a + r.amount, 0);
+  if (socks) addEarned(x, socks);
+}
+// $ đã nạp trong mùa (sổ nạp recharge_gifts — CÙNG nguồn với sự kiện nạp/BXH Nạp).
+function seasonUsd(st) {
+  const from = num(T.get("xmas.from")), to = num(T.get("xmas.to"));
+  if (!from || !to) return 0;
+  return num(require("./recharge_gifts").rechargeUsdOf(st, dayStartSec(from), dayStartSec(to) + 86400 - 1));
+}
+function claimRecharge(usd) {
+  const e = needOpen(true); if (e) return e;
+  const st = S.getState(), x = touch(bag(st)), t = (DATA.recharge_tiers || []).find((r) => r.usd === num(usd));
+  if (!t) return fail("Mốc nạp không tồn tại");
+  if (x.rch.includes(t.usd)) return fail("Bạn đã nhận mốc này");
+  if (seasonUsd(st) < t.usd) return fail("Nạp đủ " + t.usd + "$ trong Lễ Hội để nhận");
+  x.rch.push(t.usd);
+  const got = give(t.rewards, x);
+  let skin = 0;
+  if (t.skin) skin = grantSkin(x, t.skin) ? 1 : 2;
+  return { got, skin };
+}
+// Bảo hiểm: lượt thứ every, 2·every… chắc chắn ra một ô `big` (ngẫu nhiên trong nhóm big).
+function pityLeft(x) {
+  const ev = num((DATA.wheel.pity || {}).every);
+  return ev > 0 ? ev - (num(x.spins) % ev) : 0;
+}
+// i = thứ tự lượt trong lần bấm (0..9). Trả index ô bị ép hoặc -1.
+function pityCell(i) {
+  const pt = DATA.wheel.pity || {}, ev = num(pt.every), big = pt.big || [];
+  if (!(ev > 0) || !big.length) return -1;
+  const x = bag();
+  return (num(x.spins) + i + 1) % ev === 0 ? big[Math.floor(Math.random() * big.length)] : -1;
+}
+
 // Gọi từ side_effects khi Login (đếm 1 lần/ngày): ghi ngày đăng nhập + cấp skin đang nợ.
 function noteLogin(st) {
   if (phase(Date.now()) === "open") touch(bag(st));
@@ -264,4 +349,5 @@ const isWheel = (id) => num(id) === DATA.wheel.id;
 const wheelLive = () => phase() === "open";
 
 module.exports = { DATA, phase, gameDay, weekKey, bag, info, claimDay, claimTask, shopBuy, buyChoco, noteSpins,
-  claimMilestone, flushSkin, noteLogin, wheelRing, isWheel, wheelLive };
+  claimMilestone, flushSkin, noteLogin, wheelRing,
+  packOf, packPrice, packDrops, packDeny, notePack, seasonUsd, claimRecharge, pityCell, isWheel, wheelLive };

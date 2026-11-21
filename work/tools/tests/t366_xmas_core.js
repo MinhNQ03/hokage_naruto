@@ -137,6 +137,57 @@ const ON = { "xmas.enabled": 1 };
   check(S.friendshipBonus({ heroes: {}, items: { 100: 1 }, attr: { vip_lv: 0 }, misc: { framesOwned: [] } }).hp === base, "Duyên: chưa có khung động ⇒ không tính");
   C.friendship.pop();
 
+  // --- Kích nạp: gói ví, ×2 Chocolate lần đầu, giới hạn, Tích Nạp Lễ Hội, bảo hiểm vòng quay ---
+  const W2 = require(path.join(__dirname, "../../server/wallet"));
+  const buy = (g) => W2.createOrder(S.getState(), g, { now: Math.floor(Date.now() / 1000) });
+  at(2026, 12, 20, 10);
+  S.misc.wallet = { balance: 0, log: [] };
+  if (S.misc.recharge) S.misc.recharge.log = [];
+  check(W2.priceOf(3301).usd === 4.99 && W2.priceOf(3301).kind === "xmas", "gói 3301 giá $4.99 (kind xmas)");
+  r = buy(3301);
+  check(r && r.paid === 0 && !!r.content, "ví 0 ⇒ trả cú pháp CK/QR, không lỗi");
+  W2.setCents(S.getState(), 50000, { usd: 500, kind: "topup" });
+  let infoM = handlers.XmasInfo();
+  check(infoM.packs.find((p) => p.goods_id === 3301).first_double === true, "chưa mua gói nào ⇒ hiện ×2 Chocolate lần đầu");
+  const ch0 = bag(CHOCO), so0 = bag(SOCK), kc0 = S.attr.stone;
+  r = buy(3301);
+  check(r && r.paid === 1 && bag(CHOCO) - ch0 === 6 && bag(SOCK) - so0 === 50 && S.attr.stone - kc0 === 300,
+    "mua Túi Tuần Lộc lần đầu ⇒ 6 Chocolate (×2) + 50 Tất + 300 KC (nhận " + (bag(CHOCO) - ch0) + "/" + (bag(SOCK) - so0) + "/" + (S.attr.stone - kc0) + ")");
+  const bal1 = W2.balanceOf(S.getState());
+  r = buy(3301);
+  check(r && r.error && W2.balanceOf(S.getState()) === bal1, "Túi Tuần Lộc 2 lần/ngày ⇒ lỗi, KHÔNG trừ ví");
+  at(2026, 12, 21, 10);
+  const ch1 = bag(CHOCO);
+  r = buy(3301);
+  check(r && r.paid === 1 && bag(CHOCO) - ch1 === 3, "ngày sau mua lại được, hết ×2 (3 Chocolate)");
+  r = buy(3303);
+  check(r && r.error && /24\/12/.test(errOf(r)), "Gói Đêm Thánh trước 24/12 ⇒ chưa bán (" + errOf(r) + ")");
+  at(2026, 12, 24, 10);
+  const had540 = bag(540);
+  r = buy(3303);
+  check(r && r.paid === 1 && bag(540) === had540 + 1, "24/12 mua Gói Đêm Thánh ⇒ khung 540");
+  check(buy(3303).error, "Gói Đêm Thánh 1 lần/mùa");
+  at(2026, 12, 26, 10);
+  check(buy(3303).error, "26/12 Gói Đêm Thánh hết bán");
+  infoM = handlers.XmasInfo();
+  check(infoM.recharge.usd === 20 && infoM.recharge.tiers[0].state === 0, "Tích Nạp mùa = $20 (5+5+10 làm tròn), mốc $25 chưa đủ (" + infoM.recharge.usd + ")");
+  for (let i = 0; i < 3; i++) buy(3302);
+  check(buy(3302).error, "Hộp Quà Ông Già Noel tối đa 3 lần/mùa");
+  infoM = handlers.XmasInfo();
+  check(infoM.recharge.usd === 95 && infoM.recharge.tiers[0].state === 1 && infoM.recharge.tiers[1].state === 0, "Tích Nạp $95 ⇒ mốc $25 mở, $100 chưa");
+  const ch2 = bag(CHOCO);
+  r = handlers.XmasClaimRecharge([25]);
+  check(!isErr(r) && bag(CHOCO) - ch2 === 5 && isErr(handlers.XmasClaimRecharge([25])) && isErr(handlers.XmasClaimRecharge([100])), "nhận mốc $25 một lần; $100 chưa đủ");
+  // Đơn ngoài mùa không tính
+  S.misc.recharge.log.push({ t: Math.floor(new Date(2026, 11, 1).getTime() / 1000), usd: 999 });
+  check(handlers.XmasInfo().recharge.usd === 95, "đơn trước mùa không tính vào Tích Nạp");
+  // Bảo hiểm: lượt 50 chắc chắn ô lớn
+  S.misc.xmas.spins = 45; S.items[CHOCO] = 20;
+  const big = new Set(X.DATA.wheel.pity.big.map((i) => 300 + i));
+  r = handlers.Lucky([W, 3, 10]);
+  check(!isErr(r) && big.has(r.logs[4].seq), "lượt thứ 50 (vị trí 5 trong x10 từ 45) ra ô lớn — seq " + r.logs[4].seq);
+  check(handlers.XmasInfo().pity.left === 45, "sau 55 lượt còn 45 lượt tới bảo hiểm kế");
+
   // --- Hết mùa ---
   at(2027, 1, 4, 10);
   check(X.phase() === "shop" && isErr(handlers.XmasClaimTask([1])) && isErr(handlers.Lucky([W, 3, 1])), "04/01 ⇒ chỉ còn tiệm, vòng quay đóng");

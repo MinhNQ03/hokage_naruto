@@ -183,3 +183,19 @@ Mọi thứ đi cập nhật nóng 1.0.7.9x, không bắt tải lại app.
 
 ### Công cụ: có nên dùng ngôn ngữ khác?
 Trong game GIỮ cocos2d-js ES5: máy người chơi chạy engine JS của cocos, cập nhật nóng chỉ chở file JS/ảnh ⇒ React/Next không chạy được trong game, và viết lại là bắt tải app mới. Ngoài game có ích thật: Python `sim_economy.py` (mô phỏng 26 người × 23 ngày, chốt giá Tiệm/tỉ lệ vòng quay, chặn lạm phát); Node `xmas_build.js` sinh events.json + rows_add từ 1 file spec có kiểm lỗi (tránh sửa tay 40 dòng); Python PIL ghép icon/khung (như `gen_lb_reward_popup.py`). Admin web sẵn có đủ để chỉnh số — không cần dashboard Next.js mới.
+
+## v3 (22/11) — LỚP KÍCH NẠP (người dùng: "cho user tiêu tiền để chơi, kích nạp, hợp lý hấp dẫn")
+Nguyên tắc: (1) trả tiền = NHANH hơn + ĐẸP hơn, không phải "chỉ trả tiền mới có" (Bộ Giáng Sinh vẫn miễn phí); (2) mỗi mức chi có một đích rõ ràng nhìn thấy được; (3) mọi gói là quà CỐ ĐỊNH (thấy trước nhận đúng), ngẫu nhiên chỉ ở vòng quay và có bảo hiểm + công khai tỉ lệ; (4) dùng hạ tầng sẵn có: ví (CreateOrder), sổ nạp (VIP exp, BXH Nạp, sự kiện nạp tự cộng), không thêm đường tiền mới.
+| Đòn bẩy | Cơ chế | Tâm lý |
+|---|---|---|
+| Túi Quà Tuần Lộc $4.99, 1/ngày | 3 Chocolate + 50 Tất + 300 KC | thói quen nhỏ mỗi ngày; giá thấp phá rào "lần nạp đầu" |
+| ×2 Chocolate gói ĐẦU TIÊN trong mùa | hiện nhãn trên mọi gói tới khi mua | ưu đãi lần đầu, giảm do dự |
+| Hộp Quà Ông Già Noel $24.99 ×3/mùa | 20 Chocolate + 300 Tất + 10 hồn Haku + 1.500 KC | "cú hích" khi gần chạm mốc |
+| Gói Đêm Thánh $9.99 chỉ 24–25/12 | 15 Chocolate + khung 540 + 200 Tất | khan hiếm theo thời gian, đúng đỉnh lễ |
+| Rương Băng Vương $99.99 ×1 | 60 Chocolate + 1.000 Tất + 100 đá skin + 10 Mật Quyển + 6.000 KC | neo giá trị cao cho cá voi |
+| Tích Nạp Lễ Hội $25/100/250/500/1000/2500 | Chocolate + Tất + Mật Quyển; $500 và $2500 = skin/sao skin Haku | thanh tiến độ, mục tiêu kế tiếp luôn hiện |
+| Bảo hiểm vòng quay 50 lượt | lượt 50/100/… chắc chắn ô lớn; hiện "còn N lượt" | giảm cảm giác "quay mất trắng" |
+| Mua Chocolate 50 KC ×3/ngày | đã có | đường KC cho người nạp KC |
+| Đua Tuyết (M6) | xếp hạng Tất KIẾM ĐƯỢC/tuần (gồm Tất trong gói), top ⇒ khung động 904 | địa vị, so kè xã hội |
+Sim (500 lần): miễn phí chăm 32 lượt/0% skin; mua gói ngày ($109) 140 lượt — THIẾU 10 lượt ⇒ +1 Hộp là có skin (~$135); nạp vừa (+3 Chocolate KC/ngày) skin ngày ~18; cá voi ($290) skin ngày ~4, Tất dư ⇒ mua hết tiệm. Người miễn phí vẫn đủ Bộ Giáng Sinh ngày ~15.
+Rào chắn: chỉ số Duyên giữ dưới Svip; Chocolate KC trần 3/ngày; mọi gói có trần; gói chỉ bán trong mùa (server từ chối + không trừ ví); tỉ lệ ô vòng quay hiện trong luật.

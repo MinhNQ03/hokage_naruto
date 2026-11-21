@@ -13,8 +13,9 @@ SHOP = {s['id']: s for s in D['shop']}
 PROFILES = {
   'mien_phi_cham': dict(login=0.95, tasks=0.85, kc_choco=0, sock_choco=0),
   'mien_phi_luoi': dict(login=0.7, tasks=0.5, kc_choco=0, sock_choco=0),
-  'nap_vua':       dict(login=0.95, tasks=0.9, kc_choco=3, sock_choco=1),
-  'ca_voi':        dict(login=1.0, tasks=1.0, kc_choco=3, sock_choco=2, extra_choco=10),
+  'nap_nho_goi_ngay': dict(login=0.95, tasks=0.9, kc_choco=0, sock_choco=1, daily_pack=1),
+  'nap_vua':       dict(login=0.95, tasks=0.9, kc_choco=3, sock_choco=1, daily_pack=1),
+  'ca_voi':        dict(login=1.0, tasks=1.0, kc_choco=3, sock_choco=2, daily_pack=1, big_packs=1),
 }
 def spin(rng):
   r = rng.random() * TOTW
@@ -23,7 +24,7 @@ def spin(rng):
     if r < 0: return c
   return CELLS[-1]
 def run(p, rng):
-  socks = choco = spins = 0; logins = 0; cal = 0; got100 = got760 = None; skin = None; kc = 0; earned = 0
+  socks = choco = spins = 0; usd = 0; rch = set(); logins = 0; cal = 0; got100 = got760 = None; skin = None; kc = 0; earned = 0
   for day in range(1, DAYS + 1):
     if rng.random() < p['login']:
       logins += 1
@@ -38,7 +39,30 @@ def run(p, rng):
       else:
         s = D['tasks'][0]['socks'] + 15; socks += s; earned += s
       choco += p['kc_choco']; kc += p['kc_choco'] * 50
-      choco += p.get('extra_choco', 0)
+      PK = {pk['goods_id']: pk for pk in D.get('packs', [])}
+      if p.get('daily_pack') and 3301 in PK:
+        for t, i, n in PK[3301]['drops']:
+          mul = 2 if (i == CHOCO and not usd) else 1
+          if i == CHOCO: choco += n * mul
+          if i == SOCK: socks += n; earned += n
+        usd += 5
+      if p.get('big_packs') and day in (1, 8, 15):
+        for t, i, n in PK[3302]['drops']:
+          if i == CHOCO: choco += n
+          if i == SOCK: socks += n; earned += n
+        usd += 25
+      if p.get('big_packs') and day == 1:
+        for t, i, n in PK[3304]['drops']:
+          if i == CHOCO: choco += n
+          if i == SOCK: socks += n; earned += n
+        usd += 100
+      for tr in D.get('recharge_tiers', []):
+        if usd >= tr['usd'] and tr['usd'] not in rch:
+          rch.add(tr['usd'])
+          for t, i, n in tr['rewards']:
+            if i == CHOCO: choco += n
+            if i == SOCK: socks += n; earned += n
+          if tr.get('skin') and skin is None: skin = day
       # ưu tiên khung 760, rồi Chocolate bằng Tất
       if got760 is None and socks >= SHOP[1]['cost']: socks -= SHOP[1]['cost']; got760 = day
       for _ in range(p['sock_choco']):
@@ -56,17 +80,17 @@ def run(p, rng):
   socks += ms_socks; earned += ms_socks
   if got760 is None and socks >= SHOP[1]['cost']: socks -= SHOP[1]['cost']; got760 = DAYS + 1
   set_day = max(got100, got760) if (got100 and got760) else None
-  return dict(set_day=set_day, spins=spins, skin=skin, left=socks, earned=earned, kc=kc)
+  return dict(set_day=set_day, spins=spins, skin=skin, left=socks, earned=earned, kc=kc, usd=usd)
 def main():
   runs = int(sys.argv[sys.argv.index('--runs') + 1]) if '--runs' in sys.argv else 500
   rng = random.Random(366)
-  print('%-15s %10s %8s %10s %9s %9s %8s' % ('kiểu', 'đủ Bộ GS', 'ngày(tb)', 'lượt quay', 'skin %', 'Tất dư', 'KC'))
+  print('%-17s %9s %8s %10s %8s %9s %7s %6s' % ('kiểu', 'đủ Bộ GS', 'ngày(tb)', 'lượt quay', 'skin %', 'Tất dư', 'KC', '$'))
   for name, p in PROFILES.items():
     rs = [run(p, rng) for _ in range(runs)]
     ok = [r['set_day'] for r in rs if r['set_day']]
     sk = [r for r in rs if r['skin']]
-    print('%-15s %9.0f%% %8s %10.0f %8.0f%% %9.0f %8.0f' % (name, 100 * len(ok) / runs,
+    print('%-17s %8.0f%% %8s %10.0f %7.0f%% %9.0f %7.0f %6.0f' % (name, 100 * len(ok) / runs,
       ('%.1f' % st.mean(ok)) if ok else '-', st.mean(r['spins'] for r in rs), 100 * len(sk) / runs,
-      st.mean(r['left'] for r in rs), st.mean(r['kc'] for r in rs)))
-    if sk: print('%-15s   skin ngày tb %.1f (sớm nhất %d)' % ('', st.mean(r['skin'] for r in sk), min(r['skin'] for r in sk)))
+      st.mean(r['left'] for r in rs), st.mean(r['kc'] for r in rs), st.mean(r['usd'] for r in rs)))
+    if sk: print('%-17s   skin ngày tb %.1f (sớm nhất %d)' % ('', st.mean(r['skin'] for r in sk), min(r['skin'] for r in sk)))
 main()
