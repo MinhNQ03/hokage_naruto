@@ -495,5 +495,7 @@ const NOT_RULE_TEXT = [
   ["gems.cap_vampire", "như gems.cap_crit"],
   ["tower_ex.gold_mul", "hệ số thưởng rương hiện ở số thưởng thật"],
   ["tower_ex.stone_mul", "như tower_ex.gold_mul"],
+  // J356e — boss Huyết Nguyệt = 2 đơn vị: tỉ lệ chia MÁU nội bộ giữa Kaguya và Vĩ thú, luật chỉ nêu tổng máu theo độ khó.
+  ["coboss.kaguya_hp_share", "tỉ lệ chia máu nội bộ giữa 2 đơn vị boss (Kaguya/Vĩ thú); luật chỉ nêu tổng máu"],
 ];
 module.exports = { build, minOf, thousands, NOT_RULE_TEXT };
