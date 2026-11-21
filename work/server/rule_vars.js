@@ -290,15 +290,13 @@ function build() {
     cb_open_lv: tune["coboss.open_lv"],
     cb_room_size: tune["coboss.room_size"],
     cb_slots: tune["coboss.slots"],
+    cb_per_member_slots: tune["coboss.per_member_slots"],
     cb_slots_text: (() => {
-      const s = Math.max(1, Math.min(5, Math.floor(Number(tune["coboss.slots"]) || 5)));
-      const cap = Math.max(1, Math.min(s, Math.floor(Number(tune["coboss.room_size"]) || 5)));
-      const out = [];
-      for (let n = 1; n <= cap; n += 1) {
-        const q = []; for (let i = 0; i < n; i += 1) q.push(Math.floor(s / n) + (i < s % n ? 1 : 0));
-        out.push(q.join("+"));
-      }
-      return out.join(" / ");
+      // J356b — ô THEO NGƯỜI (kiểu Raid), không còn chia chung 5 ô; câu chữ sinh từ tunable.
+      const per = Math.max(1, Math.min(5, Math.floor(Number(tune["coboss.per_member_slots"]) || 1)));
+      const cap = Math.max(1, Math.min(5, Math.floor(Number(tune["coboss.room_size"]) || 5)));
+      const minM = Math.max(1, Math.min(5, Math.floor(Number(tune["coboss.min_members_1"]) || 2)));
+      return "mỗi người " + per + " ninja, tối đa " + cap + " người, cần ≥" + minM + " người";
     })(),
     cb_daily_reward: tune["coboss.daily_reward"] + " chìa sắt",
     cb_key_cost: tune["coboss.key_cost"],

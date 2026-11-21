@@ -265,12 +265,20 @@ function rewardView(d) { return { gold: Math.round(T("reward_gold_base") * d), s
 
 // ---------------------------------------------------------------------------------------------
 // Phòng
-// 1p = 5, 2p = 3+2, 3p = 2+2+1, 4p = 2+1+1+1, 5p = 1 mỗi người (phần dư chia lần lượt cho người đầu).
+// J356b — Ô THEO NGƯỜI (kiểu Raid Odyssey/Shinobi: phòng ≤ 5, MỖI NGƯỜI ĐÚNG 1 ninja):
+// mỗi người `per_member_slots` ô, tổng cả phòng ≤ trần `slots`; vượt trần thì CẮT người vào sau (ô 0), KHÔNG chia lại.
+const perSlotOf = () => Math.max(1, Math.min(5, Math.floor(T("per_member_slots")) || 1));
 const quotasOf = (n, slots) => {
   const s = Math.min(5, Math.max(1, Math.floor(slots === undefined ? T("slots") : slots) || 5));   // trần engine = 5 (xem đầu file)
-  const c = Math.max(1, Math.min(capOf(), s, Math.floor(n) || 1));
+  const per = perSlotOf();
+  const c = Math.max(1, Math.min(capOf(), Math.floor(n) || 1));
   const out = [];
-  for (let i = 0; i < c; i += 1) out.push(Math.floor(s / c) + (i < s % c ? 1 : 0));
+  let used = 0;
+  for (let i = 0; i < c && used < s; i += 1) {
+    const q = Math.min(per, s - used);
+    out.push(q);
+    used += q;
+  }
   return out;
 };
 
@@ -504,7 +512,8 @@ function select(params) {
   const busy = room.state === "result" ? "Xem kết quả trận trước rồi đổi đội hình" : "Phòng đang mô phỏng trận, chờ kết quả";
   if (room.state !== "wait") return { fail: E.invalidMsg(busy) };
   const m = memberOf(room, st.player.id);
-  const q = quotasOf(room.members.length)[room.members.indexOf(m)] || 1;
+  const q = quotasOf(room.members.length)[room.members.indexOf(m)] || 0;
+  if (!q) return { fail: E.invalidMsg("Phòng đã hết ô ninja (trần " + Math.max(1, Math.round(T("slots"))) + " ô cho cả phòng) — bớt người rồi chọn lại") };
   const raw = Array.isArray(p[0]) ? p[0] : p;
   const ids = [];
   for (const v of raw) {
@@ -514,7 +523,7 @@ function select(params) {
     ids.push(id);
   }
   if (!ids.length) return { fail: E.invalidMsg("Hãy chọn ninja cho ô của bạn") };
-  if (ids.length > q) return { fail: E.invalidMsg("Ô của bạn chỉ có " + q + " ninja (phòng " + room.members.length + " người chia " + quotasOf(room.members.length).join("+") + ")") };
+  if (ids.length > q) return { fail: E.invalidMsg("Ô của bạn chỉ có " + q + " ninja (mỗi người " + perSlotOf() + " ô, trần cả phòng " + Math.max(1, Math.round(T("slots"))) + " ô)") };
   const heroes = st.heroes || {};
   const infos = [];
   // Người dùng 20/11: ninja đang cho thuê / giữ cứ điểm VẪN vào được Huyết Nguyệt — không ràng buộc.
