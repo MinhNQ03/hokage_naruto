@@ -124,6 +124,22 @@ var ActiveItem  = cc.Layer.extend({
                     {
                         txt_name = NumUnit.initLabel(20, 0, null, 18, Config.equip[_this._data.item_id].name + "\n", cc.color.WHITE, null, 0, 0, 0, 1);
                         intro = NumUnit.initLabel(20, 0, null, 18, Config.equip[_this._data.item_id].intro, cc.color.WHITE, null, 220, 0, 0, 1);
+                        // J363: bí kíp (equip type 2) hiện chỉ số theo công thức Tactic.getTacticProperty (cấp 1 và cấp tối đa)
+                        var eqCfg = Config.equip[_this._data.item_id];
+                        if(eqCfg.type == ConfigEquip.TYPE_TACTIC && Config.skill[eqCfg.skill])
+                        {
+                            var tcData = {equipData: eqCfg};
+                            var maxLv = Config.skill[eqCfg.skill].getValByKey("max_level") || 1;
+                            var statTxt = Tactic.getTacticProperty(tcData, 1);
+                            if(statTxt.length > 0)
+                            {
+                                statTxt = "Cấp 1:\n" + statTxt;
+                                if(maxLv > 1)
+                                    statTxt += "Cấp " + maxLv + ":\n" + Tactic.getTacticProperty(tcData, maxLv);
+                                intro2 = NumUnit.initLabel(20, 0, null, 18, statTxt, gameColor.gold, null, 220, 0, 0, 1);
+                                hei2 = intro2.getContentSize().height;
+                            }
+                        }
                         item_num = gamePlayer.findEquipNum(_this._data.item_id);
                     }
 
