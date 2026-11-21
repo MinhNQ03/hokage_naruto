@@ -210,6 +210,7 @@ async function refundStale(sid, b) {
     if (live.has(id)) continue;
     const ent = b.inflight[id];
     const sameDay = rankDay(Number(ent.at) || 0) === nowDay;
+    console.log("[coboss] hoan_khoi_dong " + JSON.stringify({ id, sid, sameDay, keys: (ent.keys || []).map((k) => [k.pid, k.mode, k.pay || null]) }));
     const dc = [];                                   // [pid, field] cần trừ 1 trong dayCounts
     for (const k of ent.keys || []) {
       const pid = Number(k.pid);
@@ -1047,7 +1048,7 @@ function finish(job, res, err) {
   delete b.inflight[job.id];
   dirty(sid);
   if (err || !res || !res.fightData) {
-    if (err) console.log("[coboss] sim loi: " + (err && err.message));
+    console.log("[coboss] sim loi " + JSON.stringify({ id: job.id, sid, room: room ? room.code : null, diff: job.diff, pids: job.plan.map((pl) => pl.m.pid), def: (job.def || []).length, err: err ? String(err.message || err).slice(0, 200) : (res ? "khong co fightData" : "khong co ket qua") }));
     // Lỗi mô phỏng: HOÀN LƯỢT (đã trừ ở prepare) rồi trả phòng về trạng thái chờ.
     for (const pl of job.plan) {
       refundTurn(pl.m.pid, pl.mode === "reward" ? "coboss_reward" : "coboss_help", job.code);
@@ -1115,6 +1116,13 @@ function finish(job, res, err) {
     pushAll(room, "CoBossBattle", { battleId: job.id, playAt: job.playAt, fightData: job.fightData, diff: job.diff, win: !!job.win, bossHpPct: job.bossHpPct });
     pushAll(room, "CoBossResult", { battle: resultOf(job, null) });
   }
+  try {
+    console.log("[coboss] tran " + JSON.stringify({
+      id: job.id, sid, room: room ? room.code : null, diff: job.diff, win: !!job.win, ms: job.ms, bossHp: job.bossHp, bossHpPct: job.bossHpPct,
+      boss: (job.def || []).map((d) => d.hero_id), playAt: job.playAt,
+      rows: rows.map((r) => ({ pid: r.pid, mode: r.mode, pay: ((job.spans.find((x) => x.pid === r.pid) || {}).pay) || null, heroes: (r.heroes || []).map((h) => h.id), dmg: r.dmg, pct: r.pct, reason: r.reason || "", as_help: !!r.as_help, pts: r.points || 0, cells: (rewards[r.pid] || []).length })),
+    }));
+  } catch (e) { /* log không được làm hỏng chốt trận */ }
   backToWait(job);
   return { battle: { battleId: job.id, playAt: job.playAt, fightData: job.fightData, diff: job.diff, win: job.win, bossHpPct: job.bossHpPct } };
 }
@@ -1391,6 +1399,7 @@ function sweep(sid, t) {
         // Không đẩy gói rỗng trước: cả phòng chỉ nhận ĐÚNG MỘT `CoBossBattle` (kèm biên bản) khi có kết quả.
         job.sim.then((res) => { finish(job, res, null); }, (err) => { finish(job, null, err); });
       } else {
+        console.log("[coboss] tu_choi " + JSON.stringify({ cmd: "autostart", room: room.code, diff: room.diff, n: room.members.length, msg: String((job.fail && (job.fail.msg || job.fail.code)) || "").slice(0, 160) }));
         room.autoAt = 0;
         bump(room);
       }
@@ -1423,8 +1432,18 @@ function dueAll(t) {
 
 // Lệnh trả về runtime: hàm trong file dùng `{fail: <lỗi>}` cho gọn, còn giao thức mock nhận THẲNG
 // đối tượng lỗi (pkg.error) — xem handlers/zzz_guild_boss.js ("if (job.fail) return job.fail").
+// J356 (người dùng 21/11: cần log để bắt lỗi chính xác khi người chơi báo): mọi lệnh bị TỪ CHỐI ghi 1 dòng
+// `[coboss] tu_choi` (lệnh, người, phòng, độ khó, lý do) — trước đây chỉ có [trace] thời gian, không biết vì sao lỗi.
 const cmd = (fn) => (params) => {
   const o = fn(params);
+  if (o && o.fail) {
+    try {
+      const st = S.getState(); const pid = st && st.player && st.player.id;
+      const room = pid ? roomOf(serverId(), pid) : null;
+      const f = o.fail || {};
+      console.log("[coboss] tu_choi " + JSON.stringify({ cmd: fn.name, pid, room: room ? room.code : null, diff: room ? room.diff : null, n: room ? room.members.length : 0, msg: String(f.msg || f.message || f.code || "").slice(0, 160) }));
+    } catch (e) { /* log không bao giờ được làm hỏng lệnh */ }
+  }
   return o && o.fail ? o.fail : o;
 };
 

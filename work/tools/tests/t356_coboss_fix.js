@@ -290,7 +290,8 @@ async function startFight(host, others, tag) {
     const lost = ((r4 && r4.rows) || []).reduce((a, x) => a + Number(x.dmg || 0), 0);
     const expPct = Math.round(Math.min(1, lost / (8000 * hpMul)) * 1000) / 10;
     const gotPct = Number(r4 && r4.bossHpPct);
-    check(!!r4 && r4.win === false && gotPct > 1 && gotPct < 99 && Math.abs(gotPct - expPct) <= 1,
+    // Seed trận theo giờ ⇒ thỉnh thoảng đội gây 0 sát thương (lost = 0): công thức vẫn phải đúng (0 %), không đỏ oan.
+    check(!!r4 && r4.win === false && (lost > 0 ? gotPct > 0 && gotPct < 99 : gotPct === 0) && Math.abs(gotPct - expPct) <= 1,
       "J356e — boss 2 đơn vị: bossHpPct = tổng máu mất / tổng máu CẢ 2 đơn vị",
       JSON.stringify({ got: gotPct, exp: expPct, lost, total: 8000 * hpMul, win: r4 && r4.win }));
 
