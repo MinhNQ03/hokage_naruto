@@ -189,7 +189,7 @@ var SkinView = BaseLayer.extend({
         } catch (e) { /* thiếu API vẽ ⇒ bỏ hoa văn, chữ vẫn đúng chỗ */ }
     },
     addIdle: function() {
-        var self = this, icon = Hero.getHeroAwakenIconId(this._hero);
+        var self = this, icon = Hero.getModelId(this._hero);
         cc.loader.load(["res/character/skeleton_"+icon+".json","res/character/texture_"+icon+".json","res/character/texture_"+icon+".png"],function(error) {
             if (self._closed || error) return;
             // [0] hình lớn trong khung xem trước bên trái; [1] hình nhỏ đứng trong thẻ 1 (che chỗ khoá chín của frame).

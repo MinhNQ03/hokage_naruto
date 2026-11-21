@@ -1448,7 +1448,7 @@ NumUnit.prepareLoadingRes = function(bmlist) {
 
     for (i in heros)
     {
-        var heroIcon = Hero.getHeroAwakenIconId(heros[i].hero);
+        var heroIcon = Hero.getModelId(heros[i].hero);   // J366: skin trong trận
         if (heroIcons.indexOf(heroIcon) < 0)
         {
             heroIcons.push(heroIcon);

@@ -211,6 +211,8 @@ function withFriendship(view, owner) {
   const gb = guildBonus(owner);
   if (!(b.hp || b.atk || b.mp || b.def || b.mp_def || gb.hp || gb.atk || gb.def || BEAST_KEYS.some((k) => v[k] || skin[k]))) return view;
   const out = Object.assign({}, view);
+  // J366: skin ĐANG MẶC ⇒ client đổi mô hình trong trận (Hero.getModelId). Chỉ khi hệ thống Skin bật.
+  if (Number(TUNE.get('skin.enabled'))) { const w = require('./skin_store').record(owner, view.hero_id).wear; if (w) out.skin = w; }
   for (const k of Object.keys(b)) out[k] = (Number(out[k]) || 0) + b[k];
   for (const k of BEAST_KEYS) out[k] = (Number(out[k]) || 0) + v[k];
   for (const k of BEAST_KEYS) out[k] = (Number(out[k]) || 0) +
