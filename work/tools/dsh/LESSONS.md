@@ -248,3 +248,8 @@ Không được: lùi tính năng không liên quan vì đoán; kết luận "se
 - LUẬT: kho chung (server_state) chỉ được GHI sau khi đã nạp thật từ DB (cờ `loaded`, `dirty()` từ chối nếu chưa). Mọi việc thêm/sửa NHỊP NỀN (setInterval, dueAll, sweep, startBackfill) ⇒ bắt buộc test: seed DB → require module mới → gọi nhịp TRƯỚC login → DB không đổi (mẫu t305). Review phải hỏi "nhịp này chạy lúc chưa ai login thì sao?".
 - Trước deploy server có đụng ghi DB: chụp dòng server_state liên quan (backup 03:30 hằng ngày chỉ đủ khôi phục tới sáng).
 - 19/11 J338: `click/env.sh down` giết MỌI tiến trình có cwd trong clone ⇒ regress chạy song song trong CÙNG clone mất mock giữa chừng (ECONNREFUSED, 3 test đỏ giả). Click và regress cùng lúc ⇒ khác clone, hoặc chạy nối tiếp.
+
+## J357c (21/11) — regress_par đỏ 108 test giả 3 lượt liền: mảnh này GIẾT mock của mảnh kia
+- regress.sh "restart mock" nhánh dự phòng (cổng mình chưa có mock ⇒ /__shutdown không 200) giết MỌI node có cwd work/server ⇒ mảnh khởi động sau giết mock vừa bật của mảnh trước ⇒ cả mảnh ECONNREFUSED dây chuyền. Lộ ra khi máy chậm (Waydroid + DeepSeek song song); máy nhanh thì may thứ tự nên xanh.
+- Thêm: mọi mảnh ghi chung work/server/server.log ⇒ log mảnh chết bị ghi đè, không điều tra được.
+- LUẬT: dọn tiến trình theo TÀI NGUYÊN RIÊNG (pid nghe đúng cổng: `ss -ltnpH "sport = :$PORT"`), không theo thư mục chung; log mock theo cổng (server_<port>.log). Đỏ hàng loạt rải mọi khu + ECONNREFUSED ⇒ tìm "ai giết/ai chiếm" trước, không chạy lại mù.

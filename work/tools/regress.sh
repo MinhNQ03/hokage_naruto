@@ -79,19 +79,25 @@ if [ "$(curl -s -m 2 -o /dev/null -w '%{http_code}' "http://127.0.0.1:${PORT}/__
   log "mock stopped via /__shutdown"
   sleep 1
 else
-  # Fallback for a mock built before /__shutdown (or hung): kill only node whose cwd is work/server.
-  for p in $(pgrep -x node); do
+  # Fallback for a mock built before /__shutdown (or hung): kill only the node that LISTENS ON ${PORT}
+  # and whose cwd is work/server. J357c (21/11): bản cũ giết MỌI node cwd work/server ⇒ chạy song song
+  # (regress_par), mảnh khởi động sau giết mock vừa bật của mảnh kia ⇒ cả mảnh đỏ dây chuyền ECONNREFUSED
+  # (108 FAIL giả, 3 lượt liền). Cổng là tài nguyên riêng của mảnh; thư mục work/server là CHUNG.
+  for p in $(ss -ltnpH "sport = :${PORT}" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do
     if [ "$(readlink /proc/$p/cwd 2>/dev/null)" = "$SERVER" ]; then kill "$p"; fi
   done
   sleep 1
 fi
-(cd "$SERVER" && setsid nohup node index.js > server.log 2>&1 < /dev/null &)
-# wait for the mock to serve HTTP
-ready=0
-for _ in $(seq 1 60); do
-  if curl -s -m 1 "http://127.0.0.1:${PORT}/static/clientConfigData.json" > /dev/null 2>&1; then ready=1; break; fi
-  sleep 0.25
-done
+# Log mock theo cổng: các mảnh song song cùng ghi work/server/server.log thì log mảnh lỗi bị ghi đè mất.
+MOCK_LOG="$SERVER/server_${PORT}.log"
+mock_alive() { curl -s -m 2 -o /dev/null "http://127.0.0.1:${PORT}/static/clientConfigData.json" 2>/dev/null; }
+start_mock() { # $1 = append (log nối tiếp khi bật lại giữa lượt)
+  if [ -n "${1:-}" ]; then (cd "$SERVER" && MOCK_RESET=0 setsid nohup node index.js >> "$MOCK_LOG" 2>&1 < /dev/null &)
+  else (cd "$SERVER" && setsid nohup node index.js > "$MOCK_LOG" 2>&1 < /dev/null &); fi
+  ready=0
+  for _ in $(seq 1 60); do mock_alive && { ready=1; break; }; sleep 0.25; done
+}
+start_mock
 if [ "$ready" = "1" ]; then mark PASS "mock_up" "${PORT} responding"; else mark FAIL "mock_up" "no response on ${PORT}"; fi
 
 if want head; then
@@ -615,6 +621,13 @@ FAIL TREO: quá ${TEST_TIMEOUT:-480}s (TEST_TIMEOUT) — test không tự kết 
     mark PASS "test:$(basename "$t")" "$(echo "$T_OUT" | tail -1)"
   else
     mark FAIL "test:$(basename "$t")" "exit $T_RC, $(printf '%s\n' "$T_OUT" | grep -c '^FAIL') dòng FAIL (xem log)"
+  fi
+  # J357c: test làm CHẾT mock chung của mảnh (vd /__shutdown trên MOCK_PORT thay vì cổng riêng PORTS.mockPort)
+  # ⇒ mọi test sau đỏ dây chuyền ECONNREFUSED. Đánh đỏ ĐÚNG test thủ phạm rồi bật lại mock để lượt chạy còn giá trị.
+  if ! mock_alive; then
+    mark FAIL "mock_killed_by:$(basename "$t")" "test để mock ${PORT} chết — dùng cổng riêng (ports.js), không đụng MOCK_PORT chung"
+    start_mock append
+    [ "$ready" = "1" ] || mark FAIL "mock_restart" "không bật lại được mock ${PORT} sau $(basename "$t")"
   fi
 done
 

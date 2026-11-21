@@ -1,4 +1,5 @@
 // Probe tạm 3: ninja đang trấn giữ cứ điểm có bị coi là bận không (không commit).
+// Script THĂM DÒ (không phải test): chạy tay. Nằm trong tests/ thì regress chạy nó trên MOCK_PORT chung rồi tắt mock ⇒ cả mảnh đỏ (J357c).
 "use strict";
 process.env.PGDATABASE = "ninja_test";
 const PORTS = require("../ports");
