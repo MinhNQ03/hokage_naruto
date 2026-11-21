@@ -301,6 +301,52 @@ Game.gameStart = function() {
     }, 0, true, 1);
 };
 
+// J367: [WEB] Nhịp nền — tab trình duyệt bị ẩn thì requestAnimationFrame dừng hẳn (trận AFK đứng, heartbeat chết).
+// Dùng Web Worker (Blob) làm đồng hồ: timer trong Worker không bị trình duyệt bóp như timer luồng chính.
+// Mỗi nhịp, nếu tab đang ẩn thì tự chạy cc.director.mainLoop(); tab hiện thì không làm gì (chỉ rAF của engine chạy).
+Game._bgWorker = null;
+Game._bgTimer = 0;
+Game._bgActive = false;
+Game._bgErrLogged = false;
+Game._bgTick = function() {
+    if (!Game._bgActive || !document.hidden) return; // J367: tab hiện ⇒ rAF của engine lo, tránh chạy đôi vòng lặp
+    try {
+        cc.director.mainLoop();
+    } catch (e) {
+        if (!Game._bgErrLogged) {
+            Game._bgErrLogged = true;
+            cc.log("J367 bgTick lỗi: " + (e && e.stack || e));
+        }
+    }
+};
+Game.bgTickStart = function() {
+    if (cc.sys.isNative) return; // J367: chỉ web
+    if (Game._bgActive) return;
+    Game._bgActive = true;
+    try { cc.director.setNextDeltaTimeZero(true); } catch (e0) {} // J367: nhịp nền đầu tiên không nhảy dt
+    if (!Game._bgWorker && !Game._bgTimer) {
+        try {
+            var blob = new Blob(["var t=setInterval(function(){postMessage(0)},50);onmessage=function(e){if(e.data==='stop'){clearInterval(t);}};"], {type: "application/javascript"});
+            var url = (window.URL || window.webkitURL).createObjectURL(blob);
+            Game._bgWorker = new Worker(url);
+            Game._bgWorker.onmessage = Game._bgTick;
+            Game._bgWorker.onerror = function() {
+                // J367: Worker lỗi (CSP...) ⇒ lùi về setInterval luồng chính
+                try { Game._bgWorker.terminate(); } catch (e1) {}
+                Game._bgWorker = null;
+                if (Game._bgActive && !Game._bgTimer) Game._bgTimer = window.setInterval(Game._bgTick, 50);
+            };
+        } catch (e2) {
+            Game._bgWorker = null;
+            Game._bgTimer = window.setInterval(Game._bgTick, 50);
+        }
+    }
+};
+Game.bgTickStop = function() {
+    if (cc.sys.isNative) return;
+    Game._bgActive = false; // J367: callback tự no-op; worker giữ lại để dùng lại lần sau
+};
+
 Game.heartbeat = function() {
     if (Cache.getServerTime() - Game.lastHeartBeat > 10000 && Netty.shared().isConnected())
     {
