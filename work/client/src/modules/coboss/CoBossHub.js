@@ -1428,7 +1428,7 @@ CoBoss.RULE_TEXT =
     "• Hạng {cb_rank_range4}: {cb_rank4_text}\n" +
     "• Hạng {cb_rank_range5}: {cb_rank5_text}\n\n" +
     "★ CHI TIẾT KHÁC\n" +
-    "• Mở từ cấp {cb_open_lv}. Phòng tối đa {cb_room_size} người; tổng {cb_slots} ô ninja chia cho cả phòng (1 người / 2 / 3 ...): {cb_slots_text}.\n" +
+    "• Mở từ cấp {cb_open_lv}. Phòng tối đa {cb_room_size} người; {cb_slots_text} (tổng tối đa {cb_slots} ninja cả phòng).\n" +
     "• Boss theo độ khó ({cb_diff_list}); máu gốc {cb_boss_hp}; hệ số công boss {cb_diff_atk_text}, hệ số thủ boss {cb_diff_def_text}. Thắng độ khó nào thì mở độ khó đó; vào phòng người khác được đánh độ khó cao hơn mức mình đã mở.\n" +
     "• Mỗi tuần đổi boss; nhóm ninja cường hoá của tuần +{cb_week_bonus_pct} sát thương.\n" +
     "• Trận do server chốt, cả phòng xem chung sau {cb_play_delay_sec} giây.\n" +
