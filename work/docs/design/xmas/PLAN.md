@@ -142,3 +142,44 @@ Số liệu 26 người nhỏ ⇒ BXH chỉ vui khi có mốc điểm (có); `Co
 1. **Khung quà**: Tiệm Tất (quà đỉnh, 1.200 Tất) = **760 "2026 Christmas"** — khung đúng năm mùa này, giá trị sưu tầm cao nhất; 1.200 Tất ≈ 21 ngày × ~58 Tất/ngày ⇒ phải chơi gần như đủ cả mùa mới có (đúng vai "quà chăm chỉ", nạp không mua đứt vì Tất từ nạp trần 700). Ô cuối Lịch Pháo (31/12–05/01, ai đăng nhập cũng có) = **540 "Christmas"** (chung chung, không gắn năm). **Không dùng 550 "christmas 2025"** (ghi năm cũ ⇒ trông lỗi thời) và không dùng 50 (đã nằm trong bộ Duyên Kỷ niệm 1). 760: repo không có đường phát nào (events/giftcode/server không nhắc id 760) ⇒ coi như chưa phát; TRƯỚC khi mở chạy 1 câu SQL chỉ đọc đếm người đã sở hữu 760 trên VPS (nếu admin từng tặng tay ⇒ đổi quà đỉnh sang khung mới từ bộ ảnh người dùng).
 2. **Chocolate mua bằng KC: CÓ, có trần** — 50 KC/cái, tối đa 3 cái/ngày. Lý do: (a) BXH Nạp/Lực chiến vừa tăng KC (top1 50k/30k) ⇒ cần chỗ tiêu KC chống lạm phát; (b) trần 3/ngày ⇒ người mua chỉ nhanh hơn người chơi thuần tối đa ~2 lần, mảnh khung vẫn cần thời gian (30 mảnh), không mua đứt; (c) cùng mô hình mua tiền sự kiện có trần ngày của game gốc. Tunable `xmas.choco_kc` / `xmas.choco_daily` để chỉnh nhanh.
 3. **Mở 12/12 (thứ Bảy)**: Lịch 14 ô 12/12→25/12 kết thúc ĐÚNG ngày Giáng sinh (ô 14 = khung Tuyết Hoa, cao trào); mở 14/12 thì ô cuối rơi 27/12, lệch đỉnh lễ. Cuối tuần lượt online cao nhất ⇒ ngày mở có đà. Teaser thông báo 09/12, kiểm P0 trên bản test xong trước 08/12.
+
+## v2 (22/11) — VÒNG LẶP LIÊN KẾT: một đồng Tất chảy qua mọi sự kiện
+Phản hồi người dùng: 6 sự kiện v1 đứng RỜI nhau (mỗi cái 1 tiền riêng, quà riêng) ⇒ không có lý do "bung tài nguyên". Sự kiện lớn hay = mỗi hoạt động đổ vào 1–2 tiền mùa, tiền mùa đổ vào NHIỀU chỗ tiêu, và chỗ tiêu cao nhất là thứ VĨNH VIỄN (chỉ số Duyên, khung động, skin). Hệ thống sẵn có kiểm 22/11:
+- Duyên "Sưu tập" type 2 (`state.js:128-170`, client FriendshipView): đủ bộ khung trong túi ⇒ cộng chỉ số MỌI ninja. Bộ cũ hp+200..300; Svip hp+2500. Thêm bộ = `rows_add` bảng `friendship` (đường J239, cập nhật nóng được). Khung ĐỘNG 901+ không phải item ⇒ `friendshipBonus` không thấy — cần sửa nhỏ server + client (coi id ≥ 900 là có khi nằm trong `misc.framesOwned`).
+- Vòng quay (`zz_events.js:403-460`, LotteryView, `data/lucky_wheels.json`): tab 3 đã trừ ĐÚNG 1 vật phẩm (`cost.item_id`), x10 = giá 9. Nhưng mọi vòng quay dùng CHUNG một bể ô ⇒ cần sửa nhỏ: bể ô + giá riêng theo id vòng quay.
+- Skin (`skin_store.js`, J268, SkinView): có hệ thống + chỉ số theo sở hữu + sao, NHƯNG `skin.enabled=0`, chỉ có ảnh thẻ, ngoại hình trong trận không đổi.
+- Khung động top BXH: `lb_ids.js` + `LbReward.CFG` (J283/J360), `grant_frame` trong sự kiện.
+
+### Sơ đồ
+```
+ NGUỒN                         TIỀN MÙA              CHỖ TIÊU (thấp → cao)
+ Nhiệm vụ mùa, Tháp, boss  ─►  TẤT 10190  ─────────►  Tiệm Tất: đồ nuôi ninja (chìa vàng, mảnh hồn Haku, đá…)
+ Lịch Tuyết (ô thường)     ─►     ▲                    → khung 760 "2026 Christmas" (1.200 Tất)
+ Vòng quay (ô Tất)         ─►─────┘                    → sao skin Haku
+ Lịch lẻ, boss chung,      ─►  CHOCOLATE 10160 ───►  VÒNG QUAY GIÁNG SINH (1 viên/lượt, x10 = 9)
+ mua 50 KC (3/ngày), nạp                               → mốc tích luỹ lượt 10/30/60/100/150
+ Lịch ô 14 (25/12)         ─►  khung 100 Tuyết Hoa ┐
+ Tiệm Tất                  ─►  khung 760          ├─► DUYÊN "Bộ Giáng Sinh" (2 khung): hp+300, mp_def+150 MỌI ninja
+ Top Đua Tuyết / BXH Nạp / ─►  khung ĐỘNG 904      ┘   DUYÊN "Bộ Băng Vương" (904 + 760): atk+150, def+150
+   Lực chiến mùa lễ             "Băng Vương"
+ Mốc 150 lượt quay         ─►  SKIN "Haku – Đêm Tuyết" (thẻ skin + chỉ số sở hữu)
+```
+Nguyên tắc: (1) người miễn phí chăm chỉ ĐỦ "Bộ Giáng Sinh" (ô 14 lịch + 1.200 Tất ≈ 20 ngày chơi) ⇒ ai cũng có mục tiêu chạm tới; (2) người nạp lấy nhanh hơn + skin, top lấy khung động và bộ Băng Vương — đẹp, hiếm, chỉ số vừa phải (không hơn Svip); (3) Tất/Chocolate dư sau 03/01 đổi nốt ra đồ nhỏ ở Tiệm đến 05/01 ⇒ không ai thấy phí; (4) không phát Kẹo/Bí đỏ (tiền sự kiện khác).
+
+### Thay đổi so với v1
+- 4.3 "Hộp Quà Chuông" (gacha MỚI, phải vẽ màn) ⇒ thay bằng **Vòng Quay Giáng Sinh** trên màn LotteryView sẵn có (rẻ hơn, đúng ý người dùng). Bỏ "Mảnh Chuông"; khung thưởng chuyển thành Duyên + skin.
+- Thêm 2 bộ Duyên + khung động 904 + skin Haku. Đua Tuyết top 1–3 tuần cuối và top 1 BXH Nạp/Lực chiến kỳ 21/12–03/01 nhận 904.
+- Số liệu ⚙ (Tất/ngày ≈ 60 cho người chơi miễn phí; Chocolate ≈ 2/ngày miễn phí, ≈ 8/ngày người nạp vừa) chốt bằng `sim_economy.py` trước 08/12.
+
+### Việc code thêm (ngoài cấu hình)
+| Việc | Nơi | Cỡ |
+|---|---|---|
+| Bể ô/giá vòng quay theo id | `zz_events.js` Lucky*, `lucky_wheels.json` | S |
+| Duyên đọc khung động | `state.js friendshipBonus` + FriendshipView.js | S |
+| 2 dòng friendship + item khung mới | `balance_patch.json rows_add` (sync_patch) | S |
+| Khung động 904 + ảnh | `lb_ids.js`, Player.js `LbReward.CFG`, res | S-M |
+| Skin Haku | `hero_skins.json` + ảnh thẻ. CHỈ bật nếu `skin.enabled` qua đo J268 (bật = cộng % mọi ninja toàn server); chưa qua ⇒ phát thẻ skin, chỉ số mở khi bật | S + quyết định |
+Mọi thứ đi cập nhật nóng 1.0.7.9x, không bắt tải lại app.
+
+### Công cụ: có nên dùng ngôn ngữ khác?
+Trong game GIỮ cocos2d-js ES5: máy người chơi chạy engine JS của cocos, cập nhật nóng chỉ chở file JS/ảnh ⇒ React/Next không chạy được trong game, và viết lại là bắt tải app mới. Ngoài game có ích thật: Python `sim_economy.py` (mô phỏng 26 người × 23 ngày, chốt giá Tiệm/tỉ lệ vòng quay, chặn lạm phát); Node `xmas_build.js` sinh events.json + rows_add từ 1 file spec có kiểm lỗi (tránh sửa tay 40 dòng); Python PIL ghép icon/khung (như `gen_lb_reward_popup.py`). Admin web sẵn có đủ để chỉnh số — không cần dashboard Next.js mới.
