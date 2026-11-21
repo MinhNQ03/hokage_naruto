@@ -139,7 +139,8 @@ async function runScenario(name, diff, players) {
   const one = await player("s1", null);
   const strong = await player("s3a", [10010, 10020], true);
   console.log("ninja: yếu P1=" + JSON.stringify(one.heroes) + " · mạnh=" + JSON.stringify(strong.heroes));
-  await runScenario("S1-mot-nguoi-yeu", 1, [one]);
+  // J356b 21/11: độ khó 1 cần ≥2 người như Raid gốc ⇒ ca "1 người" đổi thành 2 người yếu
+  await runScenario("S1-hai-nguoi-yeu", 1, [one, await player("s1b", [10020])]);
   // S2: 3 người, độ khó 1, đội mạnh
   const p3 = [strong, await player("s2b", [10030, 10040], true), await player("s2c", [10050, 10060], true)];
   await runScenario("S2-ba-nguoi-manh-diff1", 1, p3);

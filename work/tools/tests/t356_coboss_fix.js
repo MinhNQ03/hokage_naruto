@@ -137,15 +137,35 @@ async function startFight(host, others, tag) {
   const unlocked0 = ((await info(A)).diffs || []).map((d) => [d.id, d.unlocked]);
   check(unlocked0.length === 4 && unlocked0[0][1] === true && unlocked0[1][1] === false,
     "người mới: 4 độ khó, chỉ d1 mở", JSON.stringify(unlocked0));
-  await rpc(A, "CoBossCreate", [1, 1]);
-  await rpc(A, "CoBossSelect", [HK.a]);
-  await rpc(A, "CoBossReady", [1, await ver(A)]);
-  const f1 = await startFight(A, [], "s1");
-  check(!errOf(f1.s) && f1.bid > 0, "d1: một người bắt đầu được", errText(f1.s).slice(0, 90));
-  check(f1.ok, "d1: người bấm nhận gói CoBossBattle (xem được trận)", JSON.stringify(Object.keys(f1.got)));
-  const r1 = await getResult(A, f1.bid, "r1");
-  dropPushes(A, "CoBossResult");
-  check(r1 && r1.win === true, "d1 đủ lực ⇒ THẮNG", JSON.stringify({ win: r1 && r1.win, hp: r1 && r1.bossHpPct }));
+    await rpc(A, "CoBossCreate", [1, 1]);
+    await rpc(A, "CoBossSelect", [HK.a]);
+    await rpc(A, "CoBossReady", [1, await ver(A)]);
+    // J356b: min_members_1 = 2 (Raid gốc Odyssey/Shinobi: phải ≥2 người mới mở trận) ⇒ một người ở d1 BỊ CHẶN.
+    const solo1 = await rpc(A, "CoBossStart", ["s1solo" + STAMP]);
+    check(!!errOf(solo1) && /ít nhất 2 người/.test(errText(solo1)),
+      "J356b: d1 một người ⇒ BỊ CHẶN kèm câu rõ (min_members_1 = 2)", errText(solo1).slice(0, 120));
+    const code1 = String(((await info(A)).room || {}).code);
+    const jb1 = await rpc(B, "CoBossJoin", [code1]);
+    const slots2 = ((await info(A)).room || {}).slots || [];
+    check(!errOf(jb1) && slots2.length === 2 && slots2[0] === 1 && slots2[1] === 1,
+      "J356b: phòng 2 người ⇒ mỗi người ĐÚNG 1 ô (room.slots = [1,1])", JSON.stringify(slots2));
+    // J356b: boss 1 nhát chết ⇒ chỉ 1 người được tính sát thương, người kia thành low_share (đúng luật) nhưng
+    // KHÔNG mở được độ khó ⇒ cho boss sống đủ lâu (d1 = 22k máu) + tạm bỏ ngưỡng góp để CẢ 2 cùng mở độ khó.
+    await setTune("boss_hp_base", 1000);   // d1 = 22k máu: boss sống ~25 giây, CẢ 2 người kịp góp sát thương
+    await setTune("min_share_pct", 0);
+    for (const P of [A, B]) {
+      await rpc(P, "CoBossSelect", [sel(P)]);
+      await rpc(P, "CoBossReady", [1, await ver(P)]);
+    }
+    const f1 = await startFight(A, [B], "s1");
+    check(!errOf(f1.s) && f1.bid > 0, "d1: đủ 2 người bắt đầu được", errText(f1.s).slice(0, 90));
+    check(f1.ok, "d1: cả 2 nhận gói CoBossBattle (xem được trận)", JSON.stringify(Object.keys(f1.got)));
+    const r1 = await getResult(A, f1.bid, "r1");
+    const rB1 = await getResult(B, f1.bid, "rB1");
+    dropPushes(A, "CoBossResult");
+    check(!!r1 && !!rB1 && (r1.rows || []).length === 2, "d1: cả 2 xem được CoBossResult",
+      JSON.stringify({ rows: (r1.rows || []).length, rowsB: rB1 && (rB1.rows || []).length, slots: slots2 }));
+    check(r1 && r1.win === true, "d1 đủ lực ⇒ THẮNG", JSON.stringify({ win: r1 && r1.win, hp: r1 && r1.bossHpPct }));
   check(!!(((await info(A)).diffs) || []).find((d) => d.id === 2 && d.unlocked),
     "thắng d1 ⇒ mở độ khó 2");
 
@@ -163,25 +183,23 @@ async function startFight(host, others, tag) {
   const waited = await waitNextReady(A, 90);
   check(waited >= 0, "khoá tự hết sau (thời lượng trận + 5 giây)", waited + "s");
 
-  // ===== 3. Độ khó 2: MỘT người bị chặn (min_members_2 = 2), hai người mới hạ được ================
-  await rpc(A, "CoBossSelect", [HK.a]);
-  await rpc(A, "CoBossReady", [1, await ver(A)]);
-  const solo2 = await rpc(A, "CoBossStart", ["s2solo" + STAMP]);
-  check(!!errOf(solo2) && /ít nhất 2 người/.test(errText(solo2)),
-    "d2 một người ⇒ BỊ CHẶN (cần 2 người) — đúng dữ liệu thật 20/11", errText(solo2).slice(0, 110));
-  const code2 = String(((await info(A)).room || {}).code);
-  const jb = await rpc(B, "CoBossJoin", [code2]);
-  const e3 = [];
-  for (const P of [A, B]) {
-    e3.push(errText(await rpc(P, "CoBossSelect", [sel(P)])));
-    e3.push(errText(await rpc(P, "CoBossReady", [1, await ver(P)])));
-  }
-  const f2 = await startFight(A, [B], "s2");
-  check(!errOf(jb) && !errOf(f2.s) && f2.bid > 0, "d2 đủ 2 người ⇒ bắt đầu được", JSON.stringify([errText(jb), errText(f2.s)]));
+    // ===== 3. Độ khó 2: hai người (đã ở phòng từ d1) hạ được, mở độ khó 3 ==========================
+    await setTune("diff_hp_2", 5);   // J356b: riêng bài test hạ d2 = 5k máu để 2 người thắng nhanh, cả 2 đều góp sát thương
+    const code2 = String(((await info(A)).room || {}).code);
+    const e3 = [];
+    for (const P of [A, B]) {
+      e3.push(errText(await rpc(P, "CoBossSelect", [sel(P)])));
+      e3.push(errText(await rpc(P, "CoBossReady", [1, await ver(P)])));
+    }
+    const f2 = await startFight(A, [B], "s2");
+    check(!errOf(f2.s) && f2.bid > 0, "d2 đủ 2 người ⇒ bắt đầu được", JSON.stringify([errText(f2.s), e3]));
   const r2 = await getResult(A, f2.bid, "r2");
   check(r2 && r2.win === true, "d2 hai người ⇒ THẮNG, mở độ khó 3",
     JSON.stringify({ win: r2 && r2.win, hp: r2 && r2.bossHpPct, dmg: (r2.rows || []).map((x) => x.dmg), e3 }));
   check(!!(((await info(A)).diffs) || []).find((d) => d.id === 3 && d.unlocked), "thắng d2 ⇒ mở độ khó 3");
+    await setTune("boss_hp_base", 100);   // mục 4 cần cảnh "1 người đánh, 2 người góp 0%": boss 1 nhát chết
+    await setTune("diff_hp_2", 25.2);   // trả hệ số máu d2 về mặc định J356b
+    await setTune("min_share_pct", 5);   // trả ngưỡng góp 5% cho mục 4 (quà trợ giúp cho người góp ít)
   await waitNextReady(A, 90);
 
   // ===== 4. Phòng 3 NGƯỜI ở độ khó 3: người góp ít vẫn có quà trợ giúp + hoàn lượt ================
@@ -199,6 +217,8 @@ async function startFight(host, others, tag) {
   check(!errOf(sd3) && !errOf(jc) && (room3.members || []).length === 3 && (room3.members || []).every((m) => m.ready),
     "phòng 3 người ở độ khó 3, cả 3 sẵn sàng",
     JSON.stringify([(room3.members || []).length, room3.diff, errText(sd3), errText(jc), eSel, eRdy]));
+    check((room3.slots || []).length === 3 && (room3.slots || []).every((q) => q === 1),
+      "J356b: phòng 3 người ⇒ room.slots = [1,1,1] (không chia lại ô của người vắng)", JSON.stringify(room3.slots));
   const PID = {};
   for (const [P, k] of [[A, "a"], [B, "b"], [C, "c"]]) PID[k] = Number(((D(await rpc(P, "CoBossRank", [0]))).self || {}).pid) || 0;
   const t0 = { a: await rewardTurn(A), b: await rewardTurn(B), c: await rewardTurn(C) };
@@ -246,16 +266,19 @@ async function startFight(host, others, tag) {
   await waitNextReady(B, 90);
 
   // ===== 5. Một người đánh boss quá trâu ở d1 ⇒ THUA (không phải lúc nào cũng thắng) ==============
-  await rpc(A, "CoBossLeave");
-  await setTune("boss_hp_base", 1000000000);   // d1 = 22 tỉ máu: một người không hạ nổi trong 90 giây
-  await rpc(A, "CoBossCreate", [1, 1]);
-  await rpc(A, "CoBossSelect", [HK.a]);
-  await rpc(A, "CoBossReady", [1, await ver(A)]);
-  const f4 = await startFight(A, [], "s4");
-  check(!errOf(f4.s) && f4.bid > 0, "d1 với boss quá trâu vẫn bắt đầu được", errText(f4.s).slice(0, 90));
-  const r4 = await getResult(A, f4.bid, "r4");
-  check(!!r4 && r4.win === false, "một người không đủ sức ⇒ THUA (không phải muốn là thắng)",
-    JSON.stringify({ win: r4 && r4.win, hp: r4 && r4.bossHpPct }));
+    await rpc(A, "CoBossLeave"); await rpc(B, "CoBossLeave"); await rpc(C, "CoBossLeave");
+    await setTune("boss_hp_base", 1000000000);   // d1 = 22 tỉ máu: 2 người không hạ nổi trong 90 giây
+    await rpc(A, "CoBossCreate", [1, 1]);
+    const jb4 = await rpc(B, "CoBossJoin", [String(((await info(A)).room || {}).code)]);
+    for (const P of [A, B]) {
+      await rpc(P, "CoBossSelect", [sel(P)]);
+      await rpc(P, "CoBossReady", [1, await ver(P)]);
+    }
+    const f4 = await startFight(A, [B], "s4");
+    check(!errOf(jb4) && !errOf(f4.s) && f4.bid > 0, "d1 với boss quá trâu vẫn bắt đầu được", errText(f4.s).slice(0, 90));
+    const r4 = await getResult(A, f4.bid, "r4");
+    check(!!r4 && r4.win === false, "hai người không đủ sức ⇒ THUA (không phải muốn là thắng)",
+      JSON.stringify({ win: r4 && r4.win, hp: r4 && r4.bossHpPct }));
 
   await setTune("boss_hp_base", 100000); await setTune("min_share_pct", 5);
   H.pass = passes; H.fail = fails;

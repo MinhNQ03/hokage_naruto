@@ -1,6 +1,6 @@
 // T279a — Hợp Kích "Huyết Nguyệt Thảo Phạt" (server/coboss.js + handlers/zzz_coboss.js).
 // Kiểm theo work/tools/reports/T279_coboss_design.md §3 (luật) + §4 (giao thức) + §6 (danh sách kiểm):
-// phòng 1-3 người (ô 5 / 3+2 / 2+2+1), trùng ninja, ninja bận, sẵn sàng + roomVersion cũ, bắt đầu ⇒ CẢ phòng
+// phòng 1-3 người (J356b 21/11: MỖI NGƯỜI 1 ô, không chia 5/3+2/2+2+1), trùng ninja, ninja bận, sẵn sàng + roomVersion cũ, bắt đầu ⇒ CẢ phòng
 // nhận CoBossBattle cùng playAt, sát thương + thưởng theo công thức (MVP +10%, lần đầu thắng, thua ≥ 10% máu),
 // lượt trừ đúng + trợ giúp, rớt mạng ⇒ thư, chủ rời ⇒ chuyển chủ, phòng không hoạt động ⇒ giải tán, lời mời
 // (guild / hết hạn / chống spam / game KHÔNG có danh sách bạn), BXH chốt tuần đúng 1 lần, tài khoản cũ.
@@ -109,6 +109,7 @@ const noCobossKey = async (pid) => {
 (async () => {
   await H.prepare(); await H.startMock(); await H.startAdmin(); await H.loginAdmin();
   await setTune("room_size", 3);   // J318: mặc định mới = 5; bộ test T279 viết cho phòng 3 người
+  await setTune("min_members_1", 1);   // J356b 21/11: luật ">=2 nguoi" do t318/t356 kiem; t279 do chia/sat thuong bang phong 1 nguoi
   ADMIN_ID = Number((await pg("SELECT id FROM admin_users ORDER BY id LIMIT 1"))[0].id);
 
   const A = await newPlayer("a"), B = await newPlayer("b"), C = await newPlayer("c"), Dd = await newPlayer("d");
@@ -146,29 +147,29 @@ const noCobossKey = async (pid) => {
 
   // ===== 2. Tạo / danh sách / vào bằng mã / ghép nhanh ===============================================
   let room = D(await rpc(A, "CoBossCreate", [1, 1])).room;
-  check(!!room && /^\d{6}$/.test(String(room.code)) && room.host === A.characterId && room.members.length === 1 && room.members[0].quota === 5,
-    "A tạo phòng công khai mã 6 số, 1 người ⇒ 5 ô", JSON.stringify({ code: room && room.code, quota: room && room.members && room.members[0].quota }));
+  check(!!room && /^\d{6}$/.test(String(room.code)) && room.host === A.characterId && room.members.length === 1 && room.members[0].quota === 1,
+    "A tạo phòng công khai mã 6 số, 1 người ⇒ 1 ô (J356b 21/11)", JSON.stringify({ code: room && room.code, quota: room && room.members && room.members[0].quota }));
   const CODE1 = room.code;
   const l0 = D(await rpc(B, "CoBossList", [1]));
   check(Array.isArray(l0.rooms) && l0.rooms.some((x) => String(x.code) === String(CODE1)), "List thấy phòng công khai cùng độ khó", (l0.rooms || []).length + " phòng");
   const nA = pushes(A, "CoBossRoom").length;   // mốc TRƯỚC khi B vào: push có thể tới trước cả reply của B
   room = D(await rpc(B, "CoBossQuick", [1])).room;
   check(!!room && String(room.code) === String(CODE1) && room.members.length === 2, "Ghép nhanh vào đúng phòng còn chỗ", room && room.code);
-  check(JSON.stringify(room.slots) === JSON.stringify([3, 2]), "2 người ⇒ ô 3+2", JSON.stringify(room.slots));
+  check(JSON.stringify(room.slots) === JSON.stringify([1, 1]), "J356b 21/11: 2 người ⇒ mỗi người 1 ô", JSON.stringify(room.slots));
   const roomPushA = await waitPush(A, "CoBossRoom", (d) => d.room && d.room.members.length === 2, "CoBossRoom A", 4000, nA);
   check(!!roomPushA && roomPushA.room.version > 1, "A nhận push CoBossRoom khi B vào, roomVersion tăng", roomPushA && roomPushA.room.version);
 
   room = D(await rpc(C, "CoBossJoin", [String(CODE1)])).room;
-  check(!!room && room.members.length === 3 && JSON.stringify(room.slots) === JSON.stringify([2, 2, 1]), "C vào bằng mã ⇒ 3 người, ô 2+2+1", JSON.stringify(room && room.slots));
+  check(!!room && room.members.length === 3 && JSON.stringify(room.slots) === JSON.stringify([1, 1, 1]), "J356b 21/11: C vào bằng mã ⇒ 3 người, mỗi người 1 ô", JSON.stringify(room && room.slots));
   r = await rpc(Dd, "CoBossJoin", [String(CODE1)]);
   check(!!errOf(r), "phòng đủ 3 người ⇒ người thứ 4 bị chặn", errText(r).slice(0, 80));
 
   // ===== 3. Chọn ninja: quá ô / trùng trong phòng / trùng id / ninja bận =============================
-  const hA = [A.heroes[0], A.heroes[1]], hB = [B.heroes[2], B.heroes[3]], hC = [C.heroes[4]];
+  const hA = [A.heroes[0]], hB = [B.heroes[2]], hC = [C.heroes[4]];   // J356b 21/11: mỗi người 1 ô
   room = D(await rpc(A, "CoBossSelect", hA)).room;   // A chọn TRƯỚC để có dữ liệu cho phép thử trùng ninja
-  check(!!room && room.members[0].heroes.length === 2, "A chọn 2 ô của mình");
+  check(!!room && room.members[0].heroes.length === 1, "J356b 21/11: A chọn 1 ô (mỗi người 1 ô)");
   r = await rpc(B, "CoBossSelect", hB.concat([B.heroes[6]]));
-  check(!!errOf(r) && errText(r).includes("ô"), "B chọn 3 ninja khi chỉ có 2 ô ⇒ lỗi nêu số ô", errText(r).slice(0, 100));
+  check(!!errOf(r) && errText(r).includes("ô"), "B chọn 2 ninja khi chỉ có 1 ô ⇒ lỗi nêu số ô", errText(r).slice(0, 100));
   r = await rpc(B, "CoBossSelect", [B.heroes[2], B.heroes[2]]);
   check(!!errOf(r), "chọn 2 lần cùng 1 ninja ⇒ lỗi", errText(r).slice(0, 90));
   r = await rpc(B, "CoBossSelect", hA);
@@ -230,8 +231,8 @@ const noCobossKey = async (pid) => {
     "Result: 3 dòng sát thương + % máu boss đã phá", JSON.stringify(resR).slice(0, 400));
   const totDmg = sum((res.rows || []).map((x) => x.dmg));
   const rowsDetail = (res.rows || []).map((x) => { const s = (x.heroes || []).length; return s; });
-  check((res.rows || []).every((x) => Array.isArray(x.heroes) && x.heroes.length > 0 && x.heroes.every((h) => h.dmg >= 0)) && sum(rowsDetail) === 5,
-    "mỗi dòng có sát thương theo TỪNG ninja, tổng 5 ninja = 5 ô của phòng", JSON.stringify(rowsDetail));
+  check((res.rows || []).every((x) => Array.isArray(x.heroes) && x.heroes.length > 0 && x.heroes.every((h) => h.dmg >= 0)) && sum(rowsDetail) === 3,
+    "mỗi dòng có sát thương theo TỪNG ninja, tổng 3 ninja = 3 ô của phòng (J356b 21/11: mỗi người 1 ô)", JSON.stringify(rowsDetail));
   check(Math.abs(sum((res.rows || []).map((x) => x.pct)) - 100) < 0.5 && Math.abs(sum((res.rows || []).flatMap((x) => (x.heroes || []).map((h) => h.dmg))) - totDmg) < 2,
     "tổng % = 100 và sát thương ninja cộng đúng bằng sát thương người", sum((res.rows || []).map((x) => x.pct)).toFixed(2));
   check((res.rows || []).filter((x) => x.mvp).length === 1, "đúng 1 MVP");
@@ -273,7 +274,7 @@ const noCobossKey = async (pid) => {
   check(!!errOf(kick), "người không phải chủ không đá được người khác", errText(kick).slice(0, 80));
   const ro = D(await rpc(A, "CoBossLeave")).room;
   roomB = D(await rpc(B, "CoBossInfo")).room;
-  check(!!ro && !!roomB && roomB.members.length === 1 && roomB.host === B.characterId && roomB.members[0].quota === 5,
+  check(!!ro && !!roomB && roomB.members.length === 1 && roomB.host === B.characterId && roomB.members[0].quota === 1,
     "chủ rời ⇒ CHUYỂN CHỦ cho người còn lại, phòng không giải tán", JSON.stringify({ a: !!ro, b: roomB && [roomB.members.length, roomB.host === B.characterId] }));
   const lastLeave = D(await rpc(B, "CoBossLeave")).room;
   check(lastLeave === null && D(await rpc(B, "CoBossInfo")).room === null, "người cuối rời ⇒ phòng giải tán");
@@ -320,7 +321,7 @@ const noCobossKey = async (pid) => {
   const CODE2 = rm2.code;
   const joinD = await rpc(Dd, "CoBossJoin", [String(CODE2)]);
   rm2 = D(await rpc(A, "CoBossSelect", [A.heroes[0]])).room;
-  check(JSON.stringify(rm2.slots) === JSON.stringify([3, 2]), "phòng 2 người ⇒ ô 3+2 (chủ 3)", JSON.stringify(rm2.slots) + " " + errText(joinD));
+  check(JSON.stringify(rm2.slots) === JSON.stringify([1, 1]), "J356b 21/11: phòng 2 người ⇒ mỗi người 1 ô", JSON.stringify(rm2.slots) + " " + errText(joinD));
   rm2 = D(await rpc(Dd, "CoBossSelect", [Dd.heroes[6]])).room;
   rm2 = D(await rpc(Dd, "CoBossReady", [1, rm2.version])).room;
   rm2 = D(await rpc(A, "CoBossReady", [1, rm2.version])).room;
@@ -468,6 +469,7 @@ const noCobossKey = async (pid) => {
   await rpc(A, "CoBossLeave");
   await setTune("boss_hp_base", 500);   // J356 người dùng 20/11: cùng lý do trên (hệ số d1 22 ⇒ ~11.000 máu)
 
+  await setTune("min_members_1", 2);   // tra mac dinh J356b (d1 can >=2 nguoi)
   H.pass = passes; H.fail = fails;
   await H.finish();
 })().catch((e) => { console.error("LỖI TEST:", e && e.stack || e); process.exit(1); });

@@ -171,7 +171,7 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   check(r.job.bossHpPct === 100 && r.job.rows[0].reason === "" && cellsOf(r.job, A).length > 0, "5) thua mà tổng sát thương 1500 > máu 1000: kẹp 100%, có thưởng thua");
 
   // ---- h) phòng 5 người
-  check(JSON.stringify(CB.quotasOf(1)) === "[5]" && JSON.stringify(CB.quotasOf(2)) === "[3,2]" && JSON.stringify(CB.quotasOf(3)) === "[2,2,1]" && JSON.stringify(CB.quotasOf(4)) === "[2,1,1,1]" && JSON.stringify(CB.quotasOf(5)) === "[1,1,1,1,1]", "h) chia ô 5/3+2/2+2+1/2+1+1+1/1×5");
+  check(JSON.stringify(CB.quotasOf(1)) === "[1]" && JSON.stringify(CB.quotasOf(2)) === "[1,1]" && JSON.stringify(CB.quotasOf(3)) === "[1,1,1]" && JSON.stringify(CB.quotasOf(4)) === "[1,1,1,1]" && JSON.stringify(CB.quotasOf(5)) === "[1,1,1,1,1]", "h) J356b 21/11: MỖI NGƯỜI 1 ô (1/1+1/1+1+1/…), không chia 5/3+2/2+2+1 nữa");
   const five = [1, 2, 3, 4, 5].map((i) => ({ pid: i, dmg: 200, mode: "reward", winBefore: true, helpNo: 0 }));
   const o5 = CB.rulesOf({ win: true, diff: 1, bossHpPct: 100, rows: five });
   const kk = Math.min(1.5, Math.max(0.25, 0.2 * 5)) * (1 + (CB_T("team_bonus_pct") * 4 + CB_T("full_room_bonus_pct")) / 100);
@@ -366,10 +366,10 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   // J321 — số người TỐI THIỂU theo độ khó (min_members_1..4 = 1/2/3/3): prepare từ chối phòng thiếu người.
   const mem = (n) => Array.from({ length: n }, (_, i) => ({ pid: 900000 + i, name: "x" + i, heroes: [1], ready: true }));
   const tryPrep = (n, diff) => { try { const r = CB._prepare({ sid: 1, code: "ZZ", diff, members: mem(n), version: 0 }, "t321"); return r && r.fail ? JSON.stringify(r.fail) : "OK"; } catch (e) { return "EXC " + e.message; } };
-  check([1, 2, 3, 4].map((d) => CB.minMembers(d)).join("/") === "1/2/3/3", "J321) min_members mặc định 1/2/3/3", [1, 2, 3, 4].map((d) => CB.minMembers(d)).join("/"));
+  check([1, 2, 3, 4].map((d) => CB.minMembers(d)).join("/") === "2/2/3/3", "J356b 21/11: min_members mặc định 2/2/3/3", [1, 2, 3, 4].map((d) => CB.minMembers(d)).join("/"));
   check(/cần ít nhất 3 người/.test(tryPrep(2, 3)) && /cần ít nhất 3 người/.test(tryPrep(2, 4)), "J321) độ khó 3/4 với 2 người ⇒ bị từ chối, nêu rõ số người", tryPrep(2, 3));
   check(!/cần ít nhất/.test(tryPrep(3, 3)) && !/cần ít nhất/.test(tryPrep(3, 4)), "J321) độ khó 3/4 với 3 người ⇒ qua cổng số người", tryPrep(3, 3).slice(0, 80));
-  check(!/cần ít nhất/.test(tryPrep(1, 1)) && /cần ít nhất 2 người/.test(tryPrep(1, 2)) && !/cần ít nhất/.test(tryPrep(2, 2)), "J321) độ khó 1 một mình được; độ khó 2 cần 2 người", tryPrep(1, 1).slice(0, 80));
+  check(/cần ít nhất 2 người/.test(tryPrep(1, 1)) && !/cần ít nhất/.test(tryPrep(2, 1)) && !/cần ít nhất/.test(tryPrep(2, 2)), "J356b 21/11: độ khó 1 cần ≥2 người (như Raid gốc), đủ 2 thì mở", JSON.stringify({ d1_1: tryPrep(1, 1).slice(0, 70), d1_2: tryPrep(2, 1).slice(0, 70), d2_2: tryPrep(2, 2).slice(0, 70) }));
 
   // ---- J335) quà Hoa Hồng 8×d + Chìa bạc theo độ khó; promised = received
   {

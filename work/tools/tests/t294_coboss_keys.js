@@ -58,6 +58,8 @@ async function solo(p, heroes) {
 (async () => {
   await H.prepare(); await H.startMock(); await H.startAdmin(); await H.loginAdmin();
   ADMIN_ID = Number((await pg("SELECT id FROM admin_users ORDER BY id LIMIT 1"))[0].id);
+  await setTune("min_members_1", 1);   // J356b 21/11: t294 do chia/sat thuong bang phong 1 nguoi; luat ">=2 nguoi" do t318/t356 kiem
+  await setTune("per_member_slots", 5);   // J356b 21/11: bai cu do chia/sat thuong voi 5 ninja/nguoi (luat 1 o/nguoi do t356/t295/t279 kiem)
   const A = await H.playAs(1, "g294a" + STAMP);
   const heroes = await heroIds(A);
   try { A.ws.close(); } catch (e) { /* đóng */ }
@@ -119,6 +121,8 @@ async function solo(p, heroes) {
   check(rv && rv.cb_key_cost !== undefined && rv.cb_key_help_every !== undefined,
     "RuleVars có cb_key_cost / cb_key_help_every", JSON.stringify({ a: rv && rv.cb_key_cost, b: rv && rv.cb_key_help_every, c: rv && rv.cb_key_first_clear }));
 
+  await setTune("per_member_slots", 1);   // tra mac dinh J356b
+  await setTune("min_members_1", 2);   // tra mac dinh J356b (d1 can >=2 nguoi)
   await setTune("key_cost", 1); await setTune("help_daily", 10);
   console.log("TỔNG: " + passes + " PASS / " + fails + " FAIL");
   process.exit(fails ? 1 : 0);
