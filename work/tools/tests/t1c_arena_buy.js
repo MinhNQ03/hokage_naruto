@@ -53,13 +53,18 @@ const auth = (api, args) => fetch("http://127.0.0.1:" + PORT + "/auth?api=" + ap
     const foeId = await ARENA.foeId((cmd, params) => send(cmd, params));
     if (!foeId) throw new Error("MatchFighters rỗng — không có đối thủ nào");
     await ask("ArenaFight", [foeId, 1, 0, 0, 12345]);
-    rem.push(DAILY_FIGHTS - Number((await ask("ArenaInfo", [])).fightCount));
+    const info1 = await ask("ArenaInfo", []);
+    rem.push(DAILY_FIGHTS - Number(info1.fightCount));
+    const cdBefore = Number(info1.lastFightTime) || 0; // J365: sau trận phải đang có mốc chờ
     await ask("BuyGoods2", [3001]);
-    rem.push(DAILY_FIGHTS - Number((await ask("ArenaInfo", [])).fightCount));
+    const info2 = await ask("ArenaInfo", []);
+    rem.push(DAILY_FIGHTS - Number(info2.fightCount));
+    const cdAfter = Number(info2.lastFightTime) || 0; // J365: mua lượt ⇒ bỏ chờ (kỳ vọng 0)
     const stone1 = Number((await ask("PlayerInfo", [])).player_attr.stone);
 
     const stoneOk = stone1 === stone0 - price;
-    const ok = rem[1] < rem[0] && rem[2] > rem[1] && stoneOk;
+    const ok = rem[1] < rem[0] && rem[2] > rem[1] && stoneOk && cdBefore > 0 && !cdAfter;
+    console.log("cd: " + cdBefore + " -> " + cdAfter + " (kỳ vọng 0 sau mua)");
     console.log("remCount: " + rem.join(" -> ") + " (kỳ vọng giảm 1 khi đánh, tăng khi mua) | KC " + stone0 +
       " -> " + stone1 + " (kỳ vọng -" + price + ")");
     console.log(ok ? "PASS" : "FAIL");

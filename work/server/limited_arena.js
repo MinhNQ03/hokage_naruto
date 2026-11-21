@@ -707,6 +707,7 @@ function buyFights(day, rev) {
   const fail = S.charge(Number(row.price_type), Number(row.price));   // cùng hàm trừ tiền của BuyGoods2
   if (fail) return fail;
   b.buyCount = (Number(b.buyCount) || 0) + 1;   // J129 (A): dailyFights() đã cộng boughtFights ⇒ KHÔNG trừ b.fights nữa
+  b.lastFightTime = 0;   // J365: mua lượt mới = bỏ thời gian chờ 10 phút của trận cuối (người dùng 21/11)
   return info();
 }
 

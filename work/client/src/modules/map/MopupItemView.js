@@ -45,21 +45,31 @@ var MopupItemView = ccui.Widget.extend({
         //goldTxt.setString("：  " + Config.chapter[id].coin);
         goldTxt.setString("：  " + (rewardGold || 0));
 
+        // Gop theo type+item_id (khong mutate du lieu server); vang (type 4) cong vao nhan vang.
+        var obj = {};
+        var order = [];
+        var extraGold = 0;
+        for(var i = 0; i < arr.length; i++)
+        {
+            var e = arr[i];
+            if(!e) continue;
+            if(e.type == BOXDROPTYPE_GOLD) { extraGold += (e.amount || 0); continue; }
+            var key = e.type + "_" + e.item_id;
+            if(obj[key]){
+                obj[key].amount += e.amount;
+            } else {
+                obj[key] = {type : e.type, item_id : e.item_id, amount : e.amount};
+                order.push(key);
+            }
+        }
+        if(extraGold > 0)
+            goldTxt.setString("：  " + ((rewardGold || 0) + extraGold));
+
         // 固定掉落为空
-        if(!arr[0]){
+        if(order.length == 0){
             NumUnit.initLabel(-250, goldImg.y - 100, this, 30, LANSTR.MopupItemView_noneitem, cc.color.YELLOW, null, 0, 0, 0);
             if (this._func) this._func.call();
             return;
-        }
-
-        var obj = {};
-        for(var i = 0; i < arr.length; i++)
-        {
-            if(obj[arr[i].item_id]){
-                obj[arr[i].item_id].amount += arr[i].amount;
-            } else {
-                obj[arr[i].item_id] = arr[i];
-            }
         }
 
 //        var n = 0;
@@ -74,10 +84,7 @@ var MopupItemView = ccui.Widget.extend({
 //            n++;
 //        }
 
-        var item_arr = [];
-        for(var j in obj) {
-            item_arr.push(j);
-        }
+        var item_arr = order;
         this._indexItem = 0;
         var _this = this;
         this.scheduleOnce(function(){
