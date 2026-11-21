@@ -1014,10 +1014,13 @@ var Hero = cc.Class.extend({
     }
 });
 
+// J365b: các icon này KHÔNG có model thức tỉnh (icon+1) trong res/character — quân triệu hồi/phân thân/thú thông linh nhận phẩm thức tỉnh của người gọi ⇒ dùng model gốc (lỗi màn đen xem lại LSV 7v7).
+Hero.NO_AWAKEN_MODEL = {"10381":1,"10541":1,"10621":1,"10961":1,"15201":1,"15211":1,"15231":1,"15241":1,"15251":1,"15261":1,"15271":1,"15281":1,"15313":1,"16101":1,"16201":1,"16301":1,"16401":1,"16501":1,"17020":1,"17030":1,"17070":1,"17080":1,"18005":1};
+
 // 获取英雄觉醒icon_id(传hero)
 Hero.getHeroAwakenIconId = function(hero) {
     var icon_id = hero.config.icon;
-    if (hero.quality.quality >= Hero.QUALITY_JUEXING)
+    if (hero.quality.quality >= Hero.QUALITY_JUEXING && !Hero.NO_AWAKEN_MODEL[String(hero.config.icon)])
     {
         icon_id = (parseInt(hero.config.icon) + 1).toString();
     }
