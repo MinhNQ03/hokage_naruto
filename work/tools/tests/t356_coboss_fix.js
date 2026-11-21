@@ -132,6 +132,9 @@ async function startFight(host, others, tag) {
   const sel = (P) => (P === A ? HK.a : P === B ? HK.b : HK.c);
   // boss_hp_base 100 ⇒ d1 = 2.200 máu (trận vài giây) — đủ để chốt kết quả, không phải chờ 90 giây.
   await setTune("boss_hp_base", 100);
+  // J356e: d1/d2 boss 2 đơn vị (Vĩ thú + Kaguya) — hạ công boss trong BÀI TEST để trận thắng/lỗi không phụ thuộc
+  // hạt giống (đường cong độ khó đã đo riêng bằng coboss_calib); trả lại cuối bài.
+  await setTune("diff_atk_1", 0.2); await setTune("diff_atk_2", 0.2);
 
   // ===== 1. Một người đánh độ khó 1: đủ lực ⇒ THẮNG, mở độ khó 2 ==================================
   const unlocked0 = ((await info(A)).diffs || []).map((d) => [d.id, d.unlocked]);
@@ -198,8 +201,9 @@ async function startFight(host, others, tag) {
     JSON.stringify({ win: r2 && r2.win, hp: r2 && r2.bossHpPct, dmg: (r2.rows || []).map((x) => x.dmg), e3 }));
   check(!!(((await info(A)).diffs) || []).find((d) => d.id === 3 && d.unlocked), "thắng d2 ⇒ mở độ khó 3");
     await setTune("boss_hp_base", 100);   // mục 4 cần cảnh "1 người đánh, 2 người góp 0%": boss 1 nhát chết
-    await setTune("diff_hp_2", 25.2);   // trả hệ số máu d2 về mặc định J356b
-    await setTune("min_share_pct", 5);   // trả ngưỡng góp 5% cho mục 4 (quà trợ giúp cho người góp ít)
+    await setTune("diff_hp_2", 11);   // trả hệ số máu d2 về mặc định (J356e: 11)
+    await setTune("diff_atk_1", 1); await setTune("diff_atk_2", 3);   // trả công boss d1/d2 về mặc định
+  await setTune("min_share_pct", 5);   // trả ngưỡng góp 5% cho mục 4 (quà trợ giúp cho người góp ít)
   await waitNextReady(A, 90);
 
   // ===== 4. Phòng 3 NGƯỜI ở độ khó 3: người góp ít vẫn có quà trợ giúp + hoàn lượt ================
@@ -267,7 +271,9 @@ async function startFight(host, others, tag) {
 
   // ===== 5. Một người đánh boss quá trâu ở d1 ⇒ THUA (không phải lúc nào cũng thắng) ==============
     await rpc(A, "CoBossLeave"); await rpc(B, "CoBossLeave"); await rpc(C, "CoBossLeave");
-    await setTune("boss_hp_base", 1000000000);   // d1 = 22 tỉ máu: 2 người không hạ nổi trong 90 giây
+    // J356e: boss 2 đơn vị ⇒ 8.000 × 10 = 80.000 máu: 2 người đánh 90 giây KHÔNG hạ nổi nhưng mất phần
+    // đủ lớn để kiểm công thức % (mẫu số phải là TỔNG máu CẢ 2 đơn vị, không phải máu 1 đơn vị).
+    await setTune("boss_hp_base", 8000);
     await rpc(A, "CoBossCreate", [1, 1]);
     const jb4 = await rpc(B, "CoBossJoin", [String(((await info(A)).room || {}).code)]);
     for (const P of [A, B]) {
@@ -279,6 +285,14 @@ async function startFight(host, others, tag) {
     const r4 = await getResult(A, f4.bid, "r4");
     check(!!r4 && r4.win === false, "hai người không đủ sức ⇒ THUA (không phải muốn là thắng)",
       JSON.stringify({ win: r4 && r4.win, hp: r4 && r4.bossHpPct }));
+    const TD2 = require(path.join(__dirname, "../../server/tunables")).DEFS;
+    const hpMul = Number((TD2["coboss.diff_hp_1"] || {}).def) || 1;
+    const lost = ((r4 && r4.rows) || []).reduce((a, x) => a + Number(x.dmg || 0), 0);
+    const expPct = Math.round(Math.min(1, lost / (8000 * hpMul)) * 1000) / 10;
+    const gotPct = Number(r4 && r4.bossHpPct);
+    check(!!r4 && r4.win === false && gotPct > 1 && gotPct < 99 && Math.abs(gotPct - expPct) <= 1,
+      "J356e — boss 2 đơn vị: bossHpPct = tổng máu mất / tổng máu CẢ 2 đơn vị",
+      JSON.stringify({ got: gotPct, exp: expPct, lost, total: 8000 * hpMul, win: r4 && r4.win }));
 
   // ===== 6. J356d 21/11 — ba dãy hệ số độ khó KHÔNG được GIẢM (Odyssey nhân CÙNG hệ số cho máu/công/thủ) ===
   const TDEF = require(path.join(__dirname, "../../server/tunables")).DEFS;
