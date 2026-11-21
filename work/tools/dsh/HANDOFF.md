@@ -525,3 +525,4 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Trước khi gói nóng lên: điện thoại vẫn bị chặn ở lượt 51 Lục Đạo (client cũ chỉ có 50 dòng), Tranh Bá/talent/LSV replay chưa đổi; web đã có hết.
 - Phụ: res/soundeffect/20963.mp3 404 trong trận 7v7 (chưa xử lý).
 - 21/11 ~22:30: ĐÃ PHÁT hotfix 1.0.7.91 iOS/Android (rel70 release/1.0.7.91 ad4f0764; 250 tệp, khác .90 đúng 7 tệp J365). Vượt cổng Waydroid THEO LỜI NGƯỜI DÙNG ("Bỏ qua Waydroid, phát luôn") vì Waydroid kẹt "Loading 0%" sau res/hero_head_kinshiki.plist cả với overlay .90 (1.0.7.1738) đã PASS trước đó ⇒ lỗi môi trường, cần sửa Waydroid (thử khởi động lại máy) trước bản sau. Lùi: hotfix.sh --rollback --lang vn. Bản điện thoại sau dựng từ release/1.0.7.91.
+- 21/11 ~23:40: ĐÃ PHÁT WEB J367 (ẩn tab không đứng trận/AFK, không bị out) — gộp master, hotfix.sh --web-only; web có Game.js J367. Chỉ web (code chặn cc.sys.isNative), gói điện thoại không cần. Chưa kiểm Safari.
