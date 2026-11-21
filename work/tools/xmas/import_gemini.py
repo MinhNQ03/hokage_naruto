@@ -9,7 +9,7 @@ SIZE = {'hub_bg': (1024, 576), 'panel9': (300, 200), 'btn_red': (220, 64), 'btn_
   'tab_on': (180, 58), 'tab_off': (180, 58), 'cell_lock': (120, 140), 'cell_ready': (120, 140), 'cell_done': (120, 140),
   'cell_big_lock': (120, 140), 'cell_big_ready': (120, 140), 'cell_big_done': (120, 140), 'showcase': (360, 150),
   'rays': (256, 256), 'pack_red': (186, 220), 'pack_green': (186, 220), 'pack_blue': (186, 220), 'pack_gold': (186, 220),
-  'mascot': (300, 400), 'icon_lang': (100, 100), 'cur_sock': (80, 80), 'cur_choco': (80, 80), 'bar_bg': (600, 30), 'bar_fill': (600, 30)}
+  'mascot': (300, 400), 'icon_lang': (100, 100), 'cur_sock': (80, 80), 'cur_choco': (80, 80), 'bar_bg': (0, 30), 'bar_fill': (0, 30)}   # 0 = giữ tỉ lệ (code kéo giãn 9 mảnh)
 def bgcolor(im):
     # Màu nền THẬT của ảnh (Gemini không vẽ đúng #FF00FF): trung vị 4 góc 10×10.
     w, h = im.size; pts = []
@@ -54,6 +54,9 @@ for f in sorted(os.listdir(SRC)):
         im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
         l, t = (im.width - W) // 2, (im.height - H) // 2
         im.crop((l, t, l + W, t + H)).save(os.path.join(OUT, 'hub_bg.jpg'), quality=86); print('OK hub_bg.jpg'); continue
+    if W == 0:
+        im = key(im); W = max(40, round(im.width * H / im.height))
+        im.resize((W, H), Image.LANCZOS).save(os.path.join(OUT, name + '.png'), optimize=True); print('OK', name + '.png', (W, H)); continue
     im = key(im).resize((W, H), Image.LANCZOS)
     if name == 'tab_on':   # quầng sáng Gemini trộn nền hồng ⇒ bỏ phần mờ ngoài viền
         im.putalpha(im.getchannel('A').point(lambda v: 0 if v < 170 else v))

@@ -130,7 +130,7 @@ function info() {
     socks_id: DATA.socks_id, choco_id: DATA.choco_id,
     days: e.days,
     calendar: DATA.calendar.map((c) => ({ day: c.day, big: !!c.big, rewards: toRewards(c.rewards),
-      state: x.cal.includes(c.day) ? 2 : (ph === "open" && e.days >= c.day ? 1 : 0) })),
+      state: x.cal.includes(c.day) ? 2 : ((ph === "open" || ph === "shop") && e.days >= c.day ? 1 : 0) })),
     tasks: DATA.tasks.map((t) => {
       const p = ph === "open" ? Math.min(taskProgress(st, x, t), t.target) : 0;
       return { id: t.id, name: t.name, target: t.target, progress: p, socks: t.socks,
@@ -148,7 +148,7 @@ function info() {
         state: x.ms.includes(m.spins) ? 2 : (num(x.spins) >= m.spins ? 1 : 0) })) },
     packs: (DATA.packs || []).map((pk) => ({ goods_id: pk.goods_id, name: pk.name, usd: num(pk.price_cents) / 100,
       tag: pk.tag || "", per: pk.per, limit: num(pk.limit), left: packLeft(x, pk, e.packDayN),
-      on_sale: !packDenyMsg(x, pk, e.packDayN), first_double: !num(x.packFirst),
+      on_sale: !packDenyMsg(x, pk, e.packDayN), first_double: !num(x.packFirst), first_cap: num(DATA.first_double_cap) || 0,
       drops: packDropsOf(pk) })),
     recharge: { usd: seasonUsd(st), tiers: (DATA.recharge_tiers || []).map((t) => ({ usd: t.usd,
       rewards: toRewards(t.rewards), skin: t.skin || null,
@@ -169,7 +169,8 @@ function needOpen(allowShop) {
 }
 
 function claimDay(day) {
-  const e = needOpen(false); if (e) return e;
+  // Pha "shop" (sau xmas.to, trước shop_end) vẫn nhận ô ĐÃ ĐỦ NGÀY — hết mùa không nuốt quà người chơi chưa bấm.
+  const e = needOpen(true); if (e) return e;
   const x = touch(bag()), c = DATA.calendar.find((r) => r.day === num(day));
   if (!c) return fail("Ô lịch không tồn tại");
   if (x.cal.includes(c.day)) return fail("Bạn đã nhận ô này");
@@ -250,17 +251,19 @@ function claimMilestone(spins) {
 }
 // Skin chỉ cấp được khi skin.enabled + dòng skin bật (skin_store.giveSkin). Chưa được ⇒ ghi nợ, cấp ở lần
 // mở Lễ Hội kế tiếp sau khi bật (flushSkin trong XmasInfo) — người chơi không bao giờ mất mốc 150.
+// Nợ là BỘ ĐẾM: nhiều mốc cùng cho skin khi Skin còn tắt (quay 150 + nạp $2.000 + $8.000) ⇒ bật lên trả đủ
+// từng lần (lần đầu mở skin, các lần sau +1 sao — skin_store.giveSkin). Bản cũ là cờ 0/1 ⇒ nuốt mất lần thứ 2.
 function grantSkin(x, sk) {
   const K = require("./skin_store");
-  if (K.giveSkin(sk[0], sk[1])) { x.skinPending = 0; return true; }
-  x.skinPending = 1;
+  if (K.giveSkin(sk[0], sk[1])) return true;
+  x.skinPending = num(x.skinPending) + 1;
   return false;
 }
 function flushSkin() {
   const st = S.getState();
-  if (!(st.misc && st.misc.xmas && st.misc.xmas.skinPending)) return;
-  const x = bag(st), m = DATA.wheel.milestones.find((r) => r.skin);
-  if (num(x.skinPending) && m) grantSkin(x, m.skin);
+  if (!(st.misc && st.misc.xmas && num(st.misc.xmas.skinPending) > 0)) return;
+  const x = bag(st), m = DATA.wheel.milestones.find((r) => r.skin), K = require("./skin_store");
+  while (m && num(x.skinPending) > 0 && K.giveSkin(m.skin[0], m.skin[1])) x.skinPending = num(x.skinPending) - 1;
 }
 
 // Vòng quay Giáng sinh cho zz_events (LuckyInfo/Lucky): chỉ tab 3 (vật phẩm = Chocolate).
@@ -295,7 +298,9 @@ function packPrice(id) {
 function packDrops(st, id) {
   const pk = packOf(id); if (!pk) return null;
   const x = bag(st, true), rows = packDropsOf(pk);
-  if (!num(x.packFirst)) return rows.map((r) => (r.type === 1 && r.item_id === DATA.choco_id ? Object.assign({}, r, { amount: r.amount * 2 }) : r));
+  // ×2 nhưng phần TẶNG THÊM tối đa first_double_cap (sim: Rương ×2 = +120 ⇒ skin ngay ngày 1).
+  const cap = num(DATA.first_double_cap) || Infinity;
+  if (!num(x.packFirst)) return rows.map((r) => (r.type === 1 && r.item_id === DATA.choco_id ? Object.assign({}, r, { amount: r.amount + Math.min(r.amount, cap) }) : r));
   return rows;
 }
 function packDeny(st, id) {

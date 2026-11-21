@@ -199,3 +199,15 @@ Nguyên tắc: (1) trả tiền = NHANH hơn + ĐẸP hơn, không phải "chỉ
 | Đua Tuyết (M6) | xếp hạng Tất KIẾM ĐƯỢC/tuần (gồm Tất trong gói), top ⇒ khung động 904 | địa vị, so kè xã hội |
 Sim (500 lần): miễn phí chăm 32 lượt/0% skin; mua gói ngày ($109) 140 lượt — THIẾU 10 lượt ⇒ +1 Hộp là có skin (~$135); nạp vừa (+3 Chocolate KC/ngày) skin ngày ~18; cá voi ($290) skin ngày ~4, Tất dư ⇒ mua hết tiệm. Người miễn phí vẫn đủ Bộ Giáng Sinh ngày ~15.
 Rào chắn: chỉ số Duyên giữ dưới Svip; Chocolate KC trần 3/ngày; mọi gói có trần; gói chỉ bán trong mùa (server từ chối + không trừ ví); tỉ lệ ô vòng quay hiện trong luật.
+
+## v3.1 (22/11) — GIÁ THEO TỈ GIÁ SERVER 1.000đ = 4$ (người dùng nhắc)
+Chuẩn game: gói KC 100 KC/$ (≈400 KC/1.000đ). Mỗi gói Lễ Hội = KC đúng giá + quà sự kiện ⇒ luôn lời hơn mua KC, không phá giá gói cũ.
+| Gói | Giá | ≈ VND | Nội dung |
+|---|---|---|---|
+| Túi Quà Tuần Lộc (1/ngày) | 40$ | 10.000đ | 4 Chocolate + 60 Tất + 4.000 KC |
+| Gói Đêm Thánh (24–25/12, 1 lần) | 80$ | 20.000đ | 15 Chocolate + khung 540 + 200 Tất + 8.000 KC |
+| Hộp Quà Ông Già Noel (3/mùa) | 200$ | 50.000đ | 40 Chocolate + 500 Tất + 20 hồn Haku + 20.000 KC |
+| Rương Băng Vương (1/mùa) | 800$ | 200.000đ | 120 Chocolate + 1.500 Tất + 100 đá skin + 10 Mật Quyển + 80.000 KC |
+Gói đầu tiên trong mùa: ×2 Chocolate, phần tặng tối đa +20. Tích Nạp: 100/400/1.000/2.000/4.000/8.000$ = 25k/100k/250k/500k/1tr/2tr (skin Haku ở 2.000$, sao skin ở 8.000$).
+Sim: 10k/ngày (≈218k cả mùa) có skin ~ngày 18; nạp vừa ≈284k ngày ~8; cá voi ≈600k ngay ngày đầu (trả ≈260k hôm đó). Soát kẽ hở: Tất→Chocolate→quay lỗ 46 Tất/vòng; không ô KC ⇒ không vòng KC.
+Chống phàn nàn: ô lịch nhận được cả 2 ngày tiêu nốt; skin nợ là bộ đếm (nhiều mốc cùng nợ không mất); gói/mốc bị từ chối KHÔNG trừ ví; tỉ lệ ô quay công khai trong luật.

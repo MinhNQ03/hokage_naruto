@@ -86,8 +86,8 @@ const tabShot = async (c, shots, key, name) => {
   labs = await common.labels(c);
   result.check("[Quà Lễ] có 4 gói + Tích Nạp", ["Túi Quà Tuần Lộc", "Hộp Quà Ông Già Noel", "Rương Băng Vương"].every((t) => labs.indexOf(t) >= 0) && labs.some((t) => t.indexOf("TÍCH NẠP LỄ HỘI") === 0));
   result.check("[Quà Lễ] hiện ưu đãi ×2 lần đầu", labs.some((t) => t.indexOf("GÓI ĐẦU TIÊN") >= 0));
-  const r6 = await act.click(c, "4.99$", { byLabel: true, wait: 2500 });
-  result.check("[Quà Lễ] bấm 4.99$ ⇒ CreateOrder", /CreateOrder/.test(JSON.stringify(r6.cmds || [])), JSON.stringify(r6.cmds || []));
+  const r6 = await act.click(c, "40$", { byLabel: true, wait: 2500 });
+  result.check("[Quà Lễ] bấm 40$ ⇒ CreateOrder", /CreateOrder/.test(JSON.stringify(r6.cmds || [])), JSON.stringify(r6.cmds || []));
   await lib.shot(c, path.join(shots, "5b_vi_thieu.png"));
 
   // 6) Luật + tỉ lệ

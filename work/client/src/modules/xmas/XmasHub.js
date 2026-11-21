@@ -15,7 +15,7 @@ var Xmas = {
     num: function (v) { return String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); },
     FILES: ['hub_bg.jpg', 'panel9.png', 'tab_on.png', 'tab_off.png', 'btn_red.png', 'btn_gold.png', 'btn_gray.png',
         'cell_lock.png', 'cell_ready.png', 'cell_done.png', 'cell_big_lock.png', 'cell_big_ready.png', 'cell_big_done.png',
-        'bar_bg.png', 'bar_fill.png', 'tick.png', 'lock.png', 'cur_sock.png', 'cur_choco.png', 'icon_lang.png', 'showcase.png', 'rays.png'],
+        'bar_bg.png', 'bar_fill.png', 'tick.png', 'lock.png', 'cur_sock.png', 'cur_choco.png', 'icon_lang.png', 'showcase.png', 'rays.png', 'pack_red.png', 'pack_green.png', 'pack_blue.png', 'pack_gold.png', 'mascot.png'],
     // Nạp TRƯỚC toàn bộ ảnh rồi mới dựng Hub: Scale9/Sprite tạo khi texture chưa về (html5 nạp async) bị
     // đặt lại kích thước khi ảnh về ⇒ khung sai cỡ ở lần mở đầu (cùng lớp lỗi CoBoss.preload).
     open: function (tab) {
@@ -130,8 +130,9 @@ var XmasHub = BaseLayer.extend({
         'btn_red.png': [220, 64], 'btn_gold.png': [220, 64], 'btn_gray.png': [220, 64],
         'cell_lock.png': [120, 140], 'cell_ready.png': [120, 140], 'cell_done.png': [120, 140],
         'cell_big_lock.png': [120, 140], 'cell_big_ready.png': [120, 140], 'cell_big_done.png': [120, 140],
-        'bar_bg.png': [600, 30], 'bar_fill.png': [600, 30], 'tick.png': [64, 64], 'lock.png': [48, 48],
-        'cur_sock.png': [40, 40], 'cur_choco.png': [40, 40], 'panel9.png': [300, 200],
+         'tick.png': [64, 64], 'lock.png': [48, 48],
+        'cur_sock.png': [80, 80], 'cur_choco.png': [80, 80],
+        'pack_red.png': [186, 220], 'pack_green.png': [186, 220], 'pack_blue.png': [186, 220], 'pack_gold.png': [186, 220], 'mascot.png': [300, 400], 'panel9.png': [300, 200],
         'showcase.png': [360, 150], 'rays.png': [256, 256] },
 
     ctor: function (tab) {
@@ -255,16 +256,36 @@ var XmasHub = BaseLayer.extend({
         (parent || this._content).addChild(cell, 7);
         return cell;
     },
+    // Thanh tiến độ: ảnh giữ tỉ lệ gốc ⇒ kéo giãn 9 mảnh theo chiều ngang (2 đầu tròn không méo).
+    bar9: function (name, x, y, w, h, z, parent) {
+        var sp = null;
+        try {
+            sp = cc.Scale9Sprite.create(Xmas.IMG + name);
+            var cs = sp.getContentSize(), cap = Math.min(Math.floor(cs.width / 2) - 1, Math.floor(cs.height * 0.7));
+            sp.setCapInsets(cc.rect(cap, 0, Math.max(1, cs.width - 2 * cap), cs.height));
+            sp.setContentSize(Math.max(w, 2 * cap + 2), cs.height);
+            sp.setScale(1, h / cs.height);
+        } catch (e) { sp = null; }
+        if (!sp) return null;
+        sp.setAnchorPoint(0, 0.5);
+        sp.setPosition(x, y);
+        (parent || this._content).addChild(sp, z || 2);
+        return sp;
+    },
+    // Rãnh tự vẽ (rãnh ảnh trùng màu nền hàng ⇒ vô hình) + phần tô sọc kẹo (ảnh Gemini, 9 mảnh).
     bar: function (x, y, w, h, ratio, parent) {
-        var bg = this.pic('bar_bg.png', x, y, w, h, 2, parent);
-        if (!bg) { var l = new cc.LayerColor(cc.color(20, 34, 70), w, h); l.setPosition(x - w / 2, y - h / 2); (parent || this._content).addChild(l, 2); }
+        var dn = new cc.DrawNode(), l = x - w / 2, b = y - h / 2 - 2, t = y + h / 2 + 2;
+        dn.drawPoly([cc.p(l, b), cc.p(l + w, b), cc.p(l + w, t), cc.p(l, t)], cc.color(6, 12, 32, 235), 1.5, cc.color(236, 192, 96, 255));
+        (parent || this._content).addChild(dn, 2);
         ratio = Math.max(0, Math.min(1, ratio || 0));
         if (ratio > 0.001) {
-            var fw = Math.max(h, w * ratio);
-            var f = this.pic('bar_fill.png', x - w / 2 + fw / 2, y, fw, h - 4, 3, parent);
-            if (!f) { var lf = new cc.LayerColor(cc.color(250, 190, 70), fw, h - 4); lf.setPosition(x - w / 2, y - h / 2 + 2); (parent || this._content).addChild(lf, 3); }
+            var fw = Math.max(h * 1.6, (w - 6) * ratio);
+            if (!this.bar9('bar_fill.png', l + 3, y, fw, h, 3, parent)) {
+                var lf = new cc.LayerColor(cc.color(250, 190, 70), fw, h); lf.setPosition(l + 3, y - h / 2); (parent || this._content).addChild(lf, 3);
+            }
         }
     },
+
 
     // Trục mốc chia ĐỀU (mốc 10/30 hay 25$/2500$ không đè chữ): x của mốc thứ k và tỉ lệ thanh theo đoạn.
     track: function (vals, cur, x0, w) {
@@ -365,6 +386,8 @@ var XmasHub = BaseLayer.extend({
         this._tabBtns = {};
         for (var i = 0; i < this.TABS.length; i++) this._tabBtns[this.TABS[i][0]] = this.tabButton(this.TABS[i][0], this.TABS[i][1], 96, 448 - i * 74);
         this.panel(606, 262, 812, 446, 1, board);
+        var mascot = this.pic('mascot.png', 96, 62, 0, 118, 2, board);
+        if (mascot) this.bob(mascot);
         this._msgLabel = this.label(' ', 606, 24, 16, cc.color(255, 214, 140), board, 780, 9);
         this._content = new cc.Node();
         board.addChild(this._content, 3);
@@ -641,29 +664,30 @@ var XmasHub = BaseLayer.extend({
     renderGift: function () {
         var i = this._info, self = this;
         var first = i.packs.length && i.packs[0].first_double;
-        if (first) this.pulse(this.label('★ GÓI ĐẦU TIÊN: ×2 CHOCOLATE ★', 606, 466, 20, cc.color(255, 214, 100), null, 600), 1.04);
+        if (first) this.pulse(this.label('★ GÓI ĐẦU TIÊN: ×2 CHOCOLATE (tặng tối đa +' + (i.packs[0].first_cap || 0) + ') ★', 606, 466, 19, cc.color(255, 214, 100), null, 600), 1.04);
         else this.label('GÓI LỄ HỘI', 606, 466, 19, cc.color(255, 236, 190), null, 600);
         for (var n = 0; n < i.packs.length; n++) {
             (function (pk, idx) {
                 var x = 306 + idx * 200, y = 330;
-                self.panel(x, y, 186, 220, 2);
-                self.label(pk.name, x, y + 90, 16, cc.color(255, 244, 220), null, 168);
+                if (!self.pic('pack_' + ['green', 'red', 'blue', 'gold'][idx % 4] + '.png', x, y, 186, 220, 2)) self.panel(x, y, 186, 220, 2);
+                self.label(pk.name, x, y + 91, 16, cc.color(255, 244, 220), null, 168);
                 if (pk.tag) self.label(pk.tag, x, y + 68, 13, cc.color(255, 196, 120), null, 160);
                 for (var r = 0; r < Math.min(4, pk.drops.length); r++) {
                     var dx = x - 44 + (r % 2) * 88, dy = y + 22 - Math.floor(r / 2) * 64;
                     var dr = pk.drops[r];
-                    if (first && Number(dr.item_id) === Number(i.choco_id)) dr = { type: dr.type, item_id: dr.item_id, amount: dr.amount * 2 };
+                    if (first && Number(dr.item_id) === Number(i.choco_id)) dr = { type: dr.type, item_id: dr.item_id, amount: dr.amount + Math.min(dr.amount, pk.first_cap || dr.amount) };
                     self.reward(dr, dx, dy, 0.58);
                 }
                 if (pk.drops.length > 4) self.label('+' + (pk.drops.length - 4) + ' quà', x + 62, y + 48, 13, cc.color(255, 220, 150), null, 60);
                 var left = pk.per === 'day' ? (pk.left > 0 ? 'Hôm nay còn ' + pk.left : 'Mai mua lại') : ('Còn ' + pk.left + '/' + pk.limit);
                 self.label(left, x, y - 82, 13, cc.color(190, 214, 250), null, 170);
-                self.button(pk.usd.toFixed(2) + '$', x, y - 110, 140, 40, function () { this.buyPack(pk); }, pk.on_sale ? 'gold' : 'gray');
+                self.button((pk.usd % 1 ? pk.usd.toFixed(2) : String(pk.usd)) + '$', x, y - 110, 140, 40, function () { this.buyPack(pk); }, pk.on_sale ? 'gold' : 'gray');
             })(i.packs[n], n);
         }
         // Tích Nạp Lễ Hội
         var rc = i.recharge, tiers = rc.tiers, maxU = tiers.length ? tiers[tiers.length - 1].usd : 1;
         this.label('TÍCH NẠP LỄ HỘI: ' + Xmas.num(rc.usd) + '$', 330, 170, 18, cc.color(255, 230, 160), null, 300).setAnchorPoint(0, 0.5);
+        this.label('tính mọi gói/thẻ mua bằng ví trong thời gian Lễ Hội', 740, 170, 13, cc.color(190, 210, 240), null, 420);
         var uv = [];
         for (var q = 0; q < tiers.length; q++) uv.push(tiers[q].usd);
         var tk = this.track(uv, rc.usd, 236, 700);
