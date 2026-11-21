@@ -517,3 +517,10 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - iOS/Android: hotfix 1.0.7.90 (rel70 release/1.0.7.90 = .89 + 6 src + 13 ảnh rw_*; Waydroid PASS 5/5, reports/native/1.0.7.90.md; J363 chưa bấm được trên Waydroid do mock thiếu quà bí kíp — đã click trên Chrome 8/8). Bản điện thoại sau dựng từ release/1.0.7.90. Lùi: hotfix.sh --rollback --lang vn.
 - Regress: 93 đỏ = đỏ có sẵn/chỉ-song-song (so bản cd67aa39, chạy tuần tự từng test: 0 hồi quy). Thông báo đăng nhập: `ADMIN_PASS=… node work/deploy/announce_create.js --spec work/deploy/announces/2026-11-21.json` (cần tunnel admin_tunnel.sh) — CHƯA tạo (thiếu mật khẩu).
 - Giáng sinh: work/docs/design/xmas/PLAN.md (+ quyết định 21/11), bước kế: P0 kiểm + sim_economy.py trước 08/12.
+
+## 21/11 khuya — J365/J365b ĐÃ PHÁT server + web, CHỜ gói nóng iOS/Android 1.0.7.91
+- Gộp master 36314a78. Server update.sh xong (mua lượt bỏ CD 10p: Đấu trường/Lôi Đài/LSV/ĐT giới hạn; Lục Đạo goods2 6001 100 dòng). Web hotfix.sh --web-only từ master.
+- Click kiểm Chrome slot 22: 5/5 PASS (scenarios/j365_*.js, logs ở j365/work/tools/click/logs/22). Regress liên quan 7/8 xanh, t12k C5.10 ngẫu nhiên (đỏ cả master).
+- Gói nóng: rel70 nhánh release/1.0.7.91 (ad4f0764 = .90 + 7 tệp J365). make.js chặn vì thiếu reports/native/1.0.7.91.md ⇒ đang chạy kiểm Waydroid. Xong: `cd rel70 && node work/tools/hotfix/make.js --base "/home/minhnq03/Downloads/game ninja tự làm/dist/hokage-naruto-1.0.7.apk" --version 1.0.7.91 --server https://hokage-naruto.duckdns.org && NINJA_VPS=192.206.117.29 bash work/deploy/hotfix.sh --no-web --dir work/hotfix-out/vn/1.0.7.91`.
+- Trước khi gói nóng lên: điện thoại vẫn bị chặn ở lượt 51 Lục Đạo (client cũ chỉ có 50 dòng), Tranh Bá/talent/LSV replay chưa đổi; web đã có hết.
+- Phụ: res/soundeffect/20963.mp3 404 trong trận 7v7 (chưa xử lý).
