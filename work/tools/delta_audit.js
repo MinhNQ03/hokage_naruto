@@ -754,6 +754,8 @@ const CASES = [
 
 // ---------- (b) READ_ONLY: display commands, verified below (no state change, no error) ----------
 const READ_ONLY = [
+  // J360: bảng quà BXH (đọc rank_rewards, không ghi gì).
+  "GetLbRewardTable",
   // J127: Đấu Trường Giới Hạn — 4 lệnh đọc (ArenaLimitedView.js) + bậc quà VIP đang hiển thị.
   "LimitedArenaInfo", "LimitedArenaOpponents", "LimitedArenaHistory", "LimitedArenaRank", "LimitedArenaPlayerInfo", "VipGiftInfo",
   "ArenaFightHistory", "ArenaInfo", "ArenaRank", "BagInfo",
