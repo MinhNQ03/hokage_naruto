@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Chạy nền ưu tiên thấp (người dùng 21/11: regress làm lag YouTube/Brave). NINJA_NICE=0 để tắt.
+[ "${NINJA_NICE:-1}" = "0" ] || { renice -n 19 -p $$ >/dev/null 2>&1; ionice -c3 -p $$ 2>/dev/null; }
 # Regress SONG SONG: phần "head" (quét/audit/hành trình/tải) + N mảnh tests/*.js chạy cùng lúc, mỗi phần
 # một MOCK_PORT + schema riêng, rồi gộp kết quả. Cùng bộ kiểm với regress.sh, chỉ nhanh hơn.
 #   PGDATABASE=ninja_test bash work/tools/regress_par.sh [số mảnh test = 3]

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Chạy nền ưu tiên thấp (người dùng 21/11: regress làm lag YouTube/Brave). NINJA_NICE=0 để tắt.
+[ "${NINJA_NICE:-1}" = "0" ] || { renice -n 19 -p $$ >/dev/null 2>&1; ionice -c3 -p $$ 2>/dev/null; }
 # Regression test suite for the local mock. One command runs every automated check so any task
 # can self-verify before committing. Usage:
 #   ./regress.sh                    run checks; FAIL only on NEW issues (vs regress_baseline.json)
