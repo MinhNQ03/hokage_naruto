@@ -190,6 +190,11 @@ function build() {
     tower_n_boss_quality_bonus: tune["tower_n.boss_quality_bonus"],
     // Tháp mở rộng (tunables tower_ex.*)
     tower_ex_pumpkin: tune["tower_ex.pumpkin"],
+    // J359: Bí đỏ rương mỗi tầng Tháp Vô Cực (tunables tower_vc.*)
+    tower_vc_pumpkin_base: tune["tower_vc.pumpkin_base"],
+    tower_vc_pumpkin_step: tune["tower_vc.pumpkin_step"],
+    tower_vc_pumpkin_cap: tune["tower_vc.pumpkin_cap"],
+    tower_vc_cap_layer: (Number(tune["tower_vc.pumpkin_cap"]) - Number(tune["tower_vc.pumpkin_base"])) * Number(tune["tower_vc.pumpkin_step"]) + 1,
     // J338b: giá 1 lần làm mới Tháp mở rộng (11-14) — MỘT nguồn giá duy nhất (tunables tower_ex.refresh_kc).
     tower_ex_refresh_kc: tune["tower_ex.refresh_kc"],
     tower_ex_silver_key: tune["tower_ex.silver_key"],

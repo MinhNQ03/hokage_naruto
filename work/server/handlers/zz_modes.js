@@ -718,6 +718,29 @@ const towerExCfg = () => ({
   fight_ms: TUNE.get("tower_ex.fight_sec") * 1000,
 });
 
+// J359: Tháp Vô Cực (độ khó 10) — rương MỖI tầng có Bí đỏ tăng mỗi `step` tầng, có trần.
+// Client có bản ES5 giống hệt (NoEndRewardBoxItem.towerVcRows) ⇒ hiển thị == nhận.
+const isTowerVc = (d) => Number(d) === 10;
+function towerVcPumpkin(layer, cfg) {
+  const base = Number(cfg.pumpkin_base) || 0, step = Math.max(1, Number(cfg.pumpkin_step) || 1);
+  if (!(base > 0)) return 0;
+  return Math.min(Number(cfg.pumpkin_cap) || 0, base + Math.floor((Math.max(1, Number(layer) || 1) - 1) / step));
+}
+function towerVcRows(rows, layer, cfg) {
+  const n = towerVcPumpkin(layer, cfg);
+  const out = [];
+  for (const r of rows || []) {
+    if (Number(r.type) === 1 && Number(r.item_id) === 10140) continue;
+    out.push({ type: r.type, item_id: r.item_id, amount: r.amount });
+  }
+  if (n > 0) out.push({ type: 1, item_id: 10140, amount: n });
+  return out;
+}
+const towerVcCfg = () => ({
+  pumpkin_base: TUNE.get("tower_vc.pumpkin_base"), pumpkin_step: TUNE.get("tower_vc.pumpkin_step"),
+  pumpkin_cap: TUNE.get("tower_vc.pumpkin_cap"),
+});
+
 // ---------- Treasure mining / plunder (PlunderVo) ----------
 // Luật của chế độ (thời gian khai thác 4 giờ, hạn mức mỏ/lượt, sản lượng) nằm ở MỘT chỗ:
 // server/mineral_state.js. Mining runs from create_time to plunder_time; can_pick becomes 1 when done.
@@ -1023,6 +1046,7 @@ module.exports = {
     const s = noEndState(lastNoEnd());
     const info = { layer: s.layer, max_layer: s.max_layer, status: s.chest ? 1 : 0, playerInfo: {}, tower: { heros: "" } };
     if (isTowerEx(lastNoEnd())) info.tower_ex = towerExCfg();
+    if (isTowerVc(lastNoEnd())) info.tower_vc = towerVcCfg();
     return info;
   },
   AfterNoEndTowerFight: (params = []) => {
@@ -1044,6 +1068,7 @@ module.exports = {
     const boxId = S.chapterBoxId(chapter) || 0;
     let rows = boxId ? S.boxDropRows(boxId) : [];
     if (isTowerEx(d)) rows = towerExRows(rows, towerExCfg());
+    else if (isTowerVc(d)) rows = towerVcRows(rows, s.layer, towerVcCfg());
     S.giveRewards(rows, "box");
     s.chest = 0;
     return { rewards: rows, layer: s.layer, max_layer: s.max_layer, status: 0 };
