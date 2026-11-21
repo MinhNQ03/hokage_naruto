@@ -139,14 +139,31 @@ var InitLayer = cc.Layer.extend({
         // 游戏后台挂起
         cc.eventManager.addCustomListener(cc.game.EVENT_HIDE, function() {
             Game.cancelResumeProbe();
+            if (!cc.sys.isNative) {
+                // J367: web — không tạm dừng trận, chạy nhịp nền bằng Worker để AFK/heartbeat không đứng
+                Game.bgTickStart();
+                return;
+            }
             EventDispatcher.shared().dispatchEvent("_game_event_hide_");
         });
 
         // 游戏继续
         cc.eventManager.addCustomListener(cc.game.EVENT_SHOW, function() {
+            if (!cc.sys.isNative) {
+                // J367: web — dừng nhịp nền; làm mới mốc heartbeat để heartbeat cũ không cắt socket còn sống
+                Game.bgTickStop();
+                Game.lastHeartBeat = Cache.getServerTime();
+                Game.resumeConnection();
+                return;
+            }
             EventDispatcher.shared().dispatchEvent("_game_event_show_");
             Game.resumeConnection();
         });
+
+        // J367: web — trang mở sẵn trong tab nền thì bật nhịp nền ngay
+        if (!cc.sys.isNative && document.hidden) {
+            Game.bgTickStart();
+        }
 
         if (SdkManager.instance().isNeedLogo())
         {
