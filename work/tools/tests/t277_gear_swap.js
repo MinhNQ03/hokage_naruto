@@ -163,11 +163,14 @@ const sqlSetHero = (heroId, data) => pg("UPDATE character_heroes SET data = data
     check(!ok(r), "(5c) 0 cờ ⇒ lỗi: " + err(r));
     check(before5 === JSON.stringify([(await heros())[String(A)], (await heros())[String(B)]]), "(5d) nguyên tử sau các lỗi");
 
-    // (6) Ninja đang BẬN (Ninja C trấn giữ cứ điểm) ⇒ heroBusy, không đổi gì.
+    // (6) J362: Ninja đang BẬN (Ninja C trấn giữ cứ điểm) VẪN đổi được (người dùng 21/11 bỏ kiểm bận);
+    // đổi xong đổi ngược lại để các mục sau giữ nguyên dữ liệu.
     const C = 10030;
-    r = await conn.ask("SwapHeroGear", [A, C, 1, 1], 8000);
     const hb = (await heros())[String(C)] || {};
-    check(!ok(r) && /bận/i.test(err(r)), "(6a) ninja bận ⇒ lỗi hero_busy: " + err(r) + " | status C=" + hb.status);
+    r = await conn.ask("SwapHeroGear", [A, C, 1, 1], 8000);
+    check(ok(r), "(6a) ninja bận vẫn hoán đổi được: " + err(r) + " | status C=" + hb.status);
+    r = await conn.ask("SwapHeroGear", [A, C, 1, 1], 8000);
+    check(ok(r), "(6b) đổi ngược lại ninja bận: " + err(r));
 
     // (7) BẢN GHI CŨ: ninja chưa từng có trường ninja_tool_* ⇒ tráo được, không ném lỗi.
     await close();

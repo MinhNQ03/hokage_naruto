@@ -20,7 +20,6 @@
 const S = require("../state");
 const E = require("../errors").E;
 const TUNE = require("../tunables");
-const BUSY = require("../hero_busy");
 const SNAP = require("../hero_snapshot");
 const store = require("../secrets_store");
 
@@ -61,12 +60,8 @@ module.exports = {
     const b = S.heroes[idB];
     if (!a || !b) return E.heroMissing();
     if (idA === idB) return E.invalidMsg("Phải chọn 2 ninja khác nhau để hoán đổi");
-    // Ninja đang bận (trấn giữ cứ điểm / ở trại lính bang) thì không được đổi đồ — cùng tập bận
-    // mà DugTreasure/SetHire dùng (server/hero_busy.js).
-    const sets = BUSY.busySets();
-    for (const id of [idA, idB]) {
-      if (BUSY.statusOf(id, sets) !== BUSY.IDLE) return E.heroBusy("Ninja " + BUSY.label(id, sets));
-    }
+    // J362 (người dùng 21/11): đổi đồ THOẢI MÁI — không chặn ninja đang trấn giữ cứ điểm / ở trại lính
+    // / đang được thuê (bỏ kiểm hero_busy). Lực chiến bản chụp tính lại ngay bên dưới.
     // Phí: tunable `gear_swap.cost_stone` (mặc định 0 = miễn phí, đúng yêu cầu J277).
     const cost = Math.max(0, Number(TUNE.get("gear_swap.cost_stone")) || 0);
     if (cost > 0 && Number(S.attr.stone) < cost) return E.stone(cost);
