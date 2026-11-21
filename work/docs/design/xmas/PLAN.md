@@ -137,3 +137,8 @@ Số liệu 26 người nhỏ ⇒ BXH chỉ vui khi có mốc điểm (có); `Co
 1. Khung nào cho 4.2/4.1 pha 2: 540 / 550 / 760 (760 "2026 Christmas" hiện đã phát đâu chưa)?
 2. Cho đổi KC → Chocolate (50 KC, 3/ngày) hay thuần chơi?
 3. Chốt mở 12/12 (T7) — file gốc đặt T2 14/12.
+
+## Quyết định 21/11 (Claude chốt theo phân tích, người dùng giao)
+1. **Khung quà**: Tiệm Tất (quà đỉnh, 1.200 Tất) = **760 "2026 Christmas"** — khung đúng năm mùa này, giá trị sưu tầm cao nhất; 1.200 Tất ≈ 21 ngày × ~58 Tất/ngày ⇒ phải chơi gần như đủ cả mùa mới có (đúng vai "quà chăm chỉ", nạp không mua đứt vì Tất từ nạp trần 700). Ô cuối Lịch Pháo (31/12–05/01, ai đăng nhập cũng có) = **540 "Christmas"** (chung chung, không gắn năm). **Không dùng 550 "christmas 2025"** (ghi năm cũ ⇒ trông lỗi thời) và không dùng 50 (đã nằm trong bộ Duyên Kỷ niệm 1). 760: repo không có đường phát nào (events/giftcode/server không nhắc id 760) ⇒ coi như chưa phát; TRƯỚC khi mở chạy 1 câu SQL chỉ đọc đếm người đã sở hữu 760 trên VPS (nếu admin từng tặng tay ⇒ đổi quà đỉnh sang khung mới từ bộ ảnh người dùng).
+2. **Chocolate mua bằng KC: CÓ, có trần** — 50 KC/cái, tối đa 3 cái/ngày. Lý do: (a) BXH Nạp/Lực chiến vừa tăng KC (top1 50k/30k) ⇒ cần chỗ tiêu KC chống lạm phát; (b) trần 3/ngày ⇒ người mua chỉ nhanh hơn người chơi thuần tối đa ~2 lần, mảnh khung vẫn cần thời gian (30 mảnh), không mua đứt; (c) cùng mô hình mua tiền sự kiện có trần ngày của game gốc. Tunable `xmas.choco_kc` / `xmas.choco_daily` để chỉnh nhanh.
+3. **Mở 12/12 (thứ Bảy)**: Lịch 14 ô 12/12→25/12 kết thúc ĐÚNG ngày Giáng sinh (ô 14 = khung Tuyết Hoa, cao trào); mở 14/12 thì ô cuối rơi 27/12, lệch đỉnh lễ. Cuối tuần lượt online cao nhất ⇒ ngày mở có đà. Teaser thông báo 09/12, kiểm P0 trên bản test xong trước 08/12.
