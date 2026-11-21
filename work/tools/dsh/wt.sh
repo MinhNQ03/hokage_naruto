@@ -23,6 +23,10 @@ clean)
     h=$(git -C "$p" rev-parse HEAD 2>/dev/null) || continue
     git -C "$M" merge-base --is-ancestor "$h" "$mh" 2>/dev/null || { echo "GIU (chua gop) $n"; continue; }
     pgrep -f "$ROOT/$n/" >/dev/null && { echo "GIU (dang chay) $n"; continue; }
+    # job mới chưa commit có HEAD = master ⇒ trông như "đã gộp": giữ nếu còn sửa dở hoặc index đụng < 24 giờ
+    [ -n "$(git -C "$p" status --porcelain -uno 2>/dev/null | head -1)" ] && { echo "GIU (dang sua) $n"; continue; }
+    idx=$(git -C "$p" rev-parse --path-format=absolute --git-path index)
+    [ $(( $(date +%s) - $(stat -c %Y "$idx" 2>/dev/null || echo 0) )) -lt 86400 ] && { echo "GIU (moi dung <24h) $n"; continue; }
     if [ "$yes" = "--yes" ]; then
       git -C "$p" diff --quiet || git -C "$p" diff > "$ROOT/_patches/$n.patch"
       if [ -f "$p/.git" ]; then git -C "$M" worktree remove --force "$p"; else rm -rf "$p"; fi
