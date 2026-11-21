@@ -52,7 +52,7 @@ const seed = (kind, lv, pairs) => {
 const DAY_D = (off, h) => { clock = at(off, h) + 60; CA.snapshotAll(clock); };
 async function runDue(ids, sts) { for (const p of ids) { S.setState(sts[p]); S.setPlayerId(p); await CA.due(sts[p], clock); } }
 // bảng kỳ vọng 7v7, chép TAY từ luật người dùng chốt (không đọc hằng server ⇒ bắt được hằng bị sửa sai)
-const R7 = { 1: [150, 2000], 2: [130, 1800], 3: [115, 1600], 5: [105, 1400], 15: [85, 1000], 150: [40, 400] };
+const R7 = { 1: [400, 6000], 2: [300, 4500], 3: [230, 3500], 5: [170, 2600], 15: [95, 1300], 150: [40, 400] };
 const BOX_ROSE = (() => {
   const out = {};
   for (const r of CFG.box_drop || []) if (Number(r.type) === 1 && Number(r.item_id) === 10120) out[Number(r.box_id)] = Number(r.amount);
@@ -93,13 +93,13 @@ const roseAt = (lv, rank) => {
   }
   check(okA, "A1 thư 7v7 22:00 hạng 1/2/5/15/150 ⇒ đúng bảng REWARD_7V7 (chìa + Duel Coin, không rương)" + (detailA.length ? " — " + detailA.join("; ") : ""));
   check(m7[9506].length === 0, "A2 hạng 201: KHÔNG có thư 7v7 (thư chỉ top 200)");
-  check(R7[1][0] === 150 && keyOf(m7[9501][0]) === 150, "A3 hạng 1 = 150 chìa bạc (KHÔNG phải 95/55 như bảng Xu theo giờ)");
+  check(R7[1][0] === 400 && keyOf(m7[9501][0]) === 400, "A3 hạng 1 = 400 chìa bạc (KHÔNG phải 95/55 như bảng Xu theo giờ)");
   const k0 = bag(10420);
   S.setState(st7[9501]); S.setPlayerId(9501);
   EV.ReadMessage([m7[9501][0].id]);
-  check(bag(10420) - k0 === 150 && Number(S.attr.cs_dark_arena_point) === 2000, "A4 nhận thư hạng 1 ⇒ túi +150 chìa bạc, +2000 Duel Coin");
+  check(bag(10420) - k0 === 400 && Number(S.attr.cs_dark_arena_point) === 6000, "A4 nhận thư hạng 1 ⇒ túi +400 chìa bạc, +6000 Duel Coin");
   EV.ReadMessage([m7[9501][0].id]);
-  check(bag(10420) - k0 === 150, "A5 nhận lại không nhân đôi");
+  check(bag(10420) - k0 === 400, "A5 nhận lại không nhân đôi");
   S.setState(st7[9505]); S.setPlayerId(9505);
   const k5 = bag(10420), c5 = Number(S.attr.cs_dark_arena_point);
   EV.ReadMessage([m7[9505][0].id]);
@@ -184,7 +184,7 @@ const roseAt = (lv, rank) => {
   check(CA.bonusPoint7(1) === 600 && CA.bonusPoint7(150) === 40, "D2 bonusPoint7 (Xu/giờ × hệ số) giữ nguyên 600 / 40");
   const rv = RV.build();
   check(/Hạng 1: 300/.test(rv.cs7_point_table) && /Hạng 101~200: 20/.test(rv.cs7_point_table), "D3 chữ luật Xu/giờ cs7_point_table giữ nguyên");
-  check(/hạng 1: 150/.test(rv.cs7_key_table) && /hạng 101-200: 40/.test(rv.cs7_key_table) && /hạng 1: 2000/.test(rv.cs7_coin_table),
+  check(/hạng 1: 400/.test(rv.cs7_key_table) && /hạng 101-200: 40/.test(rv.cs7_key_table) && /hạng 1: 6000/.test(rv.cs7_coin_table),
     "D4 rule_vars cs7_key_table/cs7_coin_table = bảng thư 22:00");
   check(/hạng 1: 89/.test(rv.cs1_flower_table) && /hạng 11-20: 8/.test(rv.cs1_flower_table) && rv.cs1_key_table === undefined && rv.cs1_coin_table === undefined,
     "D5 rule_vars cs1_flower_table = Hoa Hồng (bỏ cs1_key_table/cs1_coin_table)");

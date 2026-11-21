@@ -126,7 +126,9 @@ for (const table of ['hero', 'skill', 'hero_quality']) {
   const T267_IDS = new Set(['10810','10940']);
   // 16/11: dịch tên/mô tả 13 skill bí kíp đỏ 55001-55013 (chỉ chữ, không đổi số)
   const RED_SECRET_TEXT = new Set(['55001','55002','55003','55004','55005','55006','55007','55008','55009','55010','55011','55012','55013']);
-  const changed = oldConfig[table].filter(r => JSON.stringify(now.get(key(r))) !== JSON.stringify(r)).map(key).filter(k => !(table === 'skill' && J247_IDS.has(k)) && !(table === 'hero' && T267_IDS.has(k)) && !(table === 'skill' && RED_SECRET_TEXT.has(k)));
+  // J357 Shuriken quỷ var_3_base + J358 Oonoki skill 2 cd_rnd 99→3 (cố ý đổi số)
+  const J357_358_IDS = new Set(['110202','110203','110204','110205','110206','20432','30432']);
+  const changed = oldConfig[table].filter(r => JSON.stringify(now.get(key(r))) !== JSON.stringify(r)).map(key).filter(k => !(table === 'skill' && J247_IDS.has(k)) && !(table === 'hero' && T267_IDS.has(k)) && !(table === 'skill' && RED_SECRET_TEXT.has(k)) && !(table === 'skill' && J357_358_IDS.has(k)));
   eq(changed, [], 'old ' + table + ' rows unchanged from ' + BASE);
 }
 const S = require('../../server/state'), SNAP = require('../../server/hero_snapshot'), ENG = require('../../server/battle/engine_node');

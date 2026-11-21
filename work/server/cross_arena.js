@@ -1118,8 +1118,8 @@ function bonusPoint7(rank) {
 // của J311 chuyển nguyên sang (J311 gắn nhầm chỗ). Dải [từ hạng, đến hạng, Chìa bạc, Duel Coin LSV].
 const SILVER_KEY_ID = 10420;
 const REWARD_7V7 = [   // người chơi chốt 18/11 cho thư LSV (nay thuộc 7v7), top 200 = MAIL_7V7_MAX_RANK
-  [1, 1, 150, 2000], [2, 2, 130, 1800], [3, 3, 115, 1600], [4, 5, 105, 1400], [6, 10, 95, 1200],
-  [11, 20, 85, 1000], [21, 50, 70, 800], [51, 100, 55, 600], [101, 200, 40, 400],
+  [1, 1, 400, 6000], [2, 2, 300, 4500], [3, 3, 230, 3500], [4, 5, 170, 2600], [6, 10, 130, 1900],
+  [11, 20, 95, 1300], [21, 50, 75, 900], [51, 100, 55, 600], [101, 200, 40, 400],
 ];
 const SILVER_KEY_7V7 = REWARD_7V7.map((b) => [b[0], b[1], b[2]]);
 const COIN_7V7 = REWARD_7V7.map((b) => [b[0], b[1], b[3]]);
