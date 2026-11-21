@@ -1139,7 +1139,8 @@ var CoBossHub = BaseLayer.extend({
 CoBoss.reasonText = function (r, d) {
     var parts = [], sh = r.share !== undefined ? Math.round(Number(r.share) * 10) / 10 : null;
     var minPct = CoBoss.rv('cb_min_share_pct', '5%');
-    if (r.reason === 'low_share') parts.push('Đóng góp ' + (sh === null ? '' : sh + '% ') + '< ' + minPct + ': không nhận quà');
+    // J356c: góp dưới mức = 1 LƯỢT TRỢ GIÚP, không phải "không nhận gì" (server gửi cờ as_help).
+    if (r.reason === 'low_share') parts.push('Đóng góp ' + (sh === null ? '' : sh + '% ') + '< ' + minPct + (r.as_help ? ': tính là lượt trợ giúp (có hoàn lượt)' : ': đã hết lượt trợ giúp hôm nay, chỉ hoàn lượt'));
     else if (r.reason === 'low_hp') parts.push('Trận thua, phá quá ít máu boss: không nhận quà');
     else if (r.reason) parts.push(String(r.reason));
     var bn = r.bonus || {};
@@ -1416,7 +1417,7 @@ CoBoss.RULE_TEXT =
     "• {cb_ex_full}\n\n" +
     "★ QUÀ TÍNH THẾ NÀO\n" +
     "• Quà gốc tăng theo độ khó: vàng, KC, Hoa Hồng × độ khó; Chìa bạc ({cb_reward_silver_list}); từ độ khó {cb_reward_key_min_diff} có thêm Chìa vàng.\n" +
-    "• Chia theo sát thương: góp nhiều hơn trung bình thì nhận nhiều hơn (hệ số {cb_reward_contrib}). Phòng từ 2 người: góp dưới {cb_min_share_pct} tổng sát thương (hoặc 0 sát thương) thì KHÔNG có quà chia theo sát thương, không điểm BXH, không mở độ khó — nhưng VẪN nhận quà trợ giúp ({cb_help_cells_text}) và được HOÀN LƯỢT (hoàn cả Chìa sắt nếu trận đó trả bằng chìa).\n" +
+    "• Chia theo sát thương: góp nhiều hơn trung bình thì nhận nhiều hơn (hệ số {cb_reward_contrib}). Phòng từ 2 người: góp dưới {cb_min_share_pct} tổng sát thương (hoặc 0 sát thương) thì KHÔNG có quà chia theo sát thương, không điểm BXH, không mở độ khó — trận đó TÍNH LÀ 1 LƯỢT TRỢ GIÚP: còn lượt trợ giúp trong ngày ({cb_help_daily} lượt) thì nhận quà trợ giúp ({cb_help_cells_text}) và mốc +1 Chìa sắt mỗi {cb_key_help_every} lượt như trận trợ giúp; đã hết lượt trợ giúp thì không có quà. Luôn được HOÀN LƯỢT (hoàn cả Chìa sắt nếu trận đó trả bằng chìa).\n" +
     "• Cộng thêm: mỗi người thêm trong phòng +{cb_team_bonus_pct}; phòng đủ người và ai cũng góp đủ +{cb_full_room_bonus_pct}; MVP +{cb_reward_mvp_pct}; thắng lần đầu mỗi độ khó +{cb_reward_first_pct} và +{cb_first_win_silver} Chìa bạc × độ khó.\n" +
     "• Thua: vẫn được {cb_loss_pct} quà gốc × % máu boss đã phá × hệ số sát thương (phải phá ≥ {cb_reward_min_hp_pct} máu); không có Chìa bạc và các phần cộng thêm.\n" +
     "• Quà gửi vào thư. Bấm BỎ QUA khi xem trận vẫn nhận đủ.\n\n" +
