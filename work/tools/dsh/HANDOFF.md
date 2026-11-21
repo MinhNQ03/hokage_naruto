@@ -504,3 +504,9 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - 21/11 ~15:30: ĐÃ PHÁT hotfix 1.0.7.89 cho iOS/Android (rel70 release/1.0.7.89 = .88 + CoBossHub J356; Waydroid PASS overlay 1517 — báo cáo reports/native/1.0.7.89.md; so .87: đúng 4 tệp khác CoBossHub/SeasonFx/ShopStone/NumUnit(web-only), packageUrl https như .87). Bản điện thoại sau dựng từ release/1.0.7.89.
 - CHƯA: WEB — Claude bị chặn quyền chạy `hotfix.sh --web-only`; người dùng chạy: `cd ~/Downloads/ninja-worktrees/master && NINJA_VPS=192.206.117.29 bash work/deploy/hotfix.sh --web-only` (client master khác web hiện tại đúng CoBossHub.js J356).
 - Bài học Waydroid: dùng waydroid.sh của MASTER (SLOT=39/33900); bản trong rel70 mặc định SLOT=21 ⇒ overlay trỏ cổng 32100 ⇒ app báo "tải lỗi network" và chạy overlay cũ — LUÔN đọc "Phiên bản" ở màn đăng nhập/logcat "Hotfix: bản trong máy X" trước khi kiểm. Máy ngủ ⇒ Waydroid FROZEN ⇒ session stop/start.
+
+## 21/11 tối — J358/J359/J360 ĐÃ GỘP master (f078c9bb), CHỜ PHÁT
+- Server+admin: `cd ~/Downloads/ninja-worktrees/master && NINJA_VPS=192.206.117.29 bash work/deploy/update.sh` (LSV 7v7 quà thư, BXH Nạp/Lực chiến, GetLbRewardTable, Bí Vô Cực, balance_patch Oonoki). Trước khi phát: admin → Quà xếp hạng kiểm `cross_7v7_mail`/`lb_nap` KHÔNG có ghi đè cũ (có thì số mới không hiệu lực) — Claude bị chặn đọc DB VPS.
+- Client gói nóng (dựng từ rel70 release/1.0.7.89 + đúng các tệp): src/MainScene.js, src/mainCtrl/RuleText.js, src/mainCtrl/Config.js (balance patch), src/modules/losttower/NoEndRewardBoxItem.js, NOEndTowerView.js, res/leaderboard/rw_*.png (13). Kiểm Waydroid (waydroid.sh của MASTER) rồi hotfix.sh --no-web; web --web-only từ master.
+- Chưa kiểm: popup quà ở tỉ lệ màn thứ 2; Oonoki buff chưa đo bằng mô phỏng (đọc code: cộng dồn theo instance, giới hạn bởi cd 3 + 10 s).
+- Worktree job mới: `bash work/tools/dsh/wt.sh new J### ten` (thưa ~1 GB); dọn: `wt.sh clean --yes`.
