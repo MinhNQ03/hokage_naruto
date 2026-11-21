@@ -1,0 +1,134 @@
+# Prompt Gemini — bộ ảnh Giáng Sinh 2026 (J364)
+Cách dùng: dán STYLE (mục 0) + prompt từng ảnh. Mỗi ảnh = MỘT sprite sheet các thành phần rời, cách nhau ≥ 24 px nền #FF00FF. Sau khi có ảnh: `tools/xmas/slice_sheet.py` (đề xuất ở PLAN.md mục 7) tách theo thành phần + gỡ viền hồng. Mẫu phong cách (người dùng đã duyệt): `~/Pictures/hinh_anh_bxh/03a2c65e-…webp` (bảng 5 hạng) và `work/client/res/leaderboard/rw_frame.png` (khung băng + chuông + người tuyết). Đừng chép nguyên ảnh `hinh_goc_cua_game_ngta_tham_khao_not_copy.jpeg`.
+Kích thước là KÍCH THƯỚC SHEET xuất ra; hãy yêu cầu Gemini xuất đúng tỉ lệ (nếu lệch, cắt/đặt lại bằng script, vì Gemini thường không tuân px tuyệt đối — ghi tỉ lệ và kích thước từng thành phần để script resize).
+
+## 0. STYLE (dán đầu mọi prompt)
+```
+Art style: polished 2D mobile-game UI art, anime ninja fantasy, clean bold outlines, soft gradient shading, glossy highlights. Winter Christmas theme: icy blue crystal frames with gold filigree trim, snow caps on top edges, small icicles, red-gold bows and bells, tiny holly leaves, pine branches, wrapped gift boxes, subtle snowflakes. Palette: deep navy #0B2A5B, ice blue #6FD3FF, white #FFFFFF, warm gold #F2C14E, Christmas red #D62828, pine green #2E7D32. Same look as a high-end gacha game (Naruto-like mobile RPG) UI kit.
+STRICT RULES: absolutely NO text, NO letters, NO numbers, NO logos, NO watermarks anywhere in the image. Flat solid magenta background #FF00FF (pure, no gradient, no shadow on background, no magenta used inside any object). Every element separate, centered in its own cell, at least 24 px of magenta between elements, nothing touching or overlapping. Crisp edges (no soft glow bleeding into the background; put glow inside the object). Front view, no perspective.
+```
+
+## 1. Hub chính "Mùa Tuyết Trắng" (khung màn sự kiện) — sheet 2048x1536
+```
+[STYLE] Sprite sheet 2048x1536 px, magenta #FF00FF background. Elements:
+A) Main panel frame 1080x650: ornate icy-blue crystal frame with gold filigree, snow on the top edge, red bow with two golden bells on the top-left corner, crystal crown ornament at top center, small fir tree and snowman bottom corners, gift boxes bottom-right. The inside of the frame is EMPTY deep navy translucent panel with a faint snowflake pattern (no content). Left tab column area left empty.
+B) Vertical tab button, 3 states side by side (normal, selected glowing gold, disabled grey-blue), each 220x72, icy bar with gold edge, empty (no icon).
+C) Title ribbon banner 640x120: red satin ribbon with gold trim, curled ends, completely empty.
+D) Close button 96x96: round red button with gold ring and ice crystals, an X symbol (symbol only, not a letter) — 2 states (normal, pressed darker).
+E) Scrolling list row background 900x96, 3 variants: blue, gold (highlight), green (claimed); each with an empty square slot at left (88x88) and empty bar at right.
+F) Divider line 800x16 ice and gold, snowflake in the middle.
+```
+
+## 2. Lịch Tuyết Rơi (Advent) — sheet 2048x1536
+```
+[STYLE] Sprite sheet 2048x1536, magenta bg. Advent calendar day tiles, each 160x160, EMPTY of numbers (numbers are drawn by the game):
+A) 3 states in a row: locked (frosted ice, dark window, padlock-free, dull blue), available today (golden glowing frame, lit warm window, pulsing sparkle), claimed (green tint with a gold check mark symbol and a small open gift).
+B) Same 3 states as a big finale tile 280x280 for day 14 (Dec 25): large golden-framed window with a glowing snowflake frame prize shining inside, ribbons and holly.
+C) Small tile 160x160 'New Year' variant: navy night window with fireworks starburst, 3 states as above.
+D) Calendar background strip 1000x260: snowy village rooftops at night with warm lit windows, falling snow, aurora, no characters, no text.
+E) Gift icon states: closed gift box 96x96 red ribbon; open gift 96x96 with light rays.
+```
+
+## 3. Icon tiền tệ & vật phẩm — sheet 1536x1024, mỗi icon 128x128 (xuất kèm bản 64x64 nếu được)
+```
+[STYLE] Sprite sheet 1536x1024, magenta bg, grid of icons each fitting 128x128, thick outline, same lighting from top-left, readable at 48 px.
+1 Red Christmas stocking with white fur cuff and a candy cane peeking out (currency "Tất").
+2 Chocolate gift bar wrapped in red-gold foil with a small bow (ticket "Chocolate").
+3 Firework rocket (red body gold tip) with spark trail (currency "Pháo").
+4 Cracked golden Christmas bell shard (a jagged piece of a gold bell) — "Bell shard".
+5 Whole golden bell with red bow, ice crystals (final prize preview).
+6 Wrapped gift box, red with gold ribbon (event gift box, closed).
+7 Wrapped gift box, blue with silver ribbon (alt).
+8 Snowflake crystal medal (generic event token).
+9 Santa-hat for a ninja (item icon).
+10 Candy cane crossed with a kunai.
+11 Small pine wreath with bow.
+12 Mini frame preview square 128x128: empty icy avatar frame.
+```
+
+## 4. Tiệm Tất (Shop) — sheet 2048x1280
+```
+[STYLE] Sprite sheet 2048x1280, magenta bg:
+A) Item card frame 220x300 with 3 states (normal, limited-sold-out greyed with frost overlay, featured golden glow), icy border, empty slot for icon (160x160) at top, empty price pill area at bottom.
+B) Price pill 180x48: dark navy capsule with gold rim, empty, with a small empty circle at left for the currency icon.
+C) Buy button 200x72, 3 states (green normal, pressed darker, disabled grey-blue), glossy, empty.
+D) 'Sold out' frost stamp overlay 220x300 semi-transparent ice crystals only (no text), flat white-blue ice, transparent-looking via white at low density.
+E) Shop background 1000x560 cozy snowy wooden shop interior, shelves with wrapped gifts and lanterns, warm light, no characters, no text.
+F) Santa-ninja mascot 420x560: chibi anime ninja boy in red Santa-style ninja suit with white fur, gold headband, carrying a big sack, friendly smile, standing pose, magenta bg, clean outline (for shop NPC).
+```
+
+## 5. Hộp Quà Chuông (Gacha) — sheet 2560x1536
+```
+[STYLE] Sprite sheet 2560x1536, magenta bg:
+A) Gift-box open animation, 10 frames in a row, each 256x256: closed red gift with gold bow -> shakes (frame 2 tilt left, 3 tilt right) -> lid pops (4-5) -> golden light burst (6-7) -> sparkles and ribbon fly out (8-9) -> empty open box with fading glow (10). Same centered position per frame.
+B) Giant golden Christmas bell 600x600 hanging from a pine wreath, with ice crystals and red bow, in 3 states: broken into silhouette outline with 30 empty puzzle slots (state 1, dim), half repaired (state 2), fully repaired shining (state 3).
+C) Machine/stage background 1000x560: snowy clearing at night with a decorated tree, wrapped gifts piled on the ground, aurora, no text.
+D) Open-1 button 240x84 and Open-10 button 240x84 with a gift icon, empty of text, normal+pressed.
+E) Rarity glow rings 192x192 (gold, purple, blue, green): empty circular halos to put behind result icons.
+F) Result card frame 200x240, 4 rarity colours, empty slot.
+```
+
+## 6. Băng Vương Noel — boss chung — sheet 2560x1536
+```
+[STYLE] Sprite sheet 2560x1536, magenta bg:
+A) Boss portrait art 640x800: "Frost King Haku" — elegant anime ninja with long dark hair, ice-mask half-broken, wearing a tattered red Santa hat, ice crystal armor with gold trim, swirling blizzard, menacing but handsome, three-quarter bust, no text.
+B) Boss splash banner 1100x320 wide: same character in dynamic pose over a snowy village night, aurora, red-gold ornaments.
+C) Shared progress bar: frame 900x72 (empty icy trough with gold caps), fill strip 880x48 (gradient ice blue to gold with sparkle, tileable horizontally), 
+D) Milestone markers, each 96x96, 2 states: locked (dark frosted gift) and unlocked (gold glowing gift with rays), 3 variants small/medium/large (80/96/128).
+E) Damage-rank row backgrounds 760x80 blue/gold/silver/bronze, empty.
+F) Status icons 64x64: sword, snowflake shield, heart, ninja hat, key (iron key with ice).
+G) Santa hat overlay 256x256 (red hat with white fur and pom-pom, slightly tilted) for putting on boss heads.
+```
+
+## 7. Đua Tuyết (BXH) — sheet 2560x1536
+```
+[STYLE] Sprite sheet 2560x1536, magenta bg:
+A) Dynamic avatar frame "Santa Snow King" 560x560: crystal blue frame with gold trim, red Santa-hat sitting on the top-right corner, snowflakes, wings of ice at both sides, empty square transparent-looking centre to place an avatar (the centre must be solid magenta so the game can cut it). Bigger, richer than the existing rw_frame (same family as ~/Pictures/hinh_anh_bxh frame, add the hat).
+B) Dynamic avatar frame "Midnight Bell" 560x560 (prize of the bell gacha): deep midnight blue and gold, a large golden bell with red bow at top center, stars, holly, empty centre magenta.
+C) Rank medals 128x128, 5 variants (gold, silver, bronze, blue, purple) — wing-shaped medal ornaments, empty centre (number is drawn by the game).
+D) Milestone gift chests 160x160 (blue, green, red, gold) closed + open (8 images).
+E) Weekly header ribbon 700x110 and countdown pill 320x56, empty.
+F) Row background 900x84 for 'me' (highlight) and 'normal'.
+```
+
+## 8. Nạp Mùa Lễ + Đêm Thánh — sheet 2048x1280
+```
+[STYLE] Sprite sheet 2048x1280, magenta bg:
+A) Recharge tier card 280x380 with 4 progression looks (bronze, silver, gold, platinum ice), top empty circle for tier symbol, stacked empty slots for 3-4 rewards (80x80 each), ribbon on top (empty).
+B) Progress bar 700x40 frame + fill (ice-blue gold gradient).
+C) Holy Night 24/12 popup background 1000x600: moonlit snowy village, church-like temple, a sleigh pulled by reindeer silhouette crossing the moon, stars, warm lights, no text, with soft vignette.
+D) Claim button 220x76 (golden, normal/pressed/disabled), empty.
+```
+
+## 9. Năm Mới (Pháo) — sheet 2048x1280
+```
+[STYLE] Sprite sheet 2048x1280, magenta bg:
+A) Fireworks burst effect, 8 frames each 256x256: dot -> small starburst -> large peony (red/gold) -> trails falling -> fading sparks (centered, same position).
+B) 3 more fireworks colour variants as single frames 256x256 (blue-white, gold, green-red).
+C) Countdown clock frame 480x160 night-blue with gold, empty.
+D) Rocket launch trail strip 128x512 (vertical).
+```
+
+## 10. Hiệu ứng chung
+```
+[STYLE] Sprite sheet 2048x1024, magenta bg. Particle/animation frames, NO background glow bleeding:
+A) Snowflake particles: 12 variants 64x64 (6 crystal types, 3 sizes), pure white with soft blue core.
+B) Sparkle twinkle sequence 8 frames 128x128 (4-point star grows then fades), gold and white versions.
+C) Gift-claim burst 10 frames 256x256: gold ring expands, confetti (red, gold, green, blue pieces).
+D) Frost-edge vignette 1280x720 (corners only: icy frost creeping in from the 4 corners, centre fully magenta).
+E) Light beam / god-ray 256x512, vertical, white-gold, soft edges.
+F) Falling gift-confetti strip 512x128.
+G) Bell ring shockwave 6 frames 192x192 (concentric gold arcs).
+```
+
+## 11. Icon & banner phát hành
+```
+[STYLE] Sprite sheet 2048x1024, magenta bg:
+A) Village entrance button icon 128x128: snowy Christmas tree with star and small gifts, round icy rim; also a 'new' glowing variant with sparkles.
+B) Activity-list tab icons 96x96: gift box, bell, snowflake, stocking (4).
+C) Teaser banner 1280x360: night snowy village, giant moon, Santa-ninja silhouette on rooftop with sack, falling snow, red-gold garlands, leaves a big EMPTY dark-blue ribbon area in the centre for the game to write a title. No text.
+D) Notice chip 360x56: small ice-blue capsule with a gold snowflake at left, empty.
+```
+
+## Quy ước ghi nhận sau khi có ảnh
+Đặt vào `work/client/res/xmas/<tên>.png` (cùng cây `res/season/xmas/` đã có); khung avatar: bám đúng quy trình `LbReward.CFG` (ảnh 560x560, tâm trong suốt). Chạy kiểm: không còn pixel hồng (R>200,G<80,B>200) trong ảnh đã tách. Khuyến nghị thêm vào PLAN: 2 ảnh khung + 1 hub đầu tiên (mục 1, 7A/B) trước — đúng thứ tự làm 4.1/4.5.
