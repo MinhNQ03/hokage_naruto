@@ -1,0 +1,267 @@
+// J366 Lễ Hội Tuyết Trắng (Giáng sinh 2026) — logic DUY NHẤT của mùa; handlers/zzz_xmas.js chỉ gọi vào đây.
+// Thiết kế: docs/design/xmas/PLAN.md mục v2. Nội dung: data/xmas_2026.json. Thời gian/giá: tunables xmas.*.
+// Trạng thái người chơi: misc.xmas (một khoá, gắn mã mùa ⇒ mùa sau tự làm mới, không đụng dữ liệu khác).
+// Nguyên tắc chống lỗi kiểu Huyết Nguyệt: mọi lệnh ghi đều kiểm pha mùa + giới hạn TRƯỚC khi trừ/cấp;
+// trừ rồi mới cấp trong cùng một lệnh đồng bộ (index.js lưu DB sau lệnh) ⇒ không có trạng thái nửa vời.
+const S = require("./state");
+const T = require("./tunables");
+const DATA = require("./data/xmas_2026.json");
+// Mốc đổi ngày = reset_hour của events.json (đang 5) — CÙNG mốc nhiệm vụ ngày (side_effects.dayKey).
+const resetHour = () => Number(require("./activity_store").RESET_HOUR) || 0;
+
+const num = (v) => Number(v) || 0;
+const pad = (n) => (n < 10 ? "0" + n : "" + n);
+// Ngày game (đổi lúc reset_hour giờ VN). Tiến trình đã ghim TZ VN (vn_time.js).
+function gameDay(ms) {
+  const d = new Date((ms === undefined ? Date.now() : ms) - resetHour() * 3600 * 1000);
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+const dayStr = (k) => String(k).slice(0, 4) + "-" + String(k).slice(4, 6) + "-" + String(k).slice(6, 8);
+// Mốc giây epoch của 05:00 ngày YYYYMMDD (giờ VN) — để client đếm ngược.
+function dayStartSec(k) {
+  const y = Math.floor(k / 10000), m = Math.floor(k / 100) % 100, d = k % 100;
+  return Math.floor(new Date(y, m - 1, d, resetHour(), 0, 0).getTime() / 1000);
+}
+
+// Pha mùa: off (tắt/chưa cấu hình) · teaser (trước ngày mở) · open · shop (hết hoạt động, tiệm còn mở)
+// · closed. Ngày tính theo gameDay (05:00): ngày `to` là ngày cuối còn chơi trọn.
+function phase(ms) {
+  if (!num(T.get("xmas.enabled"))) return "off";
+  const from = num(T.get("xmas.from")), to = num(T.get("xmas.to")), shopEnd = num(T.get("xmas.shop_end"));
+  if (!from || !to) return "off";
+  const d = gameDay(ms);
+  if (d < from) return "teaser";
+  if (d <= to) return "open";
+  if (shopEnd && d < shopEnd) return "shop";
+  return "closed";
+}
+
+// readOnly: chưa có/khác mùa thì trả bản MẶC ĐỊNH tạm, KHÔNG gắn vào state (XmasInfo là lệnh đọc —
+// delta_audit/new_account_audit cấm lệnh đọc đổi state).
+function bag(st, readOnly) {
+  st = st || S.getState();
+  st.misc = st.misc || {};
+  let x = st.misc.xmas;
+  if (!x || x.season !== DATA.season) {
+    const fresh = { season: DATA.season, days: 0, lastDay: 0, cal: [], task: { day: 0, got: [], all: 0 },
+      shop: {}, shopDay: { day: 0, n: {} }, choco: { day: 0, n: 0 }, spins: 0, ms: [], earned: 0, week: {}, skinPending: 0 };
+    if (readOnly) return fresh;
+    x = st.misc.xmas = fresh;
+  }
+  return x;
+}
+
+const toRewards = (rows) => (rows || []).map((r) => ({ type: num(r[0]), item_id: num(r[1]), amount: num(r[2]) }));
+// Mọi quà của mùa đi qua đây để đếm Tất ĐÃ KIẾM (điểm Đua Tuyết theo tuần) — Tất mua lại bằng Tất thì không.
+function give(rows, x, countSocks) {
+  const list = toRewards(rows).filter((r) => r.amount > 0);
+  if (!list.length) return list;
+  S.grantActive(list);
+  if (countSocks !== false) {
+    const socks = list.filter((r) => r.type === 1 && r.item_id === DATA.socks_id).reduce((a, r) => a + r.amount, 0);
+    if (socks > 0) addEarned(x, socks);
+  }
+  return list;
+}
+// Tuần Đua Tuyết = tuần bắt đầu Thứ Hai (khoá YYYYMMDD của thứ Hai theo ngày game).
+function weekKey(ms) {
+  const k = gameDay(ms), d = new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+function addEarned(x, n) {
+  x.earned = num(x.earned) + n;
+  const w = weekKey();
+  x.week[w] = num(x.week[w]) + n;
+}
+
+// Đếm NGÀY ĐĂNG NHẬP trong mùa (mỗi ngày game một lần) — ô lịch thứ n mở khi đã có n ngày ⇒ lỡ một ngày
+// không mất ô, chỉ chậm lại (26 người chơi: công bằng hơn khoá theo lịch). Ghi ở Login (noteLogin) và ở
+// mọi lệnh nhận/đổi; XmasInfo chỉ TÍNH (eff) chứ không ghi.
+function touch(x) {
+  const d = gameDay();
+  if (phase() === "open" && x.lastDay !== d) { x.lastDay = d; x.days = num(x.days) + 1; }
+  if (x.task.day !== d) x.task = { day: d, got: [], all: 0 };
+  if (x.shopDay.day !== d) x.shopDay = { day: d, n: {} };
+  if (x.choco.day !== d) x.choco = { day: d, n: 0 };
+  return x;
+}
+
+// Giá trị HIỆU LỰC hôm nay mà không ghi state (cho XmasInfo): như thể vừa touch().
+function eff(x) {
+  const d = gameDay(), open = phase() === "open", same = (o) => o && o.day === d;
+  return { days: num(x.days) + (open && x.lastDay !== d ? 1 : 0), today: open || x.lastDay === d,
+    got: same(x.task) ? x.task.got : [], all: same(x.task) ? num(x.task.all) : 0,
+    dayN: same(x.shopDay) ? x.shopDay.n : {}, choco: same(x.choco) ? num(x.choco.n) : 0 };
+}
+function dailyProgress(st) {
+  const sd = st.misc && st.misc.sideDaily;
+  // sideDaily chỉ đúng khi cùng ngày: side_effects reset lúc 05:00 ở lệnh kế tiếp, nên so ngày để không đọc
+  // tiến độ hôm qua.
+  const today = dayStr(gameDay());
+  return sd && sd.day === today ? sd.progress || {} : {};
+}
+function taskProgress(st, x, t) {
+  if (t.type === "login") return x.lastDay === gameDay() || eff(x).today ? 1 : 0;
+  return num(dailyProgress(st)[t.type]);
+}
+
+function lim(o, k) { return num(o[k]); }
+function shopLeft(x, it, dayN) {
+  if (!num(it.limit)) return -1; // không giới hạn
+  const used = it.per === "day" ? lim(dayN || x.shopDay.n, it.id) : lim(x.shop, it.id);
+  return Math.max(0, num(it.limit) - used);
+}
+
+function info() {
+  const st = S.getState(), x = bag(st, true), e = eff(x), ph = phase();
+  if (ph === "off") return { phase: "off" };
+  const from = num(T.get("xmas.from")), to = num(T.get("xmas.to")), shopEnd = num(T.get("xmas.shop_end"));
+  const w = DATA.wheel;
+  return {
+    phase: ph, now: Math.floor(Date.now() / 1000),
+    open_at: from ? dayStartSec(from) : 0,
+    end_at: to ? dayStartSec(to) + 86400 : 0,
+    shop_end_at: shopEnd ? dayStartSec(shopEnd) : 0,
+    socks: num(S.items[DATA.socks_id]), choco: num(S.items[DATA.choco_id]),
+    socks_id: DATA.socks_id, choco_id: DATA.choco_id,
+    days: e.days,
+    calendar: DATA.calendar.map((c) => ({ day: c.day, big: !!c.big, rewards: toRewards(c.rewards),
+      state: x.cal.includes(c.day) ? 2 : (ph === "open" && e.days >= c.day ? 1 : 0) })),
+    tasks: DATA.tasks.map((t) => {
+      const p = ph === "open" ? Math.min(taskProgress(st, x, t), t.target) : 0;
+      return { id: t.id, name: t.name, target: t.target, progress: p, socks: t.socks,
+        state: e.got.includes(t.id) ? 2 : (p >= t.target ? 1 : 0) };
+    }),
+    task_all: { rewards: toRewards(DATA.task_all_bonus), state: e.all ? 2 : (e.got.length >= DATA.tasks.length ? 1 : 0) },
+    shop: DATA.shop.map((it) => ({ id: it.id, name: it.name, cost: it.cost, per: it.per, limit: num(it.limit),
+      left: shopLeft(x, it, e.dayN), top: !!it.top, rewards: toRewards(it.rewards) })),
+    choco_buy: { price: num(T.get("xmas.choco_kc")), daily: num(T.get("xmas.choco_daily")), used: e.choco },
+    wheel: { id: w.id, cost: w.cost, spins: num(x.spins),
+      milestones: w.milestones.map((m) => ({ spins: m.spins, rewards: toRewards(m.rewards), skin: m.skin || null,
+        state: x.ms.includes(m.spins) ? 2 : (num(x.spins) >= m.spins ? 1 : 0) })) },
+    earned: num(x.earned), week_earned: num(x.week[weekKey()]),
+    skin_pending: num(x.skinPending),
+  };
+}
+
+// --- lệnh ghi: trả {err} (thông báo tiếng Việt) hoặc {got: [...quà]} ---
+const fail = (msg) => ({ err: msg });
+function needOpen(allowShop) {
+  const ph = phase();
+  if (ph === "open" || (allowShop && ph === "shop")) return null;
+  if (ph === "teaser") return fail("Lễ Hội Tuyết Trắng chưa mở");
+  return fail("Lễ Hội Tuyết Trắng đã kết thúc");
+}
+
+function claimDay(day) {
+  const e = needOpen(false); if (e) return e;
+  const x = touch(bag()), c = DATA.calendar.find((r) => r.day === num(day));
+  if (!c) return fail("Ô lịch không tồn tại");
+  if (x.cal.includes(c.day)) return fail("Bạn đã nhận ô này");
+  if (num(x.days) < c.day) return fail("Vào Lễ Hội đủ " + c.day + " ngày để mở ô này");
+  x.cal.push(c.day);
+  return { got: give(c.rewards, x) };
+}
+
+function claimTask(id) {
+  const e = needOpen(false); if (e) return e;
+  const st = S.getState(), x = touch(bag(st));
+  if (num(id) === 0) { // quà làm đủ mọi nhiệm vụ
+    if (x.task.all) return fail("Bạn đã nhận quà hoàn thành hôm nay");
+    if (x.task.got.length < DATA.tasks.length) return fail("Nhận đủ quà mọi nhiệm vụ hôm nay trước");
+    x.task.all = 1;
+    return { got: give(DATA.task_all_bonus, x) };
+  }
+  const t = DATA.tasks.find((r) => r.id === num(id));
+  if (!t) return fail("Nhiệm vụ không tồn tại");
+  if (x.task.got.includes(t.id)) return fail("Bạn đã nhận quà nhiệm vụ này");
+  if (taskProgress(st, x, t) < t.target) return fail("Chưa hoàn thành nhiệm vụ");
+  x.task.got.push(t.id);
+  return { got: give([[1, DATA.socks_id, t.socks]], x) };
+}
+
+function shopBuy(id, count) {
+  const e = needOpen(true); if (e) return e;
+  const x = touch(bag()), it = DATA.shop.find((r) => r.id === num(id));
+  if (!it) return fail("Món hàng không tồn tại");
+  const n = Math.max(1, Math.min(99, Math.floor(num(count)) || 1));
+  const left = shopLeft(x, it);
+  if (left === 0) return fail(it.per === "day" ? "Hôm nay đã đổi hết lượt món này" : "Đã đổi hết lượt món này");
+  if (left > 0 && n > left) return fail("Chỉ còn đổi được " + left + " lần");
+  const price = num(it.cost) * n;
+  if (num(S.items[DATA.socks_id]) < price) return fail("Không đủ Tất Giáng Sinh (cần " + price + ")");
+  S.addItem(DATA.socks_id, -price);
+  if (it.per === "day") x.shopDay.n[it.id] = lim(x.shopDay.n, it.id) + n;
+  else x.shop[it.id] = lim(x.shop, it.id) + n;
+  const rows = [];
+  for (let i = 0; i < n; i++) rows.push(...it.rewards);
+  return { got: give(rows, x, false) };
+}
+
+function buyChoco(count) {
+  const e = needOpen(false); if (e) return e;
+  const x = touch(bag()), n = Math.max(1, Math.floor(num(count)) || 1);
+  const price = num(T.get("xmas.choco_kc")), daily = num(T.get("xmas.choco_daily"));
+  if (!(price > 0) || !(daily > 0)) return fail("Hiện không bán Chocolate");
+  if (num(x.choco.n) + n > daily) return fail("Mỗi ngày mua tối đa " + daily + " Chocolate (còn " + Math.max(0, daily - num(x.choco.n)) + ")");
+  const cost = price * n;
+  if (num(S.attr.stone) < cost) return { err: "Không đủ kim cương (cần " + cost + ")", stone: cost };
+  S.attr.stone -= cost;
+  x.choco.n = num(x.choco.n) + n;
+  return { got: give([[1, DATA.choco_id, n]], x, false) };
+}
+
+// Gọi từ zz_events Lucky SAU khi quay xong vòng quay Giáng sinh (đã trừ Chocolate) — chỉ đếm lượt.
+function noteSpins(n, wonRows) {
+  const x = bag();
+  x.spins = num(x.spins) + num(n);
+  const socks = (wonRows || []).filter((r) => num(r.item_id) === DATA.socks_id && num(r.type || 1) === 1)
+    .reduce((a, r) => a + num(r.amount), 0);
+  if (socks > 0) addEarned(x, socks);
+}
+
+function claimMilestone(spins) {
+  const e = needOpen(true); if (e) return e;
+  touch(bag());
+  const x = bag(), m = DATA.wheel.milestones.find((r) => r.spins === num(spins));
+  if (!m) return fail("Mốc không tồn tại");
+  if (x.ms.includes(m.spins)) return fail("Bạn đã nhận mốc này");
+  if (num(x.spins) < m.spins) return fail("Quay đủ " + m.spins + " lượt để nhận");
+  x.ms.push(m.spins);
+  const got = give(m.rewards, x);
+  let skin = 0;
+  if (m.skin) skin = grantSkin(x, m.skin) ? 1 : 2; // 2 = giữ chỗ, cấp khi hệ thống Skin bật
+  return { got, skin };
+}
+// Skin chỉ cấp được khi skin.enabled + dòng skin bật (skin_store.giveSkin). Chưa được ⇒ ghi nợ, cấp ở lần
+// mở Lễ Hội kế tiếp sau khi bật (flushSkin trong XmasInfo) — người chơi không bao giờ mất mốc 150.
+function grantSkin(x, sk) {
+  const K = require("./skin_store");
+  if (K.giveSkin(sk[0], sk[1])) { x.skinPending = 0; return true; }
+  x.skinPending = 1;
+  return false;
+}
+function flushSkin() {
+  const st = S.getState();
+  if (!(st.misc && st.misc.xmas && st.misc.xmas.skinPending)) return;
+  const x = bag(st), m = DATA.wheel.milestones.find((r) => r.skin);
+  if (num(x.skinPending) && m) grantSkin(x, m.skin);
+}
+
+// Vòng quay Giáng sinh cho zz_events (LuckyInfo/Lucky): chỉ tab 3 (vật phẩm = Chocolate).
+function wheelRing() {
+  const w = DATA.wheel;
+  return { tab: 3, name: w.name, cost: { kind: "item", item_id: DATA.choco_id, item_name: "Chocolate", amount: w.cost },
+    cells: w.cells.map((c) => ({ item_type: c[0], item_id: c[1], amount: c[2], weight: c[3] })) };
+}
+// Gọi từ side_effects khi Login (đếm 1 lần/ngày): ghi ngày đăng nhập + cấp skin đang nợ.
+function noteLogin(st) {
+  if (phase(Date.now()) === "open") touch(bag(st));
+  flushSkin();
+}
+const isWheel = (id) => num(id) === DATA.wheel.id;
+const wheelLive = () => phase() === "open";
+
+module.exports = { DATA, phase, gameDay, weekKey, bag, info, claimDay, claimTask, shopBuy, buyChoco, noteSpins,
+  claimMilestone, flushSkin, noteLogin, wheelRing, isWheel, wheelLive };

@@ -155,6 +155,10 @@ function friendshipBonus(owner) {
         const cfg = itemCfg[Number(id)] || {};
         if (Number(cfg.quality) === 1) {
           if (vip < (Number(cfg.sell_price) || 0)) { got = false; break; }
+        } else if (LB_IDS.cfg(id)) {
+          // J366: khung/avatar ĐỘNG (901+) không nằm trong túi — sở hữu = misc.framesOwned/headsOwned.
+          const key = LB_IDS.ownedKey(id), own = (owner.misc && owner.misc[key]) || [];
+          if (!(Array.isArray(own) && own.map(Number).includes(Number(id)))) { got = false; break; }
         } else if (!((Number(items[id] || items[Number(id)]) || 0) > 0)) { got = false; break; }
       }
       if (got) level = 1;

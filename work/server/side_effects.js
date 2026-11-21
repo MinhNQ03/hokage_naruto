@@ -326,6 +326,8 @@ function advance(ctx = {}) {
   // khi cộng, vì noteLoginDay có ghi trạng thái.
   const skipLogin = ctx.cmd === "Login" && !ACTIVITY.noteLoginDay(now, st);
   const bumped = skipLogin ? { daily: {}, activity: {}, extra: {} } : resolve(ctx);
+  // J366: Lễ Hội Tuyết Trắng đếm NGÀY ĐĂNG NHẬP trong mùa (ô lịch thứ n mở sau n ngày) — cùng chốt 1 lần/ngày.
+  if (ctx.cmd === "Login" && !skipLogin) require("./xmas").noteLogin(st);
   for (const [t, n] of Object.entries(bumped.daily)) addDaily(st, t, n);
   for (const [t, n] of Object.entries(bumped.extra || {})) addDaily(st, t, n);
   for (const [t, n] of Object.entries(bumped.activity)) ACTIVITY.bumpType(t, n, st);

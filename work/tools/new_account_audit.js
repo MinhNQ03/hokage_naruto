@@ -124,6 +124,15 @@ function heroBad(h) {
 
 // Mỗi hàm trả về danh sách lỗi (rỗng = đạt). ctx = { me, heroes, attr }.
 const RULES = {
+  // J366: tài khoản mới + Lễ Hội tắt (mặc định) ⇒ chỉ {phase:"off"}; bật thì chưa nhận ô/nhiệm vụ/mốc nào.
+  XmasInfo: (d) => {
+    if (d.phase === "off") return [];
+    const bad = [];
+    for (const c of d.calendar || []) if (c.state === 2) bad.push(`ô lịch ${c.day} đã nhận`);
+    for (const t of d.tasks || []) if (t.state === 2) bad.push(`nhiệm vụ ${t.id} đã nhận`);
+    if (Number(d.earned) || Number((d.wheel || {}).spins)) bad.push(`earned=${d.earned} spins=${(d.wheel || {}).spins}`);
+    return bad;
+  },
   PlayerInfo: (d, ctx) => {
     const a = d.player_attr || {};
     const want = {

@@ -1432,6 +1432,43 @@ const DEFS = {
   // ===== J339 — HIỆU ỨNG MÙA CHO LÀNG (work/client/src/modules/season/SeasonFx.js) ==============
   // Người dùng 19/11: sắp Giáng sinh ⇒ làng có tuyết trắng rơi. Một bộ công tắc dùng lại cho mùa sau.
   // Client đọc qua RuleVars: season_theme (đã tính theo khung ngày), season_density, season_overlay.
+  // J366 Lễ Hội Tuyết Trắng (xmas.js, data/xmas_2026.json). Ngày theo NGÀY GAME (đổi lúc reset_hour = 05:00).
+  "xmas.enabled": {
+    def: 0, min: 0, max: 1, unit: "0/1",
+    desc: "Bật Lễ Hội Tuyết Trắng (Giáng sinh). 0 = ẩn hoàn toàn. Bật xong mới tính pha theo xmas.from/to/shop_end.",
+    src: "J366 — PLAN.md v2 (người dùng 21-22/11)",
+    warn: null,
+  },
+  "xmas.from": {
+    def: 20261212, min: 0, max: 99991231, unit: "YYYYMMDD",
+    desc: "Ngày MỞ Lễ Hội (từ 05:00). Trước ngày này: chỉ xem trước (teaser), không nhận/đổi được.",
+    src: "J364 quyết định 21/11: mở thứ Bảy 12/12",
+    warn: null,
+  },
+  "xmas.to": {
+    def: 20270103, min: 0, max: 99991231, unit: "YYYYMMDD",
+    desc: "Ngày CUỐI còn hoạt động (lịch, nhiệm vụ, vòng quay, mua Chocolate) — hết lúc 05:00 hôm sau.",
+    src: "J364 PLAN.md mục 3",
+    warn: null,
+  },
+  "xmas.shop_end": {
+    def: 20270105, min: 0, max: 99991231, unit: "YYYYMMDD",
+    desc: "Tiệm Tất + nhận mốc vòng quay ĐÓNG lúc 05:00 ngày này (cho tiêu nốt Tất dư sau xmas.to).",
+    src: "J364 PLAN.md mục 3",
+    warn: null,
+  },
+  "xmas.choco_kc": {
+    def: 50, min: 0, max: 100000, unit: "KC",
+    desc: "Giá 1 Chocolate (vé Vòng Quay Giáng Sinh) bằng kim cương. 0 = không bán.",
+    src: "J364 quyết định 21/11",
+    warn: null,
+  },
+  "xmas.choco_daily": {
+    def: 3, min: 0, max: 100, unit: "viên/ngày",
+    desc: "Số Chocolate mua bằng KC tối đa mỗi ngày (chặn đường nạp-thắng).",
+    src: "J364 quyết định 21/11",
+    warn: null,
+  },
   "season.theme": {
     def: 0, min: 0, max: 2, unit: "0/1/2",
     desc: "Hiệu ứng mùa ở làng: 0 = TẮT (mặc định), 1 = Giáng sinh (tuyết trắng rơi), 2 = Tết (cánh hoa mai/đào rơi). Ngoài khung season.from-season.to thì server coi như 0.",

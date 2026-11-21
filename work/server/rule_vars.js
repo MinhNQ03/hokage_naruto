@@ -418,6 +418,12 @@ function build() {
 // T184 — tunable KHÔNG xuất hiện trong chữ luật nào (người chơi không đọc số này ở màn Quy tắc/giải thích).
 // Test t181 bắt: key tunables.js phải được build() dùng HOẶC có ở đây (kèm lý do). Thêm tunable mới ⇒ quyết định.
 const NOT_RULE_TEXT = [
+  ["xmas.enabled", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
+  ["xmas.from", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
+  ["xmas.to", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
+  ["xmas.shop_end", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
+  ["xmas.choco_kc", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
+  ["xmas.choco_daily", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
   ["coboss.key_first_clear", "J336: khoá cũ không còn dùng (quà BXH/thắng lần đầu theo bảng hạng rank_r1..r5_*, không còn Chìa sắt)"],
   ["coboss.rank_reward_gold", "J336: khoá cũ không còn dùng (quà BXH/thắng lần đầu theo bảng hạng rank_r1..r5_*, không còn Chìa sắt)"],
   ["coboss.rank_reward_stone", "J336: khoá cũ không còn dùng (quà BXH/thắng lần đầu theo bảng hạng rank_r1..r5_*, không còn Chìa sắt)"],

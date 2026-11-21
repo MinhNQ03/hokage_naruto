@@ -11,6 +11,7 @@ cmd=${1:-}; shift || true
 case "$cmd" in
 new)
   id=$1; name=$2; d=$ROOT/$(echo "$id" | tr A-Z a-z)
+  [ -e "$d" ] && { echo "ĐÃ CÓ $d (job khác đang dùng mã $id?) — chọn mã khác"; exit 1; }
   git -C "$M" worktree add -q --no-checkout -b "task/$id-$name" "$d" master
   git -C "$d" sparse-checkout set --no-cone '/*' '!/work/ipa/' '!/work/venv/' '!/work/tools/reports/' '!/work/tools/playtest/'
   git -C "$d" checkout -q

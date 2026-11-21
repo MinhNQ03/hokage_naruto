@@ -754,6 +754,8 @@ const CASES = [
 
 // ---------- (b) READ_ONLY: display commands, verified below (no state change, no error) ----------
 const READ_ONLY = [
+  // J366: Lễ Hội Tuyết Trắng — XmasInfo chỉ TÍNH (eff), không ghi misc.xmas.
+  "XmasInfo",
   // J360: bảng quà BXH (đọc rank_rewards, không ghi gì).
   "GetLbRewardTable",
   // J127: Đấu Trường Giới Hạn — 4 lệnh đọc (ArenaLimitedView.js) + bậc quà VIP đang hiển thị.
@@ -802,6 +804,12 @@ const READ_ONLY = [
 // battle replay, it only signs a session for a fight, or the state it moves lives inside another
 // module. Commands whose feature is simply missing MUST be errorOnly cases instead (review T1c3 mục 1).
 const EXEMPT = {
+  // J366 Lễ Hội Tuyết Trắng (handlers/zzz_xmas.js).
+  XmasClaimDay: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta (trừ Tất/KC/Chocolate, cấp quà, giới hạn) kiểm ở tests/t366_xmas_core.js",
+  XmasClaimTask: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta (trừ Tất/KC/Chocolate, cấp quà, giới hạn) kiểm ở tests/t366_xmas_core.js",
+  XmasShopBuy: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta (trừ Tất/KC/Chocolate, cấp quà, giới hạn) kiểm ở tests/t366_xmas_core.js",
+  XmasBuyChoco: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta (trừ Tất/KC/Chocolate, cấp quà, giới hạn) kiểm ở tests/t366_xmas_core.js",
+  XmasClaimSpin: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta (trừ Tất/KC/Chocolate, cấp quà, giới hạn) kiểm ở tests/t366_xmas_core.js",
   // T174: cần nhân vật tạo TRƯỚC hôm nay trong tháng (created_at từ DB) + đã điểm danh hôm nay; tài khoản mới
   // của audit luôn 0 ngày lỡ ⇒ từ chối đúng luật. Delta vàng/quà kiểm ở tests/t174_signin_makeup.js (12 ca).
   SignInMakeup: "điểm danh bù: tài khoản mới không có ngày lỡ — delta kiểm ở tests/t174_signin_makeup.js",
