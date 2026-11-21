@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run several test files AT THE SAME TIME. Each one gets its own MOCK_PORT (BASE + 300*i, the same
 # 300-port step as regress_par.sh) and keeps its own schema (every test's PORTS.schema("jNNN") name).
-# Prints one line per test plus the total wall time. Output: $OUT/<test>.out (default /tmp/run_par.$USER).
+# Prints one line per test plus the total wall time. Output: $OUT/<test>.out (default work/tools/.run_par).
 #   bash work/tools/tests/run_par.sh t279_coboss t356_coboss_fix t356c_coboss_logic ...
 #   preset: bash work/tools/tests/run_par.sh @coboss
 #   env: BASE (default 40000), JOBS (default nproc-1), OUT
@@ -12,7 +12,7 @@ cd "$(dirname "$0")/../../.." || exit 1
 [ "${1:-}" = "@coboss" ] && set -- t279_coboss t294_coboss_keys t295_coboss_three t318_coboss_rules \
   t324_coboss_gate t347_coboss_host t356_coboss_fix t356c_coboss_logic t181_rule_vars
 [ $# -eq 0 ] && { echo "usage: run_par.sh <test...> | @coboss"; exit 2; }
-BASE=${BASE:-40000}; JOBS=${JOBS:-$(( $(nproc) - 1 ))}; OUT=${OUT:-/tmp/run_par.$USER}
+BASE=${BASE:-40000}; JOBS=${JOBS:-$(( $(nproc) - 1 ))}; OUT=${OUT:-$PWD/work/tools/.run_par}  # in-repo: the DeepSeek sandbox cannot see the host /tmp
 mkdir -p "$OUT"; export PGDATABASE=${PGDATABASE:-ninja_test}
 t0=$(date +%s); i=0; pids=(); names=()
 for t in "$@"; do
