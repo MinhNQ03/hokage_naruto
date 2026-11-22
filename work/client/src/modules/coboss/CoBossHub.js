@@ -1579,6 +1579,41 @@ CoBoss.openRule = function () {
 };
 
 // ---------- PHÁT TRẬN (ReplayScene có sẵn, chung nhịp playAt của server) ----------
+// J371d — replay dựng đội từ chuỗi `bm` KHÔNG kèm bí kíp (cuộn Thông Linh Thuật 140103/140201/140203 gọi Thông Linh
+// Thú 18003–18005) ⇒ NumUnit.prepareLoadingRes không biết mà nạp model thú ⇒ thú gọi ra giữa trận không có hình
+// (BaseCharacter.init ném lỗi setPosition null). Nạp model CHỈ của đơn vị triệu hồi CÓ trong replay (id xuất hiện
+// trong fightData) — không nạp cả 27 model mỗi lần (nặng trên máy thật). Danh sách ứng viên tính 1 lần.
+CoBoss.summonRes = function (text) {
+    if (!CoBoss._summonCand) {
+        var cand = {};
+        try {
+            for (var id in Config.skill) {
+                var cfg = Config.skill[id];
+                if (!cfg || !cfg.getValByKey) continue;
+                for (var n = 1; n <= 3; n++) {
+                    if (cfg.getValByKey('var_' + n + '_effect') != SKILLEFFECT_CALL) continue;
+                    var hid = Number(cfg.getValByKey('var_' + n + '_base'));
+                    var h = Config.hero[hid];
+                    if (h && h.icon) cand[hid] = h.icon;
+                }
+            }
+        } catch (e) { /* thiếu Config ⇒ không nạp thêm */ }
+        CoBoss._summonCand = cand;
+    }
+    var out = [], seen = {}, beast = false, t = String(text || '');
+    for (var k in CoBoss._summonCand) {
+        var ic = CoBoss._summonCand[k];
+        if (seen[ic] || !new RegExp('(^|[^0-9])' + k + '([^0-9]|$)').test(t)) continue;
+        seen[ic] = 1;
+        out.push('res/character/skeleton_' + ic + '.json', 'res/character/texture_' + ic + '.json', 'res/character/texture_' + ic + '.png');
+        if (Number(ic) >= 18001 && Number(ic) <= 18003) beast = true;
+    }
+    // Thông Linh Thú dùng CHUNG hiệu ứng chiêu skeleton_effect_18001–18003 (vd chiêu 25017 của cả Gamabunta lẫn
+    // Ichikishima) ⇒ có thú nào thì nạp đủ 3 bộ (tệp có sẵn trong gói).
+    if (beast) for (var e = 18001; e <= 18003; e++) out.push('res/character/texture_effect_' + e + '.json', 'res/character/texture_effect_' + e + '.png', 'res/character/skeleton_effect_' + e + '.json');
+    return out;
+};
+
 CoBoss.playBattle = function (data) {
     this.lastBattle = data;                          // cho click kiểm biết đã nhận push CoBossBattle
     window.__cbBattle = { at: Date.now(), id: data && data.battleId };
@@ -1598,7 +1633,7 @@ CoBoss.playBattle = function (data) {
         bm.resetForReplay();
         CoBoss.installReplay();
         var bg = Cache.pkBg || 'res/background/bg_1001.jpg';
-        Loading.loadRes(NumUnit.prepareLoadingRes([bm]).concat(res_fight).concat([bg]), function () {
+        Loading.loadRes(NumUnit.prepareLoadingRes([bm]).concat(CoBoss.summonRes(data.fightData)).concat(res_fight).concat([bg]), function () {
             var scene = new ReplayScene();
             scene.setReplayData(bg, bm, false);
             cc.director.runScene(scene);

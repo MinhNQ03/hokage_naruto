@@ -268,6 +268,12 @@ var BaseCharacter = cc.Sprite.extend({
                 modelId = this.data.hero.config.icon;
                 dragonBonesNode = DragonBonesNode.create("skeleton_" + modelId, "texture_" + modelId, "character_" + modelId);
             }
+            // J371d: model chưa nạp (vd Thông Linh Thú 18003–18005 gọi giữa trận) ⇒ không dựng nhân vật thay vì ném
+            // "Cannot read properties of null (reading 'setPosition')"; create() trả null, nơi gọi đã bỏ qua null.
+            if (!dragonBonesNode) {
+                cc.log("[BaseCharacter] thiếu model skeleton_" + modelId);
+                return false;
+            }
             this.armature = dragonBonesNode;
             this.armature.setPosition(0, -65);
 
