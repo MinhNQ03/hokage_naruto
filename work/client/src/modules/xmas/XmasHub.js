@@ -22,7 +22,7 @@ var Xmas = {
     num: function (v) { return String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); },
     FILES: ['hub_bg.jpg', 'panel9.png', 'tab_on.png', 'tab_off.png', 'btn_red.png', 'btn_gold.png', 'btn_gray.png',
         'cell_lock.png', 'cell_ready.png', 'cell_done.png', 'cell_big_lock.png', 'cell_big_ready.png', 'cell_big_done.png',
-        'bar_bg.png', 'bar_fill.png', 'tick.png', 'lock.png', 'cur_sock.png', 'cur_choco.png', 'icon_lang.png', 'showcase.png', 'rays.png', 'pack_red.png', 'pack_green.png', 'pack_blue.png', 'pack_gold.png', 'mascot.png', 'skin_haku_full.png'],
+        'bar_bg.png', 'bar_fill.png', 'tick.png', 'lock.png', 'cur_sock.png', 'cur_choco.png', 'icon_lang.png', 'showcase.png', 'rays.png', 'pack_red.png', 'pack_green.png', 'pack_blue.png', 'pack_gold.png', 'mascot.png', 'skin_haku_full.png', 'snow_dot.png', 'snow_flake.png'],
     // Nạp TRƯỚC toàn bộ ảnh rồi mới dựng Hub: Scale9/Sprite tạo khi texture chưa về (html5 nạp async) bị
     // đặt lại kích thước khi ảnh về ⇒ khung sai cỡ ở lần mở đầu (cùng lớp lỗi CoBoss.preload).
     open: function (tab) {
@@ -87,6 +87,42 @@ var Xmas = {
         var d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
         return d > 0 ? d + ' ngày ' + h + ' giờ' : (h > 0 ? h + ' giờ ' + m + ' phút' : m + ' phút');
     },
+    // Tuyết rơi (code, không plist): 2 lớp xa/gần, tổng <= 100 hạt. Lỗi ở đâu bỏ qua, không bao giờ crash.
+    addSnow: function (parent, z, w, h) {
+        try {
+            if (!parent || parent._xmasSnow) return null;
+            var root = new cc.Node();
+            var mk = function (tex, n, size, life, speed, op, sway, scl) {
+                var p = new cc.ParticleSnow();
+                p.setTotalParticles(n);
+                p.setTexture(cc.textureCache.addImage(Xmas.IMG + tex));
+                p.setPosVar(cc.p(w / 2, 0));
+                p.setPosition(w / 2, h + 10);
+                p.setGravity(cc.p(sway, -10));
+                p.setSpeed(speed); p.setSpeedVar(speed * 0.3);
+                p.setAngle(-90); p.setAngleVar(8);
+                p.setLife(life); p.setLifeVar(life * 0.2);
+                p.setStartSize(size); p.setStartSizeVar(size * 0.4);
+                p.setEndSize(size); p.setEndSizeVar(0);
+                p.setEmissionRate(n / life);
+                p.setStartColor(cc.color(255, 255, 255, Math.round(255 * op)));
+                p.setStartColorVar(cc.color(0, 0, 0, 0));
+                p.setEndColor(cc.color(255, 255, 255, Math.round(255 * op * 0.6)));
+                p.setEndColorVar(cc.color(0, 0, 0, 0));
+                p.setStartSpin(0); p.setStartSpinVar(180); p.setEndSpin(scl ? 180 : 0); p.setEndSpinVar(0);
+                p.setPositionType(cc.PARTICLE_TYPE_FREE);
+                root.addChild(p);
+            };
+            mk('snow_dot.png', 50, 5, h / 45, 45, 0.55, 0, 0);          // xa: nhỏ, chậm, mờ
+            mk('snow_flake.png', 30, 12, h / 80, 80, 0.9, 12, 1);        // gần: lớn hơn, đung đưa nhẹ
+            parent.addChild(root, z || 0);
+            parent._xmasSnow = root;
+            return root;
+        } catch (e) { cc.log('Xmas snow: ' + e); return null; }
+    },
+    removeSnow: function (parent) {
+        try { if (parent && parent._xmasSnow) { parent._xmasSnow.removeFromParent(true); parent._xmasSnow = null; } } catch (e) { /* */ }
+    },
     // Icon làng: hỏi XmasInfo (lệnh đọc) một lần; phase khác off mới hiện.
     installEntry: function (layer) {
         var host = layer && layer.zhuangPanMenu;
@@ -99,6 +135,7 @@ var Xmas = {
             var d = (packet && packet.data) || {};
             if (!d.phase || d.phase === 'off' || d.phase === 'closed') return;
             try { self.addEntry(layer, host); } catch (e) { cc.log('Xmas entry: ' + e); }
+            if (d.phase === 'open' || d.phase === 'shop' || d.phase === 'teaser') self.addSnow(layer, 3, cc.winSize.width, cc.winSize.height);
         }, host);
         Netty.shared().sendPackage('XmasInfo', []);
     },
@@ -382,6 +419,7 @@ var XmasHub = BaseLayer.extend({
             g.setContentSize(1024, 576);
             board.addChild(g, 0);
         }
+        Xmas.addSnow(board, 2, 1024, 576);
         var title = this.label('LỄ HỘI TUYẾT TRẮNG', 512, 548, 32, cc.color(255, 236, 170), board, 520, 6);
         try { title.enableStroke(cc.color(120, 14, 24), 4); } catch (e) { /* */ }
         this._sub = this.label(' ', 512, 518, 15, cc.color(206, 230, 255), board, 520, 6);
