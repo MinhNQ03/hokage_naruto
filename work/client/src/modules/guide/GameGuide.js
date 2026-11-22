@@ -326,6 +326,13 @@ var GameGuide = cc.Class.extend({
                 var pivot = guideItem.getAnchorPoint();
                 var pos = guideItem.convertToWorldSpaceAR(cc.p(0, 0));
                 this.mask = new MaskLayer(true, pos.x - guideItem.width * pivot.x + 5 - 288, pos.y - guideItem.height * pivot.y + 428, 50, 50, true, function() {
+                    // Ninja có kỹ năng thiên phú (Susanoo…) đẩy danh sách kỹ năng xuống: ô cố định này rơi vào
+                    // icon thiên phú chứ không phải nút "+" của SkillItem ⇒ không bao giờ lên bước 12, hướng
+                    // dẫn hiện lại mãi (user 155, Hagoromo). Chạm ô hướng dẫn là chốt xong hướng dẫn.
+                    if (GameGuideStep == 11) {
+                        _this.setGuideStep(12);
+                        EventDispatcher.shared().dispatchEvent(EventConst.gameGuideStepComplete, [12]);
+                    }
                     if (_this.mask)
                     {
                         _this.mask.removeFromParent();

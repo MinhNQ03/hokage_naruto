@@ -329,7 +329,19 @@ cc.game.onStart = function() {
     var vws = cc.director.getVisibleSize();
     var bl = vws.width / vws.height;
     cc.view.adjustViewPort(true);
-    if (bl < 1.5)
+    if (!sys.isNative)
+    {
+        // Web: mọi màn dựng theo WINSIZE lấy MỘT lần lúc vào game. FIXED_HEIGHT + resizeWithBrowserSize
+        // làm winSize đổi theo mỗi lần cửa sổ đổi cỡ (maximize/zoom/F11/xoay) ⇒ hở đen hoặc mất nửa phải
+        // (Windows: mở game rồi cửa sổ phóng to). Chốt khung thiết kế theo tỉ lệ lúc vào (960..1386 × 640,
+        // dải tỉ lệ đã chạy trên điện thoại) + SHOW_ALL ⇒ đổi cỡ sau đó chỉ co giãn nguyên khung, có viền.
+        var fs0 = cc.view.getFrameSize();
+        var r0 = (fs0.width > 0 && fs0.height > 0) ? fs0.width / fs0.height : ws.w / ws.h;
+        ws = { w: Math.round(640 * Math.max(1.5, Math.min(r0, 1386 / 640))), h: 640 };
+        cc.log("web: khung thiết kế " + ws.w + "x" + ws.h + " SHOW_ALL (tỉ lệ cửa sổ " + r0.toFixed(3) + ")");
+        cc.view.setDesignResolutionSize(ws.w, ws.h, cc.ResolutionPolicy.SHOW_ALL);
+    }
+    else if (bl < 1.5)
     {
         cc.log("当前屏幕宽高比:" + bl + " 模式：SHOW_ALL");
         ws = { w: 960, h: 640 };
