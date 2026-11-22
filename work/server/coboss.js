@@ -312,7 +312,9 @@ const unlockedOf = (st, diff) => {
   for (let i = 1; i < d; i += 1) if (!w[i]) return false;
   return true;
 }
-function rewardView(d) { return { gold: Math.round(T("reward_gold_base") * d), stone: Math.round(T("reward_stone_base") * d), rose: Math.round(T("reward_rose_base") * d), silver: Math.round(T("reward_silver_key_" + d)), key: d >= Math.round(T("reward_key_min_diff")) ? Math.round(T("reward_key_base")) : 0 }; }
+// J371: Chìa vàng (10430) mỗi người khi thắng = reward_gold_key_<mức> (mặc định 0/0/0/3/4/5), KHÔNG nhân hệ số.
+const goldKeys = (d) => Math.max(0, Math.round(T("reward_gold_key_" + Math.min(MAX_DIFF, Math.max(1, Math.floor(Number(d) || 1))))));
+function rewardView(d) { return { gold: Math.round(T("reward_gold_base") * d), stone: Math.round(T("reward_stone_base") * d), rose: Math.round(T("reward_rose_base") * d), silver: Math.round(T("reward_silver_key_" + d)), key: goldKeys(d) }; }
 
 // ---------------------------------------------------------------------------------------------
 // Phòng
@@ -918,12 +920,12 @@ function baseCells(diff, win) {
     { type: 4, item_id: 0, amount: Math.round(T("reward_stone_base") * d) },
     { type: 1, item_id: ROSE, amount: Math.round(T("reward_rose_base") * d) },
   ];
-  if (win && d >= Math.round(T("reward_key_min_diff"))) cells.push({ type: 1, item_id: KEY_ITEM, amount: Math.round(T("reward_key_base")) });
+  if (win && goldKeys(d) > 0) cells.push({ type: 1, item_id: KEY_ITEM, amount: goldKeys(d) });   // J371: cố định theo mức, mulCells không nhân
   if (win) cells.push({ type: 1, item_id: SILVER_ITEM, amount: Math.round(T("reward_silver_key_" + d)) });   // J335: nhân k rồi làm tròn xuống ở rulesOf
   return cells;
 }
 function mulCells(cells, k) {
-  return cells.map((c) => ({ type: c.type, item_id: c.item_id, amount: Math.max(0, c.item_id === SILVER_ITEM ? Math.max(c.amount > 0 ? 1 : 0, Math.floor(c.amount * k)) : Math.round(c.amount * k)) })).filter((c) => c.amount > 0);
+  return cells.map((c) => ({ type: c.type, item_id: c.item_id, amount: Math.max(0, c.item_id === KEY_ITEM ? c.amount : c.item_id === SILVER_ITEM ? Math.max(c.amount > 0 ? 1 : 0, Math.floor(c.amount * k)) : Math.round(c.amount * k)) })).filter((c) => c.amount > 0);
 }
 const helpCells = () => [
   { type: 3, item_id: 0, amount: Math.round(T("help_reward_gold")) },

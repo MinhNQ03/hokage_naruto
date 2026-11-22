@@ -63,5 +63,14 @@ for (const d of [4, 5, 6]) {
 }
 check(/Kokuo \+ Son Goku \+ Kaguya/.test(CB.lineupName(6, NOW)), "15) tên đội mức 6", CB.lineupName(6, NOW));
 
+// J371 — Chìa vàng (10430) cố định theo mức 0/0/2/3/4/5, như nhau cho mọi người, không nhân hệ số; thua = 0.
+const gk = (c) => ((c || []).find((x) => x.item_id === 10430) || {}).amount || 0;
+[0, 0, 2, 3, 4, 5].forEach((want, i) => {
+  const o = CB.rulesOf({ win: true, diff: i + 1, bossHpPct: 100, rows: [1, 2, 3, 4, 5].map((p) => ({ pid: p, dmg: 1e5 * p, mode: "reward", winBefore: p > 1, helpNo: 0 })) });
+  check(o.every((r) => gk(r.cells) === want), "16) mức " + (i + 1) + ": mỗi người " + want + " chìa vàng (kể cả người thắng lần đầu)", o.map((r) => gk(r.cells)));
+});
+const lose6 = CB.rulesOf({ win: false, diff: 6, bossHpPct: 80, rows: [{ pid: 1, dmg: 9e5, mode: "reward", winBefore: true, helpNo: 0 }, { pid: 2, dmg: 5e5, mode: "reward", winBefore: true, helpNo: 0 }] });
+check(lose6.every((r) => gk(r.cells) === 0), "17) thua: không có chìa vàng", lose6.map((r) => gk(r.cells)));
+
 console.log("\nT371: " + passes + " PASS / " + fails + " FAIL");
 process.exit(fails ? 1 : 0);

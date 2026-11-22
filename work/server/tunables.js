@@ -1118,8 +1118,44 @@ const DEFS = {
   },
   "coboss.reward_key_base": {
     def: 1, min: 0, max: 100, unit: "Chìa khoá",
-    desc: "Hợp Kích: số Chìa khoá Bí Mật (vật phẩm 10430) mỗi trận thắng từ độ khó 3.",
+    desc: "(KHÔNG còn dùng từ J371 — thay bằng reward_gold_key_1..6) Hợp Kích: số Chìa khoá vàng 10430 mỗi trận thắng.",
     src: "work/server/gb_rewards.js (key = 10430) + work/tools/reports/T279_coboss_design.md §3",
+    warn: null,
+  },
+  "coboss.reward_gold_key_1": {
+    def: 0, min: 0, max: 100, unit: "Chìa vàng",
+    desc: "Huyết Nguyệt: số Chìa khóa vàng (10430) MỖI NGƯỜI nhận khi THẮNG độ khó 1 — số CỐ ĐỊNH, không nhân thưởng phòng/lần đầu.",
+    src: "J371 — người dùng 22/11: chìa vàng 0/0/2/3/4/5 theo mức 1–6",
+    warn: null,
+  },
+  "coboss.reward_gold_key_2": {
+    def: 0, min: 0, max: 100, unit: "Chìa vàng",
+    desc: "Huyết Nguyệt: số Chìa khóa vàng (10430) MỖI NGƯỜI nhận khi THẮNG độ khó 2 — số CỐ ĐỊNH, không nhân thưởng phòng/lần đầu.",
+    src: "J371 — người dùng 22/11: chìa vàng 0/0/2/3/4/5 theo mức 1–6",
+    warn: null,
+  },
+  "coboss.reward_gold_key_3": {
+    def: 2, min: 0, max: 100, unit: "Chìa vàng",
+    desc: "Huyết Nguyệt: số Chìa khóa vàng (10430) MỖI NGƯỜI nhận khi THẮNG độ khó 3 — số CỐ ĐỊNH, không nhân thưởng phòng/lần đầu.",
+    src: "J371 — người dùng 22/11: chìa vàng 0/0/2/3/4/5 theo mức 1–6",
+    warn: null,
+  },
+  "coboss.reward_gold_key_4": {
+    def: 3, min: 0, max: 100, unit: "Chìa vàng",
+    desc: "Huyết Nguyệt: số Chìa khóa vàng (10430) MỖI NGƯỜI nhận khi THẮNG độ khó 4 — số CỐ ĐỊNH, không nhân thưởng phòng/lần đầu.",
+    src: "J371 — người dùng 22/11: chìa vàng 0/0/2/3/4/5 theo mức 1–6",
+    warn: null,
+  },
+  "coboss.reward_gold_key_5": {
+    def: 4, min: 0, max: 100, unit: "Chìa vàng",
+    desc: "Huyết Nguyệt: số Chìa khóa vàng (10430) MỖI NGƯỜI nhận khi THẮNG độ khó 5 — số CỐ ĐỊNH, không nhân thưởng phòng/lần đầu.",
+    src: "J371 — người dùng 22/11: chìa vàng 0/0/2/3/4/5 theo mức 1–6",
+    warn: null,
+  },
+  "coboss.reward_gold_key_6": {
+    def: 5, min: 0, max: 100, unit: "Chìa vàng",
+    desc: "Huyết Nguyệt: số Chìa khóa vàng (10430) MỖI NGƯỜI nhận khi THẮNG độ khó 6 — số CỐ ĐỊNH, không nhân thưởng phòng/lần đầu.",
+    src: "J371 — người dùng 22/11: chìa vàng 0/0/2/3/4/5 theo mức 1–6",
     warn: null,
   },
   "coboss.reward_key_min_diff": {
