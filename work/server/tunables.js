@@ -547,6 +547,48 @@ const DEFS = {
     src: "work/server/handlers/zz_modes.js towerVcRows; J359",
     warn: null,
   },
+  "tower_vc.reward_step": {
+    def: 10, min: 1, max: 1000, step: 1, unit: "tầng",
+    desc: "Tháp Vô Cực: cứ mỗi bấy nhiêu tầng quà rương (vàng + vật phẩm, KHÔNG gồm KC) tăng một bậc.",
+    src: "work/server/handlers/zz_modes.js towerVcMul; J377",
+    warn: null,
+  },
+  "tower_vc.reward_grow": {
+    def: 0.25, min: 0, max: 10, step: 0.05, unit: "lần / bậc",
+    desc: "Tháp Vô Cực: mỗi bậc tầng cộng thêm bấy nhiêu lần quà gốc (0.25 = +25%). 0 = quà như config gốc.",
+    src: "work/server/handlers/zz_modes.js towerVcMul; J377",
+    warn: null,
+  },
+  "tower_vc.reward_cap": {
+    def: 3, min: 1, max: 100, step: 0.1, unit: "lần",
+    desc: "Tháp Vô Cực: trần hệ số quà rương (vàng + vật phẩm).",
+    src: "work/server/handlers/zz_modes.js towerVcMul; J377",
+    warn: null,
+  },
+  "tower_vc.key_from": {
+    def: 30, min: 0, max: 100000, step: 1, unit: "tầng",
+    desc: "Tháp Vô Cực: từ tầng này rương có Chìa bạc (item 10420). 0 = tắt.",
+    src: "work/server/handlers/zz_modes.js towerVcKeys; J377 người dùng 22/11",
+    warn: null,
+  },
+  "tower_vc.key_base": {
+    def: 1, min: 0, max: 100, step: 1, unit: "Chìa bạc",
+    desc: "Tháp Vô Cực: số Chìa bạc ở tầng key_from. Số chìa = min(cap, base + floor((tầng-from)/step)).",
+    src: "work/server/handlers/zz_modes.js towerVcKeys; J377",
+    warn: null,
+  },
+  "tower_vc.key_step": {
+    def: 20, min: 1, max: 1000, step: 1, unit: "tầng",
+    desc: "Tháp Vô Cực: cứ mỗi bấy nhiêu tầng (tính từ key_from) thêm 1 Chìa bạc.",
+    src: "work/server/handlers/zz_modes.js towerVcKeys; J377",
+    warn: null,
+  },
+  "tower_vc.key_cap": {
+    def: 5, min: 0, max: 100, step: 1, unit: "Chìa bạc",
+    desc: "Tháp Vô Cực: trần Chìa bạc mỗi rương tầng.",
+    src: "work/server/handlers/zz_modes.js towerVcKeys; J377",
+    warn: null,
+  },
   "tower_ex.pumpkin": {
     def: 5, min: 0, max: 100000, unit: "Bí đỏ / ải",
     desc: "Số Bí đỏ (item 10140) trong rương MỖI ải của Tháp mở rộng (độ khó 11-14); ải chưa có dòng Bí thì thêm. 0 = bỏ Bí đỏ khỏi rương.",

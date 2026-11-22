@@ -726,19 +726,37 @@ function towerVcPumpkin(layer, cfg) {
   if (!(base > 0)) return 0;
   return Math.min(Number(cfg.pumpkin_cap) || 0, base + Math.floor((Math.max(1, Number(layer) || 1) - 1) / step));
 }
+// J377: quà tăng theo bậc tầng (vàng + vật phẩm type 1/2/7; KC type 5 giữ nguyên) và Chìa bạc từ tầng `key_from`.
+function towerVcMul(layer, cfg) {
+  const step = Math.max(1, Number(cfg.reward_step) || 1), grow = Math.max(0, Number(cfg.reward_grow) || 0);
+  const cap = Math.max(1, Number(cfg.reward_cap) || 1);
+  return Math.min(cap, 1 + grow * Math.floor((Math.max(1, Number(layer) || 1) - 1) / step));
+}
+function towerVcKeys(layer, cfg) {
+  const from = Number(cfg.key_from) || 0, base = Number(cfg.key_base) || 0, L = Number(layer) || 0;
+  if (!(from > 0) || !(base > 0) || L < from) return 0;
+  return Math.min(Number(cfg.key_cap) || 0, base + Math.floor((L - from) / Math.max(1, Number(cfg.key_step) || 1)));
+}
 function towerVcRows(rows, layer, cfg) {
-  const n = towerVcPumpkin(layer, cfg);
+  const n = towerVcPumpkin(layer, cfg), k = towerVcKeys(layer, cfg), mul = towerVcMul(layer, cfg);
   const out = [];
   for (const r of rows || []) {
-    if (Number(r.type) === 1 && Number(r.item_id) === 10140) continue;
-    out.push({ type: r.type, item_id: r.item_id, amount: r.amount });
+    const t = Number(r.type), id = Number(r.item_id);
+    if (t === 1 && (id === 10140 || id === 10420)) continue;
+    const scale = t === 4 || t === 1 || t === 2 || t === 7;
+    out.push({ type: r.type, item_id: r.item_id, amount: scale ? Math.max(1, Math.round((Number(r.amount) || 0) * mul)) : r.amount });
   }
   if (n > 0) out.push({ type: 1, item_id: 10140, amount: n });
+  if (k > 0) out.push({ type: 1, item_id: 10420, amount: k });
   return out;
 }
 const towerVcCfg = () => ({
   pumpkin_base: TUNE.get("tower_vc.pumpkin_base"), pumpkin_step: TUNE.get("tower_vc.pumpkin_step"),
   pumpkin_cap: TUNE.get("tower_vc.pumpkin_cap"),
+  reward_step: TUNE.get("tower_vc.reward_step"), reward_grow: TUNE.get("tower_vc.reward_grow"),
+  reward_cap: TUNE.get("tower_vc.reward_cap"),
+  key_from: TUNE.get("tower_vc.key_from"), key_base: TUNE.get("tower_vc.key_base"),
+  key_step: TUNE.get("tower_vc.key_step"), key_cap: TUNE.get("tower_vc.key_cap"),
 });
 
 // ---------- Treasure mining / plunder (PlunderVo) ----------
@@ -1067,6 +1085,11 @@ module.exports = {
     const chapter = noEndStart(d) + s.layer;
     const boxId = S.chapterBoxId(chapter) || 0;
     let rows = boxId ? S.boxDropRows(boxId) : [];
+    // J377: config chỉ có rương tầng 1..200 (85201+ rỗng) ⇒ Tháp Vô Cực lặp lại chu kỳ 200 tầng.
+    if (!rows.length && isTowerVc(d)) {
+      const b2 = S.chapterBoxId(noEndStart(d) + ((s.layer - 1) % 200) + 1);
+      rows = b2 ? S.boxDropRows(b2) : [];
+    }
     if (isTowerEx(d)) rows = towerExRows(rows, towerExCfg());
     else if (isTowerVc(d)) rows = towerVcRows(rows, s.layer, towerVcCfg());
     S.giveRewards(rows, "box");

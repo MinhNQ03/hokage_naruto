@@ -64,6 +64,21 @@ const pump = (rows) => (rows || []).filter((r) => Number(r.type) === 1 && Number
   check(!r0.ob.error && r0.p === 0 && pump(r0.ob.rewards) === 0, "base=0 ⇒ không có Bí");
   check(clientPumpkin(7, { pumpkin_base: 0, pumpkin_step: 5, pumpkin_cap: 15 }) === 0, "client base=0 ⇒ 0");
   await setTune({});
+  // J377: Chìa bạc từ tầng 30 (+1 mỗi 20 tầng, tối đa 5) + quà vàng/vật phẩm +25% mỗi 10 tầng (tối đa ×3), KC giữ nguyên.
+  const cfg2 = handlers.NoEndTowerInfo([10]).tower_vc;
+  const sumT = (rows, t, id) => (rows || []).filter((r) => Number(r.type) === t && (id == null || Number(r.item_id) === id)).reduce((a, r) => a + Number(r.amount), 0);
+  const raw = (L) => S.boxDropRows(S.chapterBoxId(85000 + ((L - 1) % 200) + 1));
+  const keyExp = { 1: 0, 29: 0, 30: 1, 49: 1, 50: 2, 89: 3, 110: 5, 205: 5 };
+  const mulExp = { 1: 1, 10: 1, 11: 1.25, 30: 1.5, 81: 3, 205: 3 };
+  for (const L of [1, 10, 11, 29, 30, 49, 50, 81, 89, 110, 205]) {
+    const r = openLayer(10, L), rows = r.ob.rewards, base = raw(L);
+    if (keyExp[L] != null) check(sumT(rows, 1, 10420) === keyExp[L], `tầng ${L} ⇒ ${keyExp[L]} Chìa bạc (nhận ${sumT(rows, 1, 10420)})`);
+    if (mulExp[L] != null && sumT(base, 4) > 0) check(sumT(rows, 4) === Math.round(sumT(base, 4) * mulExp[L]), `tầng ${L} vàng ×${mulExp[L]} = ${sumT(rows, 4)}`);
+    check(sumT(rows, 5) === sumT(base, 5), `tầng ${L} KC giữ nguyên ${sumT(base, 5)}`);
+    check(rows.length > 0, `tầng ${L} rương không rỗng`);
+    const cl = proto.towerVcRows(base, L, cfg2);
+    check(JSON.stringify(cl) === JSON.stringify(rows), `tầng ${L} client == server`);
+  }
   console.log(fails ? `FAIL ${fails}` : "ALL PASS");
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
