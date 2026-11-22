@@ -553,3 +553,7 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Test: click t373_lsv_chat_server 6/6 (Chrome slot 43), t12d_chat_channels 40/0, t11g_chat 20/0; t12d_chat_static 1 đỏ có sẵn (trường coboss_* J370). Waydroid PASS: rel70 reports/native/1.0.7.96.md (để chưa commit).
 - Gói nóng 1.0.7.96 = rel70 release/1.0.7.96 34cc59c7 (.95 + 1 tệp, 251 khoá). Web --web-only từ master a9add86d. Lùi: hotfix.sh --rollback --lang vn.
 - wd_check.sh: ngưỡng màu nút hộp "dữ liệu di động" nới b<130 (trước kẹt 6 phút không bấm Xác nhận).
+
+## 22/11 khuya — J376 ĐÃ PHÁT (web + iOS/Android 1.0.7.97)
+- Web lệch màn (Windows: vào game rồi cửa sổ phóng to ⇒ hở đen phải / mất nửa phải): main.js web chốt khung theo tỉ lệ lúc vào (960..1386×640) + SHOW_ALL ⇒ đổi cỡ chỉ co giãn nguyên khung. Probe CDP 7 cỡ: winSize == WINSIZE, click trúng nút, EditBox DOM hết lệch. Web --web-only từ master 94abf930.
+- Hướng dẫn kẹt step 11 (user 155, Hagoromo có kỹ năng thiên phú ⇒ ô "+" bước 18 rơi vào icon Susanoo): chạm ô hướng dẫn chốt step 12. Gói nóng 1.0.7.97 = rel70 release/1.0.7.97 bb028e6d (.96 + GameGuide.js, 252 khoá). Waydroid PASS reports/native/1.0.7.97.md (chưa commit). Lùi: hotfix.sh --rollback --lang vn.

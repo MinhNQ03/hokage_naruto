@@ -347,3 +347,4 @@ J338: làm mới Tháp Vô Cực/Tháp Mở rộng 1 lượt/THÁNG theo `reset_
 - 2026-11-22 J372: tên bang 8→15 ký tự (client vn đã 15; 'ERROR 403' bị chặn vì 9 ký tự); lượt Đấu trường ĐÃ MUA không CD 10 phút (arena.bought_left, J365 chỉ xoá CD lúc mua ⇒ web vẫn CD từ trận mua thứ 2). t1c PASS; t11c 18/7, t12j 48/2 đỏ y hệt code cũ. ĐÃ PHÁT server 3702c69e (chỉ server).
 - 2026-11-22 J372b: lượt mua không CD mọi chế độ (cd073e59), wd_check.sh vào master + tự đồng bộ (092a0a1e). ĐÃ PHÁT server + web + gói nóng 1.0.7.95.
 - J373 (22/11): chat Liên server hiện [S<số>] trước tên (client); phát web + hotfix 1.0.7.96; click t373 6/6, Waydroid PASS.
+- J376 (22/11): web SHOW_ALL chốt khung khi đổi cỡ cửa sổ + hướng dẫn bước 18 chốt step 12 (user 155). Web + 1.0.7.97.
