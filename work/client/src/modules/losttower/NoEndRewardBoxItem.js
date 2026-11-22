@@ -20,6 +20,8 @@ var NoEndRewardBoxItem = cc.Layer.extend({
     towerVcRows : function (rows, layer, cfg) {
         var base = Number(cfg.pumpkin_base) || 0, step = Math.max(1, Number(cfg.pumpkin_step) || 1);
         var n = base > 0 ? Math.min(Number(cfg.pumpkin_cap) || 0, base + Math.floor((Math.max(1, Number(layer) || 1) - 1) / step)) : 0;
+        var pmf = Number(cfg.pumpkin_mul_from) || 0, pm = Number(cfg.pumpkin_mul) || 1;
+        if (n > 0 && pmf > 0 && Math.max(1, Number(layer) || 1) >= pmf && pm > 0) n = Math.round(n * pm);   // J377b
         // J377: cùng phép server towerVcMul/towerVcKeys — quà tăng theo bậc tầng (trừ KC) + Chìa bạc từ tầng key_from.
         var L = Math.max(1, Number(layer) || 1);
         var mul = Math.min(Math.max(1, Number(cfg.reward_cap) || 1), 1 + Math.max(0, Number(cfg.reward_grow) || 0) * Math.floor((L - 1) / Math.max(1, Number(cfg.reward_step) || 1)));

@@ -547,6 +547,18 @@ const DEFS = {
     src: "work/server/handlers/zz_modes.js towerVcRows; J359",
     warn: null,
   },
+  "tower_vc.pumpkin_mul_from": {
+    def: 30, min: 0, max: 100000, step: 1, unit: "tầng",
+    desc: "Tháp Vô Cực: từ tầng này số Bí đỏ mỗi rương nhân ×pumpkin_mul (ải bắt đầu khó, đa số dừng 30-40). 0 = tắt.",
+    src: "work/server/handlers/zz_modes.js towerVcPumpkin; J377b người dùng 22/11",
+    warn: null,
+  },
+  "tower_vc.pumpkin_mul": {
+    def: 2, min: 0, max: 100, step: 0.1, unit: "lần",
+    desc: "Tháp Vô Cực: hệ số nhân Bí đỏ từ tầng pumpkin_mul_from (làm tròn). 1 = không nhân.",
+    src: "work/server/handlers/zz_modes.js towerVcPumpkin; J377b",
+    warn: null,
+  },
   "tower_vc.reward_step": {
     def: 10, min: 1, max: 1000, step: 1, unit: "tầng",
     desc: "Tháp Vô Cực: cứ mỗi bấy nhiêu tầng quà rương (vàng + vật phẩm, KHÔNG gồm KC) tăng một bậc.",

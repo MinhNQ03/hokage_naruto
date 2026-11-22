@@ -41,12 +41,12 @@ const pump = (rows) => (rows || []).filter((r) => Number(r.type) === 1 && Number
   check(cfg && cfg.pumpkin_base === 1 && cfg.pumpkin_step === 5 && cfg.pumpkin_cap === 15, "NoEndTowerInfo(10).tower_vc = 1/5/15");
   check(!handlers.NoEndTowerInfo([11]).tower_vc, "d=11 không có tower_vc");
   // Trạng thái bắt đầu layer 0; n lần thắng ⇒ s.layer = n (rương ải start+n) ⇒ tầng L = L lần thắng.
-  const exp = (layer) => Math.min(15, 1 + Math.floor((layer - 1) / 5));
-  for (const L of [1, 5, 6, 71, 120]) {
+  const exp = (layer) => { const n = Math.min(15, 1 + Math.floor((layer - 1) / 5)); return layer >= 30 ? n * 2 : n; };
+  for (const L of [1, 5, 6, 29, 30, 35, 40, 71, 120]) {
     const r = openLayer(10, L);
     check(!r.ob.error && r.p === exp(L) && pump(r.ob.rewards) === exp(L) && clientPumpkin(L, cfg) === exp(L), `tầng ${L} ⇒ ${exp(L)} Bí (nhận ${r.p}, client ${clientPumpkin(L, cfg)})`);
   }
-  const exp1 = { 1: 1, 5: 1, 6: 2, 71: 15, 120: 15, 75: 15, 70: 14 };
+  const exp1 = { 1: 1, 5: 1, 6: 2, 29: 6, 30: 12, 31: 14, 40: 16, 71: 30, 120: 30, 75: 30, 70: 28 };
   for (const L of Object.keys(exp1)) check(clientPumpkin(+L, cfg) === exp1[L], `client tầng ${L} = ${exp1[L]}`);
   // Tổng Bí leo 1→50 và 1→100 (tầng 1..L).
   const sum = (L) => { let t = 0; for (let i = 1; i <= L; i++) t += exp(i); return t; };
@@ -55,7 +55,7 @@ const pump = (rows) => (rows || []).filter((r) => Number(r.type) === 1 && Number
   const r11 = openLayer(11, 3);
   check(!r11.ob.error && r11.p === TUNE.get("tower_ex.pumpkin"), `d=11 vẫn ${TUNE.get("tower_ex.pumpkin")} Bí (nhận ${r11.p})`);
   // Đổi tunables: step 10, cap 4
-  await setTune({ "tower_vc.pumpkin_step": 10, "tower_vc.pumpkin_cap": 4 });
+  await setTune({ "tower_vc.pumpkin_step": 10, "tower_vc.pumpkin_cap": 4, "tower_vc.pumpkin_mul": 1 });
   const r2 = openLayer(10, 41);   // 1+floor(40/10)=5 → cap 4
   check(r2.p === 4, `step=10 cap=4 tầng 41 ⇒ 4 Bí (nhận ${r2.p})`);
   // base = 0 ⇒ tắt

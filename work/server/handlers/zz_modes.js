@@ -724,7 +724,11 @@ const isTowerVc = (d) => Number(d) === 10;
 function towerVcPumpkin(layer, cfg) {
   const base = Number(cfg.pumpkin_base) || 0, step = Math.max(1, Number(cfg.pumpkin_step) || 1);
   if (!(base > 0)) return 0;
-  return Math.min(Number(cfg.pumpkin_cap) || 0, base + Math.floor((Math.max(1, Number(layer) || 1) - 1) / step));
+  const L = Math.max(1, Number(layer) || 1);
+  const n = Math.min(Number(cfg.pumpkin_cap) || 0, base + Math.floor((L - 1) / step));
+  // J377b: từ tầng pumpkin_mul_from (ải bắt đầu khó, đa số dừng 30-40) nhân Bí đỏ ×pumpkin_mul.
+  const from = Number(cfg.pumpkin_mul_from) || 0, mul = Number(cfg.pumpkin_mul) || 1;
+  return from > 0 && L >= from && mul > 0 ? Math.round(n * mul) : n;
 }
 // J377: quà tăng theo bậc tầng (vàng + vật phẩm type 1/2/7; KC type 5 giữ nguyên) và Chìa bạc từ tầng `key_from`.
 function towerVcMul(layer, cfg) {
@@ -753,6 +757,7 @@ function towerVcRows(rows, layer, cfg) {
 const towerVcCfg = () => ({
   pumpkin_base: TUNE.get("tower_vc.pumpkin_base"), pumpkin_step: TUNE.get("tower_vc.pumpkin_step"),
   pumpkin_cap: TUNE.get("tower_vc.pumpkin_cap"),
+  pumpkin_mul_from: TUNE.get("tower_vc.pumpkin_mul_from"), pumpkin_mul: TUNE.get("tower_vc.pumpkin_mul"),
   reward_step: TUNE.get("tower_vc.reward_step"), reward_grow: TUNE.get("tower_vc.reward_grow"),
   reward_cap: TUNE.get("tower_vc.reward_cap"),
   key_from: TUNE.get("tower_vc.key_from"), key_base: TUNE.get("tower_vc.key_base"),

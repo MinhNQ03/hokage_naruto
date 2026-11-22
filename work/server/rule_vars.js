@@ -196,6 +196,8 @@ function build() {
     tower_vc_pumpkin_cap: tune["tower_vc.pumpkin_cap"],
     tower_vc_cap_layer: (Number(tune["tower_vc.pumpkin_cap"]) - Number(tune["tower_vc.pumpkin_base"])) * Number(tune["tower_vc.pumpkin_step"]) + 1,
     // J377: quà tăng theo bậc tầng + Chìa bạc (tunables tower_vc.reward_* / key_*)
+    tower_vc_pumpkin_mul_from: tune["tower_vc.pumpkin_mul_from"],
+    tower_vc_pumpkin_mul: tune["tower_vc.pumpkin_mul"],
     tower_vc_reward_step: tune["tower_vc.reward_step"],
     tower_vc_reward_pct: Math.round(Number(tune["tower_vc.reward_grow"]) * 100),
     tower_vc_reward_cap: tune["tower_vc.reward_cap"],
