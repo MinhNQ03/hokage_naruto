@@ -42,7 +42,7 @@ const LOG = {
 const CAPACITY = 50;
 // Tên bang tối đa 8 ký tự: client đặt maxLength = Cache.maxUnionNameLength (Cache.js:186,
 // CreateUnionView.js:27), server phải chặn cùng con số.
-const NAME_MAX = 8;
+const NAME_MAX = 15; // = Cache.maxUnionNameLength bản vn (Cache.js:215)
 // Bang hội mở ở cấp đội GROUP_OPEN_LV (MainScene.js:2460, ShopNinja.js:371); giá tạo bang
 // CREATE_GROUP_STONE (CreateUnionView.js:49,91) — đọc từ global_var, không ghi cứng.
 const OPEN_LV = () => Number(S.GV.GROUP_OPEN_LV) || 30;

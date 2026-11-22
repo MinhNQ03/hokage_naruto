@@ -187,7 +187,7 @@ const dailyWindows = (st) => dailyBag(st).sp;
 // khi dùng hết, client chặn nút mãi mãi ("Số lần dùng hết", "Đã mua hết lượt hôm nay", "đã bán") —
 // người chơi coi như không vào được chế độ đó nữa. Một chỗ duy nhất reset chúng, cùng mốc 05:00.
 function resetDayCounters(st) {
-  if (st.arena) st.arena.fight_count = 0;
+  if (st.arena) { st.arena.fight_count = 0; st.arena.bought_left = 0; }
   // Lôi Đài (J63/#137): 5 lượt miễn phí/ngày, "5h sáng sẽ làm mới" — ShadowExplain_rule điều 9.
   // Hạng + Xu Kage đã tích là TIẾN ĐỘ nên KHÔNG reset.
   if (st.misc && st.misc.darkArena) st.misc.darkArena.fightCount = 0;
