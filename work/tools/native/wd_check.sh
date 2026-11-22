@@ -1,0 +1,106 @@
+#!/bin/bash
+# wd_check.sh — MỘT lệnh kiểm tính năng trên Waydroid (app vn.hokagenaruto.hf2, mock :33900, schema n39).
+#   bash tools/native/wd_check.sh [--fresh] [--hotfix] [--tunables k=v,k=v] [--skin hero:skin] [--tap tên:x,y[:giây]]... [--preset xmas]
+# Vì sao: mỗi lần test Waydroid lại dò lại các bước (waydroid.sh up XOÁ schema; login bằng tay; lớp đè cũ dính; tunables qua
+# admin API...). Script này gói đúng các bước đã chạy được:
+#   1 tunables (ghi thẳng server_tunables, nhận giá trị today/+30d = ngày game, reset 05:00)   ~1s
+#   2 tài khoản wdtest/wdpass123 (fixture nếu chưa có; --skin cấp+mặc skin)                    ~10s lần đầu
+#   3 mock chạy lại KHÔNG xoá dữ liệu (chỉ --fresh mới dựng lại schema)                        ~5s
+#   4 --hotfix: waydroid.sh hotfix + pm clear app (lớp đè cũ dính)                              ~30s
+#   5 mở app, tự cấp quyền, tự xử Xác nhận tải / đăng nhập wdtest / Vào game tới làng         ~40-90s (có hotfix: +40s tải)
+#   6 mỗi bước chạm: chụp tools/reports/wd/<giờ>/NN_tên.png + soi logcat (SIGSEGV/FATAL = CRASH, lỗi JS = JSERR)
+# Thoát: 0 = sạch, 1 = có JSERR, 2 = CRASH hoặc không vào được làng. Toạ độ cho màn 1854x1048.
+set -u
+HERE=$(cd "$(dirname "$0")" && pwd); W=$(cd "$HERE/../.." && pwd)
+ADB=${ADB:-$HOME/.local/android/platform-tools/adb}; [ -x "$ADB" ] || ADB=adb
+APP=vn.hokagenaruto.hf2; USER_=${WD_USER:-wdtest}; PASS_=${WD_PASS:-wdpass123}; SCHEMA=n39; MOCK=33900; OUT=/tmp/j209-native
+FRESH=0; HOTFIX=0; TUNE=""; SKIN=""; TAPS=(); T0=$(date +%s)
+while [ $# -gt 0 ]; do case "$1" in
+  --fresh) FRESH=1;; --hotfix) HOTFIX=1;; --tunables) TUNE="$TUNE,$2"; shift;; --skin) SKIN="$2"; shift;;
+  --tap) TAPS+=("$2"); shift;;
+  --preset) case "$2" in
+    xmas) TUNE="$TUNE,xmas.enabled=1,xmas.from=today,xmas.to=+30d,xmas.shop_end=+32d,skin.enabled=1"; SKIN=${SKIN:-10190:1}
+      TAPS+=("village:0,0:1" "xmas_icon:1063,190:4" "tab_lich:188,225" "tab_nhiemvu:188,338" "tab_tiemtat:188,452" "tab_vongquay:188,566"
+             "tab_quale:188,680" "tab_duatuyet:188,793" "close:1753,65:2");;
+    *) echo "preset lạ: $2"; exit 3;; esac; shift;;
+  *) echo "tham số lạ: $1"; exit 3;; esac; shift; done
+TS=$(date +%y%m%d_%H%M%S); DIR=$W/tools/reports/wd/$TS; mkdir -p "$DIR" /tmp/claude-1001
+say(){ echo "[wd_check +$(( $(date +%s)-T0 ))s] $*"; }
+export PGDATABASE=ninja_test PGOPTIONS="-c search_path=$SCHEMA,public" GAME_TEST_SCHEMA=$SCHEMA
+nodedb(){ ( cd "$W/server" && node -e "const cfg=require('./db/config.js');const q=(s,a)=>cfg.pool.query(s,a).then(r=>r.rows);(async()=>{$1;process.exit(0)})().catch(e=>{console.error(e.message);process.exit(9)})" ); }
+
+# 2 mock + tài khoản
+have_acc(){ nodedb "console.log((await q(\"select count(*) c from accounts where username=\$1\",['$USER_']))[0].c)" 2>/dev/null; }
+hostip(){ ip=$($ADB shell ip route 2>/dev/null | sed -n 's/^default via \([0-9.]*\).*/\1/p' | head -n1)
+  [ -z "$ip" ] && ip=$($ADB shell ip -4 addr show eth0 2>/dev/null | sed -n 's/.*inet \([0-9.]*\)\/.*/\1/p' | head -n1) && ip="${ip%.*}.1"; printf '%s' "$ip"; }
+if [ $FRESH = 1 ] || ! nodedb "await q('select 1 from accounts limit 1')" >/dev/null 2>&1; then
+  say "dựng schema mới (waydroid.sh up — XOÁ dữ liệu)"; ( unset PGOPTIONS GAME_TEST_SCHEMA; bash "$HERE/waydroid.sh" up | tail -1 )
+fi
+# 1 tunables
+if [ -n "${TUNE#,}" ]; then
+  say "tunables ${TUNE#,}"; TUNE_ARG="${TUNE#,}" nodedb "
+    const ymd=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(), n=Date.now()-5*3600e3;
+    for(const kv of process.env.TUNE_ARG.split(',')){const i=kv.indexOf('=');const k=kv.slice(0,i);let v=kv.slice(i+1);
+      if(v==='today')v=ymd(new Date(n)); else if(/^\+\d+d?$/.test(v))v=ymd(new Date(n+parseInt(v.slice(1))*86400e3));
+      await q('insert into server_tunables(server_id,key,value,reason) values(0,\$1,\$2,\$3) on conflict(server_id,key) do update set value=\$2',[k,Number(v),'wd_check']);}" \
+    || { say "tunables lỗi (schema chưa có? dùng --fresh)"; }
+fi
+
+if [ "$(have_acc)" != 1 ]; then
+  say "tạo $USER_ qua fixture"
+  [ -f "$W/tools/click/.env.39" ] || echo '{"schema":"n39"}' > "$W/tools/click/.env.39"   # fixture đòi file này; schema n39
+  nodedb "await q(\"insert into admin_users(username,pass_hash,role) select 'click_owner','x','owner' where not exists (select 1 from admin_users)\")"
+  ( cd "$W" && node tools/click/fixture.js --slot 39 --user "$USER_" --pass "$PASS_" --lv 40 --gold 1e6 --stone 20000 --vip 8 --guide done \
+      --name WdTest --heroes 10190 --items 10190:3000,10160:25 --json 2>&1 | tail -c 150 )
+fi
+if [ -n "$SKIN" ]; then h=${SKIN%%:*}; s=${SKIN##*:}; say "skin $h:$s mặc cho $USER_"
+  nodedb "await q(\"update characters set data=jsonb_set(data,'{misc,skins}',coalesce(data->'misc'->'skins','{}'::jsonb)||jsonb_build_object('$h',jsonb_build_object('lv',0,'owned',jsonb_build_array($s),'stars',jsonb_build_object('$s',1),'wear',$s))) where account_id=(select id from accounts where username=\$1)\",['$USER_'])"; fi
+say "mock chạy lại (giữ dữ liệu)"; bash "$HERE/waydroid.sh" down >/dev/null 2>&1; sleep 1; ip=$(hostip)
+( cd "$W/server" && exec setsid env MOCK_PORT=$MOCK MOCK_HOST=0.0.0.0 MOCK_TEST=1 MOCK_RESET=0 ${ip:+PUBLIC_HOST="$ip:$MOCK"} HOTFIX_DIR="$OUT/hotfix" node index.js ) >"$OUT/mock.log" 2>&1 &
+echo $! > "$OUT/mock.pid"
+for i in $(seq 40); do curl -sf -o /dev/null -X POST "http://127.0.0.1:$MOCK/auth?api=get_server_list" && break; sleep 0.5; done
+
+# 4 hotfix
+for p in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_AUDIO READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do $ADB shell pm grant $APP android.permission.$p >/dev/null 2>&1; done
+if [ $HOTFIX = 1 ]; then say "hotfix + pm clear"; bash "$HERE/waydroid.sh" hotfix | tail -1; $ADB shell pm clear $APP >/dev/null
+  for p in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_AUDIO; do $ADB shell pm grant $APP android.permission.$p >/dev/null 2>&1; done; fi
+
+# 5 mở app tới làng (nhận diện bằng điểm ảnh + logcat MainScene)
+px(){ $ADB exec-out screencap -p > /tmp/claude-1001/wdc_px.png 2>/dev/null; python3 -c "
+from PIL import Image; im=Image.open('/tmp/claude-1001/wdc_px.png').convert('RGB')
+def o(x,y):
+    r,g,b=im.getpixel((x,y)); return r>120 and r>g and b<90
+print(('L' if o(1000,786) and not o(925,950) else '')+('S' if o(925,950) else '')+('D' if o(1090,655) and o(760,655) else ''))" 2>/dev/null; }
+$ADB shell am force-stop $APP; $ADB logcat -c; $ADB shell am start -n $APP/org.cocos2dx.javascript.StartActivity >/dev/null
+typed=0; in=0; say "mở app"
+for i in $(seq 120); do
+  grep -q "<- Time" "$OUT/mock.log" 2>/dev/null && { in=1; break; }   # mock nhận Time ⇒ client đã vào làng
+  st=$(px)
+  case "$st" in
+    *L*) if [ $typed = 0 ]; then typed=1; say "đăng nhập $USER_"
+           $ADB shell input tap 1070 475; sleep 1; for k in $(seq 20); do $ADB shell input keyevent 67; done; $ADB shell input text "$USER_"; $ADB shell input keyevent 4; sleep 1
+           $ADB shell input tap 1070 580; sleep 1; for k in $(seq 20); do $ADB shell input keyevent 67; done; $ADB shell input text "$PASS_"; $ADB shell input keyevent 4; sleep 1; fi
+         $ADB shell input tap 925 780; sleep 4;;
+    *S*) $ADB shell input tap 925 950; sleep 4;;
+    *D*) $ADB shell input tap 1090 655; sleep 4;;
+    *) sleep 2;;
+  esac
+done
+[ $in = 1 ] || { say "KHÔNG vào được làng"; exit 2; }
+sleep 12   # chờ làng dựng xong (tuyết, icon)
+
+# 6 chạm + chụp + soi log
+CRASH=0; JSERR=0; n=0; RES=""
+check(){ L=$($ADB logcat -d 2>/dev/null); $ADB logcat -c
+  if echo "$L" | grep -qE "SIGSEGV|FATAL EXCEPTION|Fatal signal"; then CRASH=1; echo CRASH; return; fi
+  if echo "$L" | grep "cocos2d-x debug info" | grep -qE "JS: .*(Error|Exception)|TypeError|ReferenceError|Error:"; then JSERR=1
+    echo "$L" | grep "cocos2d-x debug info" | grep -E "JS: .*(Error|Exception)|TypeError|ReferenceError|Error:" | head -2 | cut -c1-200 >> "$DIR/jserr.txt"; echo JSERR; return; fi
+  echo ok; }
+shot(){ n=$((n+1)); f=$(printf '%02d_%s' $n "$1"); bash "$HERE/wd_shot.sh" wdc_$1 >/dev/null 2>&1; cp /tmp/claude-1001/wdc_$1.png "$DIR/$f.png" 2>/dev/null; }
+$ADB logcat -c
+for t in "${TAPS[@]}"; do IFS=: read -r name xy sl <<<"$t"; x=${xy%,*}; y=${xy#*,}
+  [ "$x$y" != 00 ] && $ADB shell input tap $x $y; sleep "${sl:-2.5}"; shot "$name"; r=$(check); RES="$RES$name=$r "
+  [ "$r" = CRASH ] && break; done
+[ ${#TAPS[@]} = 0 ] && { shot village; RES="village=$(check)"; }
+say "KẾT QUẢ: $RES"; echo "ảnh: $DIR"
+[ $CRASH = 1 ] && { say "FAIL: CRASH"; exit 2; }; [ $JSERR = 1 ] && { say "FAIL: lỗi JS (xem $DIR/jserr.txt)"; exit 1; }; say "PASS"; exit 0

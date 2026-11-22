@@ -46,6 +46,16 @@ var Xmas = {
         scene.addChild(lb, 100001);
         lb.runAction(cc.sequence(cc.delayTime(1.8), cc.fadeOut(0.5), cc.removeSelf()));
     },
+    // Ẩn nhãn "×N" tự vẽ của ActiveItem (khi bảng tự ghi số lượng to, rõ hơn bên cạnh icon).
+    hideAmount: function (cell) {
+        try {
+            var ch = cell ? cell.getChildren() : [];
+            for (var i = 0; i < ch.length; i++) {
+                var str = ch[i] && ch[i].getString ? String(ch[i].getString()) : '';
+                if (str.charAt(0) === '×') ch[i].setVisible(false);
+            }
+        } catch (e) {}
+    },
     touchHit: function (node, touch) {
         try {
             for (var n = node; n; n = n.getParent ? n.getParent() : null) {
@@ -757,10 +767,12 @@ var XmasHub = BaseLayer.extend({
             (function (t, yy) {
                 self.panel(740, yy, 330, 42, 2);
                 self.label(t.rank_start === t.rank_end ? 'Hạng ' + t.rank_start : 'Hạng ' + t.rank_start + '-' + t.rank_end, 612, yy, 14, cc.color(255, 230, 170), null, 80).setAnchorPoint(0, 0.5);
+                // Icon căn GIỮA hàng, số lượng (gọn "8k") ngay bên phải icon; ẩn số nhỏ của ActiveItem (trùng, lòi khỏi hàng).
                 for (var z = 0; z < t.items.length && z < 3; z++) {
-                    var it = t.items[z];
-                    self.reward(it, 712 + z * 78 - 14, yy - 14, 0.3);
-                    self.label('×' + Xmas.gold(it.amount).replace('k', 'k'), 712 + z * 78 + 28, yy, 13, cc.color(236, 244, 255), null, 50);
+                    var it = t.items[z], ix = 694 + z * 76;
+                    var cell = self.reward(it, ix, yy, 0.34);
+                    Xmas.hideAmount(cell);
+                    self.label('×' + Xmas.gold(it.amount), ix + 19, yy, 15, cc.color(255, 240, 200), null, 52).setAnchorPoint(0, 0.5);
                 }
             })(rw[q], 388 - q * 46);
         }

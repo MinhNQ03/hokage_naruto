@@ -90,8 +90,15 @@ const tabShot = async (c, shots, key, name) => {
   result.check("[Quà Lễ] bấm 40$ ⇒ CreateOrder", /CreateOrder/.test(JSON.stringify(r6.cmds || [])), JSON.stringify(r6.cmds || []));
   await lib.shot(c, path.join(shots, "5b_vi_thieu.png"));
 
+  // 5c) ĐUA TUYẾT: bấm tab thật (tab tự gọi XmasRace)
+  await ev(c, "(function(){var n=0;(function walk(p){var s=p.getChildren().slice();for(var i=0;i<s.length;i++){if(s[i] instanceof WalletPayView){s[i].removeFromParent(true);n++;}else walk(s[i]);}})(cc.director.getRunningScene());return n})()");
+  await ev(c, "(function(){Xmas.view._tab='race';Xmas.view.loadRace();Xmas.view.render();return 1})()");
+  await sleep(2500);
+  labs = await common.labels(c);
+  result.check("[Đua Tuyết] có bảng quà hạng", labs.some((t) => t.indexOf("QUÀ HẠNG") === 0));
+  await lib.shot(c, path.join(shots, "5c_dua_tuyet.png"));
   // 6) Luật + tỉ lệ
-  await ev(c, "(function(){var s=cc.director.getRunningScene().getChildren();for(var i=0;i<s.length;i++)if(s[i] instanceof WalletPayView)s[i].removeFromParent(true);return 1})()");
+  await ev(c, "(function(){var n=0;(function walk(p){var s=p.getChildren().slice();for(var i=0;i<s.length;i++){if(s[i] instanceof WalletPayView){s[i].removeFromParent(true);n++;}else walk(s[i]);}})(cc.director.getRunningScene());return n})()");
   await ev(c, "(function(){Xmas.view.openRule();return 1})()");
   await sleep(1000);
   labs = await common.labels(c);
