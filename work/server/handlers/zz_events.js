@@ -268,7 +268,12 @@ function takeOf(st, n) {
   if (Number(n.type) === 2) return S.addEquip(n.item_id, -n.amount);
   S.charge(PRICE_TYPE[Number(n.type)], n.amount);       // đã kiểm đủ ở vòng trên nên không trả lỗi
 }
-function exchangeClaim(a) {
+// J369 ĐỔI NHANH: `count` = số lượt muốn đổi trong MỘT lệnh (client mới gửi params[2]; client cũ không gửi
+// ⇒ 1 như trước). Kiểm TRỌN N lượt trước khi trừ bất cứ thứ gì (lượt còn lại, VIP, đủ vật phẩm × N) ⇒ không bao
+// giờ đổi dở dang; thiếu thì báo đúng món thiếu với số cần cho N lượt. Hợp lệ ⇒ trừ × N, trao quà × N (gộp số
+// lượng, một lượt push), cộng N vào bộ đếm. Trần EXCHANGE_MAX chặn số lượng vô lý từ gói tự chế.
+const EXCHANGE_MAX = 999;
+function exchangeClaim(a, countArg) {
   const parts = String(a.conditions).split(";");
   const times = Number(parts[0]) || 0;
   const needVip = Number(parts[1]) || 0;
@@ -276,23 +281,26 @@ function exchangeClaim(a) {
     const [type, item_id, amount] = x.split(",").map(Number);
     return needRow({ type, item_id, amount });
   });
+  const count = Math.max(1, Math.min(EXCHANGE_MAX, Math.floor(Number(countArg) || 1)));
   const st = S.getState();
   const bag = ACT.progress(st);
   const done = Number(bag[a.id]) || 0;
   if (times > 0 && done >= times) return E.noUses("đổi ở mục này", false);
+  if (times > 0 && done + count > times) return E.invalidMsg("Mục này chỉ còn " + (times - done) + " lượt đổi");
   if (needVip > 0 && (Number(st.attr.vip_lv) || 0) < needVip) return E.noVip(needVip);
   for (const n of needs) {
-    if (haveOf(st, n) < n.amount) {
+    const want = n.amount * count;
+    if (haveOf(st, n) < want) {
       const price = PRICE_TYPE[Number(n.type)];
-      if (price) return E.money(price, n.amount);
-      if (Number(n.type) === 2) return E.noEquip(n.amount);
-      return E.noItem(n.name, n.amount);
+      if (price) return E.money(price, want);
+      if (Number(n.type) === 2) return E.noEquip(want);
+      return E.noItem(n.name, want);
     }
   }
-  for (const n of needs) takeOf(st, n);
-  grant(parseItems(a.items));
-  bag[a.id] = done + 1;
-  return { process_list: ACT.processList() };
+  for (const n of needs) takeOf(st, Object.assign({}, n, { amount: n.amount * count }));
+  grant(parseItems(a.items).map((r) => Object.assign({}, r, { amount: r.amount * count })));
+  bag[a.id] = done + count;
+  return { process_list: ACT.processList(), exchanged: count };
 }
 
 // T220/J296 Single Recharge: mốc pack_usd NHẬN MIỄN PHÍ khi có một đơn mua gói ≥ giá mốc
@@ -365,7 +373,7 @@ module.exports = {
     const types = Number(a.types);
     // types 100 = dòng "Đang cập nhật" của mục chưa chụp bên trong: client ẩn nút nhận, server cũng chặn.
     if (types === 100) return E.invalid("hoạt động này chỉ để xem, chưa có nội dung để nhận");
-    if (types === 15) return exchangeClaim(a);
+    if (types === 15) return exchangeClaim(a, params[2]);   // J369: params[2] = số lượt đổi nhanh
     if (ACT.packUsdOf(a) > 0) return buyPack(a);
     if (ACT.received()[id]) return E.claimed("phần thưởng hoạt động");
     const cond = String(a.conditions).split(",");

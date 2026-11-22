@@ -1373,7 +1373,11 @@ CoBoss.showNextInvite = function () {
         var touch = cc.Sprite.create(res.Touming_png);
         var item = new cc.MenuItemSprite(touch, touch, cb, self);
         if (touch.width) item.setScale(150 / touch.width, 42 / touch.height);
-        b.addChild(new cc.Menu(item), 1);
+        // J370: cc.Menu mặc định nằm ở TÂM MÀN (winSize/2) ⇒ thiếu setPosition(0,0) thì vùng bấm lệch nửa màn so với
+        // ảnh nút ⇒ VÀO/TỪ CHỐI của popup mời "bấm không ăn" trên web + iOS + Android.
+        var menu = new cc.Menu(item);
+        menu.setPosition(0, 0);
+        b.addChild(menu, 1);
         var lb = new cc.LabelTTF(text, 'Arial', 17);
         lb.setColor(cc.color(255, 234, 190));
         lb.enableStroke(cc.color(52, 10, 12), 2);
@@ -1389,7 +1393,9 @@ CoBoss.showNextInvite = function () {
         var code = inv.code;
         self.invites.shift();
         close();
-        CoBoss.open().request('CoBossJoin', [code]);
+        // J370: Hub vừa mở còn chờ CoBossInfo ⇒ request Join ngay bị chặn "Chờ lệnh trước xong…" (không vào phòng);
+        // joinByCode chờ lệnh đó xong rồi mới Join (và không văng khi chưa đủ cấp: open() trả null).
+        CoBoss.joinByCode(code);
     }, 'chinh');
     mkBtn('TỪ CHỐI', 85, function () {
         var code = inv.code;
