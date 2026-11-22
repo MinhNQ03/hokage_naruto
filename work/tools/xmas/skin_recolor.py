@@ -6,9 +6,11 @@ Chạy: python3 -I work/tools/xmas/skin_recolor.py"""
 import json, os, colorsys, shutil
 from PIL import Image
 R = os.path.join(os.path.dirname(__file__), '../../client/res/character/')
-# Haku Giáng sinh: áo xanh mòng két ⇒ đỏ Noel. Mảnh quần áo (tên đuôi sau 'characterXXXX/').
+# Haku Giáng sinh (khớp ảnh thẻ Gemini): áo xanh mòng két ⇒ TRẮNG tuyết ánh băng, đai lưng ⇒ ĐỎ.
+# Người dùng 22/11: áo đỏ chỉ là đổi màu áo cũ, xấu ⇒ trắng. Mảnh quần áo (tên đuôi sau 'characterXXXX/').
 SKINS = [
-  {'icons': ['10190', '10191'], 'skin': 1, 'hue': (0.47, 0.60), 'to_hue': 0.995, 'sat': 1.15, 'val': 1.05,
+  {'icons': ['10190', '10191'], 'skin': 1, 'hue': (0.47, 0.60), 'to_hue': 0.58, 'white': True,
+   'red': {'yaodai', 'yaodai1', 'faji'}, 'red_hue': 0.995,
    'parts': {'body', 'body1', 'skirt1', 'skirt2', 'arm1', 'arm2', 'leg1', 'leg1a', 'leg2', 'crus1', 'crus2',
              'hand1a', 'hand1b', 'yaodai', 'yaodai1', 'faji'}},
 ]
@@ -29,8 +31,12 @@ for sk in SKINS:
                     r, g, b, a = px[x, y]
                     if a < 10: continue
                     h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
-                    if sk['hue'][0] <= h <= sk['hue'][1] and s >= 0.25:
-                        rr, gg, bb = colorsys.hsv_to_rgb(sk['to_hue'], min(1, s * sk['sat']), min(1, v * sk['val']))
+                    isred = short in sk['red'] or base in sk['red']
+                    if (sk['hue'][0] <= h <= sk['hue'][1] and s >= 0.25) or (isred and s >= 0.15 and v >= 0.12):
+                        if isred:  # đai/nơ: đỏ Noel đậm như ảnh thẻ, nâng sáng mảnh vốn tối (nâu/xanh đậm)
+                            rr, gg, bb = colorsys.hsv_to_rgb(sk['red_hue'], max(0.75, min(1, s * 1.2)), min(1, 0.35 + 0.75 * v))
+                        else:  # trắng: giữ khối sáng-tối (v) nhưng nâng sáng, gần như không màu, ánh xanh băng
+                            rr, gg, bb = colorsys.hsv_to_rgb(sk['to_hue'], s * 0.14, 0.5 + 0.5 * min(1, v * 1.15))
                         px[x, y] = (int(rr * 255), int(gg * 255), int(bb * 255), a); n += 1
         # Skin = MÃ MÔ HÌNH riêng "<icon>s<skin>" (vd 10190s1): skeleton + texture mang TÊN RIÊNG ⇒ bộ nhớ đệm
         # DragonBones (theo tên) không lẫn Haku thường với Haku skin trong cùng trận; mọi chỗ nạp theo mã chạy như cũ.

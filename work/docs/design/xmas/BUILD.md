@@ -38,7 +38,7 @@
 Nhận xét: Bộ GS bị chặn bởi ô lịch 14 (ngày đăng nhập thứ 14) chứ không bởi Tất ⇒ đúng mục tiêu "chăm là có". Nạp vừa dừng ở ~113–136 lượt (nếu đổi thêm Chocolate bằng Tất) ⇒ sát mốc 150 = động lực nạp thêm nhẹ, không ép. Giữ số liệu bản đầu; xem lại sau khi có dữ liệu VPS thật (thu nhập Tất từ nhiệm vụ phụ thuộc người chơi đánh Đấu trường/Tháp thật).
 
 ## Skin Haku Giáng sinh (22/11)
-- Trong trận: mô hình RIÊNG `10190s1`/`10191s1` (tools/xmas/skin_recolor.py: đổi màu mảnh QUẦN ÁO xanh→đỏ Noel từ bộ hình gốc; skeleton+texture tên riêng ⇒ cache DragonBones không lẫn). Ảnh kiểm: skin_haku_models.jpg.
+- Trong trận: mô hình RIÊNG `10190s1`/`10191s1` (tools/xmas/skin_recolor.py: đổi màu mảnh QUẦN ÁO xanh→TRẮNG tuyết, đai+nơ tóc→đỏ (khớp ảnh thẻ Gemini; người dùng 22/11 chê áo đỏ) từ bộ hình gốc; skeleton+texture tên riêng ⇒ cache DragonBones không lẫn). Ảnh kiểm: skin_haku_models.jpg.
 - Server gửi `skin` (đang mặc) trong hero view khi `skin.enabled=1` (state.withFriendship); client `Hero.getModelId` chỉ dùng ở BaseCharacter + NumUnit (nạp trận) + SkinView. KHÔNG đổi getHeroAwakenIconId (icon đầu >80 chỗ).
 - hero_skins.json: Haku skin_id 1 "Haku — Đêm Tuyết", Giới hạn (rarity 4), hp5 atk4 def2 mp_def3 cri1 (=15, ngân sách 15–16).
 - Hiệu ứng chiêu: GIỮ băng gốc (đã đúng chủ đề tuyết). Ảnh thẻ/toàn thân/avatar: Gemini đợt 3 (GEMINI_DOT3.txt).
