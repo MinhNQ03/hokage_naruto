@@ -6638,6 +6638,48 @@
         "award_amount_4": 8000,
         "star": 0
       }
+    ],
+    "friendship": [
+      {
+        "atk_inc": 0,
+        "name": "Bộ Giáng Sinh",
+        "hp": 300,
+        "hp_inc": 0,
+        "atk": 0,
+        "mp_cri": 0,
+        "mp_def": 150,
+        "def_inc": 0,
+        "mp_inc": 0,
+        "mp": 0,
+        "heros": "100/760",
+        "mp_def_inc": 0,
+        "cri_inc": 0,
+        "cri": 0,
+        "type": 2,
+        "id": 2012,
+        "def": 0,
+        "mp_cri_inc": 0
+      },
+      {
+        "atk_inc": 0,
+        "name": "Bộ Băng Vương",
+        "hp": 0,
+        "hp_inc": 0,
+        "atk": 150,
+        "mp_cri": 0,
+        "mp_def": 0,
+        "def_inc": 0,
+        "mp_inc": 0,
+        "mp": 0,
+        "heros": "904/760",
+        "mp_def_inc": 0,
+        "cri_inc": 0,
+        "cri": 0,
+        "type": 2,
+        "id": 2013,
+        "def": 150,
+        "mp_cri_inc": 0
+      }
     ]
   },
   "quality_gate": {

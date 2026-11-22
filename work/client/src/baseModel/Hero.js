@@ -1038,6 +1038,16 @@ Hero.getModelId = function(hero) {
     return (w && Hero.SKIN_MODELS[id + "s" + w]) ? id + "s" + w : id;
 };
 
+// J366: hiệu ứng chiêu của skin (res/character/*_effect_<id>s<skin>): chỉ id có trong bảng này mới đổi; thiếu ⇒ giữ id gốc.
+Hero.SKIN_FX = { "1036s1": 1, "1037s1": 1, "1038s1": 1, "1048s1": 1 };
+Hero.getSkinFxId = function(hero, fxId) {
+    try {
+        var w = hero && Number(hero.skinWear);
+        if (w && fxId && Hero.SKIN_FX[fxId + "s" + w]) return fxId + "s" + w;
+    } catch (e) { }
+    return fxId;
+};
+
 Hero.getIconByHeroIdNQuality = function(heroId, quality) {
     var heroConfig = Config.hero[parseInt(heroId)];
     if (!heroConfig) return null;

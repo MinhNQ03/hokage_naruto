@@ -117,6 +117,11 @@ var FriendshipView = BaseLayer.extend({
 
                 for(var u = 0; u < hero_id_arr.length; u++) {
                     var itemId = hero_id_arr[u];
+                    // J366: khung động 901+ (vd 904 Bộ Băng Vương) không có trong Config.item ⇒ sở hữu theo LbReward (lb_owned)
+                    if(!Config.item[itemId]) {
+                        try { if(typeof LbReward !== "undefined" && LbReward.owns("frame", Number(itemId))) getHeros_arr.push(itemId); } catch(e) {}
+                        continue;
+                    }
                     if(Config.item[itemId].quality == 1) // vip头像
                     {
 

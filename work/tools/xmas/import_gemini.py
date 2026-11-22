@@ -3,7 +3,9 @@
 Chạy: python3 -I work/tools/xmas/import_gemini.py [thư_mục]"""
 import os, sys
 from PIL import Image
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser('~/Pictures/xmas_gemini')
+SKIN = '--skin' in sys.argv
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
+SRC = args[0] if args else os.path.expanduser('~/Pictures/xmas_gemini')
 OUT = os.path.join(os.path.dirname(__file__), '../../client/res/xmas')
 SIZE = {'hub_bg': (1024, 576), 'panel9': (300, 200), 'btn_red': (220, 64), 'btn_gold': (220, 64), 'btn_gray': (220, 64),
   'tab_on': (180, 58), 'tab_off': (180, 58), 'cell_lock': (120, 140), 'cell_ready': (120, 140), 'cell_done': (120, 140),
@@ -42,6 +44,29 @@ def key(im):
     im = im.crop((xs[0], ys[0], xs[-1] + 1, ys[-1] + 1))
     # xoá điểm đục lẻ còn sót sát mép (dấu ✦ nằm trong khung cắt)
     return im
+def unwatermark(im, n=170):
+    # Xoá dấu ✦ Gemini ở góc dưới phải: mỗi hàng quét từ mép phải vào, tô màu nền đo được cho tới khi gặp nét viền TỐI (lum<90) của vật thể ⇒ lông/viền không bị đụng.
+    im = im.convert('RGBA'); M = bgcolor(im); px = im.load(); w, h = im.size
+    for y in range(h - n, h):
+        for x in range(w - 1, w - n - 1, -1):
+            r, g, b, a = px[x, y]
+            if (r * 299 + g * 587 + b * 114) / 1000 < 90: break
+            px[x, y] = M + (255,)
+    return im
+def skin_main():
+    OUTS = os.path.join(os.path.dirname(__file__), '../../client/res/skin_art')
+    os.makedirs(OUTS, exist_ok=True)
+    def load(n): return unwatermark(Image.open(os.path.join(SRC, n)))
+    def save(im, path, box):   # vừa khung box, giữ tỉ lệ
+        im = im.copy(); im.thumbnail(box, Image.LANCZOS); im.save(path, optimize=True); print('OK', os.path.relpath(path), im.size)
+    save(key(load('skin_haku_card.png')), os.path.join(OUTS, 'haku_card.png'), (288, 290))
+    save(key(load('skin_haku_head.png')), os.path.join(OUTS, 'haku_head.png'), (128, 128))
+    save(key(load('skin_haku_full.png')), os.path.join(OUTS, 'haku_full.png'), (620, 560))
+    save(key(load('skin_haku_full.png')), os.path.join(OUT, 'skin_haku_full.png'), (300, 420))
+    st = unwatermark(Image.open(os.path.join(SRC, 'set_xmas + set_bangvuong.png'))); w, h = st.size
+    for nm, half in (('set_xmas', st.crop((0, 0, w // 2, h))), ('set_bangvuong', st.crop((w // 2, 0, w, h)))):
+        save(key(half), os.path.join(OUT, nm + '.png'), (120, 120))
+if SKIN: skin_main(); sys.exit(0)
 for f in sorted(os.listdir(SRC)):
     name, ext = os.path.splitext(f)
     if name not in SIZE: print('BỎ QUA (tên lạ):', f); continue

@@ -1,5 +1,5 @@
 [
   {"hero_id":10780,"skin_id":1,"name":"Susanoo Itachi","rarity":2,"theme":"công","event":"","source_text":"Sắp ra mắt","bonus":{"hp":3,"atk":7,"def":0,"mp":0,"mp_def":0,"cri":1,"mp_cri":0},"card":"","preview":"","enabled":false},
   {"hero_id":10780,"skin_id":2,"name":"Susanoo Itachi — Halloween","rarity":4,"theme":"cân bằng","event":"Halloween","source_text":"Sắp ra mắt (sự kiện Halloween)","bonus":{"hp":4,"atk":5,"def":2,"mp":0,"mp_def":2,"cri":2,"mp_cri":0},"card":"","preview":"","enabled":false},
-  {"hero_id":10190,"skin_id":1,"name":"Haku — Đêm Tuyết","rarity":4,"theme":"sinh lực","event":"Giáng Sinh 2026","source_text":"Lễ Hội Tuyết Trắng: quay đủ 150 lượt hoặc Tích Nạp 2.000$","bonus":{"hp":5,"atk":4,"def":2,"mp":0,"mp_def":3,"cri":1,"mp_cri":0},"card":"","preview":"","enabled":true}
+  {"hero_id":10190,"skin_id":1,"name":"Haku — Đêm Tuyết","rarity":4,"theme":"sinh lực","event":"Giáng Sinh 2026","source_text":"Lễ Hội Tuyết Trắng: quay đủ 150 lượt hoặc Tích Nạp 2.000$","bonus":{"hp":5,"atk":4,"def":2,"mp":0,"mp_def":3,"cri":1,"mp_cri":0},"card":"res/skin_art/haku_card.png","preview":"res/skin_art/haku_full.png","enabled":true}
 ]

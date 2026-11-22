@@ -30,7 +30,7 @@ var SkinView = BaseLayer.extend({
         });
     },
     art: function(name, x, top, width, height, parent) {
-        var sprite = cc.Sprite.create("#" + name);
+        var sprite = cc.Sprite.create(/^res\//.test(name) ? name : "#" + name);   // "res/..." = file rời (skin sự kiện), còn lại = frame atlas
         sprite.setAnchorPoint(0, 1);
         sprite.setPosition(x, 1024 - top);
         sprite.setScaleX(width / sprite.width);
@@ -460,7 +460,7 @@ var SkinView = BaseLayer.extend({
             } else {
                 this.fitText(this.ctext(cx, p[1] + 20, p[2] - 30, 22, cardSlot.name || "", this.CREAM, this.DARK, this._cardContent), 22, (p[2] - 30) * 1.9);   // tối đa 2 dòng
                 var cardFrame = cardSlot.card ? String(cardSlot.card).replace(/^#/,"") : "";
-                if (cardFrame && cc.spriteFrameCache.getSpriteFrame(cardFrame)) {
+                if (cardFrame && (/^res\//.test(cardFrame) || cc.spriteFrameCache.getSpriteFrame(cardFrame))) {
                     this.art(cardFrame, cx - 72, 675, 144, 145, this._cardContent);
                 }
                 if (!cardOwned) {
@@ -485,7 +485,7 @@ var SkinView = BaseLayer.extend({
         this._cardContent.addChild(dn, 4);
         if (this._selectedPreview) { this._selectedPreview.removeFromParent(true); this._selectedPreview = null; }
         var frame = slot && slot.preview ? String(slot.preview).replace(/^#/,"") : "";
-        var hasPreview = frame && cc.spriteFrameCache.getSpriteFrame(frame);
+        var hasPreview = frame && (/^res\//.test(frame) || cc.spriteFrameCache.getSpriteFrame(frame));
         if (this._previewIdle) this._previewIdle.setVisible(!hasPreview);
         if (hasPreview) this._selectedPreview = this.art(frame,180,200,310,280);
     },

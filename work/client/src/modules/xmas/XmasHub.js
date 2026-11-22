@@ -15,7 +15,7 @@ var Xmas = {
     num: function (v) { return String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); },
     FILES: ['hub_bg.jpg', 'panel9.png', 'tab_on.png', 'tab_off.png', 'btn_red.png', 'btn_gold.png', 'btn_gray.png',
         'cell_lock.png', 'cell_ready.png', 'cell_done.png', 'cell_big_lock.png', 'cell_big_ready.png', 'cell_big_done.png',
-        'bar_bg.png', 'bar_fill.png', 'tick.png', 'lock.png', 'cur_sock.png', 'cur_choco.png', 'icon_lang.png', 'showcase.png', 'rays.png', 'pack_red.png', 'pack_green.png', 'pack_blue.png', 'pack_gold.png', 'mascot.png'],
+        'bar_bg.png', 'bar_fill.png', 'tick.png', 'lock.png', 'cur_sock.png', 'cur_choco.png', 'icon_lang.png', 'showcase.png', 'rays.png', 'pack_red.png', 'pack_green.png', 'pack_blue.png', 'pack_gold.png', 'mascot.png', 'skin_haku_full.png'],
     // Nạp TRƯỚC toàn bộ ảnh rồi mới dựng Hub: Scale9/Sprite tạo khi texture chưa về (html5 nạp async) bị
     // đặt lại kích thước khi ảnh về ⇒ khung sai cỡ ở lần mở đầu (cùng lớp lỗi CoBoss.preload).
     open: function (tab) {
@@ -133,7 +133,7 @@ var XmasHub = BaseLayer.extend({
          'tick.png': [64, 64], 'lock.png': [48, 48],
         'cur_sock.png': [80, 80], 'cur_choco.png': [80, 80],
         'pack_red.png': [186, 220], 'pack_green.png': [186, 220], 'pack_blue.png': [186, 220], 'pack_gold.png': [186, 220], 'mascot.png': [300, 400], 'panel9.png': [300, 200],
-        'showcase.png': [360, 150], 'rays.png': [256, 256] },
+        'showcase.png': [360, 150], 'skin_haku_full.png': [182, 420], 'rays.png': [256, 256] },
 
     ctor: function (tab) {
         this._tab = tab || 'cal';
@@ -341,7 +341,8 @@ var XmasHub = BaseLayer.extend({
         this._content.addChild(holder, 7);
         var shown = null;
         if (what.skin) {
-            shown = this.heroHead(what.skin[0], 0, 0, 96, holder);
+            shown = Number(what.skin[0]) === 10190 ? this.pic('skin_haku_full.png', 0, 8, 0, 170, 1, holder) : null;   // Haku Đêm Tuyết: tranh toàn thân
+            if (!shown) shown = this.heroHead(what.skin[0], 0, 0, 96, holder);
             if (!shown) shown = this.label('SKIN', 0, 0, 26, cc.color(255, 220, 140), holder);
         } else if (what.reward) shown = this.reward(what.reward, 0, 6, 1.15, holder);
         this.bob(holder);

@@ -13,6 +13,7 @@ const CFG = {
   901: { kind: "frame", name: "TOP NẠP SERVER" },
   902: { kind: "frame", name: "TOP LỰC CHIẾN" },
   903: { kind: "frame", name: "TOP NẠP" },
+  904: { kind: "frame", name: "Khung Băng Vương" },
   9001: { kind: "head", name: "Avatar Naruto" },
   9002: { kind: "head", name: "Avatar Sasuke" },
   9003: { kind: "head", name: "Avatar Itachi" },
