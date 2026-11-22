@@ -92,6 +92,29 @@ var Xmas = {
         try {
             if (!parent || parent._xmasSnow) return null;
             var root = new cc.Node();
+            // JSB: cc.ParticleSnow không khởi tạo được bằng new + setter (SIGSEGV native, J366 Waydroid) ⇒ native dùng sprite + action.
+            if (cc.sys.isNative) {
+                var one = function (tex, size, life, op) {
+                    var sp = cc.Sprite.create(Xmas.IMG + tex);
+                    if (!sp) return;
+                    var tw = sp.getContentSize().width || size, x = Math.random() * w, d = life * (0.7 + Math.random() * 0.6), y0 = h * Math.random();
+                    sp.setScale(size * (0.6 + Math.random() * 0.8) / tw);
+                    sp.setOpacity(Math.round(255 * op));
+                    sp.setPosition(x, y0);
+                    var fall = function () {
+                        sp.setPosition(x, h + 10);
+                        sp.runAction(cc.sequence(cc.moveTo(d, cc.p(x + (Math.random() - 0.5) * 60, -10)), cc.callFunc(fall)));
+                    };
+                    sp.runAction(cc.sequence(cc.moveTo(d * (y0 + 10) / (h + 20), cc.p(x, -10)), cc.callFunc(fall)));
+                    root.addChild(sp);
+                };
+                var flake = function (tex, n, size, life, op) { for (var i = 0; i < n; i++) one(tex, size, life, op); };
+                flake('snow_dot.png', 25, 6, 9, 0.55);
+                flake('snow_flake.png', 15, 14, 6, 0.9);
+                parent.addChild(root, z || 0);
+                parent._xmasSnow = root;
+                return root;
+            }
             var mk = function (tex, n, size, life, speed, op, sway, scl) {
                 var p = new cc.ParticleSnow();
                 p.setTotalParticles(n);

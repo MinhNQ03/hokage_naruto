@@ -1368,6 +1368,15 @@ var SkillHelper = cc.Class.extend({
             var sk = null;
             try { sk = DragonBonesNode.create("skeleton_" + prefix + "_" + effectId, "texture_" + prefix + "_" + effectId, prefix + "_" + effectId, prefix + "_" + effectId); } catch (e) { sk = null; }
             if (sk) return sk;
+            // J366: trận không nạp sẵn bộ s<skin> (NumUnit preload chỉ biết id gốc) ⇒ nạp nền để lần ra chiêu sau dùng hiệu ứng skin
+            try {
+                var base = "res/character/", stem = prefix + "_" + effectId;
+                if (!SkillHelper._skinFxLoading) SkillHelper._skinFxLoading = {};
+                if (!SkillHelper._skinFxLoading[stem] && cc.loader && cc.loader.load) {
+                    SkillHelper._skinFxLoading[stem] = 1;
+                    cc.loader.load([base + "skeleton_" + stem + ".json", base + "texture_" + stem + ".json", base + "texture_" + stem + ".png"], function() { });
+                }
+            } catch (e1) { }
             effectId = effectId.replace(/s\d+$/, "");
         }
         return DragonBonesNode.create("skeleton_" + prefix + "_" + effectId, "texture_" + prefix + "_" + effectId, prefix + "_" + effectId, prefix + "_" + effectId);
