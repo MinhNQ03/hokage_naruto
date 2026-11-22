@@ -528,6 +528,6 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - 21/11 ~23:40: ĐÃ PHÁT WEB J367 (ẩn tab không đứng trận/AFK, không bị out) — gộp master, hotfix.sh --web-only; web có Game.js J367. Chỉ web (code chặn cc.sys.isNative), gói điện thoại không cần. Chưa kiểm Safari.
 
 ## 22/11 ~11:00 — J368 ĐÃ PHÁT (server + iOS/Android 1.0.7.92 + web)
-- Server update.sh master b03c8370: quà BXH Lực chiến = quà BXH Nạp (7 mốc). Kỳ chốt đầu tiên với quà mới: 00:00 23/11 VN — sáng 23/11 đọc mail `lb_reward_pow_items_2969`/`nap_items_2969` trên prod để xác nhận. Hạng 10 Lực chiến hiện là "DG NPC" (id 16) — chờ người dùng quyết có loại không.
+- Server update.sh master b03c8370: quà BXH Lực chiến = quà BXH Nạp (7 mốc). Kỳ chốt đầu tiên với quà mới: 00:00 23/11 VN — sáng 23/11 đọc mail `lb_reward_pow_items_2969`/`nap_items_2969` trên prod để xác nhận. "DG NPC" (id 16) là NGƯỜI CHƠI THẬT — giữ nguyên. Kiểm sáng 23/11: CHỈ ĐỌC (BEGIN READ ONLY), không ghi gì DB VPS nếu không có lệnh.
 - Gói nóng 1.0.7.92 (rel70 release/1.0.7.92 e04a777a = .91 + Cross3v3View J368b; khác .91 đúng 1 tệp). Waydroid PASS: reports/native/1.0.7.92.md (trận 3v3 thắng trên native). Web --web-only từ master.
 - Waydroid kẹt "Loading 0%" ĐÃ TÌM RA GỐC: số bản lớp đè local = HHMM ⇒ bản dựng muộn hôm trước "mới hơn" ⇒ app không tải lớp đè mới. Sửa: waydroid.sh số bản = phút từ epoch; wd_login.sh force-stop trước + exit 3 khi máy > server; wd_remock.sh theo NATIVE_OUT. Lưu ý db.js --slot 39 trỏ schema c39 — mock Waydroid dùng n39, phải ghi rõ `n39.` trong SQL.
