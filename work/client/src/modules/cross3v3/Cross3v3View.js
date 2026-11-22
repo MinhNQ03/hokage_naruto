@@ -201,7 +201,7 @@ var Cross3v3View = BaseLayer.extend({
                 //     else
                 //         heroIds3 += this._def_id_arr[2][i] + ",";
                 // }
-                Netty.shared().sendPackage(SVRCMD.CrossSet3v3ArenaLineup, [2, heroIdsList[0], heroIdsList[1], heroIdsList[2], heroIdsList[3], heroIdsList[4], heroIdsList[5]||"", heroIdsList[6]||""]);
+                Netty.shared().sendPackage(SVRCMD.CrossSet3v3ArenaLineup, [2, heroIdsList[0], heroIdsList[1], heroIdsList[2]]);  // J368: đúng 3 đội (server từ chối > 3 cột)
             }
 
             this.initBg();
@@ -337,7 +337,9 @@ var Cross3v3View = BaseLayer.extend({
         var challenge_btn = new cc.MenuItemImage(UiRes.button_small_up, UiRes.button_small_down, this.toChallenge, this);
         // J274: bản 3v3 KHÔNG có nút nhận thưởng điểm như 7v7 (CrossShadowView `get_btn`) ⇒ không tham
         // chiếu biến đó nữa (ReferenceError làm chết cả initBg: mất nút Khiêu chiến/Điều chỉnh + updateDef).
-        challenge_btn.setPosition(this._txt_remain.x, -this._bg.height/2 + 50);
+        // J368: thiếu `this._bg.y` (bản 7v7: get_btn.y - 20 = _bg.y - _bg.height/2 + 30) ⇒ nút nằm NGOÀI màn,
+        // người chơi không bấm được "Khiêu chiến" (prod 22/11: chưa ai đánh được trận 3v3 nào).
+        challenge_btn.setPosition(this._txt_remain.x, this._bg.y - this._bg.height/2 + 30);
         NumUnit.initLabelWithStrParser(challenge_btn.width/2, challenge_btn.height/2, challenge_btn, LANSTR.ShadowView_challenge, null,null,null, 0,0,0.5,0.5, gameColor.btn_yellow, 3);
         var menu_challenge = cc.Menu.create(challenge_btn);
         menu_challenge.setPosition(0, 0);
