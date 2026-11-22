@@ -13,6 +13,18 @@
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); W=$(cd "$HERE/../.." && pwd)
 ADB=${ADB:-$HOME/.local/android/platform-tools/adb}; [ -x "$ADB" ] || ADB=adb
+# Chặn bẫy 22/11 (J372): chạy wd_check trong worktree phát hành (rel70) dùng waydroid.sh/wd_login.sh CŨ ở đó
+# (số bản HHMM + SLOT 21) ⇒ lớp đè "không cũ hơn" bản trong máy ⇒ kẹt Loading 0%. Công cụ native LUÔN lấy
+# bản master (src client vẫn của worktree này để dựng lớp đè); thiếu dấu J368 thì dừng, không chạy mò.
+MASTER_NATIVE=${MASTER_NATIVE:-$HOME/Downloads/ninja-worktrees/master/work/tools/native}
+if [ -d "$MASTER_NATIVE" ] && [ "$(cd "$MASTER_NATIVE" && pwd)" != "$HERE" ]; then
+  for f in waydroid.sh wd_login.sh wd_remock.sh wd_shot.sh wd_check.sh; do
+    [ -f "$MASTER_NATIVE/$f" ] || continue
+    cmp -s "$MASTER_NATIVE/$f" "$HERE/$f" || { cp "$MASTER_NATIVE/$f" "$HERE/$f"; echo "[wd_check] đồng bộ $f từ master (bản ở đây cũ)"; }
+  done
+fi
+grep -q 'date +%s) / 60' "$HERE/waydroid.sh" && grep -q 'force-stop' "$HERE/wd_login.sh" && grep -q 'SLOT=${SLOT:-39}' "$HERE/waydroid.sh" \
+  || { echo "[wd_check] DỪNG: waydroid.sh/wd_login.sh thiếu bản sửa J368 (số bản phút-epoch, force-stop, SLOT 39) ⇒ sẽ kẹt Loading 0%"; exit 2; }
 APP=vn.hokagenaruto.hf2; USER_=${WD_USER:-wdtest}; PASS_=${WD_PASS:-wdpass123}; SCHEMA=n39; MOCK=33900; OUT=/tmp/j209-native
 FRESH=0; HOTFIX=0; TUNE=""; SKIN=""; TAPS=(); T0=$(date +%s)
 while [ $# -gt 0 ]; do case "$1" in
@@ -84,11 +96,12 @@ fi
 say "signin $USER_ OK"
 
 # 5 mở app tới làng (nhận diện bằng điểm ảnh + logcat MainScene)
+# J374: hộp 'dữ liệu di động' dò ở y=622 (nền cam trên chữ); y=655 trúng chữ trắng 'Xác nhận'/'Hủy' ⇒ không nhận ra, kẹt 6 phút.
 px(){ $ADB exec-out screencap -p > /tmp/claude-1001/wdc_px.png 2>/dev/null; python3 -c "
 from PIL import Image; im=Image.open('/tmp/claude-1001/wdc_px.png').convert('RGB')
 def o(x,y):
-    r,g,b=im.getpixel((x,y)); return r>120 and r>g and b<90
-print(('L' if o(1000,786) and not o(925,950) else '')+('S' if o(925,950) else '')+('D' if o(1090,655) and o(760,655) else ''))" 2>/dev/null; }
+    r,g,b=im.getpixel((x,y)); return r>120 and r>g and b<130
+print(('L' if o(1000,786) and not o(925,950) else '')+('S' if o(925,950) else '')+('D' if o(1090,622) and o(760,622) else ''))" 2>/dev/null; }
 $ADB shell am force-stop $APP; $ADB logcat -c; $ADB shell am start -n $APP/org.cocos2dx.javascript.StartActivity >/dev/null
 L0=$(wc -l < "$OUT/mock.log" 2>/dev/null || echo 0)   # chỉ xét log SAU lúc mở app (fixture cũng Login/Time ⇒ tưởng đã vào làng)
 typed=0; in=0; say "mở app"
