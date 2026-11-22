@@ -1567,6 +1567,7 @@ NumUnit.prepareLoadingRes = function(bmlist) {
     try {
         var skinned = false;
         for (i in heroIcons) if (String(heroIcons[i]).indexOf("s") > 0) skinned = true;
+        if (skinned && Hero.SKIN_HIT_SNOW) { loadRes.push("res/xmas/snow_flake.png"); loadRes.push("res/xmas/snow_dot.png"); }
         if (skinned && typeof Hero !== "undefined" && Hero.SKIN_FX) {
             for (var fx in Hero.SKIN_FX) if (heroSkillEffects.indexOf(fx) < 0) heroSkillEffects.push(fx);
         }

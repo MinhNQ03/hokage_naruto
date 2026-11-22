@@ -1,6 +1,6 @@
 #!/bin/bash
 # wd_check.sh — MỘT lệnh kiểm tính năng trên Waydroid (app vn.hokagenaruto.hf2, mock :33900, schema n39).
-#   bash tools/native/wd_check.sh [--fresh] [--hotfix] [--tunables k=v,k=v] [--skin hero:skin] [--tap tên:x,y[:giây]]... [--preset xmas]
+#   bash tools/native/wd_check.sh [--fresh] [--reacc] [--hotfix] [--tunables k=v,k=v] [--skin hero:skin] [--tap tên:x,y[:giây]]... [--preset xmas|arena]
 # Vì sao: mỗi lần test Waydroid lại dò lại các bước (waydroid.sh up XOÁ schema; login bằng tay; lớp đè cũ dính; tunables qua
 # admin API...). Script này gói đúng các bước đã chạy được:
 #   1 tunables (ghi thẳng server_tunables, nhận giá trị today/+30d = ngày game, reset 05:00)   ~1s
@@ -18,10 +18,14 @@ FRESH=0; HOTFIX=0; TUNE=""; SKIN=""; TAPS=(); T0=$(date +%s)
 while [ $# -gt 0 ]; do case "$1" in
   --fresh) FRESH=1;; --hotfix) HOTFIX=1;; --tunables) TUNE="$TUNE,$2"; shift;; --skin) SKIN="$2"; shift;;
   --tap) TAPS+=("$2"); shift;;
+  --reacc) REACC=1;;   # đổi tên tài khoản cũ + tạo lại (khi dữ liệu tài khoản test hỏng/thiếu Đấu trường)
   --preset) case "$2" in
     xmas) TUNE="$TUNE,xmas.enabled=1,xmas.from=today,xmas.to=+30d,xmas.shop_end=+32d,skin.enabled=1"; SKIN=${SKIN:-10190:1}
       TAPS+=("village:0,0:1" "xmas_icon:1063,190:4" "tab_lich:188,225" "tab_nhiemvu:188,338" "tab_tiemtat:188,452" "tab_vongquay:188,566"
              "tab_quale:188,680" "tab_duatuyet:188,793" "close:1753,65:2");;
+    arena) TUNE="$TUNE,skin.enabled=1"; SKIN=${SKIN:-10190:1}
+      TAPS+=("village:0,0:1" "dau_truong:1660,380:3" "vao_dau_truong:609,924:3" "khieu_chien:708,894:3" "nut_chien:1665,915:2"
+             "ok_thieu_nguoi:1089,651:3" "tran_3s:0,0:3" "tran_6s:0,0:3" "tran_9s:0,0:0");;
     *) echo "preset lạ: $2"; exit 3;; esac; shift;;
   *) echo "tham số lạ: $1"; exit 3;; esac; shift; done
 TS=$(date +%y%m%d_%H%M%S); DIR=$W/tools/reports/wd/$TS; mkdir -p "$DIR" /tmp/claude-1001
@@ -51,7 +55,7 @@ if [ "$(have_acc)" != 1 ]; then
   [ -f "$W/tools/click/.env.39" ] || echo '{"schema":"n39"}' > "$W/tools/click/.env.39"   # fixture đòi file này; schema n39
   nodedb "await q(\"insert into admin_users(username,pass_hash,role) select 'click_owner','x','owner' where not exists (select 1 from admin_users)\")"
   ( cd "$W" && node tools/click/fixture.js --slot 39 --user "$USER_" --pass "$PASS_" --lv 40 --gold 1e6 --stone 20000 --vip 8 --guide done \
-      --name WdTest --heroes 10190 --items 10190:3000,10160:25 --json 2>&1 | tail -c 150 )
+      --name WdTest --heroes 10190 --items 10190:3000,10160:25 --arena --json 2>&1 | tail -c 150 )
 fi
 if [ -n "$SKIN" ]; then h=${SKIN%%:*}; s=${SKIN##*:}; say "skin $h:$s mặc cho $USER_"
   nodedb "await q(\"update characters set data=jsonb_set(data,'{misc,skins}',coalesce(data->'misc'->'skins','{}'::jsonb)||jsonb_build_object('$h',jsonb_build_object('lv',0,'owned',jsonb_build_array($s),'stars',jsonb_build_object('$s',1),'wear',$s))) where account_id=(select id from accounts where username=\$1)\",['$USER_'])"; fi
@@ -65,6 +69,20 @@ for p in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_AUDIO READ_EXTERNAL_STORA
 if [ $HOTFIX = 1 ]; then say "hotfix + pm clear"; bash "$HERE/waydroid.sh" hotfix | tail -1; $ADB shell pm clear $APP >/dev/null
   for p in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_AUDIO; do $ADB shell pm grant $APP android.permission.$p >/dev/null 2>&1; done; fi
 
+# 4b đăng nhập phải được TRƯỚC khi mở app (22/11: mật khẩu wdtest bị job khác đổi ⇒ app gọi signin 76 lần, kẹt 7 phút).
+signin_ok(){ curl -s --max-time 5 "http://127.0.0.1:$MOCK/auth?api=signin" -d "[\"$USER_\",\"$PASS_\"]" | grep -q '^\[' ; }
+for i in $(seq 20); do curl -s --max-time 2 -o /dev/null "http://127.0.0.1:$MOCK/" && break; sleep 1; done
+if [ "${REACC:-0}" = 1 ] || ! signin_ok; then
+  say "signin $USER_ HỎNG ⇒ đổi tên tài khoản cũ, tạo lại bằng fixture"
+  nodedb "await q(\"update accounts set username=username||'_old'||extract(epoch from now())::int where username=\$1\",['$USER_'])"
+  ( cd "$W" && node tools/click/fixture.js --slot 39 --user "$USER_" --pass "$PASS_" --lv 40 --gold 1e6 --stone 20000 --vip 8 --guide done \
+      --name WdTest --heroes 10190 --items 10190:3000,10160:25 --arena --json 2>&1 | tail -c 150 )
+  if [ -n "$SKIN" ]; then h=${SKIN%%:*}; s=${SKIN##*:}
+    nodedb "await q(\"update characters set data=jsonb_set(data,'{misc,skins}',coalesce(data->'misc'->'skins','{}'::jsonb)||jsonb_build_object('$h',jsonb_build_object('lv',0,'owned',jsonb_build_array($s),'stars',jsonb_build_object('$s',1),'wear',$s))) where account_id=(select id from accounts where username=\$1)\",['$USER_'])"; fi
+  signin_ok || { say "signin vẫn HỎNG — dừng (xem $OUT/mock.log)"; exit 2; }
+fi
+say "signin $USER_ OK"
+
 # 5 mở app tới làng (nhận diện bằng điểm ảnh + logcat MainScene)
 px(){ $ADB exec-out screencap -p > /tmp/claude-1001/wdc_px.png 2>/dev/null; python3 -c "
 from PIL import Image; im=Image.open('/tmp/claude-1001/wdc_px.png').convert('RGB')
@@ -72,9 +90,10 @@ def o(x,y):
     r,g,b=im.getpixel((x,y)); return r>120 and r>g and b<90
 print(('L' if o(1000,786) and not o(925,950) else '')+('S' if o(925,950) else '')+('D' if o(1090,655) and o(760,655) else ''))" 2>/dev/null; }
 $ADB shell am force-stop $APP; $ADB logcat -c; $ADB shell am start -n $APP/org.cocos2dx.javascript.StartActivity >/dev/null
+L0=$(wc -l < "$OUT/mock.log" 2>/dev/null || echo 0)   # chỉ xét log SAU lúc mở app (fixture cũng Login/Time ⇒ tưởng đã vào làng)
 typed=0; in=0; say "mở app"
 for i in $(seq 120); do
-  grep -q "<- Time" "$OUT/mock.log" 2>/dev/null && { in=1; break; }   # mock nhận Time ⇒ client đã vào làng
+  tail -n +$((L0+1)) "$OUT/mock.log" 2>/dev/null | grep -q "<- Time" && { in=1; break; }   # mock nhận Time ⇒ client đã vào làng
   st=$(px)
   case "$st" in
     *L*) if [ $typed = 0 ]; then typed=1; say "đăng nhập $USER_"
@@ -102,5 +121,8 @@ for t in "${TAPS[@]}"; do IFS=: read -r name xy sl <<<"$t"; x=${xy%,*}; y=${xy#*
   [ "$x$y" != 00 ] && $ADB shell input tap $x $y; sleep "${sl:-2.5}"; shot "$name"; r=$(check); RES="$RES$name=$r "
   [ "$r" = CRASH ] && break; done
 [ ${#TAPS[@]} = 0 ] && { shot village; RES="village=$(check)"; }
+# Preset có trận: phải THẬT SỰ vào trận (mock nhận lệnh *Fight*), không thì PASS giả (22/11: tài khoản mới chưa mở Đấu trường ⇒ ảnh "trận" là làng).
+NOBATTLE=0; case " ${TAPS[*]} " in *tran_*) tail -n +$((L0+1)) "$OUT/mock.log" 2>/dev/null | grep -qE "<- (ArenaFight|[A-Za-z]*FightStart|BeginFight)\b" || { NOBATTLE=1; RES="$RES KHÔNG_VÀO_TRẬN"; };; esac
 say "KẾT QUẢ: $RES"; echo "ảnh: $DIR"
+[ $NOBATTLE = 1 ] && { say "FAIL: không vào được trận (xem ảnh)"; exit 2; }
 [ $CRASH = 1 ] && { say "FAIL: CRASH"; exit 2; }; [ $JSERR = 1 ] && { say "FAIL: lỗi JS (xem $DIR/jserr.txt)"; exit 1; }; say "PASS"; exit 0

@@ -1223,6 +1223,14 @@ var SkillHelper = cc.Class.extend({
             }
         }
         while (i++);
+        // J366: skin Haku ⇒ tuyết rơi tại mục tiêu
+        try {
+            var cid2 = action && action.actor && action.actor.id;
+            if (cid2 && typeof SkinHitSnow !== "undefined" && action.target) {
+                var tp = action.target.getCurPosition();
+                SkinHitSnow.burst(FightDataManager.instance().getCharacterById(cid2), action.target, tp);
+            }
+        } catch (e) { }
     },
 
     /**

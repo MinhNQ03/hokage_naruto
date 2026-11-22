@@ -1039,6 +1039,7 @@ Hero.getModelId = function(hero) {
 };
 
 // J366: hiệu ứng chiêu của skin (res/character/*_effect_<id>s<skin>): chỉ id có trong bảng này mới đổi; thiếu ⇒ giữ id gốc.
+Hero.SKIN_HIT_SNOW = { "10190s1": 1, "10191s1": 1 };   // J366: skin có tuyết rơi khi đòn trúng (SkinHitSnow)
 Hero.SKIN_FX = { "1036s1": 1, "1037s1": 1, "1038s1": 1, "1048s1": 1 };
 Hero.getSkinFxId = function(hero, fxId) {
     try {

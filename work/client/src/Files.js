@@ -529,6 +529,7 @@ var jsFiles = [
     "src/modules/battle/BaseCharacter.js",
     "src/modules/battle/FightDataManager.js",
     "src/modules/battle/SkillHelper.js",
+    "src/modules/battle/SkinHitSnow.js",
     "src/modules/battle/FightHudPanel.js",
     "src/modules/battle/ExitBattlePanel.js",
     "src/modules/battle/BattleAvatar.js",

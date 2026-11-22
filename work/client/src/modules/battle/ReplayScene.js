@@ -1073,6 +1073,7 @@ var ReplayScene = cc.Scene.extend({
 
     },
     onExit: function() {
+        try { SkinHitSnow.clear(); } catch (e) { }
         juggler.purge();
         skillJuggler.purge();
         departJuggler.purge();
