@@ -90,7 +90,10 @@ cmd_install() {
 
 cmd_hotfix() {   # lớp đè = client hiện tại so với APK vừa dựng ⇒ sửa JS không cần build lại app
   [ -f "$APK" ] || die "chưa có $APK — chạy build (cần gói gốc để so)"
-  local n; n=$(date +%H%M)
+  # J368: số bản PHẢI tăng đơn điệu. Bản cũ dùng `date +%H%M` ⇒ lớp đè dựng 21:55 hôm trước (…2155) "mới hơn"
+  # lớp đè 10:21 hôm sau (…1021) ⇒ app báo "bản trong máy … không cũ hơn server", KHÔNG tải, chạy lớp đè cũ
+  # thiếu tệp (res/hero_head_kinshiki.plist) ⇒ kẹt "Loading" (21/11, 22/11). Dùng số phút kể từ epoch.
+  local n; n=$(( $(date +%s) / 60 ))
   mkdir -p "$HF"
   HOTFIX_ALLOW_DIRTY=1 $NODE "$ROOT/work/tools/hotfix/make.js" --base "$APK" \
     --version "$VER.$n" --server "$(hostip):$MOCK" --out "$HF" | tail -5

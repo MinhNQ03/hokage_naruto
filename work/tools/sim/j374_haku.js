@@ -36,6 +36,7 @@ rt.ctx.run(`(function(){var P=BattleActionGenerater.prototype;if(P.__j374)return
 const meta = META.map((id) => cand(id, 11));
 const list = [['haku', 10190, 0], ['haku+tf1', 10190, 11], ['haku+tf2', 10190, 12], ['haku+tf1@1', 10190, 11, 1], ['haku+tf2@1', 10190, 12, 1],
   ['toneri+tf1', 10710, 11], ['sasuke+tf1', 10940, 11], ['shisui+tf1', 10610, 11], ['baryon+tf1', 11060, 11], ['10880', 10880, 11]];
+if (opt('ids', '')) for (const id of opt('ids').split(',').map(Number)) list.push(['h' + id, id, 11]);
 const only = opt('only', '') ? opt('only', '').split(',') : null;
 const rows = [];
 for (const [label, id, tf, tlv] of list) {
