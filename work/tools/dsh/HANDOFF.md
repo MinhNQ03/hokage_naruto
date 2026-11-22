@@ -542,3 +542,8 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Client: thẻ 2×2 cỡ gốc lật trang ◀ ▶/vuốt; Byakugo Sakura 10870 vào cả Tháp mở rộng 4 (ghim Hero.heroLimit7 ở Config.js); replay Huyết Nguyệt nạp model Thông Linh Thú (cuộn Thông Linh Thuật 1401xx → 18003–18005) — hết lỗi setPosition null có từ trước, thú hiện hình.
 - Test: coboss 10 bộ 0 FAIL, t371 27/27, t371e (trận thật mức 1→6, 5 người) 81/0, click layout 6/6, Chrome replay mức 6 loi=0. Waydroid PASS (reports/native/1.0.7.94.md, wd_check.sh của J366 chép tạm vào rel70 — chưa merge wd_check.sh vào master).
 - Gói nóng 1.0.7.94 = rel70 release/1.0.7.94 738723fa (.93 + 4 tệp). Lùi: hotfix.sh --rollback --lang vn. Web hotfix.sh --web-only từ master.
+
+## 22/11 tối — J372 ĐÃ PHÁT (server cd073e59 + web + iOS/Android 1.0.7.95)
+- Tên bang 8→15 ký tự (server). Lượt ĐÃ MUA không CD ở Đấu trường/Lôi Đài/LSV 1v1-7v7-3v3/ĐT giới hạn (live_state.chargeFightCd, misc.dayCounts.bought_*).
+- Gói nóng 1.0.7.95 = rel70 release/1.0.7.95 (2c428e94 = .94 + ArenaLimitedView). Waydroid PASS: rel70 reports/native/1.0.7.95.md (để chưa commit — commit báo cáo đổi HEAD ⇒ native-gate chặn).
+- wd_check.sh nay ở master, tự đồng bộ công cụ native từ master + dừng nếu thiếu J368 (rel70 từng dùng waydroid.sh cũ ⇒ kẹt Loading 0%).
