@@ -458,7 +458,7 @@ var SkinView = BaseLayer.extend({
                 this.art("23_lock_icon.png", cx - 26, 688, 52, 64, this._cardContent);
                 this.ctext(cx, 770, p[2] - 20, 26, "Sắp ra mắt", this.CREAM, this.DARK, this._cardContent);
             } else {
-                this.fitText(this.ctext(cx, p[1] + 20, p[2] - 30, 22, cardSlot.name || "", this.CREAM, this.DARK, this._cardContent), 22, (p[2] - 30) * 1.9);   // tối đa 2 dòng
+                this.fitText(this.ctext(cx, p[1] + 20, p[2] - 30, 22, cardSlot.name || "", this.CREAM, this.DARK, this._cardContent), 22, p[2] - 30);   // 1 dòng, thu cỡ chữ (không ngắt giữa từ)
                 var cardFrame = cardSlot.card ? String(cardSlot.card).replace(/^#/,"") : "";
                 if (cardFrame && (/^res\//.test(cardFrame) || cc.spriteFrameCache.getSpriteFrame(cardFrame))) {
                     this.art(cardFrame, cx - 72, 675, 144, 145, this._cardContent);
@@ -487,7 +487,7 @@ var SkinView = BaseLayer.extend({
         var frame = slot && slot.preview ? String(slot.preview).replace(/^#/,"") : "";
         var hasPreview = frame && (/^res\//.test(frame) || cc.spriteFrameCache.getSpriteFrame(frame));
         if (this._previewIdle) this._previewIdle.setVisible(!hasPreview);
-        if (hasPreview) this._selectedPreview = this.art(frame,180,200,310,280);
+        if (hasPreview) this._selectedPreview = this.art(frame,256,170,150,345);
     },
     request: function(command, params) {
         if (this._busy || this._closed) return;

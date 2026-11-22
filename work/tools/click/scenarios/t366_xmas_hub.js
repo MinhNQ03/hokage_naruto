@@ -40,7 +40,7 @@ const tabShot = async (c, shots, key, name) => {
   const op = await act.click(c, "LỄ HỘI TUYẾT", { byLabel: true, wait: 2500 });
   result.check("bấm icon ⇒ gửi XmasInfo", /XmasInfo/.test(JSON.stringify(op.cmds || [])), JSON.stringify(op.cmds || []).slice(0, 200));
   let labs = await common.labels(c);
-  result.check("Hub mở: tiêu đề + 5 tab", ["LỄ HỘI TUYẾT TRẮNG", "LỊCH TUYẾT", "NHIỆM VỤ", "TIỆM TẤT", "VÒNG QUAY", "QUÀ LỄ"].every((t) => labs.indexOf(t) >= 0), labs.slice(0, 20).join(" | "));
+  result.check("Hub mở: tiêu đề + 6 tab", ["LỄ HỘI TUYẾT TRẮNG", "LỊCH TUYẾT", "NHIỆM VỤ", "TIỆM TẤT", "VÒNG QUAY", "QUÀ LỄ", "ĐUA TUYẾT"].every((t) => labs.indexOf(t) >= 0), labs.slice(0, 20).join(" | "));
   result.check("không nhãn undefined/NaN", !labs.some((t) => /undefined|NaN|null/.test(t)), labs.filter((t) => /undefined|NaN|null/.test(t)).join(" | "));
 
   // 1) LỊCH: ô 1 sẵn sàng ⇒ NHẬN

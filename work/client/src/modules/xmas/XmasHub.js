@@ -385,12 +385,12 @@ var XmasHub = BaseLayer.extend({
         this._content.addChild(holder, 7);
         var shown = null;
         if (what.skin) {
-            shown = Number(what.skin[0]) === 10190 ? this.pic('skin_haku_full.png', 0, 8, 0, 170, 1, holder) : null;   // Haku Đêm Tuyết: tranh toàn thân
+            shown = Number(what.skin[0]) === 10190 ? this.pic('skin_haku_full.png', 0, 8, 0, 148, 1, holder) : null;   // Haku Đêm Tuyết: tranh toàn thân
             if (!shown) shown = this.heroHead(what.skin[0], 0, 0, 96, holder);
             if (!shown) shown = this.label('SKIN', 0, 0, 26, cc.color(255, 220, 140), holder);
         } else if (what.reward) shown = this.reward(what.reward, 0, 6, 1.15, holder);
         this.bob(holder);
-        var t = this.label(title, x, y + 136, 18, cc.color(255, 228, 150), null, 220, 8);
+        var t = this.label(title, x, y + 142, 18, cc.color(255, 228, 150), null, 220, 8);
         try { t.enableStroke(cc.color(110, 20, 20), 3); } catch (e) { /* */ }
         if (sub) this.label(sub, x, y - 62, 14, cc.color(210, 230, 255), null, 230, 8);
         return holder;
@@ -682,11 +682,11 @@ var XmasHub = BaseLayer.extend({
         var sv = [];
         for (var k = 0; k < ms.length; k++) sv.push(ms[k].spins);
         var tr = this.track(sv, w.spins, 236, 700);
-        this.bar(606, 168, 700, 16, tr.ratio);
+        this.bar(606, 158, 700, 14, tr.ratio);
         for (var n = 0; n < ms.length; n++) {
             (function (m, x) {
                 x -= 70;
-                self.label(m.spins + ' lượt', x, 188, 13, cc.color(255, 230, 170), null, 80);
+                self.label(m.spins + ' lượt', x, 181, 13, cc.color(255, 230, 170), null, 80);
                 var y = 100;
                 self.pic(m.state === 2 ? 'cell_done.png' : (m.state === 1 ? 'cell_ready.png' : 'cell_lock.png'), x, y, 84, 98, 2);
                 if (m.skin) { if (!self.heroHead(m.skin[0], x, y + 4, 50)) self.label('SKIN', x, y + 4, 16, cc.color(255, 210, 120)); }
