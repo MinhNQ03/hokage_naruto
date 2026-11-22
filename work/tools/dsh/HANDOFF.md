@@ -547,3 +547,9 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Tên bang 8→15 ký tự (server). Lượt ĐÃ MUA không CD ở Đấu trường/Lôi Đài/LSV 1v1-7v7-3v3/ĐT giới hạn (live_state.chargeFightCd, misc.dayCounts.bought_*).
 - Gói nóng 1.0.7.95 = rel70 release/1.0.7.95 (2c428e94 = .94 + ArenaLimitedView). Waydroid PASS: rel70 reports/native/1.0.7.95.md (để chưa commit — commit báo cáo đổi HEAD ⇒ native-gate chặn).
 - wd_check.sh nay ở master, tự đồng bộ công cụ native từ master + dừng nếu thiếu J368 (rel70 từng dùng waydroid.sh cũ ⇒ kẹt Loading 0%).
+
+## 22/11 tối — J373 ĐÃ PHÁT (web + iOS/Android 1.0.7.96) — chat Liên server hiện [S<số>]
+- Client ChatContentItemRender: kênh Liên SV hiện nhãn xanh "[S<source_server>]" trước tên (server vốn đã gửi source_server; trước chỉ hiện khi bấm tên). Không đổi server ⇒ không update.sh.
+- Test: click t373_lsv_chat_server 6/6 (Chrome slot 43), t12d_chat_channels 40/0, t11g_chat 20/0; t12d_chat_static 1 đỏ có sẵn (trường coboss_* J370). Waydroid PASS: rel70 reports/native/1.0.7.96.md (để chưa commit).
+- Gói nóng 1.0.7.96 = rel70 release/1.0.7.96 34cc59c7 (.95 + 1 tệp, 251 khoá). Web --web-only từ master a9add86d. Lùi: hotfix.sh --rollback --lang vn.
+- wd_check.sh: ngưỡng màu nút hộp "dữ liệu di động" nới b<130 (trước kẹt 6 phút không bấm Xác nhận).
