@@ -96,11 +96,12 @@ fi
 say "signin $USER_ OK"
 
 # 5 mở app tới làng (nhận diện bằng điểm ảnh + logcat MainScene)
+# J374: hộp 'dữ liệu di động' dò ở y=622 (nền cam trên chữ); y=655 trúng chữ trắng 'Xác nhận'/'Hủy' ⇒ không nhận ra, kẹt 6 phút.
 px(){ $ADB exec-out screencap -p > /tmp/claude-1001/wdc_px.png 2>/dev/null; python3 -c "
 from PIL import Image; im=Image.open('/tmp/claude-1001/wdc_px.png').convert('RGB')
 def o(x,y):
     r,g,b=im.getpixel((x,y)); return r>120 and r>g and b<130
-print(('L' if o(1000,786) and not o(925,950) else '')+('S' if o(925,950) else '')+('D' if o(1090,655) and o(760,655) else ''))" 2>/dev/null; }
+print(('L' if o(1000,786) and not o(925,950) else '')+('S' if o(925,950) else '')+('D' if o(1090,622) and o(760,622) else ''))" 2>/dev/null; }
 $ADB shell am force-stop $APP; $ADB logcat -c; $ADB shell am start -n $APP/org.cocos2dx.javascript.StartActivity >/dev/null
 L0=$(wc -l < "$OUT/mock.log" 2>/dev/null || echo 0)   # chỉ xét log SAU lúc mở app (fixture cũng Login/Time ⇒ tưởng đã vào làng)
 typed=0; in=0; say "mở app"
