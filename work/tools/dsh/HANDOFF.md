@@ -526,3 +526,8 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Phụ: res/soundeffect/20963.mp3 404 trong trận 7v7 (chưa xử lý).
 - 21/11 ~22:30: ĐÃ PHÁT hotfix 1.0.7.91 iOS/Android (rel70 release/1.0.7.91 ad4f0764; 250 tệp, khác .90 đúng 7 tệp J365). Vượt cổng Waydroid THEO LỜI NGƯỜI DÙNG ("Bỏ qua Waydroid, phát luôn") vì Waydroid kẹt "Loading 0%" sau res/hero_head_kinshiki.plist cả với overlay .90 (1.0.7.1738) đã PASS trước đó ⇒ lỗi môi trường, cần sửa Waydroid (thử khởi động lại máy) trước bản sau. Lùi: hotfix.sh --rollback --lang vn. Bản điện thoại sau dựng từ release/1.0.7.91.
 - 21/11 ~23:40: ĐÃ PHÁT WEB J367 (ẩn tab không đứng trận/AFK, không bị out) — gộp master, hotfix.sh --web-only; web có Game.js J367. Chỉ web (code chặn cc.sys.isNative), gói điện thoại không cần. Chưa kiểm Safari.
+
+## 22/11 ~11:00 — J368 ĐÃ PHÁT (server + iOS/Android 1.0.7.92 + web)
+- Server update.sh master b03c8370: quà BXH Lực chiến = quà BXH Nạp (7 mốc). Kỳ chốt đầu tiên với quà mới: 00:00 23/11 VN — sáng 23/11 đọc mail `lb_reward_pow_items_2969`/`nap_items_2969` trên prod để xác nhận. Hạng 10 Lực chiến hiện là "DG NPC" (id 16) — chờ người dùng quyết có loại không.
+- Gói nóng 1.0.7.92 (rel70 release/1.0.7.92 e04a777a = .91 + Cross3v3View J368b; khác .91 đúng 1 tệp). Waydroid PASS: reports/native/1.0.7.92.md (trận 3v3 thắng trên native). Web --web-only từ master.
+- Waydroid kẹt "Loading 0%" ĐÃ TÌM RA GỐC: số bản lớp đè local = HHMM ⇒ bản dựng muộn hôm trước "mới hơn" ⇒ app không tải lớp đè mới. Sửa: waydroid.sh số bản = phút từ epoch; wd_login.sh force-stop trước + exit 3 khi máy > server; wd_remock.sh theo NATIVE_OUT. Lưu ý db.js --slot 39 trỏ schema c39 — mock Waydroid dùng n39, phải ghi rõ `n39.` trong SQL.
