@@ -935,7 +935,17 @@ const roName = (e) => (typeof e === "string" ? e : e.cmd);
 const roParams = (e) => (typeof e === "string" ? undefined : e.params);
 const roSet = new Set(READ_ONLY.map(roName));
 const exSet = new Set(Object.keys(EXEMPT));
-const all = Object.keys(handlers).sort();
+// --only <Prefix>: chỉ kiểm lệnh tên bắt đầu bằng Prefix (vd --only Xmas) — bỏ qua mọi nhóm/case khác (không sửa 63 lệnh cũ).
+const onlyIdx = process.argv.indexOf("--only"), ONLY = onlyIdx > 0 ? String(process.argv[onlyIdx + 1] || "") : "";
+if (ONLY) {
+  const keep = (n) => String(n).startsWith(ONLY), nm = (e) => (typeof e === "string" ? e : e.cmd);
+  for (let k = CASES.length - 1; k >= 0; k--) if (!keep(CASES[k].cmd)) CASES.splice(k, 1);
+  for (let k = READ_ONLY.length - 1; k >= 0; k--) if (!keep(nm(READ_ONLY[k]))) READ_ONLY.splice(k, 1);
+  for (const k of Object.keys(EXEMPT)) if (!keep(k)) delete EXEMPT[k];
+  for (const k of Object.keys(NOOP_OK)) if (!keep(k)) delete NOOP_OK[k];
+  console.log("--only " + ONLY + ": " + CASES.length + " case, " + READ_ONLY.length + " READ_ONLY (" + READ_ONLY.map(nm).join(",") + "), " + Object.keys(EXEMPT).length + " EXEMPT (" + Object.keys(EXEMPT).join(",") + ")");
+}
+const all = Object.keys(handlers).sort().filter((n) => !ONLY || n.startsWith(ONLY));
 for (const name of all) {
   const n = (caseCmds.has(name) ? 1 : 0) + (roSet.has(name) ? 1 : 0) + (exSet.has(name) ? 1 : 0);
   if (n === 0) fail(name + " — không thuộc nhóm nào (thêm case, READ_ONLY hoặc EXEMPT kèm lý do)");

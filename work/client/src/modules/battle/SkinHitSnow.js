@@ -80,10 +80,12 @@ var SkinHitSnow = {
                     try { S._release(item); left--; if (left <= 0) finish(); } catch (e) { } }; })(it))));
             }
             if (!left) finish();
+            if (left && !S._logged) { S._logged = true; try { cc.log("[snowfx] burst ok n=" + left + " alive=" + S._alive); } catch (e) { } }   // bằng chứng chạy trên máy thật (1 lần/trận)
         } catch (e) { }
     },
     clear: function() {
         var S = SkinHitSnow;
+        S._logged = false;
         try {
             if (S._pool) for (var i = 0; i < S._pool.length; i++) {
                 try { S._pool[i].sp.stopAllActions(); S._pool[i].sp.removeFromParent(true); } catch (e) { }

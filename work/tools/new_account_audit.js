@@ -441,6 +441,7 @@ function receivedBad(d) {
 const NOT_OWN = {
   "trạng thái Đấu Trường Giới Hạn của chính người chơi (tài khoản mới chưa đấu, mua lượt, xoá CD)": ["LimitedArenaInfo"],
   "dữ liệu NPC/đối thủ hoặc bảng xếp hạng (không phải state của tài khoản mới)": [
+    "XmasRace",   // J366: BXH tuần Đua Tuyết (người khác + quà hạng chung server)
     "GetLbRewardTable",   // J360: bảng quà BXH chung server
     "LimitedArenaOpponents", "LimitedArenaRank", "LimitedArenaHistory", "LimitedArenaPlayerInfo",
     "ArenaFightHistory", "ArenaFightHistoryInfo", "MatchFighters",

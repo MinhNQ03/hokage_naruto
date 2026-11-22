@@ -111,6 +111,7 @@ sleep 12   # chờ làng dựng xong (tuyết, icon)
 # 6 chạm + chụp + soi log
 CRASH=0; JSERR=0; n=0; RES=""
 check(){ L=$($ADB logcat -d 2>/dev/null); $ADB logcat -c
+  echo "$L" | grep -c "\[snowfx\] burst ok" >> "$DIR/snowfx.cnt"   # check() chạy trong $(…) ⇒ đếm qua file
   if echo "$L" | grep -qE "SIGSEGV|FATAL EXCEPTION|Fatal signal"; then CRASH=1; echo CRASH; return; fi
   if echo "$L" | grep "cocos2d-x debug info" | grep -qE "JS: .*(Error|Exception)|TypeError|ReferenceError|Error:"; then JSERR=1
     echo "$L" | grep "cocos2d-x debug info" | grep -E "JS: .*(Error|Exception)|TypeError|ReferenceError|Error:" | head -2 | cut -c1-200 >> "$DIR/jserr.txt"; echo JSERR; return; fi
@@ -118,11 +119,17 @@ check(){ L=$($ADB logcat -d 2>/dev/null); $ADB logcat -c
 shot(){ n=$((n+1)); f=$(printf '%02d_%s' $n "$1"); bash "$HERE/wd_shot.sh" wdc_$1 >/dev/null 2>&1; cp /tmp/claude-1001/wdc_$1.png "$DIR/$f.png" 2>/dev/null; }
 $ADB logcat -c
 for t in "${TAPS[@]}"; do IFS=: read -r name xy sl <<<"$t"; x=${xy%,*}; y=${xy#*,}
-  [ "$x$y" != 00 ] && $ADB shell input tap $x $y; sleep "${sl:-2.5}"; shot "$name"; r=$(check); RES="$RES$name=$r "
+  [ "$x$y" != 00 ] && $ADB shell input tap $x $y
+  # Bước "ok_thieu_nguoi" = trận bắt đầu ⇒ quay màn 10 s (bắt hiệu ứng ngắn như tuyết toé ~1 s mà ảnh 3 s/lần bỏ lỡ)
+  # screenrecord không chạy trên Waydroid (file rỗng) ⇒ chụp liên tục ~0,3 s/ảnh trong 9 s
+  [ "$name" = ok_thieu_nguoi ] && ( for k in $(seq -w 1 30); do $ADB exec-out screencap -p > "$DIR/burst_$k.png" 2>/dev/null; done & )
+  sleep "${sl:-2.5}"; shot "$name"; r=$(check); RES="$RES$name=$r "
   [ "$r" = CRASH ] && break; done
 [ ${#TAPS[@]} = 0 ] && { shot village; RES="village=$(check)"; }
 # Preset có trận: phải THẬT SỰ vào trận (mock nhận lệnh *Fight*), không thì PASS giả (22/11: tài khoản mới chưa mở Đấu trường ⇒ ảnh "trận" là làng).
 NOBATTLE=0; case " ${TAPS[*]} " in *tran_*) tail -n +$((L0+1)) "$OUT/mock.log" 2>/dev/null | grep -qE "<- (ArenaFight|[A-Za-z]*FightStart|BeginFight)\b" || { NOBATTLE=1; RES="$RES KHÔNG_VÀO_TRẬN"; };; esac
+if case " ${TAPS[*]} " in *ok_thieu_nguoi*) true;; *) false;; esac; then
+  $ADB logcat -d 2>/dev/null | grep -c "\[snowfx\] burst ok" >> "$DIR/snowfx.cnt"; sf=$(paste -sd+ "$DIR/snowfx.cnt" | bc); say "tuyết toé chạy trên máy: $sf lần (log [snowfx])"; RES="$RES snowfx=$sf"; fi
 say "KẾT QUẢ: $RES"; echo "ảnh: $DIR"
 [ $NOBATTLE = 1 ] && { say "FAIL: không vào được trận (xem ảnh)"; exit 2; }
 [ $CRASH = 1 ] && { say "FAIL: CRASH"; exit 2; }; [ $JSERR = 1 ] && { say "FAIL: lỗi JS (xem $DIR/jserr.txt)"; exit 1; }; say "PASS"; exit 0

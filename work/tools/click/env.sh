@@ -134,7 +134,10 @@ own_pids() {
     [ "$pid" = "$$" ] && continue
     cwd="$(readlink "$d/cwd" 2>/dev/null)" || continue
     case "$cwd" in
-      "$REPO"|"$REPO"/*) echo "$pid" ;;
+      "$REPO"|"$REPO"/*)
+        # 22/11: KHÔNG quét mock Waydroid (slot 39, MOCK_PORT=33900, wd_check.sh) chạy chung clone — env.sh down 41 từng tắt nó giữa trận test.
+        tr '\0' '\n' < "$d/environ" 2>/dev/null | grep -qx 'MOCK_PORT=33900' && continue
+        echo "$pid" ;;
     esac
   done
 }

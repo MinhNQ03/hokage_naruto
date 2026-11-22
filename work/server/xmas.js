@@ -49,7 +49,8 @@ function bag(st, readOnly) {
     x = st.misc.xmas = fresh;
   }
   if (!x.packs) { x.packs = {}; x.packDay = { day: 0, n: {} }; x.packFirst = 0; x.rch = []; x.pity = 0; }
-  if (!x.race) { x.race = {}; x.raceMs = {}; }
+  if (!x.race) x.race = {};
+  if (!x.raceMs) x.raceMs = {};
   if (!x.chocoG) x.chocoG = { day: 0, n: 0 };
   return x;
 }
