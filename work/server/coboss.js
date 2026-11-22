@@ -49,9 +49,10 @@ const serverId = () => Number(S.getState().server_id) || Number(global.__server_
 // Boss tuần: 5 Vĩ thú CÓ SẴN trong ConfigData (guild_boss.js HERO_BASE), xoay theo tuần.
 const BOSS_NAMES = ["Shukaku", "Matatabi", "Isobu", "Son Goku", "Kokuo"];
 const BOSS_IDS = [16101, 16201, 16301, 16401, 16501];
-const DIFFS_ALL = [1, 2, 3, 4];
+const MAX_DIFF = 6;   // J371: độ khó tối đa (1..6)
+const DIFFS_ALL = [1, 2, 3, 4, 5, 6];
 const DIFFS = DIFFS_ALL;   // danh sách độ khó theo tunable `diff_count`: xem diffList()
-const diffList = () => DIFFS_ALL.slice(0, Math.max(1, Math.min(4, Math.round(T("diff_count")))));
+const diffList = () => DIFFS_ALL.slice(0, Math.max(1, Math.min(MAX_DIFF, Math.round(T("diff_count")))));
 const capOf = () => Math.max(1, Math.min(5, Math.floor(T("slots")) || 5, Math.round(T("room_size")) || 5));
 // Ninja được buff tuần: id CÓ trong ConfigData.hero (7 id mở đầu — trong khoảng 6..9 theo thiết kế §3).
 const WEEK_HEROES = [10020, 10030, 10040, 10050, 10060, 10070, 10080];
@@ -90,12 +91,12 @@ function weekInfo(t) {
     heroes, bonus_pct: T("week_bonus_pct"), startsAt: closeAt(now), endsAt: closeAt(now) + 7 * 86400, key: periodKey(now),
   };
 }
-const minMembers = (d) => Math.max(1, Math.round(T("min_members_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))))));
-const diffHp = (d) => T("diff_hp_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))));
-const diffAtk = (d) => T("diff_atk_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))));
+const minMembers = (d) => Math.max(1, Math.round(T("min_members_" + Math.min(MAX_DIFF, Math.max(1, Math.floor(Number(d) || 1))))));
+const diffHp = (d) => T("diff_hp_" + Math.min(MAX_DIFF, Math.max(1, Math.floor(Number(d) || 1))));
+const diffAtk = (d) => T("diff_atk_" + Math.min(MAX_DIFF, Math.max(1, Math.floor(Number(d) || 1))));
 // J356: Odyssey XMAS nhân maxhp + physicDmg/magicDmg + physicDef/magicDef CÙNG hệ số theo độ khó
 // (work/tools/reports/T278/src/odyssey_xmas.js:1211-1228) ⇒ boss khó hơn vừa đánh mạnh hơn vừa TRÂU hơn.
-const diffDef = (d) => T("diff_def_" + Math.min(4, Math.max(1, Math.floor(Number(d) || 1))));
+const diffDef = (d) => T("diff_def_" + Math.min(MAX_DIFF, Math.max(1, Math.floor(Number(d) || 1))));
 
 // Đội boss của trận: 1 đơn vị Vĩ thú (đúng đội hình boss nhóm), máu = boss_hp_base × diff_hp.
 // J356e — ĐỘI BOSS = 2 ĐƠN VỊ, đúng khuôn RAID gốc "Kaguya + Vĩ thú"
@@ -113,11 +114,30 @@ function kaguyaRec(like) {
   return Object.assign({}, rec);
 }
 
+// J371 — ĐỘI BOSS THEO MỨC (bảng dữ liệu). Mức KHÔNG có trong bảng = Vĩ thú của TUẦN (weekInfo) + Kaguya.
+// Người dùng 22/11: mức 5 = Ngũ Vĩ + Kaguya; mức 6 = Lục Vĩ + Kaguya nhưng game CHƯA có mô hình chiến đấu Lục Vĩ
+// (chỉ 5 skeleton client/res/character/skeleton_161x1..16501; Lục Vĩ chỉ là icon thú nuôi beast img 30006) ⇒ tạm
+// Ngũ Vĩ + Tứ Vĩ + Kaguya. Thêm mức 7/8/9 (Lục/Thất/Bát Vĩ…) = thêm 1 dòng ở đây + id vào BOSS_IDS/BOSS_NAMES khi có
+// hero trong ConfigData + skeleton/texture; rồi MAX_DIFF + tunables diff_*_N. KHÔNG dùng Tam Vĩ 16301 trong đội cố
+// định: engine chỉ nhận 1 sát thương/đòn với nó (guild_boss.js J305).
+const DIFF_LINEUP = { 5: [16501], 6: [16501, 16401] };
+const beastName = (id) => BOSS_NAMES[BOSS_IDS.indexOf(Number(id))] || ("#" + id);
+function lineupOf(diff, t) {
+  const fixed = DIFF_LINEUP[Math.floor(Number(diff) || 1)];
+  return (fixed && fixed.length ? fixed : [weekInfo(t).boss.id]).filter((id) => BOSS_IDS.indexOf(Number(id)) >= 0);
+}
+// Cho client (thẻ độ khó, phòng, kết quả): Vĩ thú trước, Kaguya sau — cùng thứ tự đơn vị của bossTeam.
+function lineupView(diff, t) {
+  const out = lineupOf(diff, t).map((id) => ({ id, name: beastName(id) }));
+  if (Number(T("kaguya_enabled"))) out.push({ id: KAGUYA_ID, name: "Kaguya" });
+  return out;
+}
+const lineupName = (diff, t) => lineupView(diff, t).map((u) => u.name).join(" + ");
+
 function bossTeam(diff, t) {
-  const wi = weekIdx(t);
-  const tier = (wi % BOSS_NAMES.length) + 1;
   const pool = Math.max(1, Math.floor(T("boss_hp_base") * diffHp(diff)));   // TỔNG máu cả đội boss
-  const base = GB.teamFor(tier, pool)[0];
+  const bases = lineupOf(diff, t).map((id) => GB.teamFor(BOSS_IDS.indexOf(id) + 1, pool)[0]).filter(Boolean);
+  const base = bases[0];
   if (!base) return [];
   const a = diffAtk(diff);
   const df = diffDef(diff);
@@ -136,8 +156,12 @@ function bossTeam(diff, t) {
   const kg = Number(T("kaguya_enabled")) ? kaguyaRec(base) : null;
   // Thiếu Kaguya trong ConfigData ⇒ Vĩ thú nhận TRỌN máu (tổng máu boss không bao giờ hụt).
   const kaguyaHp = kg ? Math.max(1, Math.floor(pool * share)) : 0;
-  const beastHp = Math.max(1, pool - kaguyaHp);
-  const out = [scale(Object.assign({}, base), beastHp)];
+  // J371: nhiều Vĩ thú ⇒ chia ĐỀU phần máu Vĩ thú (tổng máu đội boss vẫn đúng = pool).
+  const beastAll = Math.max(bases.length, pool - kaguyaHp);
+  const out = bases.map((b, i) => {
+    const hp = i < bases.length - 1 ? Math.floor(beastAll / bases.length) : beastAll - Math.floor(beastAll / bases.length) * (bases.length - 1);
+    return scale(Object.assign({}, b), Math.max(1, hp));
+  });
   if (kg) out.push(scale(kg, kaguyaHp));
   return out;
 }
@@ -318,7 +342,7 @@ function roomOf(sid, pid) {
 function snap(room) {
   const q = quotasOf(room.members.length);
   return {
-    code: room.code, version: room.version, diff: room.diff, open: !!room.open, host: room.host,
+    code: room.code, version: room.version, diff: room.diff, boss_units: lineupView(room.diff, nowSec()), open: !!room.open, host: room.host,
     state: room.state, slots: q, min_members: minMembers(room.diff), autoAt: room.autoAt || 0, battleId: room.battleId || 0, nextReadyAt: room.nextReadyAt || 0,
     members: room.members.map((m, i) => ({
       pid: m.pid, name: m.name, lv: m.lv, ready: !!m.ready, quota: q[i] || 0,
@@ -415,7 +439,7 @@ function info() {
     keys: turns.left, keys_bag: turns.bag, keys_free: turns.free,
     key_item: KEY_SAT_ITEM, key_cost: Math.max(1, Math.round(T("key_cost"))), key_daily: Math.round(T("daily_reward")),
     week: { boss: wk.boss, heroes: wk.heroes, bonus_pct: wk.bonus_pct, endsAt: wk.endsAt, key: wk.key },
-    diffs: diffList().map((d) => ({ id: d, unlocked: unlockedOf(st, d), min_members: minMembers(d), hp_mul: diffHp(d), atk_mul: diffAtk(d), reward: rewardView(d) })),
+    diffs: diffList().map((d) => ({ id: d, unlocked: unlockedOf(st, d), min_members: minMembers(d), boss: lineupView(d, nowSec()), fixed: !!DIFF_LINEUP[d], hp_mul: diffHp(d), atk_mul: diffAtk(d), reward: rewardView(d) })),
     room: room ? snap(room) : null,
     invites: invites.map((x) => ({ code: x.code, from: x.from, boss: (roomByCode(sid, x.code) || {}).boss || wk.boss.name, diff: x.diff, expireAt: x.expireAt })),
     lastBattle: lb ? { battleId: lb.id, at: lb.at, diff: lb.diff, win: !!lb.win, bossHpPct: lb.bossHpPct, received: !!(lb.claimed || {})[st.player.id], rewards: (lb.rewards || {})[st.player.id] || [] } : null,
@@ -481,7 +505,7 @@ function create(params) {
   const room = {
     code: newCode(sid), sid, diff, open, host: Number(st.player.id), state: "wait", version: 0,
     members: [], battleId: 0, autoAt: 0, createdAt: nowSec(), touchedAt: nowSec(), lastReq: 0,
-    boss: weekInfo(nowSec()).boss.name,
+    boss: lineupName(diff, nowSec()),   // J371: mức 5/6 có đội boss cố định
   };
   addMember(room, st);
   bindRoom(sid, room);
@@ -610,6 +634,7 @@ function setDiff(params) {
   if (!unlockedOf(st, diff)) return { fail: E.invalidMsg("Độ khó " + diff + " chưa mở — phải THẮNG độ khó " + (diff - 1) + " trước") };
   if (Number(room.diff) === diff) return { room: snap(room) };
   room.diff = diff;
+  room.boss = lineupName(diff, nowSec());   // J371
   for (const m of room.members) m.ready = false;
   reschedule(room);
   bump(room);
@@ -854,7 +879,7 @@ function prepare(room, reqId) {
   const job = {
     id: nextId(sid), sid, code: room.code, diff, at: t, playAt: t + Math.max(1, Math.round(T("play_delay_sec"))),
     room, atk: flat, def, spans, plan, mode: {}, reqId, seed: (t * 7919) % 2147483647, bossHp: def.reduce((x, r) => x + (Number(r.hp) || 0), 0) || 1,   // J356e — TỔNG máu đội boss (2 đơn vị)
-    bossName: weekInfo(t).boss.name, fightData: "", win: false, bossHpPct: 0,
+    bossName: lineupName(diff, t), fightData: "", win: false, bossHpPct: 0,
   };
   for (const pl of plan) job.mode[pl.m.pid] = pl.mode;
   // J318: ghi trận đang chạy + số trận (seq) để hoàn chìa nếu máy chủ khởi động lại trước khi chốt.
@@ -887,7 +912,7 @@ function unitsOf(job, res) {
 }
 
 function baseCells(diff, win) {
-  const d = Math.max(1, Math.min(4, Math.floor(Number(diff) || 1)));
+  const d = Math.max(1, Math.min(MAX_DIFF, Math.floor(Number(diff) || 1)));
   const cells = [
     { type: 3, item_id: 0, amount: Math.round(T("reward_gold_base") * d) },
     { type: 4, item_id: 0, amount: Math.round(T("reward_stone_base") * d) },
@@ -907,6 +932,8 @@ const helpCells = () => [
 ].filter((c) => c.amount > 0);
 
 
+// J371 — THẮNG: quà CỐ ĐỊNH bằng nhau cho mọi người có sát thương > 0 (không cắt min_share_pct, không × cống hiến/MVP);
+// vẫn cộng lượt đầu tiên, team bonus, full-room. THUA: giữ nguyên (× cống hiến, dưới min_share_pct ⇒ trợ giúp).
 // J318 — LUẬT THƯỞNG THUẦN (test được, không đụng DB). Vào: {win, diff, bossHpPct (% máu boss đã mất),
 // rows:[{pid, dmg, mode, winBefore(đã thắng độ khó này), helpNo}]}. Ra: mỗi dòng thêm share/reason/contrib/
 // points/unlock/first_win/bonus + `cells` (quà, số hiệu ActiveItem).
@@ -920,15 +947,17 @@ function rulesOf(inp) {
   let eligibleCount = 0;
   const pre = rows.map((r) => {
     const share = total ? (Number(r.dmg) || 0) / total : 0;
-    const ok = (Number(r.dmg) || 0) > 0 && (n < 2 || share * 100 >= minPct);
+    // J371: THẮNG + thưởng ⇒ chỉ cần có sát thương (không cắt min_share_pct); còn lại giữ luật cũ.
+    const ok = inp.win && r.mode === "reward" ? (Number(r.dmg) || 0) > 0 : (Number(r.dmg) || 0) > 0 && (n < 2 || share * 100 >= minPct);
     if (ok) eligibleCount += 1;
     return { share, ok };
   });
-  const fullRoom = n >= capOf() && eligibleCount === n;
+  const allDmg = rows.every((r) => (Number(r.dmg) || 0) > 0);
+  const fullRoom = n >= capOf() && (inp.win ? allDmg : eligibleCount === n);
   const teamPct = Math.max(0, T("team_bonus_pct")) * Math.max(0, n - 1);
   const fullPct = fullRoom ? Math.max(0, T("full_room_bonus_pct")) : 0;
   const lost = Math.max(0, Math.min(100, Number(inp.bossHpPct) || 0));
-  const d = Math.max(1, Math.min(4, Math.floor(Number(inp.diff) || 1)));
+  const d = Math.max(1, Math.min(MAX_DIFF, Math.floor(Number(inp.diff) || 1)));
   rows.forEach((r, i) => {
     const { share, ok } = pre[i];
     const o = { pid: r.pid, share: Math.round(share * 1000) / 10, reason: "", contrib: 0, points: 0, unlock: false, first_win: false, cells: [], as_help: false, bonus: { team_pct: 0, full_room: false } };
@@ -964,8 +993,9 @@ function rulesOf(inp) {
       o.cells = mulCells(baseCells(d, false), Math.max(0, T("loss_pct")) / 100 * lost / 100 * contrib);   // × cống hiến (clamp 0.25–1.5); không đội/MVP/lần đầu/chìa vàng
       return;
     }
-    let k = contrib;
-    if (Number(r.dmg) === best && n > 1) { o.mvp = true; k *= 1 + Math.max(0, T("reward_mvp_pct")) / 100; }
+    // J371: THẮNG ⇒ mỗi người nhận quà CỐ ĐỊNH như nhau (k = 1: không × cống hiến, không × MVP); MVP chỉ là huy hiệu.
+    let k = 1;
+    if (Number(r.dmg) === best && n > 1) o.mvp = true;
     if (n === 1) o.mvp = true;
     const first = !r.winBefore;
     if (first) k *= 1 + Math.max(0, T("reward_first_pct")) / 100;
@@ -1465,6 +1495,7 @@ module.exports = {
   info: cmd(info), list: cmd(list), create: cmd(create), join: cmd(join), quick: cmd(quick),
   select: cmd(select), ready: cmd(ready), setDiff: cmd(setDiff), leave: cmd(leave), kick: cmd(kick),
   invite: cmd(invite), decline: cmd(decline), start: cmd(start), result: cmd(result), rank: cmd(rankView),
+  lineupOf, lineupView, lineupName, DIFF_LINEUP,
   ensureLoaded, initAll, idle, dirty, rulesOf, addPoints, rankDay, finish, capOf, diffList, dueAll, sweep, settle, socketClosed, bossTeam, weekInfo, closeAt, periodKey, quotasOf,
   TURN_KEYS: { reward: "coboss_reward", help: "coboss_help" },
   BOSS_NAMES, WEEK_HEROES, DIFFS,

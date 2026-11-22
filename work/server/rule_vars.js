@@ -310,8 +310,8 @@ function build() {
     cb_help_reward: thousands(tune["coboss.help_reward_gold"]) + " vàng + " + tune["coboss.help_reward_stone"] + " kim cương + " + tune["coboss.help_reward_rose"] + " Hoa Hồng mỗi lượt trợ giúp",
     // J356: phần quà trợ giúp KHÔNG kèm chữ "mỗi lượt" — dùng khi in "góp dưới min_share_pct vẫn nhận quà trợ giúp (...)".
     cb_help_cells_text: thousands(tune["coboss.help_reward_gold"]) + " vàng + " + tune["coboss.help_reward_stone"] + " kim cương + " + tune["coboss.help_reward_rose"] + " Hoa Hồng",
-    cb_diff_hp_text: tune["coboss.diff_hp_1"] + " / " + tune["coboss.diff_hp_2"] + " / " + tune["coboss.diff_hp_3"] + " / " + tune["coboss.diff_hp_4"],
-    cb_min_members_text: tune["coboss.min_members_1"] + " / " + tune["coboss.min_members_2"] + " / " + tune["coboss.min_members_3"] + " / " + tune["coboss.min_members_4"],
+    cb_diff_hp_text: tune["coboss.diff_hp_1"] + " / " + tune["coboss.diff_hp_2"] + " / " + tune["coboss.diff_hp_3"] + " / " + tune["coboss.diff_hp_4"] + " / " + tune["coboss.diff_hp_5"] + " / " + tune["coboss.diff_hp_6"],
+    cb_min_members_text: tune["coboss.min_members_1"] + " / " + tune["coboss.min_members_2"] + " / " + tune["coboss.min_members_3"] + " / " + tune["coboss.min_members_4"] + " / " + tune["coboss.min_members_5"] + " / " + tune["coboss.min_members_6"],
     cb_diff_atk_text: tune["coboss.diff_atk_1"] + " / " + tune["coboss.diff_atk_2"] + " / " + tune["coboss.diff_atk_3"] + " / " + tune["coboss.diff_atk_4"],
     cb_diff_def_text: tune["coboss.diff_def_1"] + " / " + tune["coboss.diff_def_2"] + " / " + tune["coboss.diff_def_3"] + " / " + tune["coboss.diff_def_4"],
     cb_boss_hp: thousands(tune["coboss.boss_hp_base"]),

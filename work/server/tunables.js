@@ -882,27 +882,39 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_hp_1": {
-    def: 10, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 10, min: 0.1, max: 300, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 1.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
   },
   "coboss.diff_hp_2": {
-    def: 11, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 11, min: 0.1, max: 300, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 2.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
   },
   "coboss.diff_hp_3": {
-    def: 13, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 13, min: 0.1, max: 300, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 3.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
     warn: null,
   },
   "coboss.diff_hp_4": {
-    def: 30, min: 0.1, max: 100, unit: "×máu", step: 0.1,
+    def: 30, min: 0.1, max: 300, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 4.",
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_hp [1, 2, 3.5, 6])",
+    warn: null,
+  },
+  "coboss.diff_hp_5": {
+    def: 35, min: 0.1, max: 300, unit: "×máu", step: 0.1,
+    desc: "Hợp Kích: hệ số máu boss độ khó 5.",
+    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
+    warn: null,
+  },
+  "coboss.diff_hp_6": {
+    def: 45, min: 0.1, max: 300, unit: "×máu", step: 0.1,
+    desc: "Hợp Kích: hệ số máu boss độ khó 6.",
+    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
     warn: null,
   },
   "coboss.kaguya_hp_share": {
@@ -941,6 +953,18 @@ const DEFS = {
     src: "work/tools/reports/T279_coboss_design.md §3 (diff_atk)",
     warn: null,
   },
+  "coboss.diff_atk_5": {
+    def: 4.4, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 5.",
+    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
+    warn: null,
+  },
+  "coboss.diff_atk_6": {
+    def: 4.5, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 6.",
+    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
+    warn: null,
+  },
   "coboss.diff_def_1": {
     def: 1, min: 0.1, max: 100, unit: "×thủ", step: 0.1,
     desc: "Hợp Kích: hệ số thủ (def/mp_def) của boss độ khó 1.",
@@ -965,6 +989,18 @@ const DEFS = {
     src: "J356 — Odyssey XMAS nhân maxhp + physicDmg/magicDmg + physicDef/magicDef CÙNG một hệ số theo độ khó (odyssey_xmas.js:1211-1228)",
     warn: null,
   },
+  "coboss.diff_def_5": {
+    def: 1.3, min: 0.1, max: 100, unit: "×thủ", step: 0.1,
+    desc: "Hợp Kích: hệ số thủ (def/mp_def) của boss độ khó 5.",
+    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
+    warn: null,
+  },
+  "coboss.diff_def_6": {
+    def: 1.3, min: 0.1, max: 100, unit: "×thủ", step: 0.1,
+    desc: "Hợp Kích: hệ số thủ (def/mp_def) của boss độ khó 6.",
+    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
+    warn: null,
+  },
   "coboss.min_members_1": {
     def: 2, min: 1, max: 5, unit: "người", step: 1,
     desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 1 (Raid gốc: bắt đầu cần ≥2 người).",
@@ -987,6 +1023,18 @@ const DEFS = {
     def: 3, min: 1, max: 5, unit: "người", step: 1,
     desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 4.",
     src: "J321 — chủ game quyết 19/11: độ khó cao cần đồng đội (chống một người mạnh gánh cả phòng)",
+    warn: null,
+  },
+  "coboss.min_members_5": {
+    def: 4, min: 1, max: 5, unit: "người", step: 1,
+    desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 5.",
+    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
+    warn: null,
+  },
+  "coboss.min_members_6": {
+    def: 5, min: 1, max: 5, unit: "người", step: 1,
+    desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 6.",
+    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
     warn: null,
   },
   "coboss.boss_hp_base": {
@@ -1048,6 +1096,18 @@ const DEFS = {
     def: 5, min: 0, max: 100, unit: "Chìa bạc",
     desc: "Hợp Kích: Chìa bạc (10420) mỗi trận THẮNG độ khó 4 (nhân hệ số cống hiến/đội/MVP, làm tròn xuống, tối thiểu 1).",
     src: "J335 (người dùng 19/11: quà Huyết Nguyệt còn nhỏ)",
+    warn: null,
+  },
+  "coboss.reward_silver_key_5": {
+    def: 7, min: 0, max: 100, unit: "Chìa bạc",
+    desc: "Hợp Kích: Chìa bạc (10420) mỗi trận THẮNG độ khó 5 (nhân hệ số cống hiến/đội/MVP, làm tròn xuống, tối thiểu 1).",
+    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
+    warn: null,
+  },
+  "coboss.reward_silver_key_6": {
+    def: 10, min: 0, max: 100, unit: "Chìa bạc",
+    desc: "Hợp Kích: Chìa bạc (10420) mỗi trận THẮNG độ khó 6 (nhân hệ số cống hiến/đội/MVP, làm tròn xuống, tối thiểu 1).",
+    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
     warn: null,
   },
   "coboss.first_win_silver_mul": {
@@ -1260,6 +1320,18 @@ const DEFS = {
     src: "J318 (quyết định người dùng 19/11)",
     warn: null,
   },
+  "coboss.diff_points_5": {
+    def: 160, min: 0, max: 100000, unit: "điểm",
+    desc: "Hợp Kích: điểm BXH của một trận thắng độ khó 5 (nhân hệ số cống hiến).",
+    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
+    warn: null,
+  },
+  "coboss.diff_points_6": {
+    def: 250, min: 0, max: 100000, unit: "điểm",
+    desc: "Hợp Kích: điểm BXH của một trận thắng độ khó 6 (nhân hệ số cống hiến).",
+    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
+    warn: null,
+  },
   "coboss.rank_key_1": {
     def: 5, min: 0, max: 100, unit: "chìa sắt",
     desc: "Hợp Kích: chìa sắt thưởng BXH tuần cho dải hạng 1.",
@@ -1405,8 +1477,8 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_count": {
-    def: 4, min: 1, max: 4, unit: "độ khó",
-    desc: "Hợp Kích: số độ khó mở (1..4; bảng máu/công boss có 4 mức).",
+    def: 6, min: 1, max: 6, unit: "độ khó",
+    desc: "Hợp Kích: số độ khó mở (1..6; bảng máu/công boss có 6 mức).",
     src: "J318 (quyết định người dùng 19/11)",
     warn: null,
   },
