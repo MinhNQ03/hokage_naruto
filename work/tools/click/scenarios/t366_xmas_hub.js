@@ -70,7 +70,7 @@ const tabShot = async (c, shots, key, name) => {
   // 4) VÒNG QUAY: mua Chocolate KC + mở màn quay
   await tabShot(c, shots, "wheel", "4_vong_quay.png");
   const kc0 = await ev(c, "gamePlayer.stone");
-  const r4 = await act.click(c, "+1 Chocolate", { byLabel: true, wait: 2000 });
+  const r4 = await act.click(c, "+1 Chocolate · 50 KC", { byLabel: true, wait: 2000 });
   const kc1 = await ev(c, "gamePlayer.stone");
   result.check("[Vòng quay] mua Chocolate ⇒ XmasBuyChoco, −50 KC", /XmasBuyChoco/.test(JSON.stringify(r4.cmds || [])) && Number(kc0) - Number(kc1) === 50, kc0 + " → " + kc1 + " " + JSON.stringify(r4.cmds || []));
   const r5 = await act.click(c, "QUAY NGAY", { byLabel: true, wait: 3000 });

@@ -131,6 +131,7 @@ const RULES = {
     for (const c of d.calendar || []) if (c.state === 2) bad.push(`ô lịch ${c.day} đã nhận`);
     for (const t of d.tasks || []) if (t.state === 2) bad.push(`nhiệm vụ ${t.id} đã nhận`);
     if (Number(d.earned) || Number((d.wheel || {}).spins)) bad.push(`earned=${d.earned} spins=${(d.wheel || {}).spins}`);
+    for (const w of ((d.race_me || {}).weeks) || []) if (Number(w.spins) || (w.ms || []).some((m) => m.state)) bad.push(`Đua Tuyết tuần ${w.key} đã có điểm/mốc`);
     return bad;
   },
   PlayerInfo: (d, ctx) => {

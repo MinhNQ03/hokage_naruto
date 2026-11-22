@@ -98,6 +98,13 @@ const MODES = [
     note: "Quà hạng LỰC CHIẾN lúc chốt kỳ (ảnh chụp BXH hiện tại); hạng 1 thêm avatar động + khung 902 (code giữ/thu hồi). Không sửa được ở đây: khung/avatar.",
   },
   {
+    // J366: Đua Tuyết (Lễ Hội Tuyết Trắng) — quà hạng 1..10 mỗi tuần, điểm = số lượt quay vòng Giáng sinh.
+    key: "xmas_race", label: "Đua Tuyết (Lễ Hội, theo tuần)", table: null, kind: "items", cols: [],
+    grant: "work/server/xmas_race.js settleServer (thư quà mỗi tuần, attachments ActiveItem)",
+    screen: "work/client/src/modules/xmas/XmasHub.js (tab ĐUA TUYẾT)",
+    note: "Quà hạng 1–10 mỗi tuần Đua Tuyết. Hạng 1–3 còn khung động 904 VĨNH VIỄN (code trao, không sửa ở đây).",
+  },
+  {
     key: "guild_war", label: "Guild chiến", table: "war_rank_box", kind: "box", active: false, note: "Server chưa kết toán quà hạng chế độ này — chưa sửa được",
     cols: ["box_id"],
     grant: "chưa xác định — server mock không có đường trao quà hạng Guild chiến",
@@ -287,11 +294,21 @@ const POWER_DEFAULTS = [
   ] },
 ];
 
+// J366: quà hạng Đua Tuyết (KC / Chìa vàng 10430 / Mật Quyển 10040). Số hiệu = BOXDROPTYPE (KC = 5).
+const XMAS_RACE_DEFAULTS = [
+  { rank_start: 1, rank_end: 1, level: 0, point: null, items: [{ type: 5, item_id: 0, amount: 8000 }, { type: 1, item_id: 10430, amount: 40 }, { type: 1, item_id: 10040, amount: 10 }] },
+  { rank_start: 2, rank_end: 2, level: 0, point: null, items: [{ type: 5, item_id: 0, amount: 5000 }, { type: 1, item_id: 10430, amount: 30 }, { type: 1, item_id: 10040, amount: 7 }] },
+  { rank_start: 3, rank_end: 3, level: 0, point: null, items: [{ type: 5, item_id: 0, amount: 3000 }, { type: 1, item_id: 10430, amount: 20 }, { type: 1, item_id: 10040, amount: 5 }] },
+  { rank_start: 4, rank_end: 5, level: 0, point: null, items: [{ type: 5, item_id: 0, amount: 2000 }, { type: 1, item_id: 10430, amount: 12 }, { type: 1, item_id: 10040, amount: 3 }] },
+  { rank_start: 6, rank_end: 10, level: 0, point: null, items: [{ type: 5, item_id: 0, amount: 1000 }, { type: 1, item_id: 10430, amount: 8 }, { type: 1, item_id: 10040, amount: 2 }] },
+];
+
 function defaults(mode) {
   const m = modeOf(mode);
   if (!m) return [];
   if (m.key === "lb_nap") return NAP_DEFAULTS.map((r) => rowOf(r));
   if (m.key === "lb_power") return POWER_DEFAULTS.map((r) => rowOf(r));
+  if (m.key === "xmas_race") return XMAS_RACE_DEFAULTS.map((r) => rowOf(r));
   if (m.key === "cross_7v7") {   // J311: bảng gốc điều 13 CS_ShadowExplain_rule, một nguồn với hourRate
     return require("./cross_arena").HOUR_POINT_7V7.map((t) => ({ rank_start: t[0], rank_end: t[1], level: 0, point: t[2], items: [] }));
   }

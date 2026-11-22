@@ -1457,16 +1457,16 @@ const DEFS = {
     src: "J364 PLAN.md mục 3",
     warn: null,
   },
-  "xmas.choco_kc": {
-    def: 50, min: 0, max: 100000, unit: "KC",
-    desc: "Giá 1 Chocolate (vé Vòng Quay Giáng Sinh) bằng kim cương. 0 = không bán.",
-    src: "J364 quyết định 21/11",
+  "xmas.choco_sell": {
+    def: 1, min: 0, max: 1, unit: "0/1",
+    desc: "Công tắc bán Chocolate (vé Vòng Quay Giáng Sinh) bằng KC. 0 = ngừng bán. Giá + trần/ngày theo thang bậc choco_kc_ladder trong data/xmas_2026.json (50 KC ×3 viên đầu, 120 tới viên 10, 200 tới 20, 500 tới 50, 1.000 tới 100; trần 100/ngày).",
+    src: "J366 — thang giá thay giá phẳng xmas.choco_kc/choco_daily (J364); số liệu prod 22/11",
     warn: null,
   },
-  "xmas.choco_daily": {
-    def: 3, min: 0, max: 100, unit: "viên/ngày",
-    desc: "Số Chocolate mua bằng KC tối đa mỗi ngày (chặn đường nạp-thắng).",
-    src: "J364 quyết định 21/11",
+  "xmas.choco_gold_sell": {
+    def: 1, min: 0, max: 1, unit: "0/1",
+    desc: "Công tắc bán Chocolate bằng VÀNG (đếm riêng với KC). 0 = ngừng bán. Thang choco_gold_ladder: 2tr vàng ×5 viên đầu, 5tr tới 10, 10tr tới 20; trần 20/ngày.",
+    src: "J366 — hố rút vàng cho người nhiều vàng (prod: top có 2–4,5 tỉ vàng)",
     warn: null,
   },
   "season.theme": {

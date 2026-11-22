@@ -491,6 +491,8 @@ async function due(st, nowSec) {
   if (cbJob) sent.push(cbJob);
   // T185: quà tuần top 1 BXH Nạp/Lực chiến (chốt + đối chiếu quà của nhân vật này; online/offline một đường).
   await require("./lb_reward").due(st, nowSec).catch((e) => console.log("[lb_reward] " + e.message));
+  // J366: chốt quà Đua Tuyết (tuần Lễ Hội đã hết; sổ `paid` chặn phát hai lần; mùa tắt thì bỏ qua).
+  await require("./xmas_race").due(st).catch((e) => console.log("[xmas_race] " + e.message));
   // T183a: thư Boss Guild (hạ boss + hạng tuần) — một đường cho online/offline; thư không đổi `sent` của hạng.
   await require("./guild_boss").dueMail(st, nowSec).catch((e) => console.log("[guild_boss] thư quà: " + e.message));
   return sent;

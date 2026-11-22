@@ -235,7 +235,7 @@ const MISC_KINDS = {
   // J268: skin theo từng ninja — bậc đã nâng (lv), skin đã mở (owned), skin đang mặc (wear).
   // TIẾN ĐỘ: người chơi tiêu Đá Skin để mở/nâng nên phải sống qua đăng xuất (T5b lưu DB).
   // J366: Lễ Hội Tuyết Trắng — ngày đã vào, ô lịch/nhiệm vụ/tiệm đã nhận, lượt quay, Tất đã kiếm (xmas.js).
-  xmas: ["progress", "Giáng sinh: tiến độ mùa (ô lịch, nhiệm vụ ngày, lượt đổi tiệm, lượt quay + mốc, Tất đã kiếm theo tuần) — xmas.js"],
+  xmas: ["progress", "Giáng sinh: tiến độ mùa (ô lịch, nhiệm vụ ngày, lượt đổi tiệm, lượt quay + mốc, Tất đã kiếm theo tuần, lượt quay Đua Tuyết + mốc tuần) — xmas.js"],
   skins: ["progress", "skin: bậc đã nâng + skin đã mở + skin đang mặc của từng ninja (skin_store.js)"],
   chargesCd: ["transient", "CD đấu trường/bóng tối (mốc BẮT ĐẦU, giây) — hết sau 600 s; KHÔNG xoá khi thoát vì client đếm tiếp (#120)", "arena_cd"],
   chargesCounters: ["progress", "bộ đếm ngày của lệnh trả phí (làm mới nhiệm vụ, loa)"],

@@ -9,12 +9,30 @@ SOCK, CHOCO = D['socks_id'], D['choco_id']
 DAYS = 23
 W = D['wheel']; CELLS = W['cells']; TOTW = sum(c[3] for c in CELLS)
 SHOP = {s['id']: s for s in D['shop']}
+LADDER = D['choco_kc_ladder']            # [[tới viên thứ, KC/viên], ...]; trần/ngày = mốc cuối
+GOLD_TAT = SHOP[8]                       # Túi Tất (vàng): 10 Tất, 3/ngày, vàng tăng dần
+GLADDER = D['choco_gold_ladder']
+def ladder_cost(n, L=None):              # tổng KC (hoặc vàng, L=GLADDER) mua n viên đầu trong ngày; n kẹp ở trần
+  tot = prev = 0
+  n = min(n, (L or LADDER)[-1][0])
+  for bound, price in (L or LADDER):
+    tot += max(0, min(n, bound) - prev) * price; prev = bound
+  return tot
+def flat_cost(n): return 50 * n
+HAKU, MQ = 20190, 10040
+
+# 'kc_choco' = số Chocolate mua KC/ngày (thang giá); 'flat' = luật CŨ (giá phẳng 50, trần 3); 'gold_tat' = số Túi Tất mua bằng vàng/ngày
 # kiểu: tỉ lệ ngày đăng nhập, tỉ lệ làm đủ nhiệm vụ, Chocolate mua KC/ngày, đổi Chocolate bằng Tất/ngày
 PROFILES = {   # buys: goods_id -> 'daily' hoặc danh sách ngày mua (gói Lễ Hội, giá theo price_cents)
   'mien_phi_cham': dict(login=0.95, tasks=0.85, kc_choco=0, sock_choco=0, buys={}),
   'mien_phi_luoi': dict(login=0.7, tasks=0.5, kc_choco=0, sock_choco=0, buys={}),
   'nap_nho_10k_ngay': dict(login=0.95, tasks=0.9, kc_choco=0, sock_choco=1, buys={3301: 'daily'}),
   'nap_vua': dict(login=0.95, tasks=0.9, kc_choco=3, sock_choco=1, buys={3301: 'daily', 3302: [8], 3303: [13]}),
+  'trung_binh': dict(login=0.95, tasks=0.85, kc_choco=20, gold_choco=5, sock_choco=0, buys={}),
+  'ca_voi_kc': dict(login=1.0, tasks=1.0, kc_choco=100, gold_choco=20, sock_choco=0, buys={}),
+  'giau_kc_cu(3/ngay)': dict(login=0.95, tasks=0.85, kc_choco=3, sock_choco=0, buys={}, flat=True),
+  'giau_kc': dict(login=0.95, tasks=0.85, kc_choco=20, sock_choco=0, buys={}),
+  'giau_vang': dict(login=0.95, tasks=0.85, kc_choco=0, sock_choco=0, buys={}, gold_tat=3),
   'ca_voi': dict(login=1.0, tasks=1.0, kc_choco=3, sock_choco=2, buys={3301: 'daily', 3302: [1, 8, 15], 3303: [13], 3304: [1]}),
 }
 def spin(rng):
@@ -24,7 +42,7 @@ def spin(rng):
     if r < 0: return c
   return CELLS[-1]
 def run(p, rng):
-  socks = choco = spins = 0; usd = 0; rch = set(); bought = False; logins = 0; cal = 0; got100 = got760 = None; skin = None; kc = 0; earned = 0
+  socks = choco = spins = 0; usd = 0; rch = set(); bought = False; logins = 0; cal = 0; got100 = got760 = None; skin = None; kc = 0; earned = 0; gold = 0; haku = mq = 0
   for day in range(1, DAYS + 1):
     if rng.random() < p['login']:
       logins += 1
@@ -38,7 +56,10 @@ def run(p, rng):
         s = sum(t['socks'] for t in D['tasks']); socks += s; earned += s; choco += 1
       else:
         s = D['tasks'][0]['socks'] + 15; socks += s; earned += s
-      choco += p['kc_choco']; kc += p['kc_choco'] * 50
+      choco += min(p['kc_choco'], LADDER[-1][0]); kc += (flat_cost if p.get('flat') else ladder_cost)(p['kc_choco'])
+      choco += min(p.get('gold_choco', 0), GLADDER[-1][0]); gold += ladder_cost(p.get('gold_choco', 0), GLADDER)
+      for i in range(p.get('gold_tat', 0)):
+        socks += GOLD_TAT['rewards'][0][2]; gold += GOLD_TAT['cost_gold'][min(i, len(GOLD_TAT['cost_gold']) - 1)]
       PK = {pk['goods_id']: pk for pk in D.get('packs', [])}
       for gid, when in p['buys'].items():
         if when == 'daily' or day in when:
@@ -62,27 +83,31 @@ def run(p, rng):
         for _ in range(10):
           c = spin(rng); spins += 1
           if c[1] == SOCK: socks += c[2]; earned += c[2]
+          if c[1] == HAKU: haku += c[2]
+          if c[1] == MQ: mq += c[2]
       while choco >= 1:
         choco -= 1; spins += 1; c = spin(rng)
         if c[1] == SOCK: socks += c[2]; earned += c[2]
+        if c[1] == HAKU: haku += c[2]
+        if c[1] == MQ: mq += c[2]
       if skin is None and spins >= 150: skin = day
   ms_socks = sum(n for m in W['milestones'] if spins >= m['spins'] for t, i, n in m['rewards'] if i == SOCK)
   socks += ms_socks; earned += ms_socks
   if got760 is None and socks >= SHOP[1]['cost']: socks -= SHOP[1]['cost']; got760 = DAYS + 1
   set_day = max(got100, got760) if (got100 and got760) else None
-  return dict(set_day=set_day, spins=spins, skin=skin, left=socks, earned=earned, kc=kc, usd=usd)
+  return dict(set_day=set_day, spins=spins, skin=skin, left=socks, earned=earned, kc=kc, usd=usd, gold=gold, haku=haku, mq=mq)
 def main():
   runs = int(sys.argv[sys.argv.index('--runs') + 1]) if '--runs' in sys.argv else 500
   rng = random.Random(366)
-  print('%-17s %9s %8s %10s %8s %9s %7s %6s' % ('kiểu', 'đủ Bộ GS', 'ngày(tb)', 'lượt quay', 'skin %', 'Tất dư', 'KC', '$ (≈đ)'))
+  print('%-19s %9s %8s %10s %8s %9s %8s %9s %8s %8s %6s' % ('kiểu', 'đủ Bộ GS', 'ngày(tb)', 'lượt quay', 'skin %', 'Tất dư', 'KC tiêu', 'vàng(k)', 'Hồn Haku', 'MậtQuyển', '$ (≈đ)'))
   for name, p in PROFILES.items():
     rs = [run(p, rng) for _ in range(runs)]
     ok = [r['set_day'] for r in rs if r['set_day']]
     sk = [r for r in rs if r['skin']]
-    print('%-17s %8.0f%% %8s %10.0f %7.0f%% %9.0f %7.0f %6.0f' % (name, 100 * len(ok) / runs,
+    print('%-19s %8.0f%% %8s %10.0f %7.0f%% %9.0f %8.0f %9.0f %8.0f %8.0f %6.0f' % (name, 100 * len(ok) / runs,
       ('%.1f' % st.mean(ok)) if ok else '-', st.mean(r['spins'] for r in rs), 100 * len(sk) / runs,
-      st.mean(r['left'] for r in rs), st.mean(r['kc'] for r in rs), st.mean(r['usd'] for r in rs)) + '  ≈%dk đ' % (st.mean(r['usd'] for r in rs) * 250 / 1000))
-    if sk: print('%-17s   skin ngày tb %.1f (sớm nhất %d)' % ('', st.mean(r['skin'] for r in sk), min(r['skin'] for r in sk)))
+      st.mean(r['left'] for r in rs), st.mean(r['kc'] for r in rs), st.mean(r['gold'] for r in rs) / 1000, st.mean(r['haku'] for r in rs), st.mean(r['mq'] for r in rs), st.mean(r['usd'] for r in rs)) + '  ≈%dk đ' % (st.mean(r['usd'] for r in rs) * 250 / 1000))
+    if sk: print('%-19s   skin ngày tb %.1f (sớm nhất %d)' % ('', st.mean(r['skin'] for r in sk), min(r['skin'] for r in sk)))
 main()
 
 # ---- Soát kẽ hở (vòng lặp đổi qua lại có lời ⇒ cày vô hạn) ----
@@ -94,8 +119,9 @@ def audit():
   print('\nSOÁT KẼ HỞ')
   print('  Tất → Chocolate (Tiệm %d Tất) → quay: thu về %.1f Tất/lượt ⇒ %s' % (choco_cost_tat, tat_per_spin,
         'LỖ %.0f Tất/vòng — không cày được' % (choco_cost_tat - tat_per_spin) if tat_per_spin < choco_cost_tat else 'CÓ LỜI — PHẢI SỬA'))
-  kc = 50
-  print('  KC → Chocolate (%d KC) → quay: thu %.1f Tất + %.2f chìa vàng + %.3f Mật Quyển / lượt (không có ô KC ⇒ không vòng KC)' % (kc, tat_per_spin, ev(10430), ev(10040)))
+  kc = LADDER[0][1]
+  print('  KC → Chocolate (từ %d KC, bậc cao nhất %d KC) → quay: thu %.1f Tất + %.2f chìa vàng + %.3f Mật Quyển / lượt (không có ô KC ⇒ không vòng KC)' % (kc, LADDER[-1][1], tat_per_spin, ev(10430), ev(10040)))
+  print('  Vàng → Tất (Túi Tất vàng): 10 Tất cho %d..%d vàng; Tất không đổi ra vàng được nữa (đã bỏ món id 7) ⇒ không vòng lặp' % (GOLD_TAT['cost_gold'][0], GOLD_TAT['cost_gold'][-1]))
   for pk in D['packs']:
     usd = pk['price_cents'] / 100; kcv = sum(n for t, i, n in pk['drops'] if t == 5)
     print('  %-22s %6.0f$ ≈ %7sđ  KC %6d = %.0f KC/$ (gói KC thường 100)  + quà sự kiện' % (pk['name'], usd, '{:,}'.format(int(usd * 250)), kcv, kcv / usd))

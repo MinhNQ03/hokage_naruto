@@ -216,13 +216,14 @@
       ]
     },
     {
-      "id": 7,
-      "name": "Vàng ×100.000",
-      "cost": 30,
-      "limit": 0,
-      "per": "season",
+      "id": 8,
+      "name": "Túi Tất (vàng)",
+      "cost": 0,
+      "cost_gold": [100000, 200000, 300000],
+      "limit": 3,
+      "per": "day",
       "rewards": [
-        [3, 0, 100000]
+        [1, 10190, 10]
       ]
     }
   ],
@@ -394,5 +395,45 @@
     }
   ],
   "_doc_price": "Giá theo tỉ giá server 1.000đ = 4$ (wallet.js). Chuẩn game: gói KC 100 KC/$ (3001 $24.75 = 2.500 KC). Mỗi gói Lễ Hội = đúng KC bằng giá (100 KC/$) + quà sự kiện ⇒ luôn lời hơn mua KC thường, không phá giá gói đang bán. Túi Tuần Lộc $40 = 10.000đ · Gói Đêm Thánh $80 = 20.000đ · Hộp Ông Già Noel $200 = 50.000đ · Rương Băng Vương $800 = 200.000đ. Tích Nạp: $100/400/1.000/2.000/4.000/8.000 = 25k/100k/250k/500k/1tr/2tr đ.",
-  "first_double_cap": 20
+  "first_double_cap": 20,
+  "choco_kc_ladder": [
+    [3, 50],
+    [10, 120],
+    [20, 200],
+    [50, 500],
+    [100, 1000]
+  ],
+  "race": {
+    "_doc": "Đua Tuyết: điểm = số lượt quay vòng Giáng sinh trong tuần (T2->CN, lb_period.js). weeks = ngày thứ Hai (YYYYMMDD). Quà hạng sửa ở admin (rank_rewards key xmas_race); mặc định ở rank_rewards.js XMAS_RACE_DEFAULTS.",
+    "weeks": [20261214, 20261221, 20261228],
+    "min_spins": 30,
+    "top_n": 10,
+    "frame_id": 904,
+    "frame_ranks": 3,
+    "milestones": [
+      {
+        "spins": 30,
+        "rewards": [
+          [1, 10160, 2]
+        ]
+      },
+      {
+        "spins": 60,
+        "rewards": [
+          [1, 10190, 80]
+        ]
+      },
+      {
+        "spins": 100,
+        "rewards": [
+          [1, 10430, 5]
+        ]
+      }
+    ]
+  },
+  "choco_gold_ladder": [
+    [5, 2000000],
+    [10, 5000000],
+    [20, 10000000]
+  ]
 }
