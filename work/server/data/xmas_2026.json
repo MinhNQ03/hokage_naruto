@@ -405,7 +405,7 @@
   ],
   "race": {
     "_doc": "Đua Tuyết: điểm = số lượt quay vòng Giáng sinh trong tuần (T2->CN, lb_period.js). weeks = ngày thứ Hai (YYYYMMDD). Quà hạng sửa ở admin (rank_rewards key xmas_race); mặc định ở rank_rewards.js XMAS_RACE_DEFAULTS.",
-    "weeks": [20261214, 20261221, 20261228],
+    "weeks": [20261123, 20261130, 20261207, 20261214, 20261221, 20261228],
     "min_spins": 30,
     "top_n": 10,
     "frame_id": 904,

@@ -252,18 +252,19 @@ const ON = { "xmas.enabled": 1 };
   {
     const RC = require(path.join(__dirname, "../../server/xmas_race"));
     const ws = X.raceWeeks();
-    check(ws.length === 3 && ws.every((w) => w.end - w.start === 7 * 86400) && ws[1].start === ws[0].end, "3 tuần Đua Tuyết liền nhau, mỗi tuần 7 ngày");
-    check(ws[0].start === Date.UTC(2026, 11, 13, 17) / 1000, "tuần 1 bắt đầu T2 14/12 00:00 giờ VN");
+    const NW = X.DATA.race.weeks.length;
+    check(ws.length === NW && NW === 6 && ws.every((w, i) => w.end - w.start === 7 * 86400 && (!i || ws[i].start === ws[i - 1].end)), NW + " tuần Đua Tuyết liền nhau, mỗi tuần 7 ngày");
+    check(ws[0].start === Date.UTC(2026, 10, 22, 17) / 1000, "tuần 1 bắt đầu T2 23/11 00:00 giờ VN (mở sớm 23/11)");
     S.misc.xmas.race = {}; S.misc.xmas.raceMs = {};
-    at(2026, 12, 13, 10);
+    at(2026, 11, 22, 10);
     X.noteSpins(5, []);
-    check(Object.keys(S.misc.xmas.race).length === 0, "13/12 (trước tuần 1) quay không tính điểm Đua Tuyết");
+    check(Object.keys(S.misc.xmas.race).length === 0, "22/11 (trước tuần 1) quay không tính điểm Đua Tuyết");
     at(2026, 12, 29, 10);
     const wk = X.raceWeek();
     X.noteSpins(10, []); X.noteSpins(25, []);
     check(wk.key === 20261228 && X.raceN(S.misc.xmas, wk.idx) === 35, "29/12 thuộc tuần 28/12; đếm 10+25 = 35");
     const mine = handlers.XmasInfo().race_me;
-    check(mine.weeks.length === 3 && mine.weeks.find((w) => w.idx === wk.idx).spins === 35 && mine.min === 30, "XmasInfo.race_me: lượt tuần này");
+    check(mine.weeks.length === NW && mine.weeks.find((w) => w.idx === wk.idx).spins === 35 && mine.min === 30, "XmasInfo.race_me: lượt tuần này");
     // Quay thật qua Lucky cũng đếm
     const nb = X.raceN(S.misc.xmas, wk.idx); S.items[CHOCO] = 5;
     handlers.Lucky([W, 3, 1]);
@@ -296,15 +297,15 @@ const ON = { "xmas.enabled": 1 };
     });
     at(2026, 12, 22, 6);
     await RC.settleServer(1, Math.floor(Date.now() / 1000));
-    check(log.writes === 1 && log.mails.length === 4 && log.frames.length === 3 && log.frames.every((f) => f[1] === 904) && log.frames[0][0] === 12, "hết tuần 1: 4 người có hạng (≥30 lượt) nhận thư, hạng 1-3 nhận khung 904 (hạng 1 = id12 đạt trước)");
+    check(log.writes === 4 && log.mails.length === 16 && log.frames.length === 12 && log.frames.every((f) => f[1] === 904) && log.frames[0][0] === 12, "22/12: chốt bù 4 tuần đã hết (23/11→20/12), mỗi tuần 4 người có hạng nhận thư, hạng 1-3 khung 904 (hạng 1 = id12 đạt trước)");
     await RC.settleServer(1, Math.floor(Date.now() / 1000));
     RC.knownPaid.clear();
     await RC.settleServer(1, Math.floor(Date.now() / 1000));
-    check(log.writes === 1 && log.mails.length === 4 && log.frames.length === 3, "chốt lại 2 lần (có cả 'khởi động lại') ⇒ không phát thêm");
+    check(log.writes === 4 && log.mails.length === 16 && log.frames.length === 12, "chốt lại 2 lần (có cả 'khởi động lại') ⇒ không phát thêm");
     at(2027, 1, 5, 6);
     await RC.settleServer(1, Math.floor(Date.now() / 1000));
     await RC.settleServer(1, Math.floor(Date.now() / 1000));
-    check(log.writes === 3 && log.mails.length === 12 && new Set(log.mails.map((m) => m[1])).size === 3, "05/01: chốt nốt tuần 2 + 3, mỗi tuần một lần (3 khoá thư)");
+    check(log.writes === NW && log.mails.length === 4 * NW && new Set(log.mails.map((m) => m[1])).size === NW, "05/01: chốt nốt 2 tuần cuối, mỗi tuần một lần (" + NW + " khoá thư)");
     S.misc.xmas.season = "2026"; at(2026, 12, 29, 10);
   }
 
