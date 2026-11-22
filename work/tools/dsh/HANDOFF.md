@@ -557,3 +557,7 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 ## 22/11 khuya — J376 ĐÃ PHÁT (web + iOS/Android 1.0.7.97)
 - Web lệch màn (Windows: vào game rồi cửa sổ phóng to ⇒ hở đen phải / mất nửa phải): main.js web chốt khung theo tỉ lệ lúc vào (960..1386×640) + SHOW_ALL ⇒ đổi cỡ chỉ co giãn nguyên khung. Probe CDP 7 cỡ: winSize == WINSIZE, click trúng nút, EditBox DOM hết lệch. Web --web-only từ master 94abf930.
 - Hướng dẫn kẹt step 11 (user 155, Hagoromo có kỹ năng thiên phú ⇒ ô "+" bước 18 rơi vào icon Susanoo): chạm ô hướng dẫn chốt step 12. Gói nóng 1.0.7.97 = rel70 release/1.0.7.97 bb028e6d (.96 + GameGuide.js, 252 khoá). Waydroid PASS reports/native/1.0.7.97.md (chưa commit). Lùi: hotfix.sh --rollback --lang vn.
+
+## 22/11 khuya — J377 ĐÃ PHÁT (server 26b11042 + web + iOS/Android 1.0.7.98) — theo lệnh người dùng
+- Tháp Vô Cực: Bí đỏ ×2 từ tầng 30 (tower_vc.pumpkin_mul_from/pumpkin_mul); vàng + vật phẩm +25%/10 tầng tối đa ×3, KC giữ (tower_vc.reward_*); Chìa bạc từ tầng 30: 1, +1/20 tầng, tối đa 5 (tower_vc.key_*); tầng 201+ lặp chu kỳ 200 (trước rương rỗng). Luật dòng 6-8. t359 74/74, t176 16/16.
+- Prod lúc phát: max tầng VC = 26 (2 người). Gói nóng 1.0.7.98 = rel70 release/1.0.7.98 (.97 + RuleText + NoEndRewardBoxItem). Waydroid PASS reports/native/1.0.7.98.md (chưa commit).
