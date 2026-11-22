@@ -259,33 +259,9 @@ const NAP_DEFAULTS = [
 ];
 
 // J360: quà hạng BXH LỰC CHIẾN theo kỳ (thứ tự: Chìa khóa vàng, Mật Quyển, Kim cương).
-const POWER_DEFAULTS = [
-  { rank_start: 1, rank_end: 1, level: 0, point: null, items: [
-    { type: 1, item_id: 10430, amount: 80 },
-    { type: 1, item_id: 10040, amount: 15 },
-    { type: 5, item_id: 0, amount: 30000 },
-  ] },
-  { rank_start: 2, rank_end: 2, level: 0, point: null, items: [
-    { type: 1, item_id: 10430, amount: 60 },
-    { type: 1, item_id: 10040, amount: 10 },
-    { type: 5, item_id: 0, amount: 20000 },
-  ] },
-  { rank_start: 3, rank_end: 3, level: 0, point: null, items: [
-    { type: 1, item_id: 10430, amount: 45 },
-    { type: 1, item_id: 10040, amount: 7 },
-    { type: 5, item_id: 0, amount: 15000 },
-  ] },
-  { rank_start: 4, rank_end: 5, level: 0, point: null, items: [
-    { type: 1, item_id: 10430, amount: 30 },
-    { type: 1, item_id: 10040, amount: 5 },
-    { type: 5, item_id: 0, amount: 10000 },
-  ] },
-  { rank_start: 6, rank_end: 10, level: 0, point: null, items: [
-    { type: 1, item_id: 10430, amount: 20 },
-    { type: 1, item_id: 10040, amount: 3 },
-    { type: 5, item_id: 0, amount: 5000 },
-  ] },
-];
+// J368 (người dùng 22/11): quà BXH Lực chiến NGANG quà BXH Nạp — cùng mốc hạng, cùng món, cùng số lượng.
+// Chép sâu để admin sửa một bảng không kéo theo bảng kia.
+const POWER_DEFAULTS = JSON.parse(JSON.stringify(NAP_DEFAULTS));
 
 function defaults(mode) {
   const m = modeOf(mode);
