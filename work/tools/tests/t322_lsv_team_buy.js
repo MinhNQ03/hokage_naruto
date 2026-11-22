@@ -63,7 +63,7 @@ const CFG = { "1v1": { n: 1, set: "CrossSetArenaLineup" }, "7v7": { n: 7, set: "
     check(st.attr.stone === stone0 - Number(rows[0].price), kind + ": trừ KC đúng giá config " + rows[0].price + " (" + (stone0 - st.attr.stone) + ")");
     check(st.misc.dayCounts[dk] === 5 - Number(rows[0].value), kind + ": lượt đã dùng 5 -> " + st.misc.dayCounts[dk] + " (+" + rows[0].value + " lượt)");
     // bộ đếm chế độ khác không đổi
-    const others = Object.keys(st.misc.dayCounts).filter((k) => k !== dk);
+    const others = Object.keys(st.misc.dayCounts).filter((k) => k !== dk && k !== "bought_" + dk);   // J372: lượt mua (không CD) của CHÍNH chế độ này
     check(others.length === 0, kind + ": không đụng bộ đếm chế độ khác");
     // hạn mức
     let last = r, n = 1; while (n < rows.length + 2) { st.attr.stone = 1e9; last = SHOP.BuyGoods2([id]); if (last.error) break; n++; }

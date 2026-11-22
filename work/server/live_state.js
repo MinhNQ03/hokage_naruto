@@ -283,6 +283,27 @@ function cdLeft(st, kind, nowSec) {
   return Math.max(0, at + cdSec(kind) - now);
 }
 
+// Lượt ĐÃ MUA không có thời gian chờ (người dùng 22/11: hết lượt, mua 5/10 lượt mới thì đánh liền không CD) —
+// MỘT luật cho Đấu trường / Lôi Đài / Liên server. Bộ đếm nằm trong misc.dayCounts nên tự về 0 lúc 05:00
+// (side_effects.resetDayCounters). `buyKey` tách theo chế độ (arena, dark, dayKey của cross_arena).
+const boughtKey = (buyKey) => "bought_" + buyKey;
+function addBought(st, buyKey, n) {
+  const m = st && st.misc;
+  if (!m || !(Number(n) > 0)) return 0;
+  if (!m.dayCounts) m.dayCounts = {};
+  m.dayCounts[boughtKey(buyKey)] = (Number(m.dayCounts[boughtKey(buyKey)]) || 0) + Number(n);
+  return m.dayCounts[boughtKey(buyKey)];
+}
+// Vào trận: tiêu 1 lượt mua nếu còn (CD = 0) hoặc đặt mốc chờ như cũ. Trả true nếu đã tiêu lượt mua (để hoàn).
+function chargeFightCd(st, cdKind, buyKey) {
+  const m = st && st.misc;
+  const left = Number(m && m.dayCounts && m.dayCounts[boughtKey(buyKey)]) || 0;
+  if (left > 0) { m.dayCounts[boughtKey(buyKey)] = left - 1; setCd(st, cdKind, 0); return true; }
+  setCd(st, cdKind);
+  return false;
+}
+function refundBought(st, buyKey, used) { if (used) addBought(st, buyKey, 1); }
+
 function setCd(st, kind, nowSec) {
   const m = st && st.misc;
   if (!m) return 0;
@@ -337,4 +358,4 @@ function catalog() {
   return FLAGS.map((f) => ({ key: f.key, where: f.where, ttlMs: f.ttlMs, hasClear: typeof f.clear === "function", hasExpiry: typeof f.expired === "function" }));
 }
 
-module.exports = { TTL, FLAGS, MISC_KINDS, FIGHT_CD_SEC, cdSec, catalog, clearFor, sweep, sweepAll, onlineStateOf, cdAt, cdLeft, setCd };
+module.exports = { TTL, FLAGS, MISC_KINDS, FIGHT_CD_SEC, cdSec, catalog, clearFor, sweep, sweepAll, onlineStateOf, cdAt, cdLeft, setCd, addBought, chargeFightCd, refundBought };

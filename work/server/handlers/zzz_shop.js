@@ -181,7 +181,7 @@ module.exports = {
     // ArenaInfo.fightCount is the number of fights ALREADY used (PkView: còn lại = DAILY_FIGHTS
     // - fightCount), so buying extra fights lowers it instead of raising it.
     // J365: mua lượt mới = bỏ thời gian chờ 10 phút của trận cuối (người dùng 21/11)
-    else if (type === 3) { const used0 = Number(S.arena.fight_count) || 0; S.arena.fight_count = Math.max(0, used0 - n); S.arena.bought_left = (Number(S.arena.bought_left) || 0) + (used0 - S.arena.fight_count); require("../live_state").setCd(S.getState(), "arena", 0); }
+    else if (type === 3) { const used0 = Number(S.arena.fight_count) || 0; S.arena.fight_count = Math.max(0, used0 - n); require("../live_state").addBought(S.getState(), "arena", used0 - S.arena.fight_count); require("../live_state").setCd(S.getState(), "arena", 0); }
     // Lôi Đài: cùng nghĩa "số lượt ĐÃ dùng" (ShadowView còn lại = 5 - fightCount) nhưng là bộ đếm
     // RIÊNG (server/dark_arena.js) — trước đây goods2 12001 bị từ chối, và nếu gộp vào arena.fight_count
     // thì mua lượt Lôi Đài lại làm tăng lượt Đấu trường (J63/#137).

@@ -398,7 +398,7 @@ function info() {
     attack: atkIds.map((id) => ({ hero_id: id, quality: qualityOf(id) })),
     defense: defIds.map((id) => ({ hero_id: id, quality: qualityOf(id) })),
     defensePower: powerOf(defRecs), attackPower: powerOf(atkRecs),
-    fightCount: Number(b.fights) || 0, dailyFights: dailyFights(),
+    fightCount: Number(b.fights) || 0, dailyFights: dailyFights(), freeFights: DAILY_FIGHTS,
     lastFightTime: last, cooldown: CD_SEC,
     buyCount: Number(b.buyCount) || 0, buyFights: buyFightsStep(), buyPrice: buyPrice(),
     buyAvailable: !!pkRow() && Number(pkRow().need_vip_lv) <= (Number(S.attr.vip_lv) || 0),
@@ -552,7 +552,7 @@ function startFightNow(st, foeId, day, rev) {
   const defRecs = (foe.recs || []).length ? foe.recs : LADDER.npcTeam(foe.rank || 1);
   const seed = (Math.floor(Math.random() * 1e9) || 1) + 1;
   b.fights = (Number(b.fights) || 0) + 1;
-  b.lastFightTime = t;
+  b.lastFightTime = b.fights > DAILY_FIGHTS ? 0 : t;   // 22/11: lượt ĐÃ MUA (sau 5 lượt miễn phí) không CD
   st.seed = seed; st.foe = foe; st.atkRecs = atkRecs; st.defRecs = defRecs;
 }
 

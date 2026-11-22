@@ -110,7 +110,9 @@ function ensureRank(rnd) {
 }
 function addFights(n) {
   const b = bag();
-  b.fightCount = Math.max(0, (Number(b.fightCount) || 0) - (Number(n) || 0));
+  const used0 = Number(b.fightCount) || 0;
+  b.fightCount = Math.max(0, used0 - (Number(n) || 0));
+  require("./live_state").addBought(S.getState(), "dark", used0 - b.fightCount);   // 22/11: lượt mua không CD
   return b.fightCount;
 }
 
@@ -540,7 +542,7 @@ function fight(params) {
   MATCH.take(S.getState(), "dark");
   const prevCd = LIVE.cdAt(S.getState(), "dark");
   b.fightCount = (Number(b.fightCount) || 0) + 1;
-  LIVE.setCd(S.getState(), "dark");
+  const usedBought = LIVE.chargeFightCd(S.getState(), "dark", "dark");
   const receipt = MATCH.arm(S.getState(), {
     foeId: fid, foeRank: rank, myRank: myRank0, seeds,
     atk: me,
@@ -584,6 +586,7 @@ function fight(params) {
     MATCH.take(S.getState(), "dark");
     b.fightCount = Math.max(0, (Number(b.fightCount) || 1) - 1);
     LIVE.setCd(S.getState(), "dark", prevCd);
+    LIVE.refundBought(S.getState(), "dark", usedBought);
   };
   // Chốt 3 ván (chạy TRONG state người chơi). null = không áp được (biên bản sai dạng).
   const apply = (rs) => {

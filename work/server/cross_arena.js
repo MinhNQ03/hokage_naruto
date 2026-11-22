@@ -424,7 +424,9 @@ function miscOf(st, kind) {
 function addFights(st, kind, n) {
   const k = kindOf(kind);
   const m = S.miscGet("dayCounts", () => ({}));
-  m[k.dayKey] = Math.max(0, (Number(m[k.dayKey]) || 0) - (Number(n) || 0));
+  const used0 = Number(m[k.dayKey]) || 0;
+  m[k.dayKey] = Math.max(0, used0 - (Number(n) || 0));
+  LIVE.addBought(st || S.getState(), k.dayKey, used0 - m[k.dayKey]);   // 22/11: lượt mua không CD
   return m[k.dayKey];
 }
 function buyKind(st, goodsId) {
@@ -899,7 +901,7 @@ function fight(st, kind, params) {
   const me = selfRow(st, k.id);
   const prevCd = LIVE.cdAt(st, k.liveKind);
   S.bumpDayCount(k.dayKey);
-  LIVE.setCd(st, k.liveKind);
+  const usedBought = LIVE.chargeFightCd(st, k.liveKind, k.dayKey);
   const receipt = MATCH.arm(st, {
     foeId, foeRank: Number(foe.rank) || 0, myRank: rankIn(board, S.currentPlayerId()), seed: seeds[0], seeds,
     atk: { fighter_id: me.fighter_id, player_name: me.player_name, player_lv: me.player_lv, icon: me.icon, heros: me["def_heros_1"] },
@@ -945,6 +947,7 @@ function fight(st, kind, params) {
     const m = S.miscGet("dayCounts", () => ({}));
     m[k.dayKey] = Math.max(0, (Number(m[k.dayKey]) || 1) - 1);
     LIVE.setCd(st, k.liveKind, prevCd);
+    LIVE.refundBought(st, k.dayKey, usedBought);
   };
   // Chốt (chạy TRONG state người chơi). null = không áp được (biên bản sai dạng).
   const apply = (rs) => {
@@ -1080,7 +1083,7 @@ function report(st, kind, params) {
     // T45b tính lần 2 ở đây là lỗi nhân đôi lượt).
     if (!pend.charged) {
       S.bumpDayCount(k.dayKey);
-      LIVE.setCd(st, k.liveKind);
+      LIVE.chargeFightCd(st, k.liveKind, k.dayKey);
     }
     const row = settleResult(st, k, pend, isWin, null);
     const rec = REPLAY.validRecord ? REPLAY.validRecord(p[3], pend.seed, isWin) : null;
