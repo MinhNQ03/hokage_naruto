@@ -329,7 +329,57 @@ cc.game.onStart = function() {
     var vws = cc.director.getVisibleSize();
     var bl = vws.width / vws.height;
     cc.view.adjustViewPort(true);
-    if (bl < 1.5)
+    if (!sys.isNative)
+    {
+        // Web: mọi màn dựng theo WINSIZE lấy MỘT lần lúc vào game. FIXED_HEIGHT + resizeWithBrowserSize
+        // làm winSize đổi theo mỗi lần cửa sổ đổi cỡ (maximize/zoom/F11/xoay) ⇒ hở đen hoặc mất nửa phải
+        // (Windows: mở game rồi cửa sổ phóng to). Chốt khung thiết kế theo tỉ lệ lúc vào (960..1386 × 640,
+        // dải tỉ lệ đã chạy trên điện thoại) + SHOW_ALL ⇒ đổi cỡ sau đó chỉ co giãn nguyên khung, có viền.
+        // J378: điện thoại mở trang lúc cầm DỌC ⇒ tỉ lệ < 1.5 ⇒ khung 960 ⇒ xoay ngang bị nhỏ + viền to (iOS/Android).
+        // Khung luôn tính theo chiều NGANG; máy dọc thì phủ lời nhắc xoay ngang (setOrientation của engine xoay
+        // canvas 90° nhưng lệch/cắt hình khi dùng SHOW_ALL — đã thử, không dùng).
+        if (sys.isMobile) {
+            var rotTip = document.createElement("div");
+            rotTip.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:rgba(0,0,0,.88);color:#fff;" +
+                "display:none;align-items:center;justify-content:center;text-align:center;font:600 20px/1.5 sans-serif;padding:24px";
+            rotTip.innerHTML = "<div><div style='font-size:48px'>&#x21BB;</div>Xoay ngang điện thoại để chơi<br><span style='font-size:14px;opacity:.7'>Hãy tắt khoá xoay màn hình nếu đang bật</span></div>";
+            document.body.appendChild(rotTip);
+            var syncRotTip = function() { rotTip.style.display = window.innerHeight > window.innerWidth ? "flex" : "none"; };
+            syncRotTip();
+            window.addEventListener("resize", syncRotTip);
+            window.addEventListener("orientationchange", function() { setTimeout(syncRotTip, 300); });
+        }
+        var webDesignW = function() {
+            var aw = window.innerWidth || 0, ah = window.innerHeight || 0;
+            if (sys.isMobile && ah > aw) { var t = aw; aw = ah; ah = t; }
+            var r = (aw > 0 && ah > 0) ? aw / ah : 1136 / 640;
+            return { w: Math.round(640 * Math.max(1.5, Math.min(r, 1386 / 640))), r: r };
+        };
+        var d0 = webDesignW();
+        ws = { w: d0.w, h: 640 };
+        cc.log("web: khung thiết kế " + ws.w + "x" + ws.h + " SHOW_ALL (tỉ lệ cửa sổ " + d0.r.toFixed(3) + ")");
+        cc.view.setDesignResolutionSize(ws.w, ws.h, cc.ResolutionPolicy.SHOW_ALL);
+        // Chưa đăng nhập mà tỉ lệ đổi > 6% (xoay máy, thanh Safari, phóng to cửa sổ) ⇒ tải lại để dựng khung đúng
+        // màn hình (đang ở màn đăng nhập, không mất gì). Đã vào game thì giữ SHOW_ALL (co giãn, có viền).
+        // Chặn lặp: tối đa 2 lần / 30 s.
+        var relayoutTimer = null;
+        window.addEventListener("resize", function() {
+            clearTimeout(relayoutTimer);
+            relayoutTimer = setTimeout(function() {
+                if (typeof Cache !== "undefined" && Cache.currentPlayerId) return;
+                if (document.fullscreenElement || document.webkitFullscreenElement) return;
+                var d = webDesignW();
+                if (Math.abs(d.w - ws.w) / ws.w <= 0.06) return;
+                var now = Date.now(), log = [];
+                try { log = JSON.parse(sessionStorage.getItem("ninja_relayout") || "[]").filter(function(t) { return now - t < 30000; }); } catch (e) { log = []; }
+                if (log.length >= 2) return;
+                log.push(now);
+                try { sessionStorage.setItem("ninja_relayout", JSON.stringify(log)); } catch (e) { return; }
+                location.reload();
+            }, 600);
+        });
+    }
+    else if (bl < 1.5)
     {
         cc.log("当前屏幕宽高比:" + bl + " 模式：SHOW_ALL");
         ws = { w: 960, h: 640 };

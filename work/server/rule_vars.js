@@ -195,6 +195,16 @@ function build() {
     tower_vc_pumpkin_step: tune["tower_vc.pumpkin_step"],
     tower_vc_pumpkin_cap: tune["tower_vc.pumpkin_cap"],
     tower_vc_cap_layer: (Number(tune["tower_vc.pumpkin_cap"]) - Number(tune["tower_vc.pumpkin_base"])) * Number(tune["tower_vc.pumpkin_step"]) + 1,
+    // J377: quà tăng theo bậc tầng + Chìa bạc (tunables tower_vc.reward_* / key_*)
+    tower_vc_pumpkin_mul_from: tune["tower_vc.pumpkin_mul_from"],
+    tower_vc_pumpkin_mul: tune["tower_vc.pumpkin_mul"],
+    tower_vc_reward_step: tune["tower_vc.reward_step"],
+    tower_vc_reward_pct: Math.round(Number(tune["tower_vc.reward_grow"]) * 100),
+    tower_vc_reward_cap: tune["tower_vc.reward_cap"],
+    tower_vc_key_from: tune["tower_vc.key_from"],
+    tower_vc_key_base: tune["tower_vc.key_base"],
+    tower_vc_key_step: tune["tower_vc.key_step"],
+    tower_vc_key_cap: tune["tower_vc.key_cap"],
     // J338b: giá 1 lần làm mới Tháp mở rộng (11-14) — MỘT nguồn giá duy nhất (tunables tower_ex.refresh_kc).
     tower_ex_refresh_kc: tune["tower_ex.refresh_kc"],
     tower_ex_silver_key: tune["tower_ex.silver_key"],
@@ -310,8 +320,8 @@ function build() {
     cb_help_reward: thousands(tune["coboss.help_reward_gold"]) + " vàng + " + tune["coboss.help_reward_stone"] + " kim cương + " + tune["coboss.help_reward_rose"] + " Hoa Hồng mỗi lượt trợ giúp",
     // J356: phần quà trợ giúp KHÔNG kèm chữ "mỗi lượt" — dùng khi in "góp dưới min_share_pct vẫn nhận quà trợ giúp (...)".
     cb_help_cells_text: thousands(tune["coboss.help_reward_gold"]) + " vàng + " + tune["coboss.help_reward_stone"] + " kim cương + " + tune["coboss.help_reward_rose"] + " Hoa Hồng",
-    cb_diff_hp_text: tune["coboss.diff_hp_1"] + " / " + tune["coboss.diff_hp_2"] + " / " + tune["coboss.diff_hp_3"] + " / " + tune["coboss.diff_hp_4"],
-    cb_min_members_text: tune["coboss.min_members_1"] + " / " + tune["coboss.min_members_2"] + " / " + tune["coboss.min_members_3"] + " / " + tune["coboss.min_members_4"],
+    cb_diff_hp_text: tune["coboss.diff_hp_1"] + " / " + tune["coboss.diff_hp_2"] + " / " + tune["coboss.diff_hp_3"] + " / " + tune["coboss.diff_hp_4"] + " / " + tune["coboss.diff_hp_5"] + " / " + tune["coboss.diff_hp_6"],
+    cb_min_members_text: tune["coboss.min_members_1"] + " / " + tune["coboss.min_members_2"] + " / " + tune["coboss.min_members_3"] + " / " + tune["coboss.min_members_4"] + " / " + tune["coboss.min_members_5"] + " / " + tune["coboss.min_members_6"],
     cb_diff_atk_text: tune["coboss.diff_atk_1"] + " / " + tune["coboss.diff_atk_2"] + " / " + tune["coboss.diff_atk_3"] + " / " + tune["coboss.diff_atk_4"],
     cb_diff_def_text: tune["coboss.diff_def_1"] + " / " + tune["coboss.diff_def_2"] + " / " + tune["coboss.diff_def_3"] + " / " + tune["coboss.diff_def_4"],
     cb_boss_hp: thousands(tune["coboss.boss_hp_base"]),
@@ -361,18 +371,18 @@ function build() {
       const t = (k) => num(tune["coboss." + k], 0);
       const cap = Math.max(1, Math.min(Math.floor(t("room_size")) || 5, Math.floor(t("slots")) || 5));
       let soloD = 1, teamD = 1;
-      for (let d = 1; d <= 4; d += 1) { if (t("min_members_" + d) <= 1) soloD = d; if (t("min_members_" + d) <= cap) teamD = d; }
+      for (let d = 1; d <= 6; d += 1) { if (t("min_members_" + d) <= 1) soloD = d; if (t("min_members_" + d) <= cap) teamD = d; }
       const ex = (d, n) => {
         const k = 1 + (t("team_bonus_pct") * (n - 1) + (n >= cap && n > 1 ? t("full_room_bonus_pct") : 0)) / 100;
         const parts = [thousands(t("reward_gold_base") * d * k) + " vàng", Math.round(t("reward_stone_base") * d * k) + " KC",
           Math.round(t("reward_rose_base") * d * k) + " Hoa Hồng", Math.max(1, Math.floor(t("reward_silver_key_" + d) * k)) + " Chìa bạc"];
-        if (d >= Math.round(t("reward_key_min_diff"))) parts.push(Math.round(t("reward_key_base") * k) + " Chìa vàng");
+        if (t("reward_gold_key_" + d) > 0) parts.push(Math.round(t("reward_gold_key_" + d)) + " Chìa vàng");   // J371: cố định, không × k
         return { d, k, text: parts.join(" · ") + " · " + Math.round(t("diff_points_" + d)) + " điểm BXH" };
       };
       // J356b: độ khó 1 cần ≥ min_members_1 người ⇒ ví dụ "nhỏ" là phòng ÍT NGƯỜI NHẤT được phép, không phải "đánh 1 mình".
       const n0 = Math.max(1, Math.min(cap, Math.round(t("min_members_" + soloD)) || 1));
       const s = ex(soloD, n0), f = ex(teamD, cap);
-      const per = (fn) => [1, 2, 3, 4].map((d) => "độ khó " + d + ": " + String(fn(d)).replace(/(\d)\.(\d)/g, "$1,$2")).join(" · ");
+      const per = (fn) => [1, 2, 3, 4, 5, 6].map((d) => "độ khó " + d + ": " + String(fn(d)).replace(/(\d)\.(\d)/g, "$1,$2")).join(" · ");
       return {
         cb_ex_solo: (n0 > 1 ? "Phòng " + n0 + " người" : "Đánh 1 mình") + " (độ khó " + s.d + (n0 > 1 ? ", quà ×" + String(Math.round(s.k * 100) / 100).replace(".", ",") : "") + "): " + s.text,
         cb_ex_full: "Phòng " + cap + " người (độ khó " + f.d + ", quà ×" + String(Math.round(f.k * 100) / 100).replace(".", ",") + "): " + f.text,
@@ -380,6 +390,7 @@ function build() {
         // Dạng "độ khó 1: X · độ khó 2: Y …" — kiểu "1 / 2 / 3 / 4: 1 / 2 / 3 / 3" người đọc lẫn 2 dãy (20/11).
         cb_min_members_list: per((d) => t("min_members_" + d) + " người"),
         cb_reward_silver_list: per((d) => t("reward_silver_key_" + d)),
+        cb_reward_gold_key_list: per((d) => t("reward_gold_key_" + d)),
         cb_rank_point_list: per((d) => t("diff_points_" + d)),
         cb_diff_list: per((d) => "máu ×" + t("diff_hp_" + d) + ", công ×" + t("diff_atk_" + d)),
       };

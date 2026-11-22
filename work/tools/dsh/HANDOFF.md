@@ -526,3 +526,38 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Phụ: res/soundeffect/20963.mp3 404 trong trận 7v7 (chưa xử lý).
 - 21/11 ~22:30: ĐÃ PHÁT hotfix 1.0.7.91 iOS/Android (rel70 release/1.0.7.91 ad4f0764; 250 tệp, khác .90 đúng 7 tệp J365). Vượt cổng Waydroid THEO LỜI NGƯỜI DÙNG ("Bỏ qua Waydroid, phát luôn") vì Waydroid kẹt "Loading 0%" sau res/hero_head_kinshiki.plist cả với overlay .90 (1.0.7.1738) đã PASS trước đó ⇒ lỗi môi trường, cần sửa Waydroid (thử khởi động lại máy) trước bản sau. Lùi: hotfix.sh --rollback --lang vn. Bản điện thoại sau dựng từ release/1.0.7.91.
 - 21/11 ~23:40: ĐÃ PHÁT WEB J367 (ẩn tab không đứng trận/AFK, không bị out) — gộp master, hotfix.sh --web-only; web có Game.js J367. Chỉ web (code chặn cc.sys.isNative), gói điện thoại không cần. Chưa kiểm Safari.
+
+## 22/11 ~11:00 — J368 ĐÃ PHÁT (server + iOS/Android 1.0.7.92 + web)
+- Server update.sh master b03c8370: quà BXH Lực chiến = quà BXH Nạp (7 mốc). Kỳ chốt đầu tiên với quà mới: 00:00 23/11 VN — sáng 23/11 đọc mail `lb_reward_pow_items_2969`/`nap_items_2969` trên prod để xác nhận. "DG NPC" (id 16) là NGƯỜI CHƠI THẬT — giữ nguyên. Kiểm sáng 23/11: CHỈ ĐỌC (BEGIN READ ONLY), không ghi gì DB VPS nếu không có lệnh.
+- Gói nóng 1.0.7.92 (rel70 release/1.0.7.92 e04a777a = .91 + Cross3v3View J368b; khác .91 đúng 1 tệp). Waydroid PASS: reports/native/1.0.7.92.md (trận 3v3 thắng trên native). Web --web-only từ master.
+- Waydroid kẹt "Loading 0%" ĐÃ TÌM RA GỐC: số bản lớp đè local = HHMM ⇒ bản dựng muộn hôm trước "mới hơn" ⇒ app không tải lớp đè mới. Sửa: waydroid.sh số bản = phút từ epoch; wd_login.sh force-stop trước + exit 3 khi máy > server; wd_remock.sh theo NATIVE_OUT. Lưu ý db.js --slot 39 trỏ schema c39 — mock Waydroid dùng n39, phải ghi rõ `n39.` trong SQL.
+
+## 22/11 chiều — J369 + J370 ĐÃ PHÁT (server 31b32264 + iOS/Android 1.0.7.93 + web)
+- J369 Đổi nhanh (types 15): server ReceivedEventAward [15,id,N]; client popup ExchangeQuick (ActiveView.js). J370 popup mời Huyết Nguyệt: cc.Menu setPosition(0,0) + VÀO qua joinByCode.
+- Gói nóng 1.0.7.93 (rel70 release/1.0.7.93 25a48865 = .92 + ActiveView + CoBossHub). BỎ cổng Waydroid THEO LỜI NGƯỜI DÙNG (SKIPS.log): app test sinh tài khoản khách mới mỗi lần mở (sau khi phiên j366 xoá dữ liệu app) ⇒ không dựng được nhân vật cấp 40 trong bang. Lần sau: thêm WD_USER/WD_PASS cho wd_login.sh (đăng nhập bằng mật khẩu) — nhân vật n39 id 1 (acc 7) cấp 70, 15 ninja thức tỉnh, trong bang 2 với bot acc 2.
+- Waydroid + mock :33900 dùng CHUNG giữa các phiên (j366 từng chiếm) — kiểm `readlink /proc/<pid>/cwd` của tiến trình nghe 33900 trước khi kiểm.
+
+## 22/11 tối — J371 ĐÃ PHÁT (server 834c0900 + iOS/Android 1.0.7.94 + web) — theo lệnh người dùng
+- Huyết Nguyệt: mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya — chưa có model Lục Vĩ; bảng `DIFF_LINEUP` coboss.js, mức 7–9 thêm dòng khi có art). Thắng = quà cố định NHƯ NHAU mọi người; thua theo sát thương; BXH theo sát thương. Chìa vàng 0/0/2/3/4/5 (`coboss.reward_gold_key_1..6`, không nhân hệ số). Số mức 5/6 hiệu chỉnh bằng sim đội thật prod (calib371 trong tools/sim/prod, KHÔNG commit).
+- Client: thẻ 2×2 cỡ gốc lật trang ◀ ▶/vuốt; Byakugo Sakura 10870 vào cả Tháp mở rộng 4 (ghim Hero.heroLimit7 ở Config.js); replay Huyết Nguyệt nạp model Thông Linh Thú (cuộn Thông Linh Thuật 1401xx → 18003–18005) — hết lỗi setPosition null có từ trước, thú hiện hình.
+- Test: coboss 10 bộ 0 FAIL, t371 27/27, t371e (trận thật mức 1→6, 5 người) 81/0, click layout 6/6, Chrome replay mức 6 loi=0. Waydroid PASS (reports/native/1.0.7.94.md, wd_check.sh của J366 chép tạm vào rel70 — chưa merge wd_check.sh vào master).
+- Gói nóng 1.0.7.94 = rel70 release/1.0.7.94 738723fa (.93 + 4 tệp). Lùi: hotfix.sh --rollback --lang vn. Web hotfix.sh --web-only từ master.
+
+## 22/11 tối — J372 ĐÃ PHÁT (server cd073e59 + web + iOS/Android 1.0.7.95)
+- Tên bang 8→15 ký tự (server). Lượt ĐÃ MUA không CD ở Đấu trường/Lôi Đài/LSV 1v1-7v7-3v3/ĐT giới hạn (live_state.chargeFightCd, misc.dayCounts.bought_*).
+- Gói nóng 1.0.7.95 = rel70 release/1.0.7.95 (2c428e94 = .94 + ArenaLimitedView). Waydroid PASS: rel70 reports/native/1.0.7.95.md (để chưa commit — commit báo cáo đổi HEAD ⇒ native-gate chặn).
+- wd_check.sh nay ở master, tự đồng bộ công cụ native từ master + dừng nếu thiếu J368 (rel70 từng dùng waydroid.sh cũ ⇒ kẹt Loading 0%).
+
+## 22/11 tối — J373 ĐÃ PHÁT (web + iOS/Android 1.0.7.96) — chat Liên server hiện [S<số>]
+- Client ChatContentItemRender: kênh Liên SV hiện nhãn xanh "[S<source_server>]" trước tên (server vốn đã gửi source_server; trước chỉ hiện khi bấm tên). Không đổi server ⇒ không update.sh.
+- Test: click t373_lsv_chat_server 6/6 (Chrome slot 43), t12d_chat_channels 40/0, t11g_chat 20/0; t12d_chat_static 1 đỏ có sẵn (trường coboss_* J370). Waydroid PASS: rel70 reports/native/1.0.7.96.md (để chưa commit).
+- Gói nóng 1.0.7.96 = rel70 release/1.0.7.96 34cc59c7 (.95 + 1 tệp, 251 khoá). Web --web-only từ master a9add86d. Lùi: hotfix.sh --rollback --lang vn.
+- wd_check.sh: ngưỡng màu nút hộp "dữ liệu di động" nới b<130 (trước kẹt 6 phút không bấm Xác nhận).
+
+## 22/11 khuya — J376 ĐÃ PHÁT (web + iOS/Android 1.0.7.97)
+- Web lệch màn (Windows: vào game rồi cửa sổ phóng to ⇒ hở đen phải / mất nửa phải): main.js web chốt khung theo tỉ lệ lúc vào (960..1386×640) + SHOW_ALL ⇒ đổi cỡ chỉ co giãn nguyên khung. Probe CDP 7 cỡ: winSize == WINSIZE, click trúng nút, EditBox DOM hết lệch. Web --web-only từ master 94abf930.
+- Hướng dẫn kẹt step 11 (user 155, Hagoromo có kỹ năng thiên phú ⇒ ô "+" bước 18 rơi vào icon Susanoo): chạm ô hướng dẫn chốt step 12. Gói nóng 1.0.7.97 = rel70 release/1.0.7.97 bb028e6d (.96 + GameGuide.js, 252 khoá). Waydroid PASS reports/native/1.0.7.97.md (chưa commit). Lùi: hotfix.sh --rollback --lang vn.
+
+## 22/11 khuya — J377 ĐÃ PHÁT (server 26b11042 + web + iOS/Android 1.0.7.98) — theo lệnh người dùng
+- Tháp Vô Cực: Bí đỏ ×2 từ tầng 30 (tower_vc.pumpkin_mul_from/pumpkin_mul); vàng + vật phẩm +25%/10 tầng tối đa ×3, KC giữ (tower_vc.reward_*); Chìa bạc từ tầng 30: 1, +1/20 tầng, tối đa 5 (tower_vc.key_*); tầng 201+ lặp chu kỳ 200 (trước rương rỗng). Luật dòng 6-8. t359 74/74, t176 16/16.
+- Prod lúc phát: max tầng VC = 26 (2 người). Gói nóng 1.0.7.98 = rel70 release/1.0.7.98 (.97 + RuleText + NoEndRewardBoxItem). Waydroid PASS reports/native/1.0.7.98.md (chưa commit).

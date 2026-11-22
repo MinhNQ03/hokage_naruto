@@ -1247,6 +1247,7 @@ var FightDataManager = cc.Class.extend({
             var playerData = characters[i];
             playerData.isag = isag;
             var character = BaseCharacter.create(playerData);
+            if (!character) continue;   // J371d: thiếu model ⇒ bỏ qua đơn vị (trước đây ném lỗi giữa vòng dựng)
 
             var curScene = cc.director.getRunningScene();
 

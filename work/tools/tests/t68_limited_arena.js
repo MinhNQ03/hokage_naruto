@@ -217,21 +217,18 @@ async function main() {
     "daily=" + bought1.dailyFights + " fightCount=" + bought1.fightCount + " trước còn=" + leftBefore);
   check(await stoneNow2() === stoneB - priceBuy, "Mua lượt trừ đúng " + priceBuy + " kim cương",
     "stone=" + stoneB + "→" + await stoneNow2());
-  // Vừa đánh xong ⇒ server vẫn chặn vì cooldown, và info phải cho client thấy đang chờ.
-  const cdFight = await s.ask("LimitedArenaFight", [foe.fighter_id, ib0.day, ib0.revision]);
-  const afterCd = D(await s.ask("LimitedArenaInfo", []));
-  const waited = Math.floor(Date.now() / 1000) - Number(afterCd.lastFightTime);
-  check(!!errOf(cdFight) && Number(afterCd.fightCount) > 0 && waited >= 0 && waited < Number(afterCd.cooldown),
-    "Vừa đánh xong: Fight bị CHẶN cooldown VÀ info cho client thấy đang chờ (fightCount>0, lastFightTime gần)",
-    "err=" + JSON.stringify(errOf(cdFight) || "").slice(0, 80) + " waited=" + waited + "s cd=" + afterCd.cooldown);
-  const stoneCd = await stoneNow2();
-  const cdDone = D(await s.ask("LimitedArenaClearCD", [ib0.day, ib0.revision, 0]));
-  check(!cdDone.error && stoneCd - await stoneNow2() === Number(afterCd.clearCooldownCost),
-    "Xóa CD trừ ĐÚNG " + afterCd.clearCooldownCost + " kim cương", "stone=" + stoneCd + "→" + await stoneNow2());
-  const flAfter = D(await s.ask("LimitedArenaOpponents", [])).fighters || [];
-  const fAfter = await s.ask("LimitedArenaFight", [(flAfter[0] || foe).fighter_id, ib0.day, ib0.revision]);
-  check(!errOf(fAfter), "Xóa CD xong đánh được ngay (còn " + stepBuy + " lượt vừa mua)",
-    JSON.stringify(errOf(fAfter) || "").slice(0, 100));
+  // J365/J372 (người dùng 21–22/11): mua lượt ⇒ bỏ thời gian chờ, và các trận dùng lượt ĐÃ MUA đánh LIỀN
+  // không CD (trước đây khối này mã hoá luật cũ "mua xong vẫn bị chặn 10 phút").
+  check(Number(bought1.lastFightTime) === 0, "Mua lượt ⇒ info không còn thời gian chờ (lastFightTime=0)",
+    "lastFightTime=" + bought1.lastFightTime);
+  for (let i = 1; i <= 2; i++) {
+    const fl = D(await s.ask("LimitedArenaOpponents", [])).fighters || [];
+    const fr = await s.ask("LimitedArenaFight", [(fl[0] || foe).fighter_id, ib0.day, ib0.revision]);
+    const inf = D(await s.ask("LimitedArenaInfo", []));
+    check(!errOf(fr) && Number(inf.lastFightTime) === 0,
+      "Trận lượt mua #" + i + " đánh ngay, sau trận vẫn KHÔNG có thời gian chờ",
+      "err=" + JSON.stringify(errOf(fr) || "").slice(0, 100) + " lastFightTime=" + inf.lastFightTime);
+  }
   // ---- 6) Quà hạng (J125): hạng 2 = round(1000·k) Táo / round(10·k) Rương; Khung CHỈ hạng 1 ------
   const k2 = diaOf(2) / diaOf(1);
   const rew1 = LA.rankReward(1) || [];

@@ -340,7 +340,9 @@ module.exports = {
     MATCH.take(S.getState(), "arena");
     const prevCd = LIVE.cdAt(S.getState(), "arena");
     S.arena.fight_count = (Number(S.arena.fight_count) || 0) + 1;
-    LIVE.setCd(S.getState(), "arena");
+    // Lượt ĐÃ MUA (goods2 3001) không có thời gian chờ 10 phút giữa các trận (người dùng 22/11: mua 5 lượt
+    // vẫn bị CD trên web). Lượt miễn phí vẫn chờ 600 s như cũ.
+    const usedBought = LIVE.chargeFightCd(S.getState(), "arena", "arena");
     let seed = 1 + Math.floor(Math.random() * 2147483646);
     const seed0 = seed;
     const me = adminRow();
@@ -391,6 +393,7 @@ module.exports = {
       MATCH.take(S.getState(), "arena");
       S.arena.fight_count = Math.max(0, (Number(S.arena.fight_count) || 1) - 1);
       LIVE.setCd(S.getState(), "arena", prevCd);
+      LIVE.refundBought(S.getState(), "arena", usedBought);
     };
     // Chốt kết quả mô phỏng (chạy TRONG state người chơi): hạng/lịch sử 2 bên/biên bản nén. null = không áp được.
     const apply = (r) => {

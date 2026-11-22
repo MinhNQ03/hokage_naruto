@@ -61,9 +61,28 @@ const auth = (api, args) => fetch("http://127.0.0.1:" + PORT + "/auth?api=" + ap
     rem.push(DAILY_FIGHTS - Number(info2.fightCount));
     const cdAfter = Number(info2.lastFightTime) || 0; // J365: mua lượt ⇒ bỏ chờ (kỳ vọng 0)
     const stone1 = Number((await ask("PlayerInfo", [])).player_attr.stone);
+    // 22/11: đánh lượt ĐÃ MUA thì không bị chờ 10 phút (web báo mua 5 lượt vẫn CD). Mua thêm lần nữa
+    // (đã dùng hết lượt) rồi đánh 2 trận liền: cả 2 phải qua, sau đó lastFightTime vẫn 0.
+    let boughtNoCd = true;
+    for (let i = 0; i < 4; i++) {
+      const fid = await ARENA.foeId((cmd, params) => send(cmd, params));
+      await ask("ArenaFight", [fid, 1, 0, 0, 12345 + i]);
+      if (Number((await ask("ArenaInfo", [])).lastFightTime)) await ask("ClearArenaFightCD", []); // lượt miễn phí còn chờ
+    }
+    const infoFree = await ask("ArenaInfo", []);           // 5/5 đã dùng (1 lượt mua + 4 miễn phí)
+    await ask("BuyGoods2", [3001]);
+    for (let i = 0; i < 2; i++) {
+      const fid = await ARENA.foeId((cmd, params) => send(cmd, params));
+      const r = await send("ArenaFight", [fid, 1, 0, 0, 22345 + i]);
+      if (r.error) { boughtNoCd = false; console.log("ArenaFight lượt mua #" + (i + 1) + " lỗi: " + JSON.stringify(r.error)); }
+    }
+    const info3 = await ask("ArenaInfo", []);
+    if (Number(info3.lastFightTime) || Number(info3.fightCount) !== 2) boughtNoCd = false;
+    console.log("lượt mua: fightCount " + infoFree.fightCount + " -> mua -> 2 trận -> " + info3.fightCount +
+      ", lastFightTime " + info3.lastFightTime + " (kỳ vọng 2, 0)");
 
     const stoneOk = stone1 === stone0 - price;
-    const ok = rem[1] < rem[0] && rem[2] > rem[1] && stoneOk && cdBefore > 0 && !cdAfter;
+    const ok = rem[1] < rem[0] && rem[2] > rem[1] && stoneOk && cdBefore > 0 && !cdAfter && boughtNoCd;
     console.log("cd: " + cdBefore + " -> " + cdAfter + " (kỳ vọng 0 sau mua)");
     console.log("remCount: " + rem.join(" -> ") + " (kỳ vọng giảm 1 khi đánh, tăng khi mua) | KC " + stone0 +
       " -> " + stone1 + " (kỳ vọng -" + price + ")");

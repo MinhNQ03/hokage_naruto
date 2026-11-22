@@ -138,7 +138,7 @@ async function startFight(host, others, tag) {
 
   // ===== 1. Một người đánh độ khó 1: đủ lực ⇒ THẮNG, mở độ khó 2 ==================================
   const unlocked0 = ((await info(A)).diffs || []).map((d) => [d.id, d.unlocked]);
-  check(unlocked0.length === 4 && unlocked0[0][1] === true && unlocked0[1][1] === false,
+  check(unlocked0.length === 6 && unlocked0[0][1] === true && unlocked0[1][1] === false,
     "người mới: 4 độ khó, chỉ d1 mở", JSON.stringify(unlocked0));
     await rpc(A, "CoBossCreate", [1, 1]);
     await rpc(A, "CoBossSelect", [HK.a]);

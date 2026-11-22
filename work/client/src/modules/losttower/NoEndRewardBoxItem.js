@@ -20,13 +20,22 @@ var NoEndRewardBoxItem = cc.Layer.extend({
     towerVcRows : function (rows, layer, cfg) {
         var base = Number(cfg.pumpkin_base) || 0, step = Math.max(1, Number(cfg.pumpkin_step) || 1);
         var n = base > 0 ? Math.min(Number(cfg.pumpkin_cap) || 0, base + Math.floor((Math.max(1, Number(layer) || 1) - 1) / step)) : 0;
+        var pmf = Number(cfg.pumpkin_mul_from) || 0, pm = Number(cfg.pumpkin_mul) || 1;
+        if (n > 0 && pmf > 0 && Math.max(1, Number(layer) || 1) >= pmf && pm > 0) n = Math.round(n * pm);   // J377b
+        // J377: cùng phép server towerVcMul/towerVcKeys — quà tăng theo bậc tầng (trừ KC) + Chìa bạc từ tầng key_from.
+        var L = Math.max(1, Number(layer) || 1);
+        var mul = Math.min(Math.max(1, Number(cfg.reward_cap) || 1), 1 + Math.max(0, Number(cfg.reward_grow) || 0) * Math.floor((L - 1) / Math.max(1, Number(cfg.reward_step) || 1)));
+        var kf = Number(cfg.key_from) || 0, kb = Number(cfg.key_base) || 0, lk = Number(layer) || 0;
+        var k = (kf > 0 && kb > 0 && lk >= kf) ? Math.min(Number(cfg.key_cap) || 0, kb + Math.floor((lk - kf) / Math.max(1, Number(cfg.key_step) || 1))) : 0;
         var out = [];
         for (var i = 0; i < rows.length; i++) {
-            var r = rows[i];
-            if (Number(r.type) == 1 && Number(r.item_id) == 10140) continue;
-            out.push({type: r.type, item_id: r.item_id, amount: r.amount});
+            var r = rows[i], t = Number(r.type), id = Number(r.item_id);
+            if (t == 1 && (id == 10140 || id == 10420)) continue;
+            var scale = t == 4 || t == 1 || t == 2 || t == 7;
+            out.push({type: r.type, item_id: r.item_id, amount: scale ? Math.max(1, Math.round((Number(r.amount) || 0) * mul)) : r.amount});
         }
         if (n > 0) out.push({type: 1, item_id: 10140, amount: n});
+        if (k > 0) out.push({type: 1, item_id: 10420, amount: k});
         return out;
     },
 

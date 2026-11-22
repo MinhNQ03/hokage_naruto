@@ -1093,46 +1093,20 @@ var ActiveView = BaseLayer.extend({
         this._data = data;
         if (this._data.types == ActiveView.TYPE_ITEM_EXCHANGE)
         {
-            var layer = new BaseLayer();
-            cc.director.getRunningScene().addChild(layer, 200);
-
-            var hei = 300;
-            if (this._data.items_need.length > 2)
-                hei += (this._data.items_need.length - 2) * 55;
-            var bg = NumUnit.initScale9Sprite(WINSIZE.width / 2, WINSIZE.height / 2, 450, hei, layer, 2);
-            NumUnit.initLabel(bg.width / 2, bg.height - 40, bg, 28, LANSTR.activity_issure_exchange);
-            var index = 0;
-            for (var i in this._data.items_need)
-            {
-                Activity.getImage(this._data.items_need[i], bg.width / 2 - 50, bg.height - 90 - 55 * index, bg);
-                index++;
-            }
-
-            var btn_ok = new cc.MenuItemImage(UiRes.button_middle_up, UiRes.button_middle_down, function() {
-                layer.removeFromParent();
-                layer = null;
-                this.onGet();
-            }, this);
-            btn_ok.setPosition(bg.width / 2 + 100, 50);
-            NumUnit.initLabelYellow(btn_ok.width / 2, btn_ok.height / 2, btn_ok, 28, LANSTR.activity_exchange);
-
-            var btn_canel = new cc.MenuItemImage(UiRes.button_middle_up, UiRes.button_middle_down, function() {
-                layer.removeFromParent();
-                layer = null;
-            }, this);
-            btn_canel.setPosition(bg.width / 2 - 100, 50);
-            NumUnit.initLabelYellow(btn_canel.width / 2, btn_canel.height / 2, btn_canel, 28, LANSTR.Confirm_cancel);
-
-            var menu = new cc.Menu(btn_ok, btn_canel);
-            menu.setPosition(0, 0);
-            bg.addChild(menu, 1);
+            // J369: ĐỔI NHANH — một popup chọn số lượt + xem trước quà/tiêu hao, một lệnh cho N lượt.
+            var self = this, row = this._data;
+            ExchangeQuick.open(row, function(n) {
+                self._data = row;
+                self.onGet(n);
+            });
         } else
         {
             this.onGet();
         }
     },
 
-    onGet: function() {
+    onGet: function(count) {
+        count = Math.max(1, Number(count) || 1);   // J369: số lượt đổi nhanh (loại khác luôn 1)
         // 领奖
         EventDispatcher.shared().addListener(SVRCMD.ReceivedEventAward, function(cmd, data) {
             EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.ReceivedEventAward);
@@ -1145,16 +1119,27 @@ var ActiveView = BaseLayer.extend({
 
             var title = LANSTR.ActivityView_reward + "\n" + LANSTR.activity_id_text + this._data.id;
             var need_name = "";
+            // J369: server trả `exchanged` = số lượt đã đổi thật (server cũ không có ⇒ 1).
+            var k = (data.data && Number(data.data.exchanged)) || 1;
+            var mul = function(list) {
+                var out = [];
+                for (var q = 0; q < (list || []).length; q++)
+                    out.push({ type: list[q].type, item_id: list[q].item_id, amount: list[q].amount * k });
+                return out;
+            };
             if (this._data.types == ActiveView.TYPE_ITEM_EXCHANGE)
             {
-                for (var i = 0; i < this._data.items_need.length; i++)
+                var needK = mul(this._data.items_count && this._data.items_count.length ? this._data.items_count : this._data.items_need);
+                for (var i = 0; i < needK.length; i++)
                 {
                     if (i > 0)
                         need_name += ", ";
-                    need_name += Activity.getItemName(this._data.items_need[i]);
+                    need_name += Activity.getItemName(needK[i]);
                 }
+                if (k > 1)
+                    title = LANSTR.ActivityView_reward + " ×" + k + "\n" + LANSTR.activity_id_text + this._data.id;
             }
-            var layer = new ExchangeRewardView(this._data.items, title, need_name);
+            var layer = new ExchangeRewardView(mul(this._data.items), title, need_name);
             this.addChild(layer, 20);
 
             // 刷新
@@ -1238,7 +1223,11 @@ var ActiveView = BaseLayer.extend({
         }, this);
 
         Loading.add();
-        Netty.shared().sendPackage(SVRCMD.ReceivedEventAward, [this._data.types, this._data.id]);
+        // J369: đổi thưởng gửi thêm số lượt (server cũ bỏ qua tham số 3 ⇒ đổi 1 như trước).
+        if (this._data.types == ActiveView.TYPE_ITEM_EXCHANGE && count > 1)
+            Netty.shared().sendPackage(SVRCMD.ReceivedEventAward, [this._data.types, this._data.id, count]);
+        else
+            Netty.shared().sendPackage(SVRCMD.ReceivedEventAward, [this._data.types, this._data.id]);
     },
 
     onExit: function() {
@@ -1273,3 +1262,200 @@ ActiveView.TYPE_SCHOOL_COUNT = 21;      // 忍者学院次数
 ActiveView.TYPE_ONLY_SHOW = 100;        // 仅是显示活动
 ActiveView.TYPE_ZUAN_PAN = 101;         // 转盘活动
 ActiveView.TYPE_ZUAN_TREE = 102;         // 摇树活动
+
+// =====================================================================================================
+// J369 — ĐỔI NHANH cho sự kiện Đổi thưởng (types 15). Trước: mỗi lượt = bấm Đổi → xác nhận → popup quà →
+// danh sách tải lại (đổi 50 lượt ≈ 150 chạm). Nay MỘT popup: chọn số lượt (thanh kéo, −10/−/+/+10, Tối đa),
+// xem trước quà × N và vật phẩm tiêu hao (có / cần, xanh đủ – đỏ thiếu), rồi gửi MỘT lệnh
+// ReceivedEventAward [types, id, N] (server zz_events.exchangeClaim kiểm trọn N lượt, không đổi dở dang).
+// Mặc định N = 1 (không lỡ tay tiêu hết); "Tối đa" = min(lượt còn lại, đủ vật phẩm, 999).
+// Dùng chung app + web: chỉ cc.Menu/cc.Sprite/cc.LabelTTF + NumUnit.createQtySlider (đã chạy cả 2 nền).
+// =====================================================================================================
+var ExchangeQuick = {
+    MAX: 999,
+    // Số đang có của một dòng tiêu hao (cùng bảng số hiệu Activity.getProcess).
+    haveOf: function(n) {
+        var t = Number(n.type);
+        if (t == ActiveItem.TYPE_ITEM) return gamePlayer.findItemNum(Number(n.item_id)) || 0;
+        if (t == ActiveItem.TYPE_EQUIP) return gamePlayer.findEquipNum(Number(n.item_id)) || 0;
+        if (t == ActiveItem.TYPE_GOLD) return Number(gamePlayer.gold) || 0;
+        if (t == ActiveItem.TYPE_STONE) return Number(gamePlayer.stone) || 0;
+        if (t == ActiveItem.TYPE_SP) return Number(gamePlayer.sp) || 0;
+        return 0;
+    },
+    // {max, left, reason}: số lượt đổi được ngay bây giờ + lý do khi = 0.
+    limitOf: function(d) {
+        var times = Number(d.exchange_times) || 0;
+        var left = times > 0 ? Math.max(0, times - (Number(d.process) || 0)) : ExchangeQuick.MAX;
+        if (times > 0 && left <= 0) return { max: 0, left: 0, reason: "Đã hết lượt đổi" };
+        if ((Number(d.exchange_vip) || 0) > 0 && gamePlayer.vip_lv < d.exchange_vip)
+            return { max: 0, left: left, reason: "Cần VIP " + d.exchange_vip };
+        var max = Math.min(left, ExchangeQuick.MAX);
+        var lack = null;
+        var cnt = d.items_count || [];
+        for (var i = 0; i < cnt.length; i++) {
+            var per = Number(cnt[i].amount) || 0;
+            if (per <= 0) continue;
+            var can = Math.floor(ExchangeQuick.haveOf(cnt[i]) / per);
+            if (can < max) { max = can; if (can <= 0) lack = cnt[i]; }
+        }
+        if (max <= 0) return { max: 0, left: left, reason: "Không đủ " + (Activity.getRewardName(lack, "active") || "vật phẩm") };
+        return { max: max, left: left, reason: "" };
+    },
+    open: function(data, onConfirm) {
+        if (!ExchangeQuick._cls) ExchangeQuick._cls = ExchangeQuick._makeClass();
+        var layer = new ExchangeQuick._cls(data, onConfirm);
+        // Trên MỌI màn đang mở: z = max(20000, con cao nhất của scene + 1) — màn mở từ chỗ khác có thể z rất cao.
+        var scene = cc.director.getRunningScene(), top = 20000, kids = scene.getChildren();
+        for (var i = 0; i < kids.length; i++) top = Math.max(top, kids[i].getLocalZOrder() + 1);
+        scene.addChild(layer, top);
+        return layer;
+    },
+    _makeClass: function() { return BaseLayer.extend({
+        ctor: function(data, onConfirm) {
+            this._super();
+            this._d = data;
+            this._cb = onConfirm;
+            this._lim = ExchangeQuick.limitOf(data);
+            this._n = this._lim.max > 0 ? 1 : 0;
+            this._build();
+        },
+
+        _build: function() {
+            var self = this, d = this._d, lim = this._lim;
+            var size = cc.director.getWinSize();
+            var needs = d.items_count || [];
+            var rewards = d.items || [];
+            var COL = needs.length > 2 ? 2 : 1;                                   // > 2 dòng tiêu hao ⇒ 2 cột
+            var needRows = Math.max(1, Math.ceil(needs.length / COL));
+            // Bố cục từ trên xuống: tiêu đề 90 · quà 140 · tiêu hao 40 + 48/dòng · điều khiển 222 (đáy).
+            var w = 640, h = Math.min(size.height - 24, 502 + needRows * 48);
+            this._w = w;
+
+            // Nền tối nuốt chạm (không bấm nhầm màn dưới).
+            var dim = new cc.LayerColor(cc.color(0, 0, 0, 160), size.width, size.height);
+            this.addChild(dim, -1);
+            cc.eventManager.addListener(cc.EventListener.create({
+                event: cc.EventListener.TOUCH_ONE_BY_ONE, swallowTouches: true,
+                onTouchBegan: function() { return true; }
+            }), dim);
+
+            var bg = this._bg = NumUnit.initScale9Sprite(size.width / 2, size.height / 2, w, h, this, 15);
+            NumUnit.initBtnClose(bg.x + w / 2 - 12, bg.y + h / 2 - 12, this, this.onClose, 1);
+            NumUnit.initLabel(w / 2, h - 40, bg, 32, "Đổi nhanh", gameColor.gold);
+            // Lịch gốc dùng 99999 nghĩa là "không giới hạn" ⇒ không in "Còn 99999/99999 lượt".
+            var limited = Number(d.exchange_times) > 0 && Number(d.exchange_times) < 9999;
+            var sub = (limited ? ("Còn " + lim.left + "/" + d.exchange_times + " lượt") : "Không giới hạn lượt") +
+                (lim.max > 0 ? ("   ·   Đổi được tối đa: " + lim.max) : "");
+            NumUnit.initLabel(w / 2, h - 76, bg, 22, sub, gameColor.sky);
+
+            // ---- Nhận được (quà × N) ----
+            var y = h - 112;
+            NumUnit.initLabel(30, y, bg, 24, "Nhận được", gameColor.gold2, null, 0, 0, 0, 0.5);
+            this._rewardBox = new cc.Node();
+            this._rewardBox.setPosition(w / 2, y - 62);
+            bg.addChild(this._rewardBox);
+            this._rewardBase = rewards;
+
+            // ---- Tiêu hao (có / cần) ----
+            y -= 140;
+            NumUnit.initLabel(30, y, bg, 24, "Tiêu hao", gameColor.gold2, null, 0, 0, 0, 0.5);
+            var panel = NumUnit.initScale9Sprite(w / 2, y - 24 - needRows * 24, w - 50, needRows * 48 + 8, bg, 3);
+            this._needLbl = [];
+            var colW = (w - 50) / COL;
+            for (var i = 0; i < needs.length; i++) {
+                var c = i % COL, r = Math.floor(i / COL);
+                var cx = c * colW + 16, cy = panel.height - 28 - r * 48;
+                var ic = Activity.getItemIcon(needs[i], "active");
+                if (ic) {
+                    var sp = NumUnit.initImage(cx + 20, cy, ic, panel);
+                    sp.setScale(40 / Math.max(sp.width || 1, sp.height || 1));
+                }
+                NumUnit.initLabel(cx + 48, cy, panel, 22, Activity.getRewardName(needs[i], "active") || "",
+                    cc.color.WHITE, null, colW - 200, 0, 0, 0.5);
+                var lb = NumUnit.initLabel(cx + colW - 24, cy, panel, 22, "", cc.color.WHITE, null, 0, 0, 1, 0.5);
+                this._needLbl.push(lb);
+            }
+
+            // ---- Chọn số lượng ----
+            var yStep = 116, ySlider = 178;
+            if (lim.max > 0) {
+                this._slider = NumUnit.createQtySlider(bg, w / 2 - 40, ySlider, w - 240, 1, Math.max(1, lim.max), this._n, function(n) {
+                    self._setN(n);
+                });
+                var numBox = NumUnit.initScale9Sprite(w / 2, yStep, 150, 58, bg, 3);
+                this._numTxt = NumUnit.initLabel(numBox.width / 2, numBox.height / 2, numBox, 34, "", cc.color.WHITE);
+            } else {
+                NumUnit.initLabel(w / 2, (yStep + ySlider) / 2, bg, 28, lim.reason, cc.color(255, 90, 70));
+            }
+            var mk = function(x, yy, txt, fs, cb) {
+                var b = new cc.MenuItemImage(UiRes.button_small_blue_up, UiRes.button_small_blue_down, cb, self);
+                b.setPosition(x, yy);
+                b.setScale(0.82);
+                NumUnit.initLabel(b.width / 2, b.height / 2, b, fs, txt, cc.color.WHITE);
+                return b;
+            };
+            var items = [];
+            if (lim.max > 0) {
+                items.push(mk(w / 2 - 210, yStep, "-10", 26, function() { self._setN(self._n - 10, true); }));
+                items.push(mk(w / 2 - 118, yStep, "-", 38, function() { self._setN(self._n - 1, true); }));
+                items.push(mk(w / 2 + 118, yStep, "+", 38, function() { self._setN(self._n + 1, true); }));
+                items.push(mk(w / 2 + 210, yStep, "+10", 26, function() { self._setN(self._n + 10, true); }));
+                items.push(mk(w - 92, ySlider, "Tối đa", 24, function() { self._setN(lim.max, true); }));
+            }
+
+            // ---- Hủy / Đổi ----
+            var cancel = new cc.MenuItemImage(UiRes.button_middle_up, UiRes.button_middle_down, this.onClose, this);
+            cancel.setPosition(w / 2 - 130, 46);
+            NumUnit.initLabelYellow(cancel.width / 2, cancel.height / 2, cancel, 28, LANSTR.Confirm_cancel);
+            var ok = this._okBtn = new cc.MenuItemImage(UiRes.button_middle_up, UiRes.button_middle_down, function() {
+                if (self._busy || self._n < 1) return;
+                self._busy = true;                         // chặn bấm 2 lần gửi 2 lệnh
+                var n = self._n;
+                self.onClose();
+                if (self._cb) self._cb(n);
+            }, this);
+            ok.setPosition(w / 2 + 130, 46);
+            this._okTxt = NumUnit.initLabelYellow(ok.width / 2, ok.height / 2, ok, 28, LANSTR.activity_exchange);
+            if (lim.max <= 0) { ok.setEnabled(false); ok.setColor(cc.color.GRAY); }
+            items.push(cancel, ok);
+
+            var menu = new cc.Menu(items);
+            menu.setPosition(0, 0);
+            bg.addChild(menu, 2);
+
+            this._setN(this._n, true);
+        },
+
+        _setN: function(n, syncSlider) {
+            var lim = this._lim;
+            n = lim.max > 0 ? Math.max(1, Math.min(lim.max, Math.round(n))) : 0;
+            var changed = n !== this._shownN;
+            this._n = n;
+            if (syncSlider && this._slider) this._slider.setValue(n);
+            if (!changed) return;
+            this._shownN = n;
+            var k = Math.max(1, n);
+            if (this._numTxt) this._numTxt.setString("×" + n);
+            if (this._okTxt) this._okTxt.setString(n > 1 ? (LANSTR.activity_exchange + " ×" + n) : LANSTR.activity_exchange);
+            // Quà × N: dựng lại dải ô (≤ 8 ô, rẻ) — ActiveItem vẽ ×số lượng + giữ chạm xem chi tiết như danh sách.
+            var box = this._rewardBox;
+            box.removeAllChildren();
+            var list = this._rewardBase, step = 92;
+            var scale = Math.min(0.9, (this._w - 60) / Math.max(1, list.length * step));
+            for (var i = 0; i < list.length; i++) {
+                var it = new ActiveItem({ type: list[i].type, item_id: list[i].item_id, amount: list[i].amount * k });
+                it.setPosition((i - (list.length - 1) / 2) * step * scale, 0);
+                it.setScale(scale);
+                box.addChild(it);
+            }
+            // Tiêu hao: "có / cần" — xanh đủ, đỏ thiếu.
+            var needs = this._d.items_count || [];
+            for (var j = 0; j < this._needLbl.length; j++) {
+                var have = ExchangeQuick.haveOf(needs[j]), need = (Number(needs[j].amount) || 0) * k;
+                this._needLbl[j].setString(NumUnit.getNumberStr(have) + " / " + NumUnit.getNumberStr(need));
+                this._needLbl[j].setColor(have >= need ? cc.color(120, 230, 110) : cc.color(255, 90, 70));
+            }
+        }
+    }); }
+};

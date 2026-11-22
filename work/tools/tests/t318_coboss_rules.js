@@ -80,7 +80,7 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   check((await kindsOf(A.id)).length === 1 && !(await winsOf(A.id))["1"], "a) AFK 0%: có thư quà trợ giúp, không mở độ khó (DB)");
   r = mkJob([{ p: A, dmg: 40 }, { p: B, dmg: 560 }, { p: C, dmg: 400 }], { win: true, diff: 1 });
   await settleWait(r.job);
-  check(r.job.rows[0].reason === "low_share" && cellsOf(r.job, A).length > 0 && r.job.rows[0].points === 0, "a) AFK 4%: vẫn có quà trợ giúp nhưng không điểm (J356)", "share=" + r.job.rows[0].share);
+  check(r.job.rows[0].reason === "" && cellsOf(r.job, A).length > 0 && r.job.rows[0].points > 0, "a) J371 thắng 4%: quà cố định đầy đủ, có điểm (không còn cắt min_share_pct)", "share=" + r.job.rows[0].share);
   const kKinds = (await kindsOf(A.id)).length;
   r = mkJob([{ p: A, dmg: 60 }, { p: B, dmg: 540 }, { p: C, dmg: 400 }], { win: true, diff: 1 });
   await settleWait(r.job);
@@ -93,7 +93,7 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   check((await winsOf(D.id))["4"] === 1, "b) share 30% thắng độ khó 4 ⇒ mở độ khó 4 (theo luật)");
   r = mkJob([{ p: E, dmg: 20 }, { p: B, dmg: 980 }], { win: true, diff: 4 });
   await settleWait(r.job);
-  check(!(await winsOf(E.id))["4"] && r.job.rows[0].reason === "low_share", "b) share 2% ⇒ KHÔNG mở độ khó 4");
+  check((await winsOf(E.id))["4"] === 1 && r.job.rows[0].reason === "", "b) J371 share 2% thắng ⇒ vẫn mở độ khó 4 (thưởng cố định)");
 
   // ---- c) trợ giúp
   r = mkJob([{ p: F, dmg: 0, mode: "help" }, { p: B, dmg: 1000 }], { win: true, diff: 1 });
@@ -174,11 +174,10 @@ const sum = (cells, type, item) => cells.filter((c) => c.type === type && (!item
   check(JSON.stringify(CB.quotasOf(1)) === "[1]" && JSON.stringify(CB.quotasOf(2)) === "[1,1]" && JSON.stringify(CB.quotasOf(3)) === "[1,1,1]" && JSON.stringify(CB.quotasOf(4)) === "[1,1,1,1]" && JSON.stringify(CB.quotasOf(5)) === "[1,1,1,1,1]", "h) J356b 21/11: MỖI NGƯỜI 1 ô (1/1+1/1+1+1/…), không chia 5/3+2/2+2+1 nữa");
   const five = [1, 2, 3, 4, 5].map((i) => ({ pid: i, dmg: 200, mode: "reward", winBefore: true, helpNo: 0 }));
   const o5 = CB.rulesOf({ win: true, diff: 1, bossHpPct: 100, rows: five });
-  const kk = Math.min(1.5, Math.max(0.25, 0.2 * 5)) * (1 + (CB_T("team_bonus_pct") * 4 + CB_T("full_room_bonus_pct")) / 100);
-  const expMvp = (o5[0].mvp ? 1 + CB_T("reward_mvp_pct") / 100 : 1);
-  check(o5.every((x) => x.bonus.full_room && x.bonus.team_pct === CB_T("team_bonus_pct") * 4) && sum(o5[0].cells, 3) === Math.round(CB_T("reward_gold_base") * kk * expMvp), "h) 5 người: thưởng đội + phòng đầy áp đúng", String(sum(o5[0].cells, 3)));
-  const o5b = CB.rulesOf({ win: true, diff: 1, bossHpPct: 100, rows: [1, 2, 3, 4, 5].map((i) => ({ pid: i, dmg: i === 5 ? 1 : 250, mode: "reward", winBefore: true, helpNo: 0 })) });
-  check(!o5b[0].bonus.full_room, "h) có người dưới mức tối thiểu ⇒ không có thưởng phòng đầy");
+  // J371: thắng ⇒ quà cố định (k = 1, không × cống hiến/MVP); chỉ còn team + full-room.
+  check(o5.every((x) => x.bonus.full_room && x.bonus.team_pct === CB_T("team_bonus_pct") * 4) && sum(o5[0].cells, 3) === Math.round(CB_T("reward_gold_base") * (1 + (CB_T("team_bonus_pct") * 4 + CB_T("full_room_bonus_pct")) / 100)), "h) 5 người: thưởng đội + phòng đầy áp đúng", String(sum(o5[0].cells, 3)));
+  const o5b = CB.rulesOf({ win: true, diff: 1, bossHpPct: 100, rows: [1, 2, 3, 4, 5].map((i) => ({ pid: i, dmg: i === 5 ? 0 : 250, mode: "reward", winBefore: true, helpNo: 0 })) });
+  check(!o5b[0].bonus.full_room, "h) J371: có người sát thương 0 khi thắng ⇒ không có thưởng phòng đầy");
   // 6 người không vào được
   const players = [];
   for (const q of [A, B, C, D, E, F]) {

@@ -614,7 +614,9 @@ var ArenaLimitedTeamSet = BaseLayer.extend({
                 if (self._parentView) {
                     self._parentView._info.rank = result.newRank;
                     self._parentView._info.fightCount++;
-                    self._parentView._info.lastFightTime = Math.floor(Date.now() / 1000);
+                    // 22/11: trận dùng lượt ĐÃ MUA (sau lượt miễn phí) không có thời gian chờ — như server
+                    var pi = self._parentView._info;
+                    pi.lastFightTime = pi.fightCount > (pi.freeFights || 5) ? 0 : Math.floor(Date.now() / 1000);
                     self._parentView._lastResult = { result: result, foe: self._foeData };
                     self._parentView.refresh();
                 }
@@ -1332,7 +1334,7 @@ getPower: function(team) {
             self._message = (result.isWin ? "THẮNG" : "THUA") + " — Hạng " + result.newRank;
             self._info.rank = result.newRank;
             self._info.fightCount++;
-            self._info.lastFightTime = Math.floor(Date.now() / 1000);
+            self._info.lastFightTime = self._info.fightCount > (self._info.freeFights || 5) ? 0 : Math.floor(Date.now() / 1000);   // 22/11: lượt mua không CD
         });
     },
 

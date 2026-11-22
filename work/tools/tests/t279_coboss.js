@@ -140,7 +140,7 @@ const noCobossKey = async (pid) => {
   const i0 = D(await rpc(A, "CoBossInfo"));
   check(!errOf(await rpc(A, "CoBossInfo")) && i0.keys >= 3 && i0.turns && i0.turns.help === 10 && i0.key_item === 10410,
     "Info: nhận 3 Chìa sắt/ngày (item 10410) + 10 lượt trợ giúp", JSON.stringify({ keys: i0.keys, turns: i0.turns }));
-  check(Array.isArray(i0.diffs) && i0.diffs.length === 4 && i0.diffs[0].unlocked === true && i0.diffs[1].unlocked === false,
+  check(Array.isArray(i0.diffs) && i0.diffs.length === 6 && i0.diffs[0].unlocked === true && i0.diffs[1].unlocked === false,
     "4 độ khó, mở dần: chỉ độ khó 1 mở lúc đầu", JSON.stringify((i0.diffs || []).map((d) => [d.id, d.unlocked])));
   check(!!i0.week && i0.week.boss && i0.week.boss.id > 0 && Array.isArray(i0.week.heroes) && i0.week.heroes.length >= 6 && i0.week.endsAt > NOW() - 8 * 86400,
     "tuần: boss " + ((i0.week || {}).boss || {}).name + " + " + (((i0.week || {}).heroes) || []).length + " ninja cường hoá + endsAt");

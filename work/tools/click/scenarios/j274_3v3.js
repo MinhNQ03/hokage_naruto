@@ -118,6 +118,20 @@ const CMD = (list, re) => (list || []).map((x) => String((x && x.cmd) || "")).fi
   result.check("màn đội hình 3v3 = ĐÚNG 3 đội", adj.ok && ev && ev.ok && ev.teams === 3, JSON.stringify({ adj: { ok: adj.ok, why: adj.why }, ev: ev }));
   result.check("danh sách chỉ có ninja ĐÃ THỨC TỈNH", ev && ev.ok && ev.n > 0 && ev.bad === 0, JSON.stringify(ev));
 
+  // 5. J368: nút "Khiêu chiến" phải NẰM TRONG MÀN và bấm được (bản lỗi đặt y âm ⇒ prod không ai đánh được).
+  await openMod.closeAll(c);
+  // Màn "Điều chỉnh" (Cross3v3SetView) không phải BaseLayer ⇒ closeAll không đóng; gỡ tay để khỏi đè nút.
+  await lib.nav(c).ev(`(function(){ var s=cc.director.getRunningScene(); function w(n,d){ if(!n||d>20)return; var ch=n.getChildren?n.getChildren().slice():[];
+    for(var i=0;i<ch.length;i++){ var x=ch[i]; if((x.onNextStep&&x._teamNum)||x.toChallenge) x.removeFromParent(); else w(x,d+1);} } w(s,0); return 1; })()`);
+  await openMod.closeAll(c);
+  await openMod.open(c, "cross3v3", {});
+  await lib.sleep(1500);
+  await lib.cmdsTake(c);
+  const chal = await act.clickMember(c, "_btn_challenge", { wait: 3000, shot: path.join(shots, "j274_3v3_06_khieu_chien.png") });
+  const cmds5 = await lib.cmdsTake(c);
+  result.check("J368: bấm được nút Khiêu chiến ⇒ bốc đối thủ (CrossMatch3v3ArenaFighters)",
+    chal.ok && CMD(cmds5, /CrossMatch3v3ArenaFighters/).length > 0, chal.why || (cmds5 || []).map((x) => x.cmd).join(","));
+
   const s = result.summary();
   process.exit(s.fail ? 1 : 0);
 })().catch((e) => { console.error("LỖI kịch bản: " + ((e && e.stack) || e)); process.exit((e && e.exitCode) || 1); });
