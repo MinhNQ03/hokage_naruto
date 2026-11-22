@@ -97,7 +97,7 @@ async function units() {
       try{
         a.items={}; a.misc.skins={};
         // Tách thưởng HẠNG sưu tầm (cộng vào hp/atk/mp) để chỉ đo đúng phần skin × sao.
-        const pure=()=>{const c=store.collection(a),b=store.bonus(id,a,q);return{hp:b.hp-c.rank_bonus,atk:b.atk-c.rank_bonus};};
+        const pure=()=>{const c=store.collection(a),b=store.bonus(id,a,q),x=c.rank_bonus+(c.limited_aura||0);return{hp:b.hp-x,atk:b.atk-x};}; // J374: tách cả cộng toàn đội của skin giới hạn
         assert.strictEqual(store.giveSkin(id,sid),true,'nhận skin lần đầu');
         near(pure().hp,4,'1 sao (×1,0)');
         assert(store.giveSkin(id,sid)); near(pure().hp,4*1.2,'2 sao (×1,2)');

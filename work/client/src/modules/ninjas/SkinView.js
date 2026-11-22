@@ -416,8 +416,11 @@ var SkinView = BaseLayer.extend({
         this.fitText(this._info1, 26, 360);
         this._info2.setString("Đá Skin: " + info.stone + (info.next_cost == null ? " (tối đa)" : " / cần " + info.next_cost));
         this.fitText(this._info2, 26, 360);
+        // J374: hạng sưu tầm + skin giới hạn cộng cho MỌI ninja ⇒ ghi rõ "+x% toàn đội".
+        var teamPct = (Number(collect.rank_bonus) || 0) + (Number(collect.limited_aura) || 0);
         this._info3.setString("Sưu tầm: " + (collect.score || 0) + " điểm · Hạng " + (collect.rank || "chưa có") +
-            (collect.next_rank_score ? " (" + (collect.score || 0) + "/" + collect.next_rank_score + ")" : ""));
+            (collect.next_rank_score ? " (" + (collect.score || 0) + "/" + collect.next_rank_score + ")" : "") +
+            (teamPct > 0 ? " · +" + (Math.round(teamPct * 10) / 10) + "% toàn đội" : ""));
         this.fitText(this._info3, 22, 360);
         var canUp = !this._busy && info.enabled === true && lv < maxLv && info.next_cost != null && Number(info.stone) >= Number(info.next_cost);
         var reason = "";

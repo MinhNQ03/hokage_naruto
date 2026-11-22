@@ -108,7 +108,9 @@ for (const [table, matches] of Object.entries(importedSource)) {
   // T268 CỐ Ý thêm hàng KHÔNG có trong game gốc (skin): ô shop 160 bán Đá Skin, rương box_drop
   // 126117 mở ra Đá Skin, item 10180 là Đá Skin. Ba hàng này không có nguồn gốc để đối chiếu.
   // J334 CỐ Ý thêm Thẻ Tháng Bạch Kim (goods 3106, goods_drop 20/21, daily_task 24): không có trong game gốc.
-  const T268_ADDED = new Set(['shop:160', 'box_drop:126117', 'item:10180', 'goods:3106', 'goods_drop:20', 'goods_drop:21', 'daily_task:24']);
+  // J374 CỐ Ý thêm 2 thiên phú tự thiết kế cho Haku (game gốc không có): skill 40191/40192 + skill_effect + buff_effect.
+  const J374_ADDED = ['skill:40191', 'skill:40192', 'skill_effect:40191:4', 'skill_effect:40192:3', 'skill_effect:40191', 'skill_effect:40192', 'buff_effect:40192'];
+  const T268_ADDED = new Set(['shop:160', 'box_drop:126117', 'item:10180', 'goods:3106', 'goods_drop:20', 'goods_drop:21', 'daily_task:24'].concat(J374_ADDED));
   PATCH.rows_add[table].forEach((row, i) => {
     if (oldKeys.has(key(row)) || oldNoId.has(noId(row)) || T268_ADDED.has(table + ':' + key(row))) return;
     check(matches[i].length === 1, 'new ' + table + ' ' + key(row) + ' has unique original source');
@@ -123,12 +125,14 @@ for (const table of ['hero', 'skill', 'hero_quality']) {
   // J247 cố ý đổi các skill này sau J239 (bản vá cân bằng 4): loại khỏi so sánh
   const J247_IDS = new Set(['20072','30072','30171','30172','30173','30174','30175','30341','30342','30343','30344','30345','30481','30482','30483','30484','30485']);
   // T267 cố ý gắn skill thiên phú ô 11/12 cho 6P Naruto 10810 + Lone Wolf Sasuke 10940 (rows_update.hero)
-  const T267_IDS = new Set(['10810','10940']);
+  // J374: Haku 10190 gắn ô 8 (30196) + thiên phú 40191/40192; 30196 base 286→686 (bản "+" như 30193)
+  const T267_IDS = new Set(['10810','10940','10190']);
+  const J374_SKILL = new Set(['30196']);
   // 16/11: dịch tên/mô tả 13 skill bí kíp đỏ 55001-55013 (chỉ chữ, không đổi số)
   const RED_SECRET_TEXT = new Set(['55001','55002','55003','55004','55005','55006','55007','55008','55009','55010','55011','55012','55013']);
   // J357 Shuriken quỷ var_3_base + J358 Oonoki skill 2 cd_rnd 99→3 (cố ý đổi số)
   const J357_358_IDS = new Set(['110202','110203','110204','110205','110206','20432','30432']);
-  const changed = oldConfig[table].filter(r => JSON.stringify(now.get(key(r))) !== JSON.stringify(r)).map(key).filter(k => !(table === 'skill' && J247_IDS.has(k)) && !(table === 'hero' && T267_IDS.has(k)) && !(table === 'skill' && RED_SECRET_TEXT.has(k)) && !(table === 'skill' && J357_358_IDS.has(k)));
+  const changed = oldConfig[table].filter(r => JSON.stringify(now.get(key(r))) !== JSON.stringify(r)).map(key).filter(k => !(table === 'skill' && J247_IDS.has(k)) && !(table === 'hero' && T267_IDS.has(k)) && !(table === 'skill' && RED_SECRET_TEXT.has(k)) && !(table === 'skill' && J357_358_IDS.has(k)) && !(table === 'skill' && J374_SKILL.has(k)));
   eq(changed, [], 'old ' + table + ' rows unchanged from ' + BASE);
 }
 const S = require('../../server/state'), SNAP = require('../../server/hero_snapshot'), ENG = require('../../server/battle/engine_node');

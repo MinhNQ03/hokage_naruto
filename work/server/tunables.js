@@ -69,6 +69,9 @@ const DEFS = {
   "skin.collect_points.3": { def: 60, min: 0, max: 1000000, unit: "điểm", desc: "Điểm sở hữu skin Huyền thoại.", src: "T268_skin_design.md §2.2" },
   "skin.collect_points.4": { def: 80, min: 0, max: 1000000, unit: "điểm", desc: "Điểm sở hữu skin Giới hạn (sự kiện).", src: "T268_skin_design.md §2.2 + J268d" },
   "skin.collect_points.star": { def: 5, min: 0, max: 1000000, unit: "điểm/sao", desc: "Điểm sưu tầm thêm cho mỗi sao skin.", src: "J268d yêu cầu: mỗi sao thêm điểm sưu tầm" },
+  // J374: skin giới hạn (sự kiện) đã sở hữu cộng nhẹ cho cả đội — skin Haku Đêm Tuyết đáng mua cả khi không dùng Haku.
+  "skin.limited_aura_pct": { def: 1, min: 0, max: 10, step: 0.1, unit: "%/skin", desc: "Mỗi skin giới hạn (sự kiện) đã sở hữu cộng % HP/công cho MỌI ninja.", src: "J374 (người dùng 22/11: skin Haku phải có giá trị dù ít người dùng Haku)" },
+  "skin.limited_aura_cap": { def: 3, min: 0, max: 25, step: 0.1, unit: "%", desc: "Trần tổng % từ skin giới hạn.", src: "J374" },
   "skin.ranks.1.score": { def: 50, min: 1, max: 100000000, unit: "điểm", desc: "Ngưỡng Đồng.", src: "T268_skin_design.md §2.2" },
   "skin.ranks.1.pct": { def: 0.5, min: 0, max: 100, step: 0.1, unit: "%", desc: "Hạng Đồng cộng HP/atk/mp.", src: "T268_skin_design.md §2.2" },
   "skin.ranks.2.score": { def: 200, min: 1, max: 100000000, unit: "điểm", desc: "Ngưỡng Bạc.", src: "T268_skin_design.md §2.2" },

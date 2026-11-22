@@ -534,6 +534,7 @@ var FightLayer = cc.Layer.extend({
     },
 
     onExit: function() {
+        try { SkinHitSnow.clear(); } catch (e) { }
         this._characterLayer.clear();
         cc.eventManager.removeListeners(this);
         EventDispatcher.shared().removeListenerByDelgate(this);
