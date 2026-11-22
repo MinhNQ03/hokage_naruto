@@ -44,7 +44,14 @@ var ChatContentItemRender = ccui.Layout.extend({
 
         // Tên vàng nhạt không dùng đĩa tên thô dày
         var pName = (this._obj.player_name && this._obj.player_name !== "") ? this._obj.player_name : LANSTR.nonameteam;
-        var nameLabel = NumUnit.initLabel(-this.width/2 + 115, headImg.y + 16, this, 22, pName, gameColor.gold, null, 0, 0, 0, 0.5);
+        // J373: kênh Liên server — nhãn "S<số>" trước tên để biết người chat ở server nào (server gửi source_server).
+        var nameX = -this.width/2 + 115;
+        var sv = Number(this._obj.source_server) || 0;
+        if (this._obj.lsv && sv > 0) {
+            var svLabel = NumUnit.initLabel(nameX, headImg.y + 16, this, 20, "[S" + sv + "]", cc.color(120, 220, 255), null, 0, 0, 0, 0.5);
+            nameX = svLabel.x + svLabel.width + 8;
+        }
+        var nameLabel = NumUnit.initLabel(nameX, headImg.y + 16, this, 22, pName, gameColor.gold, null, 0, 0, 0, 0.5);
 
         // Badge Level nhỏ cạnh tên
         var lvVal = this._obj.player_lv || 1;
