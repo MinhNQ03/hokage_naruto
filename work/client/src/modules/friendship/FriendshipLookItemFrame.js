@@ -59,5 +59,39 @@ var FriendshipLookItemFrame = ccui.Layout.extend({
             this._grey.setVisible(true);
             //oul.setVisible(true);
         }
+
+        // J385: ghi CÁCH LẤY dưới mỗi khung + bấm ô ⇒ thông báo đầy đủ (người chơi trước đây không biết tìm khung ở đâu).
+        var src = FriendshipLookItemFrame.sourceOf(this._obj);
+        var hint = this._ishas ? "Đã có" : (src ? src.short : "");
+        if (hint) {
+            var lb = NumUnit.initLabel(0, -84, this, 16, hint, this._ishas ? cc.color(120, 230, 90) : gameColor.gold, null, 180, 0, 0.5, 0.5);
+            if (lb && lb.setHorizontalAlignment) lb.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
+        }
+        if (src) {
+            var self = this;
+            this.setTouchEnabled(true);
+            if (this.setSwallowTouches) this.setSwallowTouches(false);   // vẫn kéo cuộn danh sách được
+            this.addTouchEventListener(function (sender, type) {   // ScrollView tự huỷ TOUCH_ENDED khi kéo ⇒ chỉ bấm thật mới hiện
+                if (type !== ccui.Widget.TOUCH_ENDED) return;
+                NumUnit.prompts((self._ishas ? "Đã có. " : "") + "Cách lấy: " + src.full);
+            }, this);
+        }
     }
 });
+
+// J385: nguồn các khung trong Bộ sưu tập (Config.friendship type 2). Số liệu theo work/server/data/xmas_2026.json
+// (calendar ngày 14, shop id 1, race.frame_ranks) và xmas_race.js — đổi dữ liệu sự kiện thì sửa cả đây.
+FriendshipLookItemFrame.SOURCES = {
+    100: { short: "Lịch Tuyết ô 14", full: "Lễ Hội Tuyết Trắng > LỊCH TUYẾT: đăng nhập đủ 14 ngày trong mùa, mở ô 14." },
+    760: { short: "Tiệm Tất - 1.200 Tất", full: "Lễ Hội Tuyết Trắng > TIỆM TẤT: đổi 1.200 Tất (mỗi mùa 1 lần)." },
+    904: { short: "Top 1-3 Đua Tuyết/tuần", full: "Lễ Hội Tuyết Trắng > ĐUA TUYẾT: đạt hạng 1-3 tuần (quay vòng Giáng Sinh, tối thiểu 30 lượt/tuần). Khung gửi qua thư, dùng vĩnh viễn." }
+};
+FriendshipLookItemFrame.sourceOf = function (id) {
+    var s = FriendshipLookItemFrame.SOURCES[Number(id)];
+    if (s) return s;
+    try {   // khung VIP (quality 1): VIP đủ cấp sell_price là có
+        var it = Config.item[id];
+        if (it && it.quality == 1 && it.sell_price > 0) return { short: "VIP " + it.sell_price, full: "Đạt VIP " + it.sell_price + "." };
+    } catch (e) {}
+    return null;
+};
