@@ -94,10 +94,15 @@ const UI_RES_DIRS = ["leaderboard", "battlepass_dev", "gem_new", "lb_reward", "s
 // thư mục THẬT (không symlink) trong work/client/res mà resource.js dùng "res/<dir>/" phải có trong UI_RES_DIRS.
 (function guardUiResDirs() {
   const resDir = path.join(__dirname, "../../client/res");
-  const src = fs.readFileSync(path.join(__dirname, "../../client/src/resource.js"), "utf8");
+  // 23/11: chỉ quét resource.js ⇒ lọt res/xmas (XmasHub.js tự ghép 'res/xmas/') + res/skin_art ⇒ gói 1.0.7.99 phát
+  // THIẾU toàn bộ ảnh Lễ Hội trên điện thoại. Nay quét MỌI tệp JS trong client/src.
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : (e.name.endsWith(".js") ? [path.join(d, e.name)] : []));
+  const src = walk(path.join(__dirname, "../../client/src")).map((f) => fs.readFileSync(f, "utf8")).join("\n");
   const used = new Set((src.match(/res\/([A-Za-z0-9_]+)\//g) || []).map((m) => m.slice(4, -1)));
   const miss = [...used].filter((d) => { try { const st = fs.lstatSync(path.join(resDir, d)); return st.isDirectory() && !st.isSymbolicLink(); } catch (e) { return false; } })
-    .filter((d) => !UI_RES_DIRS.includes(d) && !["character", "soundeffect", "BGM", "font", "shaders"].includes(d));
+    // background/avatar_frames/language: có sẵn trong APK gốc. deadSound: có từ bản gốc repo nhưng KHÔNG có trong APK
+    // (Sound.js tự bỏ qua tệp thiếu) — đưa vào gói nóng là đổi hành vi, cần quyết riêng.
+    .filter((d) => !UI_RES_DIRS.includes(d) && !["character", "soundeffect", "BGM", "font", "shaders", "background", "avatar_frames", "language", "deadSound"].includes(d));
   if (miss.length) { console.error("[hotfix] LỖI: thư mục ảnh mới chưa có trong UI_RES_DIRS (sẽ phát thiếu ảnh): " + miss.join(", ")); process.exit(3); }
 })();
 // J239: chỉ lấy tệp Kinshiki mới; không duyệt character/ chứa symlink vào decoded dùng chung.
