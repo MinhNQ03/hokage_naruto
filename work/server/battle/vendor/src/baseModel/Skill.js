@@ -74,7 +74,8 @@ var Skill = cc.Class.extend({
     },
 
     // 技能说明
-    getSkillIntro:function() {
+    getSkillIntro:function(lv) {
+        var L = (lv === undefined || lv === null) ? this.getLevel() : lv;
         var result = this.config.intro2;
 
         var v;
@@ -85,21 +86,21 @@ var Skill = cc.Class.extend({
         var n = 0;
         if(this.id == 20201) {
             n = this.config.getValByKey('time') / 1000;
-            for(var i = 1; i <= this.getLevel(); i++) {
+            for(var i = 1; i <= L; i++) {
                 n += 10/(i+120);
             }
             s = n.toFixed(2);
             result = result.replace(/\$\{time\}/ig, s);
         } else if(this.id == 20134) {
             n = this.config.getValByKey('var_1_base')*100;
-            for(var i = 1; i <= this.getLevel(); i++) {
+            for(var i = 1; i <= L; i++) {
                 n += 100/(i+120);
             }
             s = n.toFixed(2) + "%";
             result = result.replace(/\$\{var_1\}/ig, s);
         } else if(this.id == 20202) {
             n = this.config.getValByKey('var_1_base');
-            for(var i = 1; i <= this.getLevel(); i++) {
+            for(var i = 1; i <= L; i++) {
                 n += 100/(i+100);
             }
             s = n.toFixed(2);
@@ -113,8 +114,8 @@ var Skill = cc.Class.extend({
                 var base = this.config.getValByKey("var_" + i + "_base");
                 var inc = this.config.getValByKey("var_" + i + "_inc");
 
-                v = base + inc * (this.getLevel() - 1);
-                t = rat + rat_inc * (this.getLevel() - 1);
+                v = base + inc * (L - 1);
+                t = rat + rat_inc * (L - 1);
 
                 if (type == 0) {
                     if(this.id == 20342)    // 水月技能
@@ -141,7 +142,7 @@ var Skill = cc.Class.extend({
 
             var time = this.config.getValByKey('time');
             var time_inc = this.config.getValByKey('time_inc');
-            v = time + time_inc * (this.getLevel() - 1);
+            v = time + time_inc * (L - 1);
             s = (v/1000).toFixed(2);
             result = result.replace(/\$\{time\}/ig, s);
         }

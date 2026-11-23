@@ -83,7 +83,10 @@ function loadRuleText(lan) {
   const rvSrc = fs.readFileSync(path.join(W, "server/rule_vars.js"), "utf8").split("const NOT_RULE_TEXT")[0];
   const notText = new Set(RV.NOT_RULE_TEXT.map((r) => r[0]));
   check(RV.NOT_RULE_TEXT.every((r) => r[1] && r[1].length > 5 && Object.prototype.hasOwnProperty.call(TUNE.DEFS, r[0])), "NOT_RULE_TEXT: mỗi dòng có lý do + key tồn tại trong tunables.js");
-  const wired = (k) => rvSrc.indexOf('"' + k + '"') >= 0;
+  // 23/11: khoá coboss theo mức được đọc qua tên ghép `t("reward_gold_key_" + d)` (d = 1..6 trong per()/vòng mức)
+  // ⇒ quét chữ cố định không thấy. Nhận tiền tố ghép đó (chỉ khi hậu tố là số mức 1–6).
+  const dynPrefix = [...rvSrc.matchAll(/\bt\("([a-z_]+_)" \+ d\)/g)].map((m) => "coboss." + m[1]);
+  const wired = (k) => rvSrc.indexOf('"' + k + '"') >= 0 || dynPrefix.some((p) => k.startsWith(p) && /^[1-6]$/.test(k.slice(p.length)));
   for (const k of Object.keys(TUNE.DEFS)) {
     check(wired(k) || notText.has(k), wired(k) || notText.has(k) ? "tunable " + k + " đã quyết định" : "tunable " + k + " chưa nối chữ luật: thêm vào rule_vars.build() + RuleText OVERRIDE, hoặc NOT_RULE_TEXT kèm lý do");
   }

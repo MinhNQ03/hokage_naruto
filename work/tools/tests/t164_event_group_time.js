@@ -191,7 +191,11 @@ async function grant20(characterId) {
 
     // ================= (e) dời giờ BẮT ĐẦU sang sau =================
     const body5 = clone(body4);
-    for (const e of body5) if (Number(e.kind) === K3) { e.from = Number(e.from) + 2 * DAY; e.to = Number(e.from) + 3 * DAY - 60; }
+    // 23/11: trước là from+2 ngày ⇒ chu kỳ mới có thể SỚM hơn mốc người chơi đã ghi ở (c) (mốc theo khung 3 ngày,
+    // (d) nới `to` làm cửa sổ hiện tại lùi lại) ⇒ đỏ tuỳ ngày chạy. Lấy đúng phút hiện tại: cửa sổ mới luôn muộn
+    // hơn mọi cửa sổ/mốc trước (chỉ trùng nếu chạy đúng phút 23:00 đầu chu kỳ).
+    const fromE = Math.floor(Date.now() / 60000) * 60;
+    for (const e of body5) if (Number(e.kind) === K3) { e.from = fromE; e.to = fromE + 3 * DAY - 60; }
     const re1 = await postEvents(body5);
     H.check("(e) dời giờ bắt đầu sang sau, thiếu xác nhận ⇒ 409 và nói rõ confirm_new_cycle",
       re1.status === 409 && /confirm_new_cycle/.test(rsOf(re1)), "HTTP " + re1.status + " " + rsOf(re1));

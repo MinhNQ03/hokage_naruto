@@ -324,8 +324,8 @@ function build() {
     cb_help_cells_text: thousands(tune["coboss.help_reward_gold"]) + " vàng + " + tune["coboss.help_reward_stone"] + " kim cương + " + tune["coboss.help_reward_rose"] + " Hoa Hồng",
     cb_diff_hp_text: tune["coboss.diff_hp_1"] + " / " + tune["coboss.diff_hp_2"] + " / " + tune["coboss.diff_hp_3"] + " / " + tune["coboss.diff_hp_4"] + " / " + tune["coboss.diff_hp_5"] + " / " + tune["coboss.diff_hp_6"],
     cb_min_members_text: tune["coboss.min_members_1"] + " / " + tune["coboss.min_members_2"] + " / " + tune["coboss.min_members_3"] + " / " + tune["coboss.min_members_4"] + " / " + tune["coboss.min_members_5"] + " / " + tune["coboss.min_members_6"],
-    cb_diff_atk_text: tune["coboss.diff_atk_1"] + " / " + tune["coboss.diff_atk_2"] + " / " + tune["coboss.diff_atk_3"] + " / " + tune["coboss.diff_atk_4"],
-    cb_diff_def_text: tune["coboss.diff_def_1"] + " / " + tune["coboss.diff_def_2"] + " / " + tune["coboss.diff_def_3"] + " / " + tune["coboss.diff_def_4"],
+    cb_diff_atk_text: tune["coboss.diff_atk_1"] + " / " + tune["coboss.diff_atk_2"] + " / " + tune["coboss.diff_atk_3"] + " / " + tune["coboss.diff_atk_4"] + " / " + tune["coboss.diff_atk_5"] + " / " + tune["coboss.diff_atk_6"],   // 23/11: thiếu mức 5–6 (J371)
+    cb_diff_def_text: tune["coboss.diff_def_1"] + " / " + tune["coboss.diff_def_2"] + " / " + tune["coboss.diff_def_3"] + " / " + tune["coboss.diff_def_4"] + " / " + tune["coboss.diff_def_5"] + " / " + tune["coboss.diff_def_6"],
     cb_boss_hp: thousands(tune["coboss.boss_hp_base"]),
     // T279a: các tunable này đã là ĐƠN VỊ %, không phải tỉ lệ 0..1 ⇒ KHÔNG dùng pct() (pct nhân 100
     // lần nữa: 20% thành 2000). J279b2 phát hiện khi màn Luật in số.
@@ -335,7 +335,7 @@ function build() {
     cb_reward_stone: tune["coboss.reward_stone_base"],
     cb_reward_rose: tune["coboss.reward_rose_base"],
     cb_reward_key: tune["coboss.reward_key_base"],
-    cb_reward_silver_text: tune["coboss.reward_silver_key_1"] + " / " + tune["coboss.reward_silver_key_2"] + " / " + tune["coboss.reward_silver_key_3"] + " / " + tune["coboss.reward_silver_key_4"],
+    cb_reward_silver_text: tune["coboss.reward_silver_key_1"] + " / " + tune["coboss.reward_silver_key_2"] + " / " + tune["coboss.reward_silver_key_3"] + " / " + tune["coboss.reward_silver_key_4"] + " / " + tune["coboss.reward_silver_key_5"] + " / " + tune["coboss.reward_silver_key_6"],
     cb_first_win_silver: tune["coboss.first_win_silver_mul"],
     cb_reward_key_min_diff: tune["coboss.reward_key_min_diff"],
     cb_reward_first_pct: tune["coboss.reward_first_pct"] + "%",

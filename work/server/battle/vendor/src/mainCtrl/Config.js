@@ -8283,7 +8283,10 @@ var Config = {
             {
                 Hero.heroLimit7[i] = Number(list[i]);
             }
-
+            // J371 (người dùng 22/11): Byakugo Sakura (10870) vào được CẢ Tháp mở rộng 3 (HERO_LIMIT_6, có sẵn)
+            // LẪN Tháp mở rộng 4 (HERO_LIMIT_7 gốc chỉ có Sakura thường 10040). ConfigData.json không cập nhật
+            // nóng được ⇒ ghim ở đây như J67/J170. Server không lọc hero_limit (chỉ NoEndEmbattleView.js:49-56).
+            if (Hero.heroLimit7.indexOf(10870) < 0) Hero.heroLimit7.push(10870);
         }
         cc.log(">> global_var配置数据加载完毕...");
     },

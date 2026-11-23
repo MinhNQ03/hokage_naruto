@@ -252,7 +252,9 @@ async function plunder(p) {
 
     // ---------- N. ĐỐI CHỨNG ÂM: code master trước khi sửa KHÔNG đọc tunable ----------
     const base = process.env.T155_BASE_COMMIT
-      || execFileSync("git", ["rev-parse", process.env.T155_BASE_BRANCH || "main/master"], { cwd: REPO, encoding: "utf8" }).trim();
+      || (process.env.T155_BASE_BRANCH && execFileSync("git", ["rev-parse", process.env.T155_BASE_BRANCH], { cwd: REPO, encoding: "utf8" }).trim())
+      // 23/11: ref cũ "main/master" (remote đã bỏ) ⇒ test chết. Ghim cha-1 của merge T155 c8aaa72e = master ngay TRƯỚC T155.
+      || "aa0d6ab9832f42e5752ba7d41e2e4a3bba27eb47";
     const oldFiles = { mineral_state: path.join(SERVER, ".t155old_mineral_state.js"), guild_store: path.join(SERVER, ".t155old_guild_store.js") };
     for (const [name, file] of Object.entries(oldFiles)) {
       fs.writeFileSync(file, execFileSync("git", ["show", base + ":work/server/" + name + ".js"], { cwd: REPO, encoding: "utf8" }));
