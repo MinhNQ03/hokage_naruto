@@ -191,9 +191,12 @@ git -C "$REPO" archive --format=tar.gz "$SHA" -- "${PATHS[@]}" \
   || die "giải nén thất bại trên VPS"
 # J379: file .js trên VPS KHÔNG có trong commit (vd handler của bản đã lùi) vẫn bị nạp (handlers/*.js nạp hết)
 # ⇒ dời vào /root/deploy_orphans_<giờ> (không xoá, lấy lại được).
-git -C "$REPO" ls-tree -r --name-only "$SHA" -- work/server work/admin | grep '\.js$' | grep -v node_modules | sort > /tmp/ninja_deploy_want.$$
-ssh_run "cd '$REMOTE_DIR' && find work/server work/admin -type f -name '*.js' -not -path '*/node_modules/*' -not -path 'work/admin/test/*' | sort" > /tmp/ninja_deploy_have.$$ 2>/dev/null || true
-ORPHANS=$(comm -13 /tmp/ninja_deploy_want.$$ /tmp/ninja_deploy_have.$$ | grep -E '^work/(server|admin)/' || true)
+git -C "$REPO" ls-tree -r --name-only "$SHA" -- work/server work/admin | grep '\.js$' | grep -v node_modules | LC_ALL=C sort > /tmp/ninja_deploy_want.$$
+ssh_run "cd '$REMOTE_DIR' && find work/server work/admin -type f -name '*.js' -not -path '*/node_modules/*' -not -path 'work/admin/test/*' | LC_ALL=C sort" > /tmp/ninja_deploy_have.$$ 2>/dev/null || true
+# 23/11: sort theo locale máy dev ≠ locale VPS ⇒ comm báo 'not in sorted order' và dời NHẦM 8 file có trong
+# commit (handlers_ext.js…) ⇒ activate.sh hỏng. Cả hai phía + comm đều LC_ALL=C; comm lỗi thứ tự ⇒ DỪNG.
+LC_ALL=C comm --check-order -3 /tmp/ninja_deploy_want.$$ /tmp/ninja_deploy_have.$$ >/dev/null 2>&1 || die "dừng: danh sách file không cùng thứ tự (locale) — không dời file nào"
+ORPHANS=$(LC_ALL=C comm --check-order -13 /tmp/ninja_deploy_want.$$ /tmp/ninja_deploy_have.$$ | grep -E '^work/(server|admin)/' || true)
 rm -f /tmp/ninja_deploy_want.$$ /tmp/ninja_deploy_have.$$
 if [ -n "$ORPHANS" ]; then
   OB="/root/deploy_orphans_$(date +%m%d%H%M%S)"
