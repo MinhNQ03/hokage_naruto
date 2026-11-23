@@ -28,12 +28,17 @@ var CrossNotesView = BaseLayer.extend({
             var index = n + 1
             if(this._data["is_atk_win_"+index] && this._data["is_atk_win_"+index] != 0 && this._data["is_atk_win_"+index] != 3)
             {
-                var atk_hero = JSON.parse(this._data["atk_heros_"+index]);
-                atk_arr.push(atk_hero);
-                var def_hero = JSON.parse(this._data["def_heros_"+index]);
-                def_arr.push(def_hero); 
+                atk_arr.push(CrossNotesView.heros(this._data["atk_heros_"+index]));
+                def_arr.push(CrossNotesView.heros(this._data["def_heros_"+index]));
                 win_arr.push(this._data["is_atk_win_"+index])
             }
+        }
+        // J391: dòng 7v7 lưu trước bản sửa server có is_atk_win_N = 0 hết (khuôn 3 ván Lôi Đài) ⇒ không ván nào
+        // ⇒ màn trống/đen. Vẫn hiện MỘT ván theo kết quả chung; nút xem gửi [id, 1] ⇒ server trả biên bản chung đã lưu.
+        if (win_arr.length === 0) {
+            atk_arr.push(CrossNotesView.heros(this._data["atk_heros_1"]));
+            def_arr.push(CrossNotesView.heros(this._data["def_heros_1"]));
+            win_arr.push(Number(this._data.is_atk_win) === 1 ? 1 : 2);
         }
 
         // for(var i = 0; i < win_arr.length; i++)
@@ -82,3 +87,7 @@ var CrossNotesView = BaseLayer.extend({
         this._super();
     }
 });
+// J391: cột ninja của một ván — JSON hỏng/CSV cũ ⇒ [] (trước JSON.parse ném ⇒ cả màn Lịch sử không dựng).
+CrossNotesView.heros = function(raw) {
+    try { var a = JSON.parse(raw || "[]"); return Array.isArray(a) ? a.filter(function(h) { return h && h.hero_id; }) : []; } catch (e) { return []; }
+};

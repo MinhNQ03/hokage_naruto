@@ -140,16 +140,19 @@ function darkNote(st, receipt, isWin, rankChange, wins, fromReport, asDefender, 
   const hist = conf(receipt.kind || "dark").hist;
   if (!Array.isArray(arena[hist])) arena[hist] = [];
   const atk = receipt.atk || {}, foe = receipt.foe || {};
-  const w = [1, 2, 3].map((i) => {
-    const v = Array.isArray(wins) ? Number(wins[i - 1]) : 0;
-    // J303: 0 = "ván chưa đánh" (best-of-3 dừng sớm 2-0/0-2) — giữ nguyên 0 để NotesView bỏ cột ván 3.
-    return v === 1 ? 1 : (v === 2 ? 2 : 0);
-  });
+  // J391: Liên server 7v7 / 3v3 có N ván (không chỉ 3 như Lôi Đài) — CrossNotesView.js đọc is_atk_win_1..N +
+  // atk_heros_N/def_heros_N (JSON). Trước cố định 3 cột ⇒ dòng 7v7 không có ván nào hiện ⇒ màn trống (đen).
   const atkHeros = Array.isArray(atk.heros) ? atk.heros : ["[]", "[]", "[]"];
   const defHeros = Array.isArray(foe.heros) ? foe.heros : ["[]", "[]", "[]"];
+  const n = Math.min(9, Math.max(3, Array.isArray(wins) ? wins.length : 0, atkHeros.length, defHeros.length));
+  const w = [];
+  for (let i = 1; i <= n; i += 1) {
+    const v = Array.isArray(wins) ? Number(wins[i - 1]) : 0;
+    // J303: 0 = "ván chưa đánh" (best-of-3 dừng sớm 2-0/0-2) — giữ nguyên 0 để NotesView bỏ cột ván đó.
+    w.push(v === 1 ? 1 : (v === 2 ? 2 : 0));
+  }
   const row = {
-    id: Number(rowId) || ((Date.now() % 100000000) + arena.dark_history.length),
-    is_atk_win_1: w[0], is_atk_win_2: w[1], is_atk_win_3: w[2],
+    id: Number(rowId) || ((Date.now() % 100000000) + arena[hist].length),   // J391: đúng danh sách của kind (trước luôn dark_history)
     is_atk_win: isWin ? 1 : 0,
     viewer_is_win: (asDefender ? !isWin : !!isWin) ? 1 : 0,
     rank_change: asDefender ? Math.abs(Number(rankChange) || 0) : Number(rankChange) || 0,
@@ -157,11 +160,14 @@ function darkNote(st, receipt, isWin, rankChange, wins, fromReport, asDefender, 
     viewer_rank_change: Number(rankChange) || 0,
     create_time: Math.floor(Date.now() / 1000),
     atk_id: atk.fighter_id, atk_name: atk.player_name, atk_lv: atk.player_lv, atk_icon: atk.icon,
-    atk_heros_1: atkHeros[0] || "[]", atk_heros_2: atkHeros[1] || "[]", atk_heros_3: atkHeros[2] || "[]",
     def_id: foe.fighter_id, def_name: foe.player_name, def_lv: foe.player_lv, def_icon: foe.icon,
-    def_heros_1: defHeros[0] || "[]", def_heros_2: defHeros[1] || "[]", def_heros_3: defHeros[2] || "[]",
     viewer_is_attacker: asDefender ? 0 : 1,
   };
+  for (let i = 1; i <= n; i += 1) {
+    row["is_atk_win_" + i] = w[i - 1];
+    row["atk_heros_" + i] = atkHeros[i - 1] || "[]";
+    row["def_heros_" + i] = defHeros[i - 1] || "[]";
+  }
   arena[hist].unshift(row);
   if (arena[hist].length > 20) arena[hist].length = 20;
   if (fromReport && st.misc) {

@@ -838,6 +838,9 @@ const SIM = require("./battle/pool");
 const REPLAY = require("./arena_replay");
 const BG = require("./battle/bg_settle");
 const SYNC_REPLY = process.env.MOCK_TEST === "1" && process.env.BATTLE_SYNC_REPLY === "1";
+// J391: ô ninja của một ván trong dòng lịch sử (đúng dạng Lôi Đài atkDisplay: CrossNotesViewItemRender đọc hero_id/quality/lv/beast).
+const teamJson = (recs) => JSON.stringify((recs || []).map((h) => ({ hero_id: Number(h.hero_id) || 0, lv: Number(h.lv) || 1,
+  quality: Number(h.quality) || 1, beast: Number(h.beast) || 0, bagate_level: Number(h.bagate_level) || 0 })));
 const parseRecs = (raw) => { try { const l = JSON.parse(raw); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
 const boostRecs = (rs) => rs.map((r) => Object.assign({}, r, { hp: r.hp * 1000, atk: r.atk * 1000, mp: r.mp * 1000, def: r.def * 1000, mp_def: r.mp_def * 1000 }));
 
@@ -904,8 +907,10 @@ function fight(st, kind, params) {
   const usedBought = LIVE.chargeFightCd(st, k.liveKind, k.dayKey);
   const receipt = MATCH.arm(st, {
     foeId, foeRank: Number(foe.rank) || 0, myRank: rankIn(board, S.currentPlayerId()), seed: seeds[0], seeds,
-    atk: { fighter_id: me.fighter_id, player_name: me.player_name, player_lv: me.player_lv, icon: me.icon, heros: me["def_heros_1"] },
-    foe: { fighter_id: foe.fighter_id, player_name: foe.player_name, player_lv: foe.player_lv, icon: foe.icon, win_count: foe.win_count, heros: foe["def_heros_1"] },
+    // J391: nhiều ván ⇒ heros = MẢNG chuỗi JSON từng ván (CrossNotesView JSON.parse atk_heros_N) dựng từ đúng
+    // đội đã đánh; trước là chuỗi đội 1 ⇒ darkNote ghi "[]" mọi ván. 1v1 giữ nguyên chuỗi như cũ.
+    atk: { fighter_id: me.fighter_id, player_name: me.player_name, player_lv: me.player_lv, icon: me.icon, heros: rounds > 1 ? atkRecs.map(teamJson) : me["def_heros_1"] },
+    foe: { fighter_id: foe.fighter_id, player_name: foe.player_name, player_lv: foe.player_lv, icon: foe.icon, win_count: foe.win_count, heros: rounds > 1 ? defRecs.map(teamJson) : foe["def_heros_1"] },
   }, key);
   // T45b: DỰ PHÒNG luồng cũ (client tự đánh, chốt ở ArenaFightReport) khi engine server không dùng được / mô phỏng lỗi.
   const localReply = () => {
@@ -1023,7 +1028,8 @@ function settleResult(st, k, pend, isWin, wins) {
     if (swap) rankChange = swap.myRank0 - swap.foeRank0;
   }
   if (isWin) miscOf(st, k.id).win_count = (Number(miscOf(st, k.id).win_count) || 0) + 1;
-  const w3 = k.teams > 2 && Array.isArray(wins) ? [0, 1, 2].map((i) => wins[i] || 2) : null;
+  // J391: đủ N ván (7v7 = 7, 3v3 = 3); ván không đánh (dừng sớm khi đủ ván thắng) = 0 ⇒ màn lịch sử bỏ cột đó.
+  const w3 = k.teams > 2 && Array.isArray(wins) ? Array.from({ length: k.teams }, (_, i) => Number(wins[i]) || 0) : null;
   pend.defRow = defNote(pend, isWin, -rankChange, w3, Number(miscOf(st, k.id).win_count) || 0);
   return MATCH.note(st, pend, isWin, rankChange, Number(miscOf(st, k.id).win_count) || 0, true, w3);
 }
@@ -1085,10 +1091,28 @@ function report(st, kind, params) {
       S.bumpDayCount(k.dayKey);
       LIVE.chargeFightCd(st, k.liveKind, k.dayKey);
     }
-    const row = settleResult(st, k, pend, isWin, null);
     const rec = REPLAY.validRecord ? REPLAY.validRecord(p[3], pend.seed, isWin) : null;
+    // J391: nhiều ván — client (CrossArenaLive.report) gửi thêm p[4] = kết quả từng ván "1,2,1,…" và p[5] = JSON
+    // mảng biên bản từng ván. Hợp lệ khi số ván thắng khớp kết quả chung + mọi biên bản đã đánh qua validRecord.
+    // Client cũ không gửi ⇒ vẫn ghi ván 1 = biên bản đã báo, để màn lịch sử có ít nhất một ván xem được.
+    let wins = null, reps = null;
+    if (k.teams > 2) {
+      const ws = String(p[4] || "").split(",").map(Number).slice(0, k.teams);
+      let list = null;
+      try { list = JSON.parse(String(p[5] || "null")); } catch (e) { list = null; }
+      const played = ws.filter((x) => x === 1 || x === 2).length;
+      const ok = played > 0 && ws.every((x) => x === 0 || x === 1 || x === 2) && Array.isArray(list) &&
+        ((ws.filter((x) => x === 1).length >= Math.floor(k.teams / 2) + 1) === isWin);
+      if (ok) {
+        const rr = ws.map((x, i) => (x ? REPLAY.validRecord(list[i], pend.seed, x === 1) : ""));
+        if (ws.every((x, i) => !x || rr[i])) { wins = ws; reps = rr; }
+      }
+      if (!wins && rec) { wins = [isWin ? 1 : 2]; reps = [rec]; }
+    }
+    const row = settleResult(st, k, pend, isWin, wins);
     if (row && rec) REPLAY.put(row.id, row, rec);
     if (pend.defRow && rec) putDefRec(pend, pend.defRow, rec, 0);
+    if (row && reps) reps.forEach((r, i) => { if (r) { REPLAY.putRound(row.id, i + 1, row, r); if (pend.defRow) putDefRec(pend, pend.defRow, r, i + 1); } });
     saveMyCard(st, k.id);
     return { isWin: isWin ? 1 : 0, reward: {}, note_id: row ? row.id : 0, replay: rec ? 1 : 0 };
   }

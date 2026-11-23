@@ -209,7 +209,11 @@ var CrossArenaLive = {
         m.reported = true;
         var seed = Number(m.seeds[idx]) || Number(m.seeds[0]) || 0;
         try {
-            Netty.shared().sendPackage("ArenaFightReport", [Number(m.foeId) || 0, overall ? 1 : 0, seed, replay]);
+            var pkt = [Number(m.foeId) || 0, overall ? 1 : 0, seed, replay];
+            // J391: nhiều ván (7v7/3v3) ⇒ gửi kèm kết quả + biên bản TỪNG ván để server ghi đủ dòng lịch sử
+            // (trước chỉ 1 biên bản ⇒ màn Lịch sử 7v7 không có ván nào, trống/đen). 0 = ván không đánh.
+            if (m.rounds > 1) { pkt.push(m.wins.join(",")); pkt.push(JSON.stringify(m.replays)); }
+            Netty.shared().sendPackage("ArenaFightReport", pkt);
             return true;
         } catch (e) {
             cc.log("cross arena report error: " + e);

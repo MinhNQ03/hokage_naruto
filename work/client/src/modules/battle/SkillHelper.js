@@ -1204,9 +1204,10 @@ var SkillHelper = cc.Class.extend({
      */
     playHurtEffect: function(skillEffectInfo, character, action) {
         // J366: hiệu ứng trúng đòn theo NGƯỜI RA CHIÊU (character ở đây là mục tiêu)
+        // J391: phát lại (ReplayScene) dựng action từ biên bản KHÔNG có actor ⇒ suy người ra chiêu từ mã chiêu.
+        var casterCh = this.hurtCaster(action, character);
         try {
-            var casterId = action && action.actor && action.actor.id;
-            if (casterId) skillEffectInfo = this.skinFxInfo(skillEffectInfo, FightDataManager.instance().getCharacterById(casterId));
+            if (casterCh) skillEffectInfo = this.skinFxInfo(skillEffectInfo, casterCh);
         } catch (e) { }
         var i = 1;
         var curScene = cc.director.getRunningScene();
@@ -1225,13 +1226,41 @@ var SkillHelper = cc.Class.extend({
         while (i++);
         // J366: skin Haku ⇒ tuyết rơi tại mục tiêu
         try {
-            var cid2 = action && action.actor && action.actor.id;
             // J391: mục tiêu là NHÂN VẬT trên màn (character, toạ độ _characterLayer) — action.target là đơn vị dữ liệu
             // (toạ độ logic, không có data.id) ⇒ tuyết từng rơi sai chỗ / không hiện.
-            if (cid2 && typeof SkinHitSnow !== "undefined" && character && character.getPosition) {
-                SkinHitSnow.burst(FightDataManager.instance().getCharacterById(cid2), character, character.getPosition());
+            if (casterCh && typeof SkinHitSnow !== "undefined" && character && character.getPosition) {
+                SkinHitSnow.burst(casterCh, character, character.getPosition());
             }
         } catch (e) { }
+    },
+
+    /**
+     * J391: nhân vật RA CHIÊU của một đòn trúng. Trận thật: action.actor. Phát lại: biên bản onHurt chỉ có
+     * mục tiêu + mã chiêu ⇒ tìm nhân vật sở hữu chiêu đó (mã chiêu thuộc riêng một ninja), ưu tiên phe đối
+     * diện mục tiêu (gương: 2 bên cùng ninja). Không tìm được ⇒ null (bỏ hiệu ứng skin, giữ hiệu ứng gốc).
+     */
+    hurtCaster: function(action, character) {
+        try {
+            var fdm = FightDataManager.instance();
+            if (action && action.actor && action.actor.id) return fdm.getCharacterById(action.actor.id) || null;
+            var sid = action && action.skill && action.skill.config && action.skill.config.id;
+            if (!sid) return null;
+            var sc = cc.director.getRunningScene();
+            var arr = (sc && sc.layer && sc.layer._characterLayer && sc.layer._characterLayer.getAllCharacters()) || [];
+            var atk = {}, bm = sc.bm, i, j;
+            if (bm && bm.attackGroup) for (i = 0; i < bm.attackGroup.length; i++) if (bm.attackGroup[i]) atk[bm.attackGroup[i].id] = 1;
+            var tAtk = !!(character && character.data && atk[character.data.id]), any = null;
+            for (i = 0; i < arr.length; i++) {
+                var ch = arr[i], h = ch && ch.data && ch.data.hero;
+                if (!h || ch === character || typeof h.getSkills !== "function") continue;
+                var sk = h.getSkills() || [], has = false;
+                for (j = 0; j < sk.length; j++) if (sk[j] && sk[j].config && Number(sk[j].config.id) === Number(sid)) { has = true; break; }
+                if (!has) continue;
+                if (!bm || !!atk[ch.data.id] !== tAtk) return ch;
+                if (!any) any = ch;
+            }
+            return any;
+        } catch (e) { return null; }
     },
 
     /**

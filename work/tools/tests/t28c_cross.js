@@ -309,6 +309,14 @@ async function tick(whenSec) {
     check((await rankIn(atk7.s, "CrossDarkArenaInfo")) === def7Rank, "7v7: đổi hạng đúng người bị đánh", "rank=" + def7Rank);
     const ha7 = await hist(atk7.s, "CrossDarkArenaFightHistory");
     check(ha7.length === 1 && Number(ha7[0].is_atk_win) === 1, "7v7: lịch sử bên công có 1 dòng thắng", JSON.stringify(ha7[0] || {}).slice(0, 120));
+    // J391: dòng 7v7 phải có ĐỦ số ván đã đánh (CrossNotesView dựng ván có is_atk_win_N ≠ 0) + đội từng ván dạng JSON;
+    // trước khuôn 3 cột Lôi Đài ⇒ ván 4..7 mất, atk_heros "[]" ⇒ màn Lịch sử trống (người chơi báo "đen thui").
+    const h7r = ha7[0] || {}, played7 = [1, 2, 3, 4, 5, 6, 7].filter((i) => Number(h7r["is_atk_win_" + i]) === 1 || Number(h7r["is_atk_win_" + i]) === 2);
+    const heros7 = played7.every((i) => { try { const a = JSON.parse(h7r["atk_heros_" + i]), b = JSON.parse(h7r["def_heros_" + i]); return a.length > 0 && a[0].hero_id > 0 && b.length > 0 && b[0].hero_id > 0; } catch (e) { return false; } });
+    check(played7.length === recs7.length && played7.filter((i) => Number(h7r["is_atk_win_" + i]) === 1).length === 4 && heros7,
+      "7v7 (J391): dòng lịch sử có đủ " + recs7.length + " ván đã đánh + đội từng ván (JSON hero_id)", JSON.stringify(played7.map((i) => h7r["is_atk_win_" + i])) + " heros=" + heros7);
+    const rd7 = await Promise.all(played7.map((i) => atk7.s.ask("CrossDarkArenaFightHistoryInfo", [Number(h7r.id), i])));
+    check(rd7.every((x) => { const f = ((D(x) || {}).history || {}).fight_data; try { return !!JSON.parse(f).bm; } catch (e) { return false; } }), "7v7 (J391): xem lại TỪNG ván [id, ván] trả biên bản đọc được");
     def7.s = await login(def7, def7.sid);
     const hd7 = await hist(def7.s, "CrossDarkArenaFightHistory");
     check(hd7.length === 1 && Number(hd7[0].viewer_is_attacker) === 0, "7v7: người bị đánh (server khác) nhận dòng của mình", JSON.stringify(hd7[0] || {}).slice(0, 120));
