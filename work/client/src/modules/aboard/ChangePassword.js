@@ -94,6 +94,11 @@ var ChangePassword = BaseLayer.extend({
     },
 
     toChange:function() {
+        // J393: phím Enter của bàn phím Android chèn "\n" vào ô ⇒ mật khẩu cũ "sai", hoặc mật khẩu mới dính ký tự
+        // vô hình rồi không đăng nhập lại được (gặp trên Waydroid). Bỏ ký tự xuống dòng trước khi kiểm/gửi.
+        [this._old_acc, this._old_txt, this._new_txt, this._new_txt_2].forEach(function (b) {
+            if (b && /[\r\n]/.test(b.getString())) b.setString(b.getString().replace(/[\r\n]+/g, ""));
+        });
         if(this._old_acc && (!this._old_acc.getString() || this._old_acc.getString().length < 4 || this._old_acc.getString() == this._old_acc.getPlaceHolder())) {
             NumUnit.prompts(LANSTR.charinput4);
             return;
