@@ -17,6 +17,7 @@ var SkinView = BaseLayer.extend({
         this._info = info;
         this._onInfo = onInfo;
         this._selected = 0;
+        try { this._selected = this.wornIndex(); } catch (e) { this._selected = 0; }   // J386d: mở màn chọn sẵn thẻ ĐANG DÙNG
         this._cards = [];
         this._animations = [];
         this._closed = false;
@@ -146,7 +147,7 @@ var SkinView = BaseLayer.extend({
         // Mỗi chỉ số một ô (2 cột × 4 hàng) thay cho 2 dòng dồn — chữ không còn thành 1 khối dày (T269_17).
         this._statCells = [];
         for (var sc = 0; sc < 8; sc++) {
-            this._statCells.push(this.ctext(sc % 2 ? 915 : 715, 380 + Math.floor(sc / 2) * 32, 200, 26, "", this.BROWN));
+            this._statCells.push(this.ctext(sc % 2 ? 915 : 715, 376 + Math.floor(sc / 2) * 27, 200, 22, "", this.BROWN));   // J386e: 27/22 (32/26 chạm dòng sao)
         }
         // "Sao kế tiếp"/"Cách nhận" ngay dưới lưới chỉ số, trên nút Nâng cấp (456) — không đè chữ.
         this._nextStar = this.ctext(815,470,410,22,"",cc.color(150,60,16));
@@ -193,13 +194,25 @@ var SkinView = BaseLayer.extend({
             this._board.addChild(dn, 2);
         } catch (e) { /* thiếu API vẽ ⇒ bỏ hoa văn, chữ vẫn đúng chỗ */ }
     },
+    // J386d: mô hình của THẺ index (0 = mặc định; thẻ skin = <id>s<skin> nếu có mô hình skin).
+    modelFor: function(index) {
+        var base = Hero.getHeroAwakenIconId(this._hero), s = index ? this.slot(index) : null;
+        var key = s ? base + "s" + Number(s.skin_id) : "";
+        return (key && Hero.SKIN_MODELS && Hero.SKIN_MODELS[key]) ? key : base;
+    },
     addIdle: function() {
-        var self = this, icon = Hero.getModelId(this._hero);
-        cc.loader.load(["res/character/skeleton_"+icon+".json","res/character/texture_"+icon+".json","res/character/texture_"+icon+".png"],function(error) {
+        // J386d: [0] hình lớn = mô hình THẺ ĐANG CHỌN (trước: luôn skin đang mặc ⇒ chọn "Mặc định" vẫn thấy skin);
+        // [1] hình nhỏ trong thẻ Mặc định = LUÔN mô hình mặc định.
+        var self = this, icons = [this.modelFor(this._selected), this.modelFor(0)];
+        this._idleModel = icons[0];
+        var files = [];
+        for (var f = 0; f < 2; f++) files.push("res/character/skeleton_"+icons[f]+".json","res/character/texture_"+icons[f]+".json","res/character/texture_"+icons[f]+".png");
+        cc.loader.load(files,function(error) {
             if (self._closed || error) return;
             // [0] hình lớn trong khung xem trước bên trái; [1] hình nhỏ đứng trong thẻ 1 (che chỗ khoá chín của frame).
             var locations = [[340,1024-482,1.75],[132,1024-780,0.6]];
             for (var i=0;i<locations.length;i++) {
+                var icon = icons[i];
                 var node = DragonBonesNode.create("skeleton_"+icon,"texture_"+icon,"character_"+icon);
                 if (!node) continue;
                 var p = locations[i]; node.setPosition(p[0],p[1]); node.setScale(p[2]);
@@ -227,6 +240,7 @@ var SkinView = BaseLayer.extend({
     selectSkin: function(index) {
         if (index < 0 || index > 4) return;
         this._selected = index;
+        if (this.modelFor(index) !== this._idleModel) this.rebuildIdle();   // J386d
         this.safeRender();
     },
     // "+0,3%" — dấu phẩy thập phân, ngăn cách bằng ", " (không dùng "·" kiểu debug).
@@ -309,7 +323,12 @@ var SkinView = BaseLayer.extend({
     // Đo bề rộng chữ thật bằng label dò (không đặt dimensions); chỉ thu cỡ chữ khi dài hơn width.
     // (NumUnit.fitLabelToParent đo label có dimensions ⇒ thu nhầm mọi chữ xuống tí hon — T269_21.)
     fitSize: function(str, size, width) {
-        if (!this._probe) this._probe = cc.LabelTTF.create("", font.font_name, size);
+        if (!this._probe) {
+            this._probe = cc.LabelTTF.create("", font.font_name, size);
+            // J386b: label dò KHÔNG gắn vào màn ⇒ JSB autorelease hết khung hình ⇒ lần vẽ sau (bấm thẻ/Dùng Skin)
+            // ném "LabelTTF_setFontSize : Invalid Native Object" (Waydroid 23/11, người chơi 152). Giữ lại, nhả ở onExit.
+            if (cc.sys.isNative && this._probe.retain) this._probe.retain();
+        }
         this._probe.setFontSize(size);
         this._probe.setString(String(str));
         var w = this._probe.getContentSize().width;
@@ -353,13 +372,14 @@ var SkinView = BaseLayer.extend({
             }
         }
         // Nhãn độ hiềm (kèm tên sự kiện với skin Giới hạn) ngay dưới tên skin.
-        var label = this.ctext(p[0] + p[2] / 2, top + 80, p[2] - 16, 22,
-            rf.name + (slot.event ? " · " + slot.event : ""), rf.edge || this.CREAM, this.DARK, this._cardContent);
-        this.fitText(label, 22, p[2] - 16);
+        // J386e: DƯỚI ảnh thẻ (trước top+80 ⇒ chữ đỏ đè lên ảnh). Chỉ tên độ hiếm; tên sự kiện đã có ở bảng bên phải.
+        var label = this.ctext(p[0] + p[2] / 2, top + p[3] - 112, p[2] - 16, 18,
+            rf.name, rf.edge || this.CREAM, this.DARK, this._cardContent);
+        this.fitText(label, 18, p[2] - 16);
         // Hàng sao (1..3 sao): sao đặc = đã có, sao rỗng = chưa có. Trên dải huy hiệu "Đang dùng" (852).
         if (si.max) {
             var sd = cc.DrawNode.create(), gap = 22;
-            var sx = p[0] + p[2] / 2 - (si.max - 1) * gap / 2, sy = 1024 - 838;
+            var sx = p[0] + p[2] / 2 - (si.max - 1) * gap / 2, sy = 1024 - (top + p[3] - 84);   // J386e: theo thẻ, trên huy hiệu (trước cố định 838 ⇒ đè "Đang dùng" khi thẻ nổi)
             for (var s = 0; s < si.max; s++) {
                 var has = s < si.stars;
                 this.starShape(sd, sx + s * gap, sy, 9, has, has ? (rf.sparkle || gameColor.gold) : cc.color(126,100,60));
@@ -409,8 +429,11 @@ var SkinView = BaseLayer.extend({
         for (q = 0; q < this._statCells.length; q++) {
             var cell = this._statCells[q];
             cell.setVisible(q < cells.length);
-            if (q < cells.length) { cell.setString(cells[q]); this.fitText(cell, 26, 200); }
+            if (q < cells.length) { cell.setString(cells[q]); this.fitText(cell, 22, 200); }
         }
+        // J386e: "Sao kế tiếp"/"Cách nhận" đặt NGAY DƯỚI hàng chỉ số cuối (trước cố định 470 ⇒ đè hàng 3 "Chí mạng").
+        var statRows = Math.max(1, Math.ceil(Math.min(cells.length, this._statCells.length) / 2));
+        this._nextStar.setPositionY(1024 - (376 + statRows * 27 + 6));
         var total = this.bonusText(info.bonus), nextLine = "";
         if (isDefault) nextLine = "Tổng hiện có: " + (total || "chưa cộng chỉ số");
         else if (slot) nextLine = owned ? this.nextStarText(slot) : "Cách nhận: " + this.acquireText(slot);
@@ -444,12 +467,14 @@ var SkinView = BaseLayer.extend({
         this._wearBtn.setEnabled(!this._busy && info.enabled === true && owned);
         this._wearBtn.setOpacity(this._wearBtn.isEnabled() ? 255 : 150);
         // ---- 5 thẻ ----
+        this.placeCards();   // J386c
         this._cardContent.removeAllChildren(true);
         this._badge = null; this._badgeSkinId = null;
         // Trạng thái vẽ được của từng thẻ (độ hiềm + sao) — scenario j269_skin.js đọc để đối chiếu reply.
         this._cardRarity = []; this._cardStars = []; this._cardEvent = [];
         for (var i = 0; i < 5; i++) {
-            var p = this.CARDS[i], cx = p[0] + p[2] / 2, cardSlot = this.slot(i), cardOwned = !i || this.isOwned(cardSlot);
+            var p = this._layout[i], cx = p[0] + p[2] / 2, cardSlot = this.slot(i), cardOwned = !i || this.isOwned(cardSlot);
+            var dy = p[1] - this.CARDS[i][1];   // J386c: nội dung thẻ đặt theo toạ độ thiết kế cũ ⇒ dời theo thẻ
             this._cards[i].setColor(i === this._selected ? cc.color.WHITE : cc.color(210,210,210));
             this._cardRarity[i] = cardSlot ? this.rarity(cardSlot.rarity).rank : 0;
             var csi = this.starInfo(cardSlot);
@@ -463,30 +488,30 @@ var SkinView = BaseLayer.extend({
                 this.fitText(this.ctext(cx, p[1] + 34, p[2] - 30, 26, "Skin mặc định", this.CREAM, this.DARK, this._cardContent), 26, p[2] - 30);
             } else if (!cardSlot) {
                 // Ô khoá: tự vẽ ổ khoá (art thẻ không có khoá rõ) rồi đặt "Sắp ra mắt" NGAY DƯỚI ổ khoá.
-                this.art("23_lock_icon.png", cx - 26, 688, 52, 64, this._cardContent);
-                this.ctext(cx, 770, p[2] - 20, 26, "Sắp ra mắt", this.CREAM, this.DARK, this._cardContent);
+                this.art("23_lock_icon.png", cx - 26, 688 + dy, 52, 64, this._cardContent);
+                this.ctext(cx, 770 + dy, p[2] - 20, 26, "Sắp ra mắt", this.CREAM, this.DARK, this._cardContent);
             } else {
                 this.fitText(this.ctext(cx, p[1] + 20, p[2] - 30, 22, cardSlot.name || "", this.CREAM, this.DARK, this._cardContent), 22, p[2] - 30);   // 1 dòng, thu cỡ chữ (không ngắt giữa từ)
                 var cardFrame = cardSlot.card ? String(cardSlot.card).replace(/^#/,"") : "";
                 if (cardFrame && (/^res\//.test(cardFrame) || cc.spriteFrameCache.getSpriteFrame(cardFrame))) {
-                    this.art(cardFrame, cx - 72, 675, 144, 145, this._cardContent);
+                    this.art(cardFrame, cx - 64, p[1] + 46, 128, 129, this._cardContent);   // J386e: ngay dưới tên, chừa chỗ độ hiếm + sao
                 }
                 if (!cardOwned) {
-                    this.art("23_lock_icon.png", cx - 26, 700, 52, 64, this._cardContent);
-                    this.ctext(cx, 770, p[2] - 20, 26, "Chưa sở hữu", this.CREAM, this.DARK, this._cardContent);
+                    this.art("23_lock_icon.png", cx - 26, 700 + dy, 52, 64, this._cardContent);
+                    this.ctext(cx, 770 + dy, p[2] - 20, 26, "Chưa sở hữu", this.CREAM, this.DARK, this._cardContent);
                 }
                 this.decorateCard(i, cardSlot, p);
             }
             // Thẻ mặc định: không có sao, hiện cấp đang có (cấp là nguồn chỉ số của skin mặc định).
-            if (!i) this.ctext(cx, 812, p[2] - 20, 26, "Cấp " + lv + "/" + maxLv, this.CREAM, this.DARK, this._cardContent);
+            if (!i) this.ctext(cx, 812 + dy, p[2] - 20, 26, "Cấp " + lv + "/" + maxLv, this.CREAM, this.DARK, this._cardContent);
             var id = i ? cardSlot && cardSlot.skin_id : 0;
             if (id != null && String(info.wear) === String(id)) {
-                this._badge = this.art("24_active_status_badge.png", cx - 81, 852, 163, 44, this._cardContent);
+                this._badge = this.art("24_active_status_badge.png", cx - 76, p[1] + p[3] - 64, 152, 42, this._cardContent);   // J386e: đáy thẻ
                 this._badgeSkinId = id;
             }
         }
         // Viền sáng cho thẻ đang chọn.
-        var sel = this.CARDS[this._selected];
+        var sel = this._layout[this._selected];
         var dn = cc.DrawNode.create();
         dn.drawRect(cc.p(sel[0] - 3, 1024 - (sel[1] + sel[3]) - 3), cc.p(sel[0] + sel[2] + 3, 1024 - sel[1] + 3),
             cc.color(0,0,0,0), 4, cc.color(255,240,176,255));
@@ -514,6 +539,34 @@ var SkinView = BaseLayer.extend({
         Netty.shared().sendPackage(command,params);   // J386: GỬI trước, vẽ sau — lỗi vẽ không còn chặn SkinWear
         this.safeRender();
     },
+    // J386c: thẻ ĐANG DÙNG nổi cao (khung 570/344 như thẻ mặc định cũ), các thẻ khác cùng hàng 610/305.
+    // Trước đây thẻ 0 (Skin mặc định) LUÔN to hơn ⇒ mặc skin khác vẫn trông như mặc định đang được chọn.
+    wornIndex: function() {
+        var w = Number(this._info && this._info.wear) || 0;
+        if (!w) return 0;
+        for (var i = 1; i < 5; i++) { var s = this.slot(i); if (s && Number(s.skin_id) === w) return i; }
+        return 0;
+    },
+    cardLayout: function() {
+        var up = this.wornIndex(), out = [];
+        for (var i = 0; i < 5; i++) {
+            var c = this.CARDS[i], x = c[0], w = c[2];
+            if (i === 0) { x = 28; w = 208; }                       // thẻ 0 cỡ thường (gốc 15/235 là cỡ nổi)
+            out.push(i === up ? [x - 12, 570, w + 24, 344] : [x, 610, w, 305]);
+        }
+        return out;
+    },
+    placeCards: function() {
+        var L = this._layout = this.cardLayout(), up = this.wornIndex();
+        for (var i = 0; i < this._cards.length && i < 5; i++) {
+            var b = this._cards[i], p = L[i];
+            b.setPosition(p[0], 1024 - p[1]);
+            b.setScaleX(p[2] / b.width); b.setScaleY(p[3] / b.height);
+            b.setLocalZOrder(i === up ? 2 : 1);
+        }
+        var mini = this._animations && this._animations[1];   // hình Haku nhỏ đứng trong thẻ 0 (addIdle [1])
+        if (mini) mini.setPositionY(1024 - 780 - (L[0][1] - this.CARDS[0][1]));
+    },
     // J386: đồng bộ skin đang mặc vào ninja phía client (server cũng đẩy "Hero" mới kèm chỉ số) rồi dựng lại
     // mô hình xem trước theo Hero.getModelId (10190 ⇒ 10190s1 khi mặc skin 1).
     applyWear: function(wear) {
@@ -521,8 +574,11 @@ var SkinView = BaseLayer.extend({
         if (!h || Number(h.skinWear || 0) === w) return;
         h.skinWear = w;
         if (h.link && h.link !== h) h.link.skinWear = w;
+        this.rebuildIdle();
+    },
+    rebuildIdle: function() {
         for (var i = 0; i < this._animations.length; i++) { try { juggler.remove(this._animations[i]); this._animations[i].removeFromParent(true); } catch (e) {} }
-        this._animations = []; this._previewIdle = null;
+        this._animations = []; this._previewIdle = null; this._idleModel = null;
         this.addIdle();
     },
     // J386: renderInfo ném lỗi (ảnh lạ, dữ liệu thiếu) không được làm kẹt _busy hay cc.Menu.
@@ -543,6 +599,7 @@ var SkinView = BaseLayer.extend({
         this._closed = true;
         for (var i=0;i<this._animations.length;i++) juggler.remove(this._animations[i]);
         this._animations = [];
+        if (this._probe && cc.sys.isNative && this._probe.release) { try { this._probe.release(); } catch (e) {} }   // J386b
         this._probe = null;
         this._super();
     }
