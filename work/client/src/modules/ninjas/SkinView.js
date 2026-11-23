@@ -449,12 +449,14 @@ var SkinView = BaseLayer.extend({
         this._wearBtn.setEnabled(!this._busy && info.enabled === true && owned);
         this._wearBtn.setOpacity(this._wearBtn.isEnabled() ? 255 : 150);
         // ---- 5 thẻ ----
+        this.placeCards();   // J386c
         this._cardContent.removeAllChildren(true);
         this._badge = null; this._badgeSkinId = null;
         // Trạng thái vẽ được của từng thẻ (độ hiềm + sao) — scenario j269_skin.js đọc để đối chiếu reply.
         this._cardRarity = []; this._cardStars = []; this._cardEvent = [];
         for (var i = 0; i < 5; i++) {
-            var p = this.CARDS[i], cx = p[0] + p[2] / 2, cardSlot = this.slot(i), cardOwned = !i || this.isOwned(cardSlot);
+            var p = this._layout[i], cx = p[0] + p[2] / 2, cardSlot = this.slot(i), cardOwned = !i || this.isOwned(cardSlot);
+            var dy = p[1] - this.CARDS[i][1];   // J386c: nội dung thẻ đặt theo toạ độ thiết kế cũ ⇒ dời theo thẻ
             this._cards[i].setColor(i === this._selected ? cc.color.WHITE : cc.color(210,210,210));
             this._cardRarity[i] = cardSlot ? this.rarity(cardSlot.rarity).rank : 0;
             var csi = this.starInfo(cardSlot);
@@ -468,30 +470,30 @@ var SkinView = BaseLayer.extend({
                 this.fitText(this.ctext(cx, p[1] + 34, p[2] - 30, 26, "Skin mặc định", this.CREAM, this.DARK, this._cardContent), 26, p[2] - 30);
             } else if (!cardSlot) {
                 // Ô khoá: tự vẽ ổ khoá (art thẻ không có khoá rõ) rồi đặt "Sắp ra mắt" NGAY DƯỚI ổ khoá.
-                this.art("23_lock_icon.png", cx - 26, 688, 52, 64, this._cardContent);
-                this.ctext(cx, 770, p[2] - 20, 26, "Sắp ra mắt", this.CREAM, this.DARK, this._cardContent);
+                this.art("23_lock_icon.png", cx - 26, 688 + dy, 52, 64, this._cardContent);
+                this.ctext(cx, 770 + dy, p[2] - 20, 26, "Sắp ra mắt", this.CREAM, this.DARK, this._cardContent);
             } else {
                 this.fitText(this.ctext(cx, p[1] + 20, p[2] - 30, 22, cardSlot.name || "", this.CREAM, this.DARK, this._cardContent), 22, p[2] - 30);   // 1 dòng, thu cỡ chữ (không ngắt giữa từ)
                 var cardFrame = cardSlot.card ? String(cardSlot.card).replace(/^#/,"") : "";
                 if (cardFrame && (/^res\//.test(cardFrame) || cc.spriteFrameCache.getSpriteFrame(cardFrame))) {
-                    this.art(cardFrame, cx - 72, 675, 144, 145, this._cardContent);
+                    this.art(cardFrame, cx - 72, 675 + dy, 144, 145, this._cardContent);
                 }
                 if (!cardOwned) {
-                    this.art("23_lock_icon.png", cx - 26, 700, 52, 64, this._cardContent);
-                    this.ctext(cx, 770, p[2] - 20, 26, "Chưa sở hữu", this.CREAM, this.DARK, this._cardContent);
+                    this.art("23_lock_icon.png", cx - 26, 700 + dy, 52, 64, this._cardContent);
+                    this.ctext(cx, 770 + dy, p[2] - 20, 26, "Chưa sở hữu", this.CREAM, this.DARK, this._cardContent);
                 }
                 this.decorateCard(i, cardSlot, p);
             }
             // Thẻ mặc định: không có sao, hiện cấp đang có (cấp là nguồn chỉ số của skin mặc định).
-            if (!i) this.ctext(cx, 812, p[2] - 20, 26, "Cấp " + lv + "/" + maxLv, this.CREAM, this.DARK, this._cardContent);
+            if (!i) this.ctext(cx, 812 + dy, p[2] - 20, 26, "Cấp " + lv + "/" + maxLv, this.CREAM, this.DARK, this._cardContent);
             var id = i ? cardSlot && cardSlot.skin_id : 0;
             if (id != null && String(info.wear) === String(id)) {
-                this._badge = this.art("24_active_status_badge.png", cx - 81, 852, 163, 44, this._cardContent);
+                this._badge = this.art("24_active_status_badge.png", cx - 81, 852 + dy, 163, 44, this._cardContent);
                 this._badgeSkinId = id;
             }
         }
         // Viền sáng cho thẻ đang chọn.
-        var sel = this.CARDS[this._selected];
+        var sel = this._layout[this._selected];
         var dn = cc.DrawNode.create();
         dn.drawRect(cc.p(sel[0] - 3, 1024 - (sel[1] + sel[3]) - 3), cc.p(sel[0] + sel[2] + 3, 1024 - sel[1] + 3),
             cc.color(0,0,0,0), 4, cc.color(255,240,176,255));
@@ -518,6 +520,34 @@ var SkinView = BaseLayer.extend({
         },this);
         Netty.shared().sendPackage(command,params);   // J386: GỬI trước, vẽ sau — lỗi vẽ không còn chặn SkinWear
         this.safeRender();
+    },
+    // J386c: thẻ ĐANG DÙNG nổi cao (khung 570/344 như thẻ mặc định cũ), các thẻ khác cùng hàng 610/305.
+    // Trước đây thẻ 0 (Skin mặc định) LUÔN to hơn ⇒ mặc skin khác vẫn trông như mặc định đang được chọn.
+    wornIndex: function() {
+        var w = Number(this._info && this._info.wear) || 0;
+        if (!w) return 0;
+        for (var i = 1; i < 5; i++) { var s = this.slot(i); if (s && Number(s.skin_id) === w) return i; }
+        return 0;
+    },
+    cardLayout: function() {
+        var up = this.wornIndex(), out = [];
+        for (var i = 0; i < 5; i++) {
+            var c = this.CARDS[i], x = c[0], w = c[2];
+            if (i === 0) { x = 28; w = 208; }                       // thẻ 0 cỡ thường (gốc 15/235 là cỡ nổi)
+            out.push(i === up ? [x - 12, 570, w + 24, 344] : [x, 610, w, 305]);
+        }
+        return out;
+    },
+    placeCards: function() {
+        var L = this._layout = this.cardLayout(), up = this.wornIndex();
+        for (var i = 0; i < this._cards.length && i < 5; i++) {
+            var b = this._cards[i], p = L[i];
+            b.setPosition(p[0], 1024 - p[1]);
+            b.setScaleX(p[2] / b.width); b.setScaleY(p[3] / b.height);
+            b.setLocalZOrder(i === up ? 2 : 1);
+        }
+        var mini = this._animations && this._animations[1];   // hình Haku nhỏ đứng trong thẻ 0 (addIdle [1])
+        if (mini) mini.setPositionY(1024 - 780 - (L[0][1] - this.CARDS[0][1]));
     },
     // J386: đồng bộ skin đang mặc vào ninja phía client (server cũng đẩy "Hero" mới kèm chỉ số) rồi dựng lại
     // mô hình xem trước theo Hero.getModelId (10190 ⇒ 10190s1 khi mặc skin 1).
