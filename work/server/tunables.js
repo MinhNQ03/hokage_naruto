@@ -1622,6 +1622,12 @@ const DEFS = {
     src: "J364 PLAN.md mục 3",
     warn: null,
   },
+  "xmas.min_lv": {
+    def: 10, min: 0, max: 200, unit: "cấp",
+    desc: "Cấp đội tối thiểu để thấy và tham gia Lễ Hội Tuyết Trắng (0 = mọi cấp). Dưới cấp: ẩn biểu tượng, từ chối mọi thao tác/gói nạp/vòng quay, chưa đếm ngày lịch. Nhiệm vụ có tính năng chưa mở theo cấp (Đấu trường 10, Tranh Bá/Cứ điểm 30, Tháp vô tận 60) tự ẩn.",
+    src: "J366d — người dùng 23/11: cấp 10 (= cấp mở Đấu trường, nhiệm vụ nhiều Tất nhất; chặn acc rác lấy lịch 14 ngày)",
+    warn: "Tăng cấp giữa mùa: người đang chơi dưới cấp mới sẽ mất biểu tượng (dữ liệu giữ nguyên, đủ cấp lại thấy).",
+  },
   "xmas.choco_sell": {
     def: 1, min: 0, max: 1, unit: "0/1",
     desc: "Công tắc bán Chocolate (vé Vòng Quay Giáng Sinh) bằng KC. 0 = ngừng bán. Giá + trần/ngày theo thang bậc choco_kc_ladder trong data/xmas_2026.json (50 KC ×3 viên đầu, 120 tới viên 10, 200 tới 20, 500 tới 50, 1.000 tới 100; trần 100/ngày).",

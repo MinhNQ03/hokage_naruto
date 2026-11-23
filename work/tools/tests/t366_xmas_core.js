@@ -20,6 +20,7 @@ const ON = { "xmas.enabled": 1 };
 
 (async () => {
   S.attr.gold = 1e6; S.attr.stone = 1e5;
+  S.attr.team_lv = 60;   // J366d: phần cũ kiểm đủ 6 nhiệm vụ ⇒ cấp mở Tháp vô tận (TOWER_OPEN_LV 60)
   delete S.misc.xmas;
   await setTune({});
   at(2026, 12, 13);
@@ -315,6 +316,55 @@ const ON = { "xmas.enabled": 1 };
   r = handlers.Lucky([W, 3, 10]);
   check(!isErr(r) && big.has(r.logs[4].seq), "lượt thứ 50 (vị trí 5 trong x10 từ 45) ra ô lớn — seq " + r.logs[4].seq);
   check(handlers.XmasInfo().pity.left === 45, "sau 55 lượt còn 45 lượt tới bảo hiểm kế");
+
+  // --- J366d: điều kiện cấp xmas.min_lv (mặc định 10) + nhiệm vụ ẩn theo cấp mở tính năng ---
+  {
+    check(TUNE.get("xmas.min_lv") === 10, "xmas.min_lv mặc định 10");
+    const st = S.getState(), x = S.misc.xmas, keep = JSON.stringify(x), lv0 = S.attr.team_lv;
+    S.attr.team_lv = 9; S.items[CHOCO] = 5; S.items[SOCK] = 500;
+    const before = JSON.stringify([bag(SOCK), bag(CHOCO), S.attr.stone, S.attr.gold, bag(100)]);
+    info = handlers.XmasInfo();
+    check(info.phase === "off" && info.min_lv === 10 && !info.tasks && !info.calendar, "cấp 9 ⇒ XmasInfo phase off + min_lv 10, không lộ dữ liệu (client ẩn biểu tượng)");
+    const cmds = { XmasClaimDay: [1], XmasClaimTask: [1], XmasClaimTask0: [0], XmasShopBuy: [4, 1], XmasBuyChoco: [1], XmasBuyChocoG: [1, 1],
+      XmasClaimSpin: [10], XmasRaceClaim: [1, 30], XmasClaimRecharge: [10] };
+    for (const [k, p] of Object.entries(cmds)) {
+      const r2 = handlers[k.replace(/0$|G$/, "")](p);
+      check(isErr(r2) && errOf(r2).includes("cấp 10"), "cấp 9 ⇒ " + k + " bị từ chối 'Đạt cấp 10…' (" + errOf(r2) + ")");
+    }
+    const rl = handlers.Lucky([W, 3, 1]);
+    check(isErr(rl) && errOf(rl).includes("cấp 10"), "cấp 9 ⇒ quay vòng GS bị từ chối, không trừ Chocolate (" + errOf(rl) + ")");
+    const pk = (X.DATA.packs || [])[0];
+    check(!pk || X.packDeny(st, pk.goods_id).includes("cấp 10"), "cấp 9 ⇒ gói nạp Lễ Hội bị từ chối TRƯỚC khi trừ ví");
+    check(JSON.stringify([bag(SOCK), bag(CHOCO), S.attr.stone, S.attr.gold, bag(100)]) === before && JSON.stringify(S.misc.xmas) === keep,
+      "cấp 9: không lệnh nào đổi túi/tiền/trạng thái mùa");
+    at(2026, 12, 30, 10); X.noteLogin(st);
+    check(S.misc.xmas.lastDay === x.lastDay && S.misc.xmas.days === x.days, "cấp 9 đăng nhập ngày mới ⇒ chưa đếm ngày lịch");
+    S.attr.team_lv = 10;
+    check(handlers.XmasInfo().phase === "open", "lên cấp 10 ⇒ XmasInfo open ngay (về làng sau trận = MainScene mới hỏi lại)");
+    await setTune(Object.assign({}, ON, { "xmas.min_lv": 0 }));
+    S.attr.team_lv = 1;
+    check(handlers.XmasInfo().phase === "open", "xmas.min_lv=0 ⇒ cấp 1 vẫn tham gia (công tắc tắt giới hạn)");
+    await setTune(ON);
+    // Nhiệm vụ theo cấp: 10 ⇒ vào/Đấu trường/ải; 30 ⇒ +Tranh Bá +Cứ điểm; 60 ⇒ +Tháp vô tận
+    const ids = (lv) => { S.attr.team_lv = lv; return handlers.XmasInfo().tasks.map((t) => t.id).join(","); };
+    check(ids(10) === "1,2,3" && ids(29) === "1,2,3" && ids(30) === "1,2,3,5,6" && ids(59) === "1,2,3,5,6" && ids(60) === "1,2,3,4,5,6",
+      "nhiệm vụ hiện theo cấp mở: 10→1,2,3 · 30→+5,6 · 60→+4 (" + ids(10) + " | " + ids(30) + " | " + ids(60) + ")");
+    at(2026, 12, 31, 10);
+    const q = new Date(Date.now() - 5 * 3600e3);
+    sd.day = q.getFullYear() + "-" + String(q.getMonth() + 1).padStart(2, "0") + "-" + String(q.getDate()).padStart(2, "0");
+    sd.progress = { 8: 5, 3: 12, 20: 3, 11: 1, 16: 1 };
+    S.attr.team_lv = 10;
+    const r4 = handlers.XmasClaimTask([4]);
+    check(isErr(r4) && errOf(r4).includes("cấp 60"), "cấp 10 nhận nhiệm vụ Tháp vô tận (ẩn) ⇒ 'mở ở cấp 60'");
+    check(isErr(handlers.XmasClaimTask([0])), "chưa nhận đủ nhiệm vụ đang hiện ⇒ chưa nhận quà đủ");
+    const s2 = bag(SOCK), c2 = bag(CHOCO);
+    for (const t of [1, 2, 3]) handlers.XmasClaimTask([t]);
+    info = handlers.XmasInfo();
+    check(bag(SOCK) - s2 === 35 && info.task_all.state === 1, "cấp 10: 3 nhiệm vụ đang hiện ⇒ +35 Tất, quà đủ nhiệm vụ SẴN SÀNG");
+    r = handlers.XmasClaimTask([0]);
+    check(!isErr(r) && bag(CHOCO) - c2 === 1 && handlers.XmasInfo().task_all.state === 2, "cấp 10 nhận quà đủ nhiệm vụ +1 Chocolate (trước đây chỉ cấp 60+)");
+    S.attr.team_lv = lv0; at(2026, 12, 29, 10);
+  }
 
   // --- Hết mùa ---
   at(2027, 1, 4, 10);
