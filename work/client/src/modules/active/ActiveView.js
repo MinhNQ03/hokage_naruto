@@ -158,6 +158,10 @@ var ActiveView = BaseLayer.extend({
                 {
                     // 按ID 由小到大排序
                     activitys[k].sort(function(active_1, active_2) {
+                        // J396: mốc Single Recharge (server gửi pack_usd) xếp theo giá gói — mốc $200 thêm sau (id 1830112)
+                        // vẫn đứng giữa $149.99 và $500 mà không phải dịch id các mốc đã nhận.
+                        var p1 = Number(active_1.pack_usd) || 0, p2 = Number(active_2.pack_usd) || 0;
+                        if (p1 > 0 && p2 > 0 && p1 !== p2) return p1 - p2;
                         if (active_1.id > active_2.id)
                         {
                             return 1;

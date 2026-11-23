@@ -138,7 +138,7 @@ const cmpBag = (b, a, exp, label) => {
   check(ACT.DIAMOND_PACK_GOODS.has(3008), "t8 DIAMOND_PACK_GOODS có 3008 (đơn 3008 mới mở được mốc)");
   check(LS.MISC_KINDS.packBuysV && LS.MISC_KINDS.packBuysV[0] === "progress", "t9 misc.packBuysV khai báo 'progress' (sống qua logout)");
   const rowsOk = ACT.ALL.filter((a) => a.kind === 1830);
-  check(rowsOk.length === 11 && row(8).pack_usd === 799.99, "t10 dải 11 mốc, mốc 8 = $799.99 (có " + rowsOk.length + ")");
+  check(rowsOk.length === 12 && row(8).pack_usd === 799.99, "t10 dải 12 mốc (J396 thêm $200 id 1830112), mốc 8 = $799.99 (có " + rowsOk.length + ")");
 
   // (3)(4) ĐƠN THẬT bằng handler CreateOrder, ví $ thật trong state.
   S.misc.wallet = { balance: 0, log: [] };
@@ -184,7 +184,7 @@ const cmpBag = (b, a, exp, label) => {
   // Gói 3008 trao KC "Nhận ngay" 80.000 + 80.000 lần đầu — hứa = nhận.
   const packGot = snap();
   check(packGot.stone - before.stone === 160000 + 69600, "t20 tổng KC nhận = 160.000 của gói + 69.600 của 8 mốc (" + (packGot.stone - before.stone) + ")");
-  check(packGot.gold - before.gold === expectOf(rowsOk.slice(0, 8).flatMap((a) => a.rewards)).gold,
+  check(packGot.gold - before.gold === expectOf(rowsOk.filter((a) => a.id <= ID(8)).flatMap((a) => a.rewards)).gold,
     "t21 tổng vàng 8 mốc khớp dữ liệu (" + (packGot.gold - before.gold) + ")");
   check(claim(8).error && claim(1).error, "t23 nhận lại mốc khi CHƯA có đơn mới ⇒ từ chối");
   check(proc(8).has_received === 1 && proc(9).has_received === 0, "t24 mốc 8 đã nhận, mốc 9 ($1.252) chưa");
@@ -209,11 +209,11 @@ const cmpBag = (b, a, exp, label) => {
   // (6) Cân bằng thưởng: mốc $800 phải nằm GIỮA $500 và $1.252 (không phá luật chống lạm phát).
   const kcOf = (a) => (a.rewards || []).filter((r) => Number(r.type) === 4).reduce((x, r) => x + Number(r.amount), 0);
   const cum = (usd) => rowsOk.filter((a) => a.pack_usd <= usd).reduce((x, a) => x + kcOf(a), 0);
-  check(cum(799.99) === 69600 && cum(1249.75) === 99600, "t29 tổng KC thưởng tới $800 = 69.600 < tới $1.252 = 99.600");
+  check(cum(799.99) === 71600 && cum(1249.75) === 101600, "t29 tổng KC thưởng tới $800 = 71.600 < tới $1.252 = 101.600 (J396: +2.000 mốc $200)");
   const PK = [[499.75, 50000], [799.99, 80000], [1249.75, 125000], [2499.75, 250000], [3749.75, 375000]];
   const ratio = PK.map(([u, kc]) => cum(u) / kc);
   check(ratio.every((r, i) => i === 0 || r < ratio[i - 1]) &&
-    ratio.map((r) => Math.round(r * 100)).join(",") === "95,87,80,62,52",
+    ratio.map((r) => Math.round(r * 100)).join(",") === "99,90,81,63,52",
     "t30 tỉ lệ thưởng/giá giảm dần " + ratio.map((r) => Math.round(r * 100) + "%").join(" > "));
   check(cum(1249.75) > 2 * cum(499.75), "t31 1 gói $1.252 (" + cum(1249.75) + " KC) > 2 gói $500 (" + 2 * cum(499.75) + ")");
 

@@ -208,6 +208,9 @@ var ShopStoneItemRender = ccui.Layout.extend({
         var id = good.id;
         if (id == 3103) id = 3102;
         if (id == 3106) ShopBillingDisplay.registerArt(); // J337: ảnh thẻ 3106 nằm ngoài atlas pay.png
+        // J396: gói chỉ có trong ghi đè admin (vd 3009 $200) không có ảnh trong atlas pay ⇒ '#pay_3009.png' thiếu
+        // frame (native: sprite null ⇒ văng). Không có frame thì dùng ảnh gói KC gần giá nhất (3003, 25.000 KC).
+        if (!cc.spriteFrameCache.getSpriteFrame('pay_' + id + '.png')) id = cc.spriteFrameCache.getSpriteFrame('pay_3003.png') ? 3003 : 3001;
         NumUnit.initImage(60, itemBg.height / 2, '#pay_' + id + '.png', this);
         var title = NumUnit.initImage(120, 90, resPlist.pay_title_floor, this, 0, 0);
         NumUnit.initLabel(title.x + 10, title.y, this, 20, display ? display.name : good.name, null, null, 220, 28, 0, 0);

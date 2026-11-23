@@ -1,5 +1,5 @@
 {
-  "_doc": "Single Recharge (người dùng chốt 14/11): 11 mốc Diamond Pack (18/11: 6 mốc nhỏ + 5 mốc khớp gói 3004, 3008 ($800, goods_override), 3005–3007; ngưỡng .75 = giá ConfigData, giá VPS 500/1252/2500/3752 ≥ ngưỡng) mua bằng VÍ $ (wallet.js), mỗi đơn mua mở lại các mốc (J296: KHÔNG còn khoá 30 ngày); tiền gói cộng vào 3 Days/Weekly Recharge (làm tròn $/đơn). types 14 + pack_usd/pack_days (activity_store.processOf, zz_events.buyPack).",
+  "_doc": "Single Recharge (người dùng chốt 14/11): 11 mốc Diamond Pack (18/11: 6 mốc nhỏ + 5 mốc khớp gói 3004, 3008 ($800, goods_override), 3005–3007; ngưỡng .75 = giá ConfigData, giá VPS 500/1252/2500/3752 ≥ ngưỡng) mua bằng VÍ $ (wallet.js), mỗi đơn mua mở lại các mốc (J296: KHÔNG còn khoá 30 ngày); tiền gói cộng vào 3 Days/Weekly Recharge (làm tròn $/đơn). types 14 + pack_usd/pack_days (activity_store.processOf, zz_events.buyPack). J396 (23/11): mốc $200 (gói 3009) id TƯỜNG MINH 1830112 — đứng giữa $149.99 và $500 nhờ client xếp theo pack_usd, KHÔNG dịch id mốc cũ (khác J310). Quà KC mốc $200 = 2.000 (< 4.400) để giữ luật 1 đơn $1.252 > 2 đơn $500 (mỗi đơn $500 cũng mở mốc $200); giá trị chính = vật phẩm.",
   "kind": 1830,
   "base_id": 1830101,
   "menu": "Single Recharge",
@@ -8,7 +8,7 @@
   "cycle": "forever",
   "from": 1794668400,
   "to": 1893455940,
-  "content_note": "Mua gói Kim cương lẻ (không tính thẻ): tổng giá các gói mua TRONG CÙNG MỘT NGÀY (reset 5h sáng) đạt mức của mốc là nhận quà mốc đó MIỄN PHÍ (mở mọi mốc thấp hơn hoặc bằng tổng). Đã nhận một mốc thì chỉ các gói mua SAU lần nhận đó mới được cộng để nhận lại mốc ấy.;Giá gói lẻ: $28 · $128 · $252 · $500 · $800 · $1.252 · $2.500 · $3.752.",
+  "content_note": "Mua gói Kim cương lẻ (không tính thẻ): tổng giá các gói mua TRONG CÙNG MỘT NGÀY (reset 5h sáng) đạt mức của mốc là nhận quà mốc đó MIỄN PHÍ (mở mọi mốc thấp hơn hoặc bằng tổng). Đã nhận một mốc thì chỉ các gói mua SAU lần nhận đó mới được cộng để nhận lại mốc ấy.;Giá gói lẻ: $28 · $128 · $200 · $252 · $500 · $800 · $1.252 · $2.500 · $3.752.",
   "tiers": [
     {
       "usd": 0.99,
@@ -247,6 +247,52 @@
       ],
       "extra": {
         "pack_usd": 149.99,
+        "pack_days": 30
+      }
+    },
+    {
+      "id": 1830112,
+      "usd": 199.99,
+      "label": "$200 Diamond Pack",
+      "rewards": [
+        {
+          "type": 4,
+          "item_id": 0,
+          "amount": 2000
+        },
+        {
+          "type": 3,
+          "item_id": 0,
+          "amount": 5000000
+        },
+        {
+          "type": 2,
+          "item_id": 40106,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40206,
+          "amount": 1
+        },
+        {
+          "type": 2,
+          "item_id": 40306,
+          "amount": 1
+        },
+        {
+          "type": 1,
+          "item_id": 11030,
+          "amount": 5
+        },
+        {
+          "type": 1,
+          "item_id": 10430,
+          "amount": 10
+        }
+      ],
+      "extra": {
+        "pack_usd": 199.99,
         "pack_days": 30
       }
     },

@@ -176,6 +176,9 @@ function eventsForClient(nowSec) {
         intro: e.intro !== undefined ? e.intro : e.content,
         intro2: e.intro2 !== undefined ? e.intro2 : "",
         conditions: clientConditions(e), items: e.items,
+        // J396: client (ActiveView) xếp mốc Single Recharge theo giá gói thay vì id ⇒ thêm mốc mới bằng id mới
+        // (không dịch id mốc đã nhận như J310). Mốc không phải gói ⇒ không gửi.
+        ...(packUsdOf(e) > 0 ? { pack_usd: packUsdOf(e) } : {}),
       };
     });
   }
@@ -258,7 +261,8 @@ function packActive(st, a) {
 // … "375.000 Kim cương", ConfigData goods); THẺ (3101-3105), gói "Siêu giảm giá" 1001-1007 và admin cấp
 // gói KHÔNG tính. Nguồn đơn = sổ VÍ misc.wallet.log dòng kind "buy" (wallet.createOrder ghi goods_id +
 // usd âm = giá thật, không làm tròn).
-const DIAMOND_PACK_GOODS = new Set([3001, 3002, 3003, 3004, 3005, 3006, 3007, 3008]);
+const DIAMOND_PACK_GOODS = new Set([3001, 3002, 3003, 3004, 3005, 3006, 3007, 3008, 3009]);
+// J396 (người dùng 23/11): thêm gói LẺ 3009 "$200" (20.000 KC) bằng ghi đè admin, như 3008.
 // J310 (người dùng chốt 18/11): thêm gói LẺ 3008 "$800" tạo bằng ghi đè admin (ConfigData không có).
 // Điều kiện để một gói mở mốc ở đây là ID đã biết (danh sách trên), không phải sự tồn tại trong
 // ConfigData — nên gói chỉ có trong goods_override vẫn mở mốc như gói cũ.

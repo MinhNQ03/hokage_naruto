@@ -50,8 +50,8 @@ const ID = (n) => 1830100 + n; // gói n (1..7)
   const proc = (n) => ACT.processList().find((x) => x.event_id === ID(n));
   const claim = (n) => handlers.ReceivedEventAward([0, ID(n)]);
   const rowsOk = ACT.ALL.filter((a) => a.kind === 1830);
-  check(rowsOk.length === 11 && rowsOk.every((a) => a.types === 14 && a.pack_usd > 0 && a.pack_days === 30),
-    "t1 11 dòng kind 1830 types 14 có pack_usd/pack_days=30 (có " + rowsOk.length + ")");
+  check(rowsOk.length === 12 && rowsOk.every((a) => a.types === 14 && a.pack_usd > 0 && a.pack_days === 30),
+    "t1 12 dòng (J396 +$200) kind 1830 types 14 có pack_usd/pack_days=30 (có " + rowsOk.length + ")");
   // 18/11 (người chơi: "không có $800, mốc cao quá"): 1 gói $1.252 phải lời hơn 2 gói $500 cộng lại; tỉ lệ thưởng/$
   // của các gói lớn vẫn GIẢM dần (luật chống lạm phát 17/11); ghi chú nói rõ không có gói $800.
   {

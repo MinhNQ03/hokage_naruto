@@ -618,7 +618,8 @@ var ShopStone = BaseLayer.extend({
         var good_ids = Object.keys(Config.goods)
         // J310 (review): GIỮ thứ tự cũ (theo id, như good_ids.sort() gốc) — chỉ chèn gói mới 3008 ($800)
         // ngay SAU 3004 ($500), trước 3005 ($1.252). Không xếp theo giá: thẻ (giá khác nhau) sẽ đổi chỗ.
-        var orderKey = function(id) { id = Number(id); return id === 3008 ? 3004.5 : id; };
+        // J396: gói $200 (3009) chèn sau 3002 ($128), trước 3003 ($252).
+        var orderKey = function(id) { id = Number(id); return id === 3008 ? 3004.5 : id === 3009 ? 3002.5 : id; };
         good_ids.sort(function(a, b) { return orderKey(a) - orderKey(b); })
         for (var i in good_ids)
         {

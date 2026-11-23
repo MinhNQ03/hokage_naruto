@@ -32,6 +32,7 @@ var Activity = cc.Class.extend({
         this.to_time = data.to_time;
         this.sort = data.sort;
         this.kind = data.kind;
+        this.pack_usd = Number(data.pack_usd) || 0; // J396: giá gói mở mốc Single Recharge — ActiveView xếp mốc theo giá
         var rawTitle = data.title || "";
         var rawContent = data.content || "";
         if (typeof LANSTR !== "undefined" && LANSTR.language === "vn") {

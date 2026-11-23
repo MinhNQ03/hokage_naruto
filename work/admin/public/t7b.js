@@ -1469,7 +1469,7 @@ async function pageCycle(meta) {
           '<div class="field cyc-cond-wrap"' + (e.types === 15 ? ' style="display:none"' : "") + '><label title="Số cần đạt: thanh tiến độ hiện x/mốc (ActivityItemRender.js:62-70)">Mốc nhận (thanh tiến độ x/mốc)</label>' +
           '<input class="cyc-cond" maxlength="60" value="' + esc(e.conditions) + '" style="width:130px" placeholder="vd 100 hoặc 3,1"></div>' +
           // 18/11: Single Recharge (types 14) — giá gói tối thiểu để mở mốc (wallet: một ĐƠN gói KC lẻ ≥ giá này).
-          (Number(e.types) === 14 ? '<div class="field"><label title="Mua MỘT gói Kim cương lẻ (3001–3008, không tính thẻ) có giá ≥ số này là mở mốc. Giá VPS: 28 / 128 / 252 / 500 / 800 / 1252 / 2500 / 3752">Giá gói tối thiểu ($)</label>' +
+          (Number(e.types) === 14 ? '<div class="field"><label title="Mua MỘT gói Kim cương lẻ (3001–3009, không tính thẻ) có giá ≥ số này là mở mốc. Giá VPS: 28 / 128 / 252 / 500 / 800 / 1252 / 2500 / 3752">Giá gói tối thiểu ($)</label>' +
             '<input class="cyc-pack" type="number" min="0.01" step="0.01" value="' + (Number(e.pack_usd) > 0 ? Number(e.pack_usd) : "") + '" style="width:110px" placeholder="vd 499.75"></div>' : "") +
           "</div>" +
         '<div class="cyc-exch"' + (e.types === 15 ? "" : ' style="display:none"') + ">" +

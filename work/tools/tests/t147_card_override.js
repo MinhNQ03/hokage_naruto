@@ -81,8 +81,9 @@ const overridesOf = (ws) => (ws.messages || []).filter((m) => m.func_name === "G
     // ================= (1) chưa ghi đè: không gửi gói thừa =================
     // J310: migration 020 tạo SẴN ghi đè gói 3008 ($800, chỉ sống bằng goods_override) ⇒ chưa sửa gì
     // thì Login chỉ gửi đúng dòng 3008, không dòng thừa nào khác.
-    H.check("(1) chưa sửa gì: Login chỉ gửi ghi đè gói 3008 có sẵn (không đẩy dữ liệu thừa)",
-      JSON.stringify(overridesOf(p.ws).map((x) => Number(x.id))) === "[3008]", "gói=" + JSON.stringify(overridesOf(p.ws).map((x) => x.id)));
+    // J396: migration 021 tạo sẵn gói 3009 ($200) cùng cách ⇒ đúng 2 dòng 3008 + 3009.
+    H.check("(1) chưa sửa gì: Login chỉ gửi ghi đè gói 3008 + 3009 có sẵn (không đẩy dữ liệu thừa)",
+      JSON.stringify(overridesOf(p.ws).map((x) => Number(x.id)).sort()) === "[3008,3009]", "gói=" + JSON.stringify(overridesOf(p.ws).map((x) => x.id)));
 
     // ================= (2) admin sửa tên + quà thẻ 3101 =================
     const save = await H.api.post("/api/recharge/override", {
