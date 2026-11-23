@@ -306,7 +306,7 @@ var DuyenBattle = {
         function tail(e) {
             if (!e.tier) return "";
             var cur = self.tierValue(e, q), max = e.tier[e.tier.length - 1][1];
-            return cur < max ? " (bậc càng cao càng mạnh, tối đa " + (isPct(e) ? self.pct(max) + "%" : max) + ")" : " (đã tối đa)";
+            return cur < max ? " (tối đa " + (isPct(e) ? self.pct(max) + "%" : max) + ")" : " (đã tối đa)";
         }
         function names(ids) { var o = []; for (var i = 0; i < ids.length; i++) o.push(self.heroName(ids[i])); return o.join("/"); }
         function whoStr(e) {
