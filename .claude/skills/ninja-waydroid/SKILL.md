@@ -28,6 +28,8 @@ timeout 500 bash tools/native/wd_check.sh --hotfix --tap village:0,0:1 --tap <t�
 - Làng: menu mở rộng (1730,56) · Ninja (1730,160) · đóng màn Ninja (1650,60)
 - Danh sách ninja: Haku (1280,256), Rock Lee (670,256) · nút Skin trên màn ninja (836,784)
 - Màn Trang bị Skin: thẻ 2 (≈506,770) · Dùng Skin (1470,536) · Đóng (1484,670)
+- Đấu trường: màn Chọn chế độ → VÀO ĐẤU TRƯỜNG (608,928) · Khiêu chiến đối thủ 3 (1474,898) · nút Chiến (1644,918) ·
+  hết lượt ("Đang chờ lượt khiêu chiến") ⇒ Làm mới (428,778, 50 KC); "Đổi" (346,882) chỉ đổi đối thủ
 - Màn đăng nhập: Đăng nhập (925,780) · Vào game (925,950) · hộp Đăng ký nút Hủy (690,836)
 
 ## Luật cứng (lỗi đã gặp 22–23/11 — đừng lặp)
@@ -45,7 +47,10 @@ chạy mock bằng server master + PUBLIC_HOST mặc định 192.168.240.1 và i
    (PGDATABASE=ninja_test, schema n39, tài khoản wdtest/wdpass123).
 6. Không `pkill -f` (khớp chính shell). Tắt theo PID.
 7. Xong việc: `waydroid session stop` (trả RAM), `git -C rel70 checkout work/tools/native/waydroid.sh` nếu bị đè.
-8. Cổng phát gói nóng: `make.js --version X` đòi `work/tools/reports/native/X.md` (HEAD đúng, PASS, không FAIL).
+8. "ok" từng bước chỉ nghĩa là ĐÃ CHẠM, không phải đúng màn. Luôn MỞ ảnh tran_6s/màn chính trước khi ghi PASS
+   (23/11: trận thoát sớm vẫn ok — nay wd_check báo TRẬN_THOÁT_SỚM). Báo cáo cổng ghi HEAD = commit build; commit
+   báo cáo SAU khi make.js build xong (commit trước ⇒ HEAD lệch ⇒ cổng từ chối).
+9. Cổng phát gói nóng: `make.js --version X` đòi `work/tools/reports/native/X.md` (HEAD đúng, PASS, không FAIL).
 
 ## Khi giao agent
 Prompt phải có: worktree + HEAD, đúng các bước bấm + toạ độ ở trên, trạng thái DB cần ghi, "chỉ dùng wd_check/

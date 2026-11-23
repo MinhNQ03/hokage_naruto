@@ -155,6 +155,9 @@ for t in "${TAPS[@]}"; do IFS=: read -r name xy sl <<<"$t"; x=${xy%,*}; y=${xy#*
 [ ${#TAPS[@]} = 0 ] && { shot village; RES="village=$(check)"; }
 # Preset có trận: phải THẬT SỰ vào trận (mock nhận lệnh *Fight*), không thì PASS giả (22/11: tài khoản mới chưa mở Đấu trường ⇒ ảnh "trận" là làng).
 NOBATTLE=0; case " ${TAPS[*]} " in *tran_*) tail -n +$((L0+1)) "$OUT/mock.log" 2>/dev/null | grep -qE "<- (ArenaFight|[A-Za-z]*FightStart|BeginFight)\b" || { NOBATTLE=1; RES="$RES KHÔNG_VÀO_TRẬN"; };; esac
+# 23/11 (1.0.7.105): mock nhận ArenaFight nhưng trận bị thoát ngay (app mô phỏng nốt + gửi FightReport) ⇒ ảnh "trận" là
+# màn Chọn chế độ mà vẫn PASS. Dòng này chạy ngay sau ảnh 9 giây: đã có Report/Quit ⇒ trận không được xem thật.
+case " ${TAPS[*]} " in *tran_9s*) tail -n +$((L0+1)) "$OUT/mock.log" 2>/dev/null | grep -qE "<- [A-Za-z]*Fight(Report|Quit)\b" && { NOBATTLE=1; RES="$RES TRẬN_THOÁT_SỚM"; };; esac
 # Preset xmas: màn Lễ Hội phải THẬT SỰ mở (tab Đua Tuyết gửi XmasRace). 23/11: biểu tượng không hiện ⇒ chạm trúng
 # icon Huyết Nguyệt bên dưới, 8 bước vẫn "ok" ⇒ PASS giả.
 case " ${TAPS[*]} " in *tab_duatuyet*) tail -n +$((L0+1)) "$OUT/mock.log" 2>/dev/null | grep -q "<- XmasRace" || { NOBATTLE=1; RES="$RES KHÔNG_MỞ_LỄ_HỘI"; };; esac
