@@ -108,6 +108,12 @@ var BaseCharacter = cc.Sprite.extend({
     },
 
     win: function() {
+        // J395 (A4): nhân vật đã chết trong engine (máu <= 0) không ăn mừng — cho ngã như chết thường.
+        if (this.data && typeof this.data.getHp == "function" && this.data.getHp() <= 0)
+        {
+            if (this.actionState != KACTIONSTATE_KNOCKEDOUT) FightDataManager.instance().checkCharacterDead(this);
+            return;
+        }
         if (this.actionState != KACTIONSTATE_WIN)
         {
             this.actionState = KACTIONSTATE_WIN;

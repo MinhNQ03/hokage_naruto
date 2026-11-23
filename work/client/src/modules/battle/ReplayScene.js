@@ -881,6 +881,7 @@ var ReplayLayer = cc.Layer.extend({
      * 播放胜利动作
      */
     playWinAction: function() {
+        FightDataManager.instance().sweepDead(true);   // J395 (A4): hình đã chết mà còn đứng thì ngã trước, không ăn mừng
         var characters = this._characterLayer.getAllCharacters();
         for (var i in characters)
         {

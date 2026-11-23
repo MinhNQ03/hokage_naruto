@@ -386,6 +386,7 @@ var FightDataManager = cc.Class.extend({
      * 施法事件
      */
     onCastHandler: function(key, timepoint, unit, action) {
+        this.sweepDead(false);   // J395 (A4)
         var character = this.getCharacterById(unit.id);
         var skill = action.skill;
 
@@ -631,6 +632,7 @@ var FightDataManager = cc.Class.extend({
      * 被击事件
      */
     onHurtHandler: function(key, timepoint, unit, action) {
+        this.sweepDead(false);   // J395 (A4): trước các nhánh thoát sớm (thiếu skill_effect, sát thương 0…)
         var character = this.getCharacterById(unit.id);
         //播放受击效果
         var skill = action.skill;
@@ -866,6 +868,32 @@ var FightDataManager = cc.Class.extend({
      * 角色死亡处理
      * @param character
      */
+    /**
+     * J395 (A4, theo Shinobi test "[home] VÁ F1"): client chỉ cho nhân vật ngã (checkCharacterDead) khi nhận sự kiện trúng đòn /
+     * hồi-trừ máu của ĐÚNG nhân vật đó. onHurtHandler thoát sớm khi chiêu thiếu skill_effect ⇒ engine đã giết (máu <= 0) mà hình
+     * vẫn đứng, còn hoạt ảnh, hết trận ăn mừng cùng phe thắng. Quét hình còn đứng có máu <= 0 rồi cho ngã như chết thường.
+     * Chỉ xét máu (Konan/Danzo tung chiêu tử lúc máu = 8 không bị chạm). Giãn 0,3 s; force = lúc hết trận. Mỗi lần sửa ghi log.
+     */
+    sweepDead: function(force) {
+        var now = Date.now();
+        if (!force && this._sweepAt && now - this._sweepAt < 300) return;
+        this._sweepAt = now;
+        var curScene = cc.director.getRunningScene();
+        if (!(curScene instanceof FightScene || curScene instanceof ReplayScene)) return;
+        var layer = curScene.layer && curScene.layer._characterLayer;
+        if (!layer || typeof layer.getAllCharacters != "function") return;
+        var arr = layer.getAllCharacters().slice(0);
+        for (var i = 0; i < arr.length; i++)
+        {
+            var c = arr[i];
+            if (!c || !c.data || typeof c.data.getHp != "function" || c.actionState == KACTIONSTATE_KNOCKEDOUT) continue;
+            if (c.data.getHp() > 0) continue;
+            cc.log("[J395-DEADSWEEP] " + (c.data.hero && c.data.hero.config ? c.data.hero.config.id : "?") + " id:" + c.data.id +
+                " state:" + c.actionState + (force ? " (hết trận)" : ""));
+            this.checkCharacterDead(c);
+        }
+    },
+
     checkCharacterDead: function(character) {
         if (character.data.getHp() <= 0)
         {
@@ -924,6 +952,7 @@ var FightDataManager = cc.Class.extend({
 
         //死亡
         this.checkCharacterDead(character);
+        this.sweepDead(false);   // J395 (A4)
     },
 
     /**

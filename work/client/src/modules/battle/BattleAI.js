@@ -193,7 +193,8 @@ var BattleAI = cc.Class.extend({
         }
 
         //三代雷影特殊处理：当有buff 20503 时，替换 10500->10501 20501->20505（冷却也需要特殊处理）
-        if (unit.hero.config.id == 10500 && (findskill.config.id == 10500 || findskill.config.id == 20501))
+        // J395 (A3): thêm Ippon Nukite+ 30501 (thức tỉnh) -> 30505 — bản gốc chỉ đổi 20501 nên Raikage thức tỉnh mất Hắc Lôi
+        if (unit.hero.config.id == 10500 && (findskill.config.id == 10500 || findskill.config.id == 20501 || findskill.config.id == 30501))
         {
             if (unit.hasBuffById(20503))
             {
@@ -206,6 +207,11 @@ var BattleAI = cc.Class.extend({
                 if (findskill.config.id == 20501)
                 {
                     idea.skill = unit.findSkillByConfigId(20505);
+                    idea.skill.sourceskill = findskill;
+                }
+                if (findskill.config.id == 30501 && unit.findSkillByConfigId(30505))
+                {
+                    idea.skill = unit.findSkillByConfigId(30505);
                     idea.skill.sourceskill = findskill;
                 }
             }

@@ -86,13 +86,14 @@ var BattleActionGenerater = cc.Class.extend({
         }
 
         //特殊处理：迪达拉自爆技能（当技能id为20311时，判断actor血量是否小于等于10%，是则提高50%的伤害(标志位)，并且在动作完成时杀死迪达拉）
-        if (sk.config.id == 20311)
+        // J395 (A3): Tự Nổ+ 30311 (thức tỉnh) -> Tự Nổ 2+ 30315 như 20311 -> 20315 — giữ ngưỡng/hệ số GỐC (20% máu, +50%)
+        if (sk.config.id == 20311 || (sk.config.id == 30311 && Config.skill[30315]))
         {
             var hpper = actor.getHp() / actor.getMaxHp();
             if (hpper <= .2)
             {
                 var clonesk = sk.clone();
-                clonesk.config = Config.skill[20315];
+                clonesk.config = Config.skill[sk.config.id == 30311 ? 30315 : 20315];
                 ba.explodeMode = true;
                 ba.skill = clonesk;
                 sk = clonesk;
@@ -1821,9 +1822,11 @@ var BattleActionGenerater = cc.Class.extend({
 
 
                 //特殊处理：佐助技能20031触发的时候，额外触发20035
-                if (cfg.id == 20031 && effindex == 1 && Config.skill[20035])
+                // J395 (A3): Chidori+ 30031 (thức tỉnh) kích Chidori 2+ 30035 — bản gốc chỉ có 20031 nên Sasuke thức tỉnh mất Chidori 2
+                var chidori2 = cfg.id == 20031 ? 20035 : (cfg.id == 30031 ? (Config.skill[30035] ? 30035 : 20035) : 0);
+                if (chidori2 && effindex == 1 && Config.skill[chidori2])
                 {
-                    var lskill = new Skill(Config.skill[20035]);
+                    var lskill = new Skill(Config.skill[chidori2]);
                     lskill.setLevel(sk.getLevel());
                     var linkaction = new BattleAction();
                     linkaction.casterAction = false;
@@ -2195,7 +2198,7 @@ var BattleActionGenerater = cc.Class.extend({
                 } else
                 {
                     //特殊处理：迪达拉自爆技能（当技能id为20311时，判断actor血量是否小于等于10%，是则提高50%的伤害(标志位)，并且在动作完成时杀死迪达拉）
-                    if (sk.config.id == 20315)
+                    if (sk.config.id == 20315 || sk.config.id == 30315)   // J395 (A3)
                     {
                         if (act.explodeMode)
                         {

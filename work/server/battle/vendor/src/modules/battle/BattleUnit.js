@@ -659,6 +659,7 @@ var BattleUnit = cc.Class.extend({
         {
             var skills3 = this.hero.getSkills();
             var h1 = false, h2 = false, hlv1 = 1, hlv2 = 1;
+            var h3 = false, hlv3 = 0;   // J395 (A3): thức tỉnh — Ippon Nukite+ 30501 cũng có bản Hắc Lôi 30505 (Config có, code gốc bỏ sót)
             for (var k in skills3)
             {
                 if (skills3[k].id == 10501)
@@ -677,6 +678,14 @@ var BattleUnit = cc.Class.extend({
                 {
                     hlv2 = skills3[k].status > 0 ? 0 : skills3[k].getLevel();
                 }
+                if (skills3[k].id == 30505)
+                {
+                    h3 = true;
+                }
+                if (skills3[k].id == 30501)
+                {
+                    hlv3 = skills3[k].status > 0 ? 0 : skills3[k].getLevel();
+                }
             }
 
 
@@ -691,6 +700,13 @@ var BattleUnit = cc.Class.extend({
                 var l2 = new Skill(Config.skill[20505]);
                 l2.setLevel(hlv2);
                 this.hero.addSkill(l2);
+            }
+            // J395 (A3): chỉ khi đã mở 30501 (hlv3 > 0) — Raikage chưa thức tỉnh không có thêm chiêu nào.
+            if (!h3 && hlv3 > 0 && Config.skill[30505])
+            {
+                var l3 = new Skill(Config.skill[30505]);
+                l3.setLevel(hlv3);
+                this.hero.addSkill(l3);
             }
         }
     },
@@ -1040,9 +1056,9 @@ var BattleUnit = cc.Class.extend({
                             revunit.addPassiveAction();
                             revunit.alreadyDead = false;
 
-                            if (revunit.hasRevie()) {
-                                revunit.powerSended = false;
-                            }
+                            // J395 (A2): LUÔN đặt lại cờ "đã xử lý cái chết" — bản gốc chỉ khi có hồi sinh riêng (Kakuzu) ⇒ ninja được
+                            // Luân Hồi hồi sinh mà chết lần hai: người hạ không +năng lượng, giả chết (hasRevie) bị bỏ qua.
+                            revunit.powerSended = false;
 
                             var infg = false;
                             fg = this.getFriends(bm);
