@@ -598,3 +598,10 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Đã đăng thông báo id 16 (Lễ Hội, tới 03/01). Đã xoá /root/deploy_orphans_1123090657 (8 bản sao giống hệt). /root/j366_rollback_11230156 để nguyên (bản cũ, có trong git).
 - Prod 10:00: người chơi đã dùng Lễ Hội (XmasInfo/ClaimDay/ClaimTask/Race), 0 lỗi server, 0 lỗi diag máy khách.
 - Hẹn: sáng 30/11 kiểm thư Đua Tuyết tuần 1 (chốt 00:00 T2 30/11). Bảo mật 24/11: cổng 8899 + lb_reward S3 chờ người dùng quyết.
+
+## 23/11 ~14:30 VN — J390 Duyên ra trận v2 + J382 ĐÃ PHÁT (theo lệnh người dùng)
+- Server: update.sh master 333d764c (--ack 3: J382 WS 8MB + J390/J390b) rồi 4717218e (--ack 1: J390c chữ ngắn). journalctl 15' sau: 0 lỗi.
+- Gói nóng vn 1.0.7.103 = rel70 release/1.0.7.103 (.102 + đúng 4 tệp: Config.js battle_bonds + 3 tệp engine). ★ Config.js lấy từ MASTER (khớp patch server prod) — balance_patch.json trong rel70 CŨ, sync_patch trong rel70 sẽ làm MẤT patch Haku/J374. Web --web-only từ master.
+- Cổng Waydroid: reports/native/1.0.7.103.md. wd_check --preset arena chạy lần 2 trên cùng tài khoản bấm trúng BXH (giao diện đấu trường đổi sau trận đầu) ⇒ rc=2 giả.
+- Lùi: `NINJA_VPS=… bash work/deploy/hotfix.sh --rollback --lang vn` + update.sh --ref 826979584 (bản trước J382/J390).
+- Đo cân bằng: work/tools/sim/j390_duyen.js (trận gương, Δ máu). Còn theo dõi: 1036 Jinchuuriki hoàn hảo dao động (−7 / +22), 1031 Senju ở phẩm 7 sát mốc trên.
