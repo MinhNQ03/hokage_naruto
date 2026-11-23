@@ -10,7 +10,7 @@ for (const [box, lo, hi] of [[52002, 2.8, 3.2], [52005, 20, 30], [52003, 2.8, 3.
   const pool = S.boxPools[box]; const tot = pool.reduce((a, r) => a + r.weight, 0);
   const cnt = {}; for (let i = 0; i < N; i++) { const r = S.drawFrom(box); cnt[r.item_id] = (cnt[r.item_id] || 0) + 1; }
   let worst = 0;
-  for (const r of pool) { const e = 100 * r.weight / tot, o = 100 * (cnt[r.item_id] || 0) / N; worst = Math.max(worst, Math.abs(e - o)); ok(Math.abs(e - o) <= 0.2, `${box} ${r.item_id} exp ${e.toFixed(2)} obs ${o.toFixed(2)}`); }
+  for (const r of pool) { const e = 100 * r.weight / tot, o = 100 * (cnt[r.item_id] || 0) / N; worst = Math.max(worst, Math.abs(e - o)); const tol = Math.max(0.2, 4.5 * 100 * Math.sqrt((e / 100) * (1 - e / 100) / N)); /* 23/11: ngưỡng cố định 0,2 ≈ 3σ ⇒ đỏ ngẫu nhiên (52002 exp 10,94 obs 10,73) */ ok(Math.abs(e - o) <= tol, `${box} ${r.item_id} exp ${e.toFixed(2)} obs ${o.toFixed(2)} (±${tol.toFixed(2)})`); }
   const k = 100 * pool.find((r) => r.item_id === KAGE).weight / tot;
   ok(k >= lo && k <= hi, `${box} kage ${k.toFixed(2)}% not in [${lo},${hi}]`);
   console.log(`${box}: total ${tot}, kage ${k.toFixed(2)}%, max |exp-obs| ${worst.toFixed(3)} pp`);
