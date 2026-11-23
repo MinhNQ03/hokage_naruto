@@ -31,6 +31,9 @@ timeout 500 bash tools/native/wd_check.sh --hotfix --tap village:0,0:1 --tap <t�
 - Màn đăng nhập: Đăng nhập (925,780) · Vào game (925,950) · hộp Đăng ký nút Hủy (690,836)
 
 ## Luật cứng (lỗi đã gặp 22–23/11 — đừng lặp)
+(Đã CHẶN BẰNG CODE: hook `~/.claude/hooks/waydroid_guard.sh` từ chối tự bật mock 33900, PUBLIC_HOST thiếu IP,
+`waydroid.sh build|install` (cần WD_ALLOW_APK=1), `waydroid.sh up` (cần WD_ALLOW_UP=1). wd_check từ 0ff3bc60 LUÔN
+chạy mock bằng server master + PUBLIC_HOST mặc định 192.168.240.1 và in dòng `mock: <server> · PUBLIC_HOST=…`.)
 1. KHÔNG tự gõ lệnh bật mock. Chỉ `wd_check` hoặc `tools/native/wd_remock.sh` (PUBLIC_HOST đúng IP).
    `PUBLIC_HOST=":33900"` (thiếu IP) ⇒ "Không thể kết nối, hãy kiểm tra mạng" mãi.
 2. Mock chạy từ server MASTER (dữ liệu mới nhất, vd hero_skins.json có Haku). Server trong `rel70` là cũ.
