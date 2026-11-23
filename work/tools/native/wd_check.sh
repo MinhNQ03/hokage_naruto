@@ -135,7 +135,12 @@ check(){ L=$($ADB logcat -d 2>/dev/null); $ADB logcat -c
   echo ok; }
 shot(){ n=$((n+1)); f=$(printf '%02d_%s' $n "$1"); bash "$HERE/wd_shot.sh" wdc_$1 >/dev/null 2>&1; cp /tmp/claude-1001/wdc_$1.png "$DIR/$f.png" 2>/dev/null; }
 $ADB logcat -c
+# J390: hộp "đặt tên đội" chỉ hiện ở LẦN ĐẦU vào Đấu trường; không có hộp mà vẫn chạm 1090,368 ⇒ trúng nút "Bảng XH"
+# ⇒ KHÔNG_VÀO_TRẬN giả (23/11 hỏng 3 lần). Có hộp = nền tối: điểm 1540,272 (nút "Đổi hình") r<120 (có hộp 71, không hộp 172).
+dimmed(){ $ADB exec-out screencap -p > /tmp/claude-1001/wdc_dim.png 2>/dev/null; python3 -c "
+from PIL import Image; im=Image.open('/tmp/claude-1001/wdc_dim.png').convert('RGB'); print(1 if im.getpixel((1540,272))[0]<120 else 0)" 2>/dev/null; }
 for t in "${TAPS[@]}"; do IFS=: read -r name xy sl <<<"$t"; x=${xy%,*}; y=${xy#*,}
+  if [ "$name" = ok_dat_ten_doi ] && [ "$(dimmed)" != 1 ]; then say "không có hộp đặt tên đội ⇒ bỏ chạm ok_dat_ten_doi"; RES="${RES}ok_dat_ten_doi=skip "; continue; fi
   [ "$x$y" != 00 ] && $ADB shell input tap $x $y
   # Bước "ok_thieu_nguoi" = trận bắt đầu ⇒ quay màn 10 s (bắt hiệu ứng ngắn như tuyết toé ~1 s mà ảnh 3 s/lần bỏ lỡ)
   # screenrecord không chạy trên Waydroid (file rỗng) ⇒ chụp liên tục ~0,3 s/ảnh trong 9 s
