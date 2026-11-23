@@ -25,6 +25,7 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
 
+DROP=${DEPLOY_DROP:-}       # J384: số commit prod sẽ bị gỡ khi phát lùi/rẽ nhánh (phải khớp đúng)
 HOST=${NINJA_VPS:-}          # địa chỉ VPS: biến môi trường NINJA_VPS hoặc --host (không ghi IP vào repo)
 REF=${DEPLOY_REF:-master}
 ACK=${DEPLOY_ACK:-}          # J379: số commit server/admin MỚI so với bản đang chạy trên VPS — phải khớp mới cho đẩy
@@ -45,6 +46,7 @@ log() { printf '[%s] %s\n' "$(basename "$0")" "$*"; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --host) HOST=${2:-}; shift ;;
+    --drop) DROP=${2:-}; shift ;;
     --ref) REF=${2:-}; shift ;;
     --ack) ACK=${2:-}; shift ;;
     --port) PORT=${2:-}; shift ;;
@@ -165,7 +167,10 @@ if [ -n "$PREV_REV" ] && git -C "$REPO" cat-file -e "$PREV_REV^{commit}" 2>/dev/
   if ! git -C "$REPO" merge-base --is-ancestor "$PREV_REV" "$SHA"; then
     log "CHÚ Ý: $SHA không chứa bản đang chạy $PREV_REV (lùi/rẽ nhánh) — commit chỉ có ở prod sẽ mất:"
     git -C "$REPO" log --oneline "$SHA..$PREV_REV" -- work/server work/admin | sed 's/^/    /' | cut -c1-150 >&2
-    [ -n "$ACK" ] || die "dừng: deploy lùi/rẽ nhánh cần --ack <số commit mới> (kể cả 0) để xác nhận"
+    # J384 (23/11): --ack bất kỳ từng cho qua ⇒ J390d phát nhánh riêng đè mất J384 trên prod. Nay PHẢI khai đúng
+    # số commit sẽ MẤT bằng --drop <N> (hoặc DEPLOY_DROP). Cách đúng thường là gộp vào master rồi phát master.
+    LOST=$(git -C "$REPO" log --oneline "$SHA..$PREV_REV" -- work/server work/admin | wc -l | tr -d ' ')
+    [ "$DROP" = "$LOST" ] || die "dừng: phát bản này sẽ GỠ $LOST commit đang chạy trên prod (danh sách trên). Gộp chúng vào nhánh phát (thường: phát từ master), hoặc nếu thật sự muốn gỡ thì thêm --drop $LOST"
   fi
 elif [ -n "$PREV_REV" ]; then
   log "CHÚ Ý: bản đang chạy $PREV_REV không có trong repo này (chưa fetch?) — không kiểm được commit mới"
