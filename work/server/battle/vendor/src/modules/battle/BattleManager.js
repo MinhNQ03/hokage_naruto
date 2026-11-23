@@ -21,7 +21,16 @@ var BATTLE_SPEED = 1
  * Xác định (16ms/khung, không random); client và bản vendor server dùng CHUNG mã này (chép nguyên văn).
  */
 var DuyenBattle = {
+    // J390 duyên ra trận v2: mỗi nhóm một cơ chế (học từ nghiên cứu Hồi Ức Ninja 1.1.0.165 + cốt truyện), hết cảnh "A chết → B được buff" lặp lại.
+    // Trigger (e.on): start | every (every_ms, while:"all_alive", src: phải còn sống) | death (of) | ult (khi thành viên trong of tung ulti) | last (chỉ còn 1 người trong nhóm)
+    // Kind: buff | ramp (cộng dồn mỗi lần, tối đa max) | power | heal | summon | drain (trừ nộ địch, trừ boss) | debuff (giảm % chỉ số địch) | mod (dmg/red/lifesteal/crit/vuln/antiheal)
+    // who: [id…] | "members" | "survivor" | "others" (thành viên trừ người tung ulti). Không dùng random ⇒ xem lại trận giữ nguyên.
     STATS: { hp: "Máu", atk: "Công", mp: "C.Công", def: "Thủ", mp_def: "C.Thủ" },
+    MODS: { dmg: "sát thương gây ra", red: "giảm sát thương nhận", lifesteal: "hút máu", crit: "tỷ lệ chí mạng", vuln: "sát thương nhận thêm", antiheal: "giảm hồi máu của địch trúng đòn" },
+    MOD_CAP: { dmg: 0.3, red: 0.4, lifesteal: 0.2, crit: 0.15, vuln: 0.3, antiheal: 0.5 },
+    DEBUFF_CAP: 0.3,
+    onlySide: null,
+    ANTIHEAL_MS: 5000,
     cfg: function() {
         var p = (typeof BALANCE_PATCH !== "undefined" && BALANCE_PATCH) ? BALANCE_PATCH.battle_bonds : null;
         return p && p.bonds ? p : null;
@@ -47,6 +56,12 @@ var DuyenBattle = {
         u.duyenBase = { hp: u.getMaxHp(), atk: u.physicDmg, mp: u.magicDmg, def: u.physicDef, mp_def: u.magicDef };
         u.duyenGain = {};
     },
+    isBoss: function(u) { return !!(u.isboss || (u.hero && u.hero.isboss)); },
+    alive: function(inst) {
+        var n = 0;
+        for (var k in inst.units) if (inst.units[k].getHp() > 0) n++;
+        return n;
+    },
     // Dựng danh sách duyên đủ nhóm cho mỗi phía lúc vào trận; áp hiệu ứng "start". bm = BattleModle.
     begin: function(bm) {
         var cfg = this.cfg();
@@ -55,6 +70,7 @@ var DuyenBattle = {
         var groups = [bm.attackGroup, bm.defenceGroup];
         for (var g = 0; g < 2; g++)
         {
+            if (this.onlySide != null && g != this.onlySide) continue;   // chỉ công cụ đo (sim gương): null trong game thật
             for (var fid in cfg.bonds)
             {
                 if (!Object.prototype.hasOwnProperty.call(cfg.bonds, fid)) continue;
@@ -70,14 +86,14 @@ var DuyenBattle = {
                     if (!found) ok = false; else { units[mem[m]] = found; sumq += found.hero.quality.quality; }
                 }
                 if (!ok) continue;
-                var inst = { fid: Number(fid), units: units, avgq: Math.floor(sumq / mem.length),
-                    effects: cfg.bonds[fid].effects || [], next: [], fired: {} };
+                var inst = { fid: Number(fid), side: g, units: units, size: mem.length, avgq: Math.floor(sumq / mem.length),
+                    effects: cfg.bonds[fid].effects || [], next: [], fired: {}, stacks: [] };
                 for (var k in units) this.snapshot(units[k]);
                 st.list.push(inst);
                 for (var x = 0; x < inst.effects.length; x++)
                 {
                     var e = inst.effects[x];
-                    if (e.on == "start") this.fire(bm, st, inst, e, 0);
+                    if (e.on == "start") this.fire(bm, st, inst, e, 0, x, null);
                     else if (e.on == "every") inst.next[x] = e.first_ms || e.every_ms;
                 }
             }
@@ -90,7 +106,7 @@ var DuyenBattle = {
         if (!st) return;
         for (var a = 0; a < st.list.length; a++)
         {
-            var inst = st.list[a];
+            var inst = st.list[a], o, u, key;
             for (var x = 0; x < inst.effects.length; x++)
             {
                 var e = inst.effects[x];
@@ -99,18 +115,43 @@ var DuyenBattle = {
                     if (tp < inst.next[x] || mgr.castingBigSkill.length > 0) continue;   // đang ulti ⇒ hoãn như hồi chiêu của unit
                     inst.next[x] += e.every_ms;
                     if (inst.next[x] <= tp) inst.next[x] = tp + e.every_ms;
-                    this.fire(bm, st, inst, e, tp);
+                    if (e.while == "all_alive" && this.alive(inst) < inst.size) continue;
+                    if (e.src && !(inst.units[e.src] && inst.units[e.src].getHp() > 0)) continue;
+                    this.fire(bm, st, inst, e, tp, x, null);
                 }
                 else if (e.on == "death")
                 {
-                    for (var o = 0; o < e.of.length; o++)
+                    for (o = 0; o < e.of.length; o++)
                     {
-                        var u = inst.units[e.of[o]], key = x + ":" + e.of[o];
+                        u = inst.units[e.of[o]]; key = x + ":" + e.of[o];
                         if (!u || inst.fired[key] || u.getHp() > 0 || (u.hasRevie && u.hasRevie())) continue;
                         inst.fired[key] = true;
-                        this.fire(bm, st, inst, e, tp);
+                        this.fire(bm, st, inst, e, tp, x, u);
                     }
                 }
+                else if (e.on == "last")
+                {
+                    if (inst.fired[x] || inst.size < 2 || this.alive(inst) != 1) continue;
+                    for (var lk in inst.units) if (inst.units[lk].getHp() > 0) { u = inst.units[lk]; break; }
+                    inst.fired[x] = true;
+                    this.fire(bm, st, inst, e, tp, x, u);
+                }
+            }
+        }
+    },
+    // Gọi từ BattleUnit ngay khi unit tung tuyệt kỹ (trừ nộ về 0): kích hoạt mọi hiệu ứng on:"ult" của nhóm có unit (of rỗng = mọi thành viên).
+    onUlt: function(mgr, unit, tp) {
+        var st = mgr && mgr._duyen;
+        if (!st || !unit || unit.calledUnit) return;
+        for (var a = 0; a < st.list.length; a++)
+        {
+            var inst = st.list[a];
+            if (inst.units[unit.hero.config.id] !== unit) continue;
+            for (var x = 0; x < inst.effects.length; x++)
+            {
+                var e = inst.effects[x];
+                if (e.on != "ult" || (e.of && e.of.length && e.of.indexOf(Number(unit.hero.config.id)) < 0)) continue;
+                this.fire(mgr.battleModle, st, inst, e, tp, x, unit);
             }
         }
     },
@@ -119,47 +160,137 @@ var DuyenBattle = {
         var used = u.duyenGain[stat] || 0, add = Math.min(v, st.capTotal - used);
         if (!(add > 0)) return;
         u.duyenGain[stat] = used + add;
-        var d = u.duyenBase[stat] * add;
-        if (stat == "hp") { u.setMaxHp(u.getMaxHp() + d); u.setHp(u.getHp() + d); }
+        this.applyStat(u, stat, u.duyenBase[stat] * add);
+    },
+    applyStat: function(u, stat, d) {
+        d = Math.floor(d);
+        if (stat == "hp") { u.setMaxHp(Math.max(1, u.getMaxHp() + d)); u.setHp(Math.max(1, Math.min(u.getMaxHp(), u.getHp() + Math.max(d, 0)))); }
         else if (stat == "atk") u.physicDmg += d;
         else if (stat == "mp") u.magicDmg += d;
         else if (stat == "def") u.physicDef += d;
         else if (stat == "mp_def") u.magicDef += d;
     },
-    fire: function(bm, st, inst, e, tp) {
-        var v = this.tierValue(e, inst.avgq), who = [], i, u;
+    addMod: function(u, k, v) {
+        u.duyenMod = u.duyenMod || {};
+        var cur = u.duyenMod[k] || 0, nv = Math.min(this.MOD_CAP[k] || 0, cur + v);
+        if (k == "crit") { u.physicCirt += nv - cur; u.magicCirt += nv - cur; }
+        u.duyenMod[k] = nv;
+    },
+    // Đơn vị nhận hiệu ứng: mảng id | "members" | "survivor"/"self" (người kích hoạt) | "others" (thành viên trừ người kích hoạt).
+    targets: function(inst, e, who0) {
+        var out = [], k, u, w = e.who || "members";
+        if (w == "survivor" || w == "self") { if (who0 && who0.getHp() > 0) out.push(who0); return out; }
+        if (w == "members" || w == "others")
+        {
+            for (k in inst.units) { u = inst.units[k]; if (u.getHp() > 0 && !(w == "others" && u === who0)) out.push(u); }
+            return out;
+        }
+        for (var i = 0; i < w.length; i++) { u = inst.units[w[i]]; if (u && u.getHp() > 0) out.push(u); }
+        return out;
+    },
+    enemies: function(bm, inst) {
+        var grp = inst.side == 0 ? bm.defenceGroup : bm.attackGroup, out = [];
+        for (var i = 0; i < grp.length; i++) if (grp[i].getHp() > 0) out.push(grp[i]);
+        return out;
+    },
+    fire: function(bm, st, inst, e, tp, x, who0) {
+        var v = this.tierValue(e, inst.avgq), i, s, u, who;
         if (e.kind == "summon")
         {
             var owner = inst.units[e.owner];
             if (!owner || owner.getHp() <= 0) return;
-            var fg = owner.getFriends(bm), alive = 0;
-            for (i = 0; i < fg.length; i++) if (fg[i].duyenBond == inst.fid && fg[i].getHp() > 0) alive++;
-            if (alive >= e.cap) return;
+            var fg = owner.getFriends(bm), cnt = 0;
+            for (i = 0; i < fg.length; i++) if (fg[i].duyenBond == inst.fid && fg[i].getHp() > 0) cnt++;
+            if (cnt >= e.cap) return;
             BattleActionGenerater.instance().spawnDuyenUnit(bm, owner, e, v, inst.fid, tp);
             return;
         }
-        var ids = e.who || [];
-        for (i = 0; i < ids.length; i++) { u = inst.units[ids[i]]; if (u && u.getHp() > 0) who.push(u); }
-        if (e.kind == "buff")
+        if (e.kind == "drain" || e.kind == "debuff")
+        {
+            var foes = this.enemies(bm, inst);
+            for (i = 0; i < foes.length; i++)
+            {
+                u = foes[i];
+                if (this.isBoss(u)) continue;
+                if (e.kind == "drain") { u.setPower(Math.max(0, u.getPower() - v)); continue; }
+                this.snapshot(u);
+                u.duyenDebuff = u.duyenDebuff || {};
+                for (s = 0; e.stats && s < e.stats.length; s++)
+                {
+                    var used = u.duyenDebuff[e.stats[s]] || 0, take = Math.min(v, this.DEBUFF_CAP - used);
+                    if (!(take > 0)) continue;
+                    u.duyenDebuff[e.stats[s]] = used + take;
+                    this.applyStat(u, e.stats[s], -u.duyenBase[e.stats[s]] * take);
+                }
+            }
+            return;
+        }
+        who = this.targets(inst, e, who0);
+        if (e.kind == "buff" || e.kind == "ramp")
+        {
+            if (e.kind == "ramp")
+            {
+                inst.stacks[x] = inst.stacks[x] || 0;
+                if (inst.stacks[x] >= e.max) return;
+                inst.stacks[x]++;
+            }
+            for (i = 0; i < who.length; i++)
+            {
+                for (s = 0; e.stats && s < e.stats.length; s++) this.addStat(st, who[i], e.stats[s], v);
+                if (e.power) who[i].setPower(who[i].getPower() + e.power);
+            }
+        }
+        else if (e.kind == "mod")
         {
             for (i = 0; i < who.length; i++)
             {
-                for (var s = 0; e.stats && s < e.stats.length; s++) this.addStat(st, who[i], e.stats[s], v);
-                if (e.power) who[i].setPower(who[i].getPower() + e.power);
+                for (s = 0; e.mods && s < e.mods.length; s++) this.addMod(who[i], e.mods[s], v);
+                for (var fk in (e.fixed || {})) this.addMod(who[i], fk, e.fixed[fk]);
             }
         }
         else if (e.kind == "power")
         {
-            var cnt = 0;
-            if (e.per_alive) for (var k in inst.units) if (inst.units[k].getHp() > 0) cnt++;
-            for (i = 0; i < who.length; i++) who[i].setPower(who[i].getPower() + v * (e.per_alive ? cnt : 1));
+            var n = e.per_alive ? this.alive(inst) : 1;
+            for (i = 0; i < who.length; i++) who[i].setPower(who[i].getPower() + v * n);
         }
         else if (e.kind == "heal")
         {
-            var src = inst.units[e.src];
-            if (!src || src.getHp() <= 0) return;
-            for (i = 0; i < who.length; i++) who[i].setHp(Math.min(who[i].getMaxHp(), who[i].getHp() + who[i].getMaxHp() * v));
+            for (i = 0; i < who.length; i++)
+            {
+                var real = who[i].healHp(Math.floor(who[i].getMaxHp() * v));
+                if (real > 0) this.healEvent(who[i], real, tp);
+            }
         }
+    },
+    healEvent: function(u, real, tp) {
+        EventDispatcher.shared().dispatchEvent(BattleEvent.onHeal, tp, u, -Math.floor(real));
+        var bmg = BattleManager.shared();
+        if (bmg.replaydata) bmg.replaydata.pushAction(tp, BattleEvent.onHeal, [tp, u, -Math.floor(real)]);
+    },
+    // Móc sát thương (BAG, sau chí mạng): ×(1+dmg của actor)×(1−red của target)×(1+vuln của target). key = "physicDmg" | "magicDmg".
+    hitMod: function(actor, target, ske, key) {
+        var a = actor && actor.duyenMod, t = target && target.duyenMod;
+        if (!a && !t) return;
+        var f = (1 + (a && a.dmg || 0)) * (1 - (t && t.red || 0)) * (1 + (t && t.vuln || 0));
+        if (f != 1 && ske[key] > 0) stat_add(ske, key, Math.max(1, Math.floor(ske[key] * f)) - ske[key]);
+    },
+    // Sau khi trừ máu: hút máu cho actor, đánh dấu giảm hồi máu lên target.
+    afterHit: function(actor, target, dmg, tp) {
+        var a = actor && actor.duyenMod;
+        if (!a || !(dmg > 0) || actor === target) return;
+        if (a.lifesteal > 0 && actor.getHp() > 0)
+        {
+            var real = actor.healHp(Math.floor(dmg * a.lifesteal));
+            if (real > 0) this.healEvent(actor, real, tp);
+        }
+        if (a.antiheal > 0 && target) target.duyenAH = { until: tp + this.ANTIHEAL_MS, mult: 1 - a.antiheal };
+    },
+    healMul: function(u, n) {
+        var ah = u.duyenAH;
+        if (!ah || !(n > 0)) return n;
+        var now = BattleManager.shared().battleTime();
+        if (now > ah.until) { u.duyenAH = null; return n; }
+        return Math.floor(n * ah.mult);
     },
     pct: function(v) { return Math.round(v * 1000) / 10; },
     // Chữ "Ra trận: …" sinh từ chính dữ liệu. avgq = phẩm TB hiện có (0 ⇒ chưa đủ người: hiện mốc đầu).
@@ -167,34 +298,61 @@ var DuyenBattle = {
         var cfg = this.cfg(), b = cfg && cfg.bonds ? cfg.bonds[fid] : null;
         if (!b || !b.effects || !b.effects.length) return "";
         var self = this, q = avgq > 0 ? avgq : 0, parts = [];
+        function isPct(e) { return !(e.kind == "power" || e.kind == "drain"); }
         function val(e) {
-            if (!e.tier) return String(e.v);
-            var cur = self.tierValue(e, q), max = e.tier[e.tier.length - 1][1];
-            return self.pct(cur) + "%";
+            var cur = self.tierValue(e, q);
+            return isPct(e) ? self.pct(cur) + "%" : String(cur);
         }
         function tail(e) {
             if (!e.tier) return "";
             var cur = self.tierValue(e, q), max = e.tier[e.tier.length - 1][1];
-            return cur < max ? " (bậc càng cao càng mạnh, tối đa " + self.pct(max) + "%)" : " (đã tối đa)";
+            return cur < max ? " (bậc càng cao càng mạnh, tối đa " + (isPct(e) ? self.pct(max) + "%" : max) + ")" : " (đã tối đa)";
         }
         function names(ids) { var o = []; for (var i = 0; i < ids.length; i++) o.push(self.heroName(ids[i])); return o.join("/"); }
+        function whoStr(e) {
+            var w = e.who || "members";
+            if (w == "members") return "cả nhóm";
+            if (w == "others") return "đồng đội còn lại";
+            if (w == "survivor" || w == "self") return "người đó";
+            return names(w);
+        }
         function statStr(e) { var o = []; for (var i = 0; i < e.stats.length; i++) o.push(self.STATS[e.stats[i]]); return o.join("+"); }
+        function when(e) {
+            var c = "";
+            if (e.on == "start") c = "đầu trận: ";
+            else if (e.on == "every") c = "mỗi " + (e.every_ms / 1000) + " giây" + (e.src ? " khi " + self.heroName(e.src) + " còn sống" : "") + (e.while == "all_alive" ? " khi cả nhóm còn sống" : "") + ": ";
+            else if (e.on == "death") c = "khi " + names(e.of) + " ngã xuống: ";
+            else if (e.on == "ult") c = "mỗi khi " + (e.of && e.of.length ? names(e.of) : "một thành viên") + " tung tuyệt kỹ: ";
+            else if (e.on == "last") c = "khi chỉ còn 1 người trong nhóm đứng vững: ";
+            return c;
+        }
         for (var i = 0; i < b.effects.length; i++)
         {
             var e = b.effects[i], t = "";
             if (e.kind == "summon")
                 t = self.heroName(e.owner) + " gọi " + self.heroName(e.hero) + " mỗi " + (e.every_ms / 1000) + " giây (" + val(e) + " chỉ số " + self.heroName(e.owner) + ", tối đa " + e.cap + " con)" + (e.no_power_gain ? "; đòn của " + self.heroName(e.hero) + " không tăng nộ địch" : "");
-            else if (e.kind == "buff")
+            else if (e.kind == "buff" || e.kind == "ramp")
             {
                 var eff = [];
-                if (e.stats) eff.push(names(e.who) + " +" + val(e) + " " + statStr(e));
-                if (e.power) eff.push((e.stats ? "" : names(e.who) + " ") + "+" + e.power + " nộ");
-                t = (e.on == "death" ? "khi " + names(e.of) + " ngã xuống: " : "đầu trận: ") + eff.join(", ");
+                if (e.stats) eff.push(whoStr(e) + " +" + val(e) + " " + statStr(e) + (e.kind == "ramp" ? " (cộng dồn tối đa " + e.max + " lần)" : ""));
+                if (e.power) eff.push((e.stats ? "" : whoStr(e) + " ") + "+" + e.power + " nộ");
+                t = when(e) + eff.join(", ");
+            }
+            else if (e.kind == "mod")
+            {
+                var ms = [];
+                for (var m = 0; e.mods && m < e.mods.length; m++) ms.push(self.MODS[e.mods[m]] + " +" + val(e));
+                for (var fk in (e.fixed || {})) ms.push(self.MODS[fk] + " +" + self.pct(e.fixed[fk]) + "%");
+                t = when(e) + whoStr(e) + " " + ms.join(", ") + (e.mods && e.mods.indexOf("antiheal") >= 0 ? " (" + (self.ANTIHEAL_MS / 1000) + " giây)" : "");
             }
             else if (e.kind == "heal")
-                t = "mỗi " + (e.every_ms / 1000) + " giây, khi " + self.heroName(e.src) + " còn sống, " + names(e.who) + " hồi " + val(e) + " máu tối đa";
+                t = when(e) + whoStr(e) + " hồi " + val(e) + " máu tối đa";
             else if (e.kind == "power")
-                t = "mỗi " + (e.every_ms / 1000) + " giây " + names(e.who) + " +" + e.v + " nộ" + (e.per_alive ? " cho mỗi ninja trong nhóm còn sống" : "");
+                t = when(e) + whoStr(e) + " +" + val(e) + " nộ" + (e.per_alive ? " cho mỗi thành viên còn sống" : "");
+            else if (e.kind == "drain")
+                t = when(e) + "mọi địch (trừ boss) mất " + val(e) + " nộ";
+            else if (e.kind == "debuff")
+                t = when(e) + "mọi địch (trừ boss) −" + val(e) + " " + statStr(e);
             if (t) parts.push(t + tail(e));
         }
         return parts.length ? "Ra trận: " + parts.join("; ") + "." : "";

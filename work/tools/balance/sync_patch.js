@@ -46,7 +46,8 @@ function validatePatch(patch) {
   if (bb) {
     const CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'decoded/res_vn/res/ConfigData.json'), 'utf8'));
     const fr = {}; for (const r of CFG.friendship) fr[r.id] = String(r.heros).split('/').map(Number);
-    const KINDS = ['summon', 'buff', 'heal', 'power'], ONS = ['start', 'every', 'death'];
+    const KINDS = ['summon', 'buff', 'heal', 'power', 'ramp', 'drain', 'debuff', 'mod'], ONS = ['start', 'every', 'death', 'ult', 'last'];   // J390
+    const MODS = ['dmg', 'red', 'lifesteal', 'crit', 'vuln', 'antiheal'], WHO = ['members', 'others', 'survivor', 'self'], STATS = ['hp', 'atk', 'mp', 'def', 'mp_def'];
     for (const id of Object.keys(bb.bonds || {})) {
       if (!fr[id]) throw new Error('battle_bonds ' + id + ': không có trong bảng friendship');
       for (const e of bb.bonds[id].effects || []) {
@@ -54,7 +55,13 @@ function validatePatch(patch) {
         if (e.on === 'every' && !(e.every_ms >= 1000)) throw new Error('battle_bonds ' + id + ': every_ms >= 1000');
         if (e.on === 'death' && !(e.of || []).length) throw new Error('battle_bonds ' + id + ': death thiếu of');
         if (e.kind === 'summon' && !(e.cap >= 1)) throw new Error('battle_bonds ' + id + ': summon cần cap >= 1');
-        for (const h of [].concat(e.who || [], e.of || [], e.owner || [], e.src || []))
+        if (e.kind === 'ramp' && !(e.max >= 1)) throw new Error('battle_bonds ' + id + ': ramp cần max >= 1');
+        if (e.kind === 'mod' && ![].concat(e.mods || [], Object.keys(e.fixed || {})).length) throw new Error('battle_bonds ' + id + ': mod thiếu mods');
+        for (const m of [].concat(e.mods || [], Object.keys(e.fixed || {}))) if (!MODS.includes(m)) throw new Error('battle_bonds ' + id + ': mod lạ ' + m);
+        for (const st of e.stats || []) if (!STATS.includes(st)) throw new Error('battle_bonds ' + id + ': chỉ số lạ ' + st);
+        if (['buff', 'ramp', 'debuff'].includes(e.kind) && !(e.stats || []).length && !e.power) throw new Error('battle_bonds ' + id + ': ' + e.kind + ' thiếu stats');
+        if ((e.who === 'survivor' && e.on !== 'last') || (typeof e.who === 'string' && !WHO.includes(e.who))) throw new Error('battle_bonds ' + id + ': who sai');
+        for (const h of [].concat(Array.isArray(e.who) ? e.who : [], e.of || [], e.owner || [], e.src || []))
           if (!fr[id].includes(h)) throw new Error('battle_bonds ' + id + ': hero ' + h + ' không thuộc nhóm');
         if (e.tier) for (let i = 1; i < e.tier.length; i++) if (!(e.tier[i][0] > e.tier[i - 1][0])) throw new Error('battle_bonds ' + id + ': tier phải tăng dần');
       }
