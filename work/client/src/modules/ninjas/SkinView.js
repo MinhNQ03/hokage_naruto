@@ -30,7 +30,12 @@ var SkinView = BaseLayer.extend({
         });
     },
     art: function(name, x, top, width, height, parent) {
-        var sprite = cc.Sprite.create(/^res\//.test(name) ? name : "#" + name);   // "res/..." = file rời (skin sự kiện), còn lại = frame atlas
+        var sprite = null;
+        try { sprite = cc.Sprite.create(/^res\//.test(name) ? name : "#" + name); } catch (e) { sprite = null; }   // "res/..." = file rời (skin sự kiện), còn lại = frame atlas
+        // J386: thiếu ảnh (gói nóng chưa tải xong/hỏng) ⇒ JSB trả null. Trước đây ném TypeError giữa renderInfo ⇒
+        // cc.Menu kẹt TRACKING_TOUCH (CCMenu activate ném lỗi) ⇒ thẻ + "Dùng Skin" chết, SkinWear không bao giờ gửi
+        // (người chơi 152, 23/11). Nay bỏ qua ảnh đó, màn vẫn dùng được.
+        if (!sprite || !(sprite.width > 0)) { cc.log("[SkinView] thiếu ảnh " + name); return null; }
         sprite.setAnchorPoint(0, 1);
         sprite.setPosition(x, 1024 - top);
         sprite.setScaleX(width / sprite.width);
@@ -157,7 +162,7 @@ var SkinView = BaseLayer.extend({
         this._upgradeShade.setPosition(0,0);
         this._upgradeBtn.addChild(this._upgradeShade, 3);
         this.addIdle();
-        this.renderInfo();
+        this.safeRender();
     },
     // Tên skin trên dải tiêu đề: chữ kem + viền nâu đậm. enableStroke của build này không vẽ ra viền
     // (thử cả trước và sau setString) nên viền được làm bằng 8 bản chữ nâu lệch 2 px phía sau.
@@ -202,7 +207,7 @@ var SkinView = BaseLayer.extend({
                 node.gotoAndPlay("wait"); juggler.add(node); self._animations.push(node);
                 if (!i) self._previewIdle = node;
             }
-            self.renderInfo();
+            self.safeRender();
         });
     },
     // `info.slots` có cả bản ghi skin_id 0 (mặc định) — bỏ ra để thẻ 1 không trùng thẻ mặc định.
@@ -218,11 +223,11 @@ var SkinView = BaseLayer.extend({
         for (var i=0;i<owned.length;i++) if (String(owned[i]) === String(slot.skin_id)) return true;
         return false;
     },
-    onCard: function(sender) { this.selectSkin(sender.skinIndex); },
+    onCard: function(sender) { this.selectSkin(sender.skinIndex); },   // selectSkin dùng safeRender (J386)
     selectSkin: function(index) {
         if (index < 0 || index > 4) return;
         this._selected = index;
-        this.renderInfo();
+        this.safeRender();
     },
     // "+0,3%" — dấu phẩy thập phân, ngăn cách bằng ", " (không dùng "·" kiểu debug).
     pct: function(v) { return String(Math.round(v * 100) / 100).replace(".", ","); },
@@ -489,23 +494,40 @@ var SkinView = BaseLayer.extend({
         if (this._selectedPreview) { this._selectedPreview.removeFromParent(true); this._selectedPreview = null; }
         var frame = slot && slot.preview ? String(slot.preview).replace(/^#/,"") : "";
         var hasPreview = frame && (/^res\//.test(frame) || cc.spriteFrameCache.getSpriteFrame(frame));
-        if (this._previewIdle) this._previewIdle.setVisible(!hasPreview);
-        if (hasPreview) this._selectedPreview = this.art(frame,256,170,150,345);
+        if (hasPreview) this._selectedPreview = this.art(frame,256,170,150,345);   // J386: null nếu thiếu ảnh
+        if (this._previewIdle) this._previewIdle.setVisible(!this._selectedPreview);
     },
     request: function(command, params) {
         if (this._busy || this._closed) return;
-        this._busy = true; this.renderInfo();
+        this._busy = true;
         EventDispatcher.shared().addListener(command,function(cmd,pkg) {
             if (pkg.data && pkg.data.hero_id != null && String(pkg.data.hero_id) !== String(this._hero.id)) return;
             EventDispatcher.shared().removeListenerByDelgate(this,command);
             this._busy = false;
             if (!pkgReader.getPkgError(pkg) && pkg.data && String(pkg.data.hero_id) === String(this._hero.id)) {
                 this._info = pkg.data;
+                this.applyWear(pkg.data.wear);   // J386: mặc xong ⇒ ninja đổi skin ngay (mô hình + skinWear)
                 if (this._onInfo) this._onInfo(pkg.data);
             }
-            this.renderInfo();
+            this.safeRender();
         },this);
-        Netty.shared().sendPackage(command,params);
+        Netty.shared().sendPackage(command,params);   // J386: GỬI trước, vẽ sau — lỗi vẽ không còn chặn SkinWear
+        this.safeRender();
+    },
+    // J386: đồng bộ skin đang mặc vào ninja phía client (server cũng đẩy "Hero" mới kèm chỉ số) rồi dựng lại
+    // mô hình xem trước theo Hero.getModelId (10190 ⇒ 10190s1 khi mặc skin 1).
+    applyWear: function(wear) {
+        var w = Number(wear) || 0, h = this._hero;
+        if (!h || Number(h.skinWear || 0) === w) return;
+        h.skinWear = w;
+        if (h.link && h.link !== h) h.link.skinWear = w;
+        for (var i = 0; i < this._animations.length; i++) { try { juggler.remove(this._animations[i]); this._animations[i].removeFromParent(true); } catch (e) {} }
+        this._animations = []; this._previewIdle = null;
+        this.addIdle();
+    },
+    // J386: renderInfo ném lỗi (ảnh lạ, dữ liệu thiếu) không được làm kẹt _busy hay cc.Menu.
+    safeRender: function() {
+        try { this.renderInfo(); } catch (e) { cc.log("[SkinView] renderInfo lỗi: " + e); }
     },
     wearSkin: function() {
         var slot = this.slot(this._selected);

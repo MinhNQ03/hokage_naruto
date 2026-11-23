@@ -307,6 +307,21 @@ BattleModle.getDataString = function(bm){
             pw.appendByte(gtail[ti][3]);
         }
     }
+    // J386: khối đuôi SKIN đang mặc (Hero.skinWear) — server gắn skin vào đơn vị (Hero.initUpdate data.skin) nhưng
+    // chuỗi bm không mang ⇒ phát lại trận (Đấu trường, Boss...) luôn hiện mô hình mặc định. CHỈ ghi khi có skin.
+    // [dấu 386386 (int)][N (byte)] rồi N mục [nhóm 0/1 (byte)][chỉ số trong nhóm (byte)][skin (byte)]
+    var stail = [];
+    for(var si=0;si<2;si++){
+        for(var sj=0;sj<gl[si].length && sj<255;sj++){
+            var sh = gl[si][sj].hero, sw = sh ? (Number(sh.skinWear) || 0) : 0;
+            if(sw > 0 && sw < 256) stail.push([si, sj, sw]);
+        }
+    }
+    if(stail.length > 0){
+        pw.appendInt(386386);
+        pw.appendByte(stail.length);
+        for(var sk=0;sk<stail.length;sk++){ pw.appendByte(stail[sk][0]); pw.appendByte(stail[sk][1]); pw.appendByte(stail[sk][2]); }
+    }
     return pw.getPackage();
 }
 
@@ -411,18 +426,26 @@ BattleModle.getModleFromString = function(arr){
         bm.defenceGroup.push(unit);
     }
     bm.result = pr.readByte();
-    // J384: khối đuôi cờ Boss Guild (xem getDataString). Chuỗi cũ/lạ không có đuôi ⇒ bỏ qua, không ném lỗi.
+    // J384/J386: các khối đuôi (xem getDataString): 384384 = cờ Boss Guild, 386386 = skin đang mặc. Đọc lần lượt;
+    // gặp dấu lạ ⇒ trả vị trí đọc về rồi dừng. Chuỗi cũ/lạ không có đuôi ⇒ bỏ qua, không ném lỗi.
     try {
-        if(pr._index + 5 <= pr._package.length && pr.readInt() == 384384){
-            var gn = pr.readByte();
-            for(var gi=0;gi<gn;gi++){
-                var gg = pr.readByte(), gu = pr.readByte(), gcc = pr.readByte(), gen = pr.readByte();
-                var gunit = (gg == 0 ? bm.attackGroup : bm.defenceGroup)[gu];
-                if(gunit && gunit.hero){
-                    gunit.hero.ccGuard = gcc;
-                    gunit.hero.energyGuard = gen;
+        for(var guardLoop=0; guardLoop<4 && pr._index + 5 <= pr._package.length; guardLoop++){
+            var mark = pr._index, tag = pr.readInt();
+            if(tag == 384384){
+                var gn = pr.readByte();
+                for(var gi=0;gi<gn;gi++){
+                    var gg = pr.readByte(), gu = pr.readByte(), gcc = pr.readByte(), gen = pr.readByte();
+                    var gunit = (gg == 0 ? bm.attackGroup : bm.defenceGroup)[gu];
+                    if(gunit && gunit.hero){ gunit.hero.ccGuard = gcc; gunit.hero.energyGuard = gen; }
                 }
-            }
+            } else if(tag == 386386){
+                var sn = pr.readByte();
+                for(var si=0;si<sn;si++){
+                    var sg = pr.readByte(), su = pr.readByte(), sw = pr.readByte();
+                    var sunit = (sg == 0 ? bm.attackGroup : bm.defenceGroup)[su];
+                    if(sunit && sunit.hero) sunit.hero.skinWear = sw;
+                }
+            } else { pr._index = mark; break; }
         }
     } catch(e) {}
     return bm;

@@ -372,8 +372,10 @@ var PartnerMain = BaseLayer.extend({
         var self = this;
         this.addChild(new SkinView(this._hero, this._skinInfo, function(info) {
             if (String(info.hero_id) !== String(self._hero.id)) return;
+            var changed = Number(self._hero.skinWear || 0) !== Number(info.wear || 0) || self._armSkin !== Number(info.wear || 0);
             self._skinInfo = info;
             self._skinBtn.setVisible(info.enabled === true);
+            if (changed) { self._hero.skinWear = Number(info.wear) || 0; self._armSkin = self._hero.skinWear; self.addArmatureHero(self._hero); }   // J386
         }), 20);
     },
     updateEquip: function() {
@@ -504,7 +506,7 @@ var PartnerMain = BaseLayer.extend({
             this.armatureHero = null;
         }
 
-        var icon_id = Hero.getHeroAwakenIconId(hero);
+        var icon_id = Hero.getModelId(hero);   // J386: có tính skin đang mặc (trước dùng getHeroAwakenIconId ⇒ luôn mặc định)
 
         var _this = this;
         cc.loader.load(["res/character/skeleton_" + icon_id + ".json", "res/character/texture_" + icon_id + ".json", "res/character/texture_" + icon_id + ".png"], function() {
