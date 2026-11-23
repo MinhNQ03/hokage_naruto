@@ -144,6 +144,8 @@ var FriendshipLookPopup = BaseLayer.extend({
                     break ;
             }
         }
+        // J385: bộ KHUNG ⇒ nhắc người chơi bấm từng khung để xem cách lấy (FriendshipLookItemFrame.sourceOf).
+        if (this._type != 1) txt.setString((txt.getString() ? txt.getString() + "\n" : "") + "Bấm vào từng khung để xem cách lấy.");
 
         
     },
