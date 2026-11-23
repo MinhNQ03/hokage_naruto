@@ -32,7 +32,8 @@ while [ $# -gt 0 ]; do case "$1" in
   --tap) TAPS+=("$2"); shift;;
   --reacc) REACC=1;;   # đổi tên tài khoản cũ + tạo lại (khi dữ liệu tài khoản test hỏng/thiếu Đấu trường)
   --preset) case "$2" in
-    xmas) TUNE="$TUNE,xmas.enabled=1,xmas.from=today,xmas.to=+30d,xmas.shop_end=+32d,skin.enabled=1"; SKIN=${SKIN:-10190:1}
+    # 23/11: tunables là upsert — khoá lượt trước để lại (xmas.min_lv=200) làm mất biểu tượng ⇒ preset ghi ĐỦ khoá của nó.
+    xmas) TUNE="$TUNE,xmas.enabled=1,xmas.from=today,xmas.to=+30d,xmas.shop_end=+32d,skin.enabled=1,xmas.min_lv=10"; SKIN=${SKIN:-10190:1}
       TAPS+=("village:0,0:1" "xmas_icon:1063,190:4" "tab_lich:188,225" "tab_nhiemvu:188,338" "tab_tiemtat:188,452" "tab_vongquay:188,566"
              "tab_quale:188,680" "tab_duatuyet:188,793" "close:1753,65:2");;
     # 23/11: tài khoản wdtest mới tạo lại ⇒ lần đầu vào Đấu trường hiện hộp "Đặt tên cho đội" che nút ⇒ KHÔNG_VÀO_TRẬN. Bấm OK (1090,368); không có hộp thì điểm này là vùng trống.
@@ -142,8 +143,11 @@ for t in "${TAPS[@]}"; do IFS=: read -r name xy sl <<<"$t"; x=${xy%,*}; y=${xy#*
 [ ${#TAPS[@]} = 0 ] && { shot village; RES="village=$(check)"; }
 # Preset có trận: phải THẬT SỰ vào trận (mock nhận lệnh *Fight*), không thì PASS giả (22/11: tài khoản mới chưa mở Đấu trường ⇒ ảnh "trận" là làng).
 NOBATTLE=0; case " ${TAPS[*]} " in *tran_*) tail -n +$((L0+1)) "$OUT/mock.log" 2>/dev/null | grep -qE "<- (ArenaFight|[A-Za-z]*FightStart|BeginFight)\b" || { NOBATTLE=1; RES="$RES KHÔNG_VÀO_TRẬN"; };; esac
+# Preset xmas: màn Lễ Hội phải THẬT SỰ mở (tab Đua Tuyết gửi XmasRace). 23/11: biểu tượng không hiện ⇒ chạm trúng
+# icon Huyết Nguyệt bên dưới, 8 bước vẫn "ok" ⇒ PASS giả.
+case " ${TAPS[*]} " in *tab_duatuyet*) tail -n +$((L0+1)) "$OUT/mock.log" 2>/dev/null | grep -q "<- XmasRace" || { NOBATTLE=1; RES="$RES KHÔNG_MỞ_LỄ_HỘI"; };; esac
 if case " ${TAPS[*]} " in *ok_thieu_nguoi*) true;; *) false;; esac; then
   $ADB logcat -d 2>/dev/null | grep -c "\[snowfx\] burst ok" >> "$DIR/snowfx.cnt"; sf=$(paste -sd+ "$DIR/snowfx.cnt" | bc); say "tuyết toé chạy trên máy: $sf lần (log [snowfx])"; RES="$RES snowfx=$sf"; fi
 say "KẾT QUẢ: $RES"; echo "ảnh: $DIR"
-[ $NOBATTLE = 1 ] && { say "FAIL: không vào được trận (xem ảnh)"; exit 2; }
+[ $NOBATTLE = 1 ] && { say "FAIL: không vào được trận / không mở được màn (xem ảnh)"; exit 2; }
 [ $CRASH = 1 ] && { say "FAIL: CRASH"; exit 2; }; [ $JSERR = 1 ] && { say "FAIL: lỗi JS (xem $DIR/jserr.txt)"; exit 1; }; say "PASS"; exit 0
