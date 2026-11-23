@@ -37,7 +37,7 @@ while [ $# -gt 0 ]; do case "$1" in
       TAPS+=("village:0,0:1" "xmas_icon:1063,190:4" "tab_lich:188,225" "tab_nhiemvu:188,338" "tab_tiemtat:188,452" "tab_vongquay:188,566"
              "tab_quale:188,680" "tab_duatuyet:188,793" "close:1753,65:2");;
     # 23/11: tài khoản wdtest mới tạo lại ⇒ lần đầu vào Đấu trường hiện hộp "Đặt tên cho đội" che nút ⇒ KHÔNG_VÀO_TRẬN. Bấm OK (1090,368); không có hộp thì điểm này là vùng trống.
-    arena) TUNE="$TUNE,skin.enabled=1"; SKIN=${SKIN:-10190:1}
+    arena) TUNE="$TUNE,skin.enabled=1"; SKIN=${SKIN:-10190:1}; ARENA_RESET=1
       TAPS+=("village:0,0:1" "dau_truong:1660,380:3" "vao_dau_truong:609,924:3" "ok_dat_ten_doi:1090,368:2" "khieu_chien:708,894:3" "nut_chien:1665,915:2"
              "ok_thieu_nguoi:1089,651:3" "tran_3s:0,0:3" "tran_6s:0,0:3" "tran_9s:0,0:0");;
     *) echo "preset lạ: $2"; exit 3;; esac; shift;;
@@ -46,13 +46,26 @@ TS=$(date +%y%m%d_%H%M%S); DIR=$W/tools/reports/wd/$TS; mkdir -p "$DIR" /tmp/cla
 say(){ echo "[wd_check +$(( $(date +%s)-T0 ))s] $*"; }
 # J385b: LUÔN in 1 dòng kết thúc cố định để vòng chờ (until grep …) không treo vô hạn khi thoát giữa chừng (vd "KHÔNG vào được làng" không khớp mẫu PASS/FAIL).
 trap 'rc=$?; echo "[wd_check] KẾT THÚC rc=$rc (0 sạch · 1 JSERR · 2 CRASH/không vào làng)"' EXIT
+# J391: session Waydroid tắt ⇒ adb "no devices" + hostip ra ".1" ⇒ cả lượt chạy vô ích. Tự bật (nohup setsid — bật từ
+# shell nền không setsid thì session chết theo shell) rồi chờ adb; không lên trong 90s ⇒ dừng ngay, rc=2.
+if ! waydroid status 2>/dev/null | grep -q "Session:.*RUNNING"; then
+  say "session Waydroid đang tắt ⇒ bật (nohup setsid)"; nohup setsid waydroid session start >/tmp/claude-1001/wd_session.log 2>&1 </dev/null & disown
+  for _i in $(seq 1 30); do waydroid status 2>/dev/null | grep -q "Session:.*RUNNING" && break; sleep 3; done
+fi
+waydroid status 2>/dev/null | grep -q "Session:.*RUNNING" || { say "KHÔNG bật được session Waydroid"; exit 2; }
+_wip=$(waydroid status 2>/dev/null | sed -n 's/^IP address:[[:space:]]*\([0-9.]*\).*/\1/p')
+$ADB devices 2>/dev/null | grep -q "device$" || { [ -n "$_wip" ] && timeout 20 $ADB connect "$_wip:5555" >/dev/null 2>&1; }
+timeout 90 $ADB wait-for-device 2>/dev/null || { say "adb không thấy máy Waydroid sau 90s"; exit 2; }
 export PGDATABASE=ninja_test PGOPTIONS="-c search_path=$SCHEMA,public" GAME_TEST_SCHEMA=$SCHEMA
 nodedb(){ ( cd "$W/server" && node -e "const cfg=require('./db/config.js');const q=(s,a)=>cfg.pool.query(s,a).then(r=>r.rows);(async()=>{$1;process.exit(0)})().catch(e=>{console.error(e.message);process.exit(9)})" ); }
 
 # 2 mock + tài khoản
 have_acc(){ nodedb "console.log((await q(\"select count(*) c from accounts where username=\$1\",['$USER_']))[0].c)" 2>/dev/null; }
 hostip(){ ip=$($ADB shell ip route 2>/dev/null | sed -n 's/^default via \([0-9.]*\).*/\1/p' | head -n1)
-  [ -z "$ip" ] && ip=$($ADB shell ip -4 addr show eth0 2>/dev/null | sed -n 's/.*inet \([0-9.]*\)\/.*/\1/p' | head -n1) && ip="${ip%.*}.1"; printf '%s' "$ip"; }
+  [ -z "$ip" ] && ip=$($ADB shell ip -4 addr show eth0 2>/dev/null | sed -n 's/.*inet \([0-9.]*\)\/.*/\1/p' | head -n1) && ip="${ip%.*}.1"
+  # J391: IP hỏng (vd ".1" khi adb không thấy máy) ⇒ lấy IP host của cầu waydroid0
+  echo "$ip" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' || ip=$(ip -4 addr show waydroid0 2>/dev/null | sed -n 's/.*inet \([0-9.]*\)\/.*/\1/p' | head -n1)
+  printf '%s' "$ip"; }
 if [ $FRESH = 1 ] || ! nodedb "await q('select 1 from accounts limit 1')" >/dev/null 2>&1; then
   say "dựng schema mới (waydroid.sh up — XOÁ dữ liệu)"; ( unset PGOPTIONS GAME_TEST_SCHEMA; bash "$HERE/waydroid.sh" up | tail -1 )
 fi
@@ -73,6 +86,9 @@ if [ "$(have_acc)" != 1 ]; then
   ( cd "$W" && node tools/click/fixture.js --slot 39 --user "$USER_" --pass "$PASS_" --lv 40 --gold 1e6 --stone 20000 --vip 8 --guide done \
       --name WdTest --heroes 10190 --items 10190:3000,10160:25 --arena --json 2>&1 | tail -c 150 )
 fi
+# J391: tài khoản test hết 5 lượt/ngày ("0/5") ⇒ bấm Khiêu chiến không vào trận ⇒ cổng FAIL oan. Đặt lại lượt + chờ.
+if [ "${ARENA_RESET:-0}" = 1 ]; then say "đặt lại lượt Đấu trường cho $USER_"
+  nodedb "await q(\"update characters set data=jsonb_set(jsonb_set(data,'{arena,fight_count}','0'::jsonb,true),'{misc,chargesCd}',coalesce(data->'misc'->'chargesCd','{}'::jsonb)-'arena') where account_id=(select id from accounts where username=\$1)\",['$USER_'])"; fi
 if [ -n "$SKIN" ]; then h=${SKIN%%:*}; s=${SKIN##*:}; say "skin $h:$s mặc cho $USER_"
   nodedb "await q(\"update characters set data=jsonb_set(data,'{misc,skins}',coalesce(data->'misc'->'skins','{}'::jsonb)||jsonb_build_object('$h',jsonb_build_object('lv',0,'owned',jsonb_build_array($s),'stars',jsonb_build_object('$s',1),'wear',$s))) where account_id=(select id from accounts where username=\$1)\",['$USER_'])"; fi
 say "mock chạy lại (giữ dữ liệu)"; bash "$HERE/waydroid.sh" down >/dev/null 2>&1; sleep 1; ip=$(hostip)
@@ -157,7 +173,10 @@ for t in "${TAPS[@]}"; do IFS=: read -r name xy sl <<<"$t"; x=${xy%,*}; y=${xy#*
 NOBATTLE=0; case " ${TAPS[*]} " in *tran_*) tail -n +$((L0+1)) "$OUT/mock.log" 2>/dev/null | grep -qE "<- (ArenaFight|[A-Za-z]*FightStart|BeginFight)\b" || { NOBATTLE=1; RES="$RES KHÔNG_VÀO_TRẬN"; };; esac
 # 23/11 (1.0.7.105): mock nhận ArenaFight nhưng trận bị thoát ngay (app mô phỏng nốt + gửi FightReport) ⇒ ảnh "trận" là
 # màn Chọn chế độ mà vẫn PASS. Dòng này chạy ngay sau ảnh 9 giây: đã có Report/Quit ⇒ trận không được xem thật.
-case " ${TAPS[*]} " in *tran_9s*) tail -n +$((L0+1)) "$OUT/mock.log" 2>/dev/null | grep -qE "<- [A-Za-z]*Fight(Report|Quit)\b" && { NOBATTLE=1; RES="$RES TRẬN_THOÁT_SỚM"; };; esac
+# J391: đo bằng mốc [trace] +ms (ArenaFight/FightStart → *FightReport|Quit) thay vì "đã có Report chưa" — dòng này chạy
+# SAU 30 ảnh burst nên trận 2v5 thua tự nhiên ở giây 10–12 từng bị báo oan. < 9000 ms mới là thoát sớm thật.
+case " ${TAPS[*]} " in *tran_9s*) _dt=$(tail -n +$((L0+1)) "$OUT/mock.log" 2>/dev/null | awk '/^\[trace\]/{ for(i=1;i<=NF;i++) if($i ~ /^\+[0-9]+ms$/){ t=substr($i,2)+0; n=$(i+1) } if(n ~ /^(ArenaFight|[A-Za-z]*FightStart|BeginFight)$/ && !s) s=t; else if(n ~ /Fight(Report|Quit)$/ && s && !e) e=t } END{ if(s && e) print e-s }')
+  [ -n "$_dt" ] && [ "$_dt" -lt 9000 ] && { NOBATTLE=1; RES="$RES TRẬN_THOÁT_SỚM(${_dt}ms)"; }; [ -n "$_dt" ] && RES="$RES trận=${_dt}ms";; esac
 # Preset xmas: màn Lễ Hội phải THẬT SỰ mở (tab Đua Tuyết gửi XmasRace). 23/11: biểu tượng không hiện ⇒ chạm trúng
 # icon Huyết Nguyệt bên dưới, 8 bước vẫn "ok" ⇒ PASS giả.
 case " ${TAPS[*]} " in *tab_duatuyet*) tail -n +$((L0+1)) "$OUT/mock.log" 2>/dev/null | grep -q "<- XmasRace" || { NOBATTLE=1; RES="$RES KHÔNG_MỞ_LỄ_HỘI"; };; esac
