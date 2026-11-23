@@ -100,6 +100,7 @@ const OG = [[10590, 17], [10280, 17], [10110, 17]];
 }
 
 // ===== (4) từng duyên thêm =====
+const TIER2 = (id, q) => { const e = JSON.parse(fs.readFileSync(path.join(ROOT, 'server/balance_patch.json'), 'utf8')).battle_bonds.bonds[id].effects[1]; return e.tier.filter((t) => t[0] <= q).pop()[1]; };
 const TIER = (id, q) => { const e = JSON.parse(fs.readFileSync(path.join(ROOT, 'server/balance_patch.json'), 'utf8')).battle_bonds.bonds[id].effects.find((x) => x.tier); return e.tier.filter((t) => t[0] <= q).pop()[1]; };
 // kiểu "khi X chết": mem = nhóm đủ; ctl = nhóm thiếu 1 (thay bằng Naruto); dieId; target; stats
 function deathCase(name, fid, mem, dieId, target, power, tol) {
@@ -128,7 +129,7 @@ function deathCase(name, fid, mem, dieId, target, power, tol) {
   const lo = run(mem.map((i) => [i, 1]), lb), loOff = run(mem.map((i) => [i, 1]), lb, null, true);
   check(near(lo.a / loOff.a, 1 + TIER(fid, 1), T) && TIER(fid, 1) < v, `(4) ${name}: phẩm thấp (+${TIER(fid, 1) * 100}%) < phẩm cao (+${v * 100}%)`);
 }
-deathCase('Người Kế Nhiệm 1013', 1013, [10110, 10140], 10140, 10110, 40);
+// J390: Người Kế Nhiệm 1013 đổi sang cộng dồn Thủ (t390), không còn kiểu chết
 deathCase('Gia tộc Uchiha 1024', 1024, [10370, 10120, 10030], 10120, 10030, 50, 5e-2);
 deathCase('Ông Cháu 1018', 1018, [10410, 10420], 10410, 10420, 50);
 // Người Nhà 1021: đầu trận Naruto +máu; Kushina/Hokage IV chết ⇒ Naruto +30 nộ
@@ -137,10 +138,11 @@ deathCase('Ông Cháu 1018', 1018, [10410, 10420], 10410, 10420, 50);
   const r = run(mem.map((i) => [i, 17]), `
     var n = byId(10020), h = n.hero.maxhp, base = n.getMaxHp();
     var res = { hpRatio: n.getHp() / n.getMaxHp(), maxFromHero: n.getMaxHp() / h };
-    var p0 = n.getPower(); byId(10490).setHp(0); frames(3); var p1 = n.getPower(); byId(10010).setHp(0); frames(3); var p2 = n.getPower();
-    res.d1 = p1 - p0; res.d2 = p2 - p1; return res;`);
+    var inst = m._duyen.list.filter(function(i){ return i.fid == 1021; })[0];   // đội này còn kích hoạt Cha Con 1012
+    n.setPower(0); D.tick(m, 0); inst.next[1] = 0; D.tick(m, 0); res.d1 = n.getPower();
+    byId(10490).setHp(0); n.setPower(0); inst.next[1] = 0; D.tick(m, 0); res.d2 = n.getPower(); return res;`);
   check(near(r.maxFromHero, 1 + v, 1e-3) && near(r.hpRatio, 1), `(4) Người Nhà: đầu trận Naruto +${v * 100}% máu tối đa (đầy máu) ${J(r)}`);
-  check(r.d1 >= 30 && r.d1 < 42 && r.d2 >= 30 && r.d2 < 42, '(4) Người Nhà: Kushina chết +30 nộ, Hokage IV chết +30 nộ cho Naruto');
+  check(r.d1 === TIER2(1021, 17) && r.d2 === 0, '(4) Người Nhà (J390): Kushina sống ⇒ Naruto +' + TIER2(1021, 17) + ' nộ mỗi nhịp; Kushina ngã ⇒ hết ' + J(r));
   const ctl = run([[10490, 17], [10010, 17], [10030, 17]], `var n = byId(10030); return { r: n.getMaxHp() / n.hero.maxhp, on: !!m._duyen };`);
   check(!ctl.on && near(ctl.r, 1), '(4) Người Nhà: đối chứng âm — thiếu Naruto ⇒ không buff máu');
   const lo = run(mem.map((i) => [i, 1]), 'var n = byId(10020); return n.getMaxHp() / n.hero.maxhp;');
@@ -155,7 +157,7 @@ deathCase('Ông Cháu 1018', 1018, [10410, 10420], 10410, 10420, 50);
   const r = run([[10320, 17], [10330, 17]], sb), r0 = run([[10320, 17], [10330, 17]], sb, null, true);
   check(r.ev.length - r0.ev.length === 2 && r.ev.some((x) => Math.abs(x - 6000) <= 32) && r.ev.some((x) => Math.abs(x - 12000) <= 32), `(4) SanHoku: Hidan hồi ${v * 100}% máu tối đa mỗi 6 giây (mốc 6s, 12s) ${J(r.ev)} vs tắt ${J(r0.ev)}`);
   check(near(r.gain - r0.gain, 2 * v, 0.02), `(4) SanHoku: tổng hồi thêm = 2 x ${v * 100}% (${(r.gain - r0.gain).toFixed(3)})`);
-  const cb = `var h = byId(10320); h.setHp(h.getMaxHp() * 0.5); byId(10330).setHp(0); var h0 = h.getHp(); frames(1100); return { d: h.getHp() - h0 };`;
+  const cb = `var h = byId(10320), mx = h.getMaxHp(), ev = 0; h.setHp(mx * 0.5); byId(10330).setHp(0); for (var i = 0; i < 1100; i++) { var b = h.getHp(); m.onProcess(); if (h.getHp() - b > mx * 0.05) ev++; } return { d: ev };`;   // J390: Hidan có hút máu ⇒ đếm lần hồi lớn (Kakuzu) thay vì tổng máu
   const ctl = run([[10320, 17], [10330, 17]], cb), ctl0 = run([[10320, 17], [10330, 17]], cb, null, true);
   check(near(ctl.d, ctl0.d, 1e-9), '(4) SanHoku: đối chứng âm — Kakuzu chết ⇒ Hidan không được hồi thêm');
   const miss = run([[10320, 17], [10020, 17]], `return { on: !!m._duyen };`);
@@ -179,7 +181,7 @@ deathCase('Ông Cháu 1018', 1018, [10410, 10420], 10410, 10420, 50);
 {
   const r = run([[10590, 17], [10280, 17], [10110, 17], [10140, 17]], `
     var o = byId(10110), b = o.physicDmg, n = m._duyen.list.length;
-    var inst = m._duyen.list.filter(function(i){ return i.fid == 1013; })[0], e = inst.effects[0];
+    var inst = m._duyen.list.filter(function(i){ return i.fid == 1013; })[0], e = { kind: 'buff', who: [10110], stats: ['atk'], v: 0.1 };   // J390: 1013 là ramp ⇒ thử trần bằng buff tổng hợp
     for (var i = 0; i < 20; i++) D.fire(bm, m._duyen, inst, e, 0);
     var capr = o.physicDmg / b; var z = 0; for (i = 0; i < 400; i++) { m.onProcess(); } z = bm.attackGroup.filter(function(u){ return u.duyenBond == 1029; }).length;
     return { n: n, cap: capr, z: z, capTotal: m._duyen.capTotal };`);
@@ -201,8 +203,8 @@ deathCase('Ông Cháu 1018', 1018, [10410, 10420], 10410, 10420, 50);
   ectx.run('BALANCE_PATCH.battle_bonds.bonds[1029].effects[0].tier[1][1] = 0.25; BALANCE_PATCH.battle_bonds.bonds[1029].effects[0].every_ms = 5000; BALANCE_PATCH.battle_bonds.bonds[1029].effects[0].cap = 3;');
   check(/mỗi 7 giây \(31% chỉ số Kabuto, tối đa 2 con\)/.test(t2), '(5) đổi số trong dữ liệu ⇒ chữ đổi theo (không viết cứng): ' + t2.slice(0, 80));
   const all = [1029, 1013, 1024, 1021, 1005, 1036, 1018].map((id) => ectx.run(`DuyenBattle.text(${id}, 17)`));
-  check(all.every((x) => x.startsWith('Ra trận: ') && x.endsWith('.')) && /Orochimaru \+25% Công\+C\.Công, \+40 nộ/.test(all[1]) && /Naruto \+25% Máu/.test(all[3]) && /Hidan hồi 6% máu tối đa/.test(all[4]), '(5) chữ 6 duyên còn lại đúng số: ' + all.slice(1).map((x) => x.slice(9, 60)).join(' | '));
-  check(ectx.run('DuyenBattle.text(1001, 4)') === '', '(5) duyên không có hiệu ứng ra trận ⇒ chữ rỗng (giữ nguyên popup)');
+  check(all.every((x) => x.startsWith('Ra trận: ') && x.endsWith('.')) && /cả nhóm \+3% Thủ\+C\.Thủ \(cộng dồn tối đa 8 lần\)/.test(all[1]) && /Naruto \+25% Máu/.test(all[3]) && /Hidan hồi 6% máu tối đa/.test(all[4]), '(5) chữ 6 duyên còn lại đúng số: ' + all.slice(1).map((x) => x.slice(9, 60)).join(' | '));
+  check(ectx.run('DuyenBattle.text(2001, 4)') === '', '(5) duyên không có hiệu ứng ra trận ⇒ chữ rỗng (giữ nguyên popup)');
   const pop = fs.readFileSync(path.join(ROOT, 'client/src/modules/friendship/FriendshipLookPopup.js'), 'utf8');
   check(/DuyenBattle\.text\(/.test(pop) && /cc\.color\(\s*120\s*,\s*230\s*,\s*90\s*\)/.test(pop) && /Sưu tập: /.test(pop), '(5) popup duyên gọi DuyenBattle.text, vẽ màu xanh lá, có "Sưu tập: "');
 }

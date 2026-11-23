@@ -1262,6 +1262,7 @@ var BattleActionGenerater = cc.Class.extend({
                         stat_add(ske, "physicDmg", 2 * ske.physicDmg - ske.physicDmg);
                         ske.isCritHit = true;
                     }
+                    if (typeof DuyenBattle != "undefined") DuyenBattle.hitMod(actor, target, ske, "physicDmg");   // J390 duyên: ST gây ra / GST / ST nhận thêm
                 }
 
                 var dmgtoheal = false;
@@ -1499,6 +1500,7 @@ var BattleActionGenerater = cc.Class.extend({
                 } else
                 {
                     target.killHp(ske.physicDmg);
+                    if (typeof DuyenBattle != "undefined") DuyenBattle.afterHit(actor, target, ske.physicDmg, timepoint);   // J390 duyên: hút máu / giảm hồi máu
 
                     //检查目标是否有伤害收集，有则收集之
                     var dc = target.hasDmgCollecter();
@@ -1957,6 +1959,7 @@ var BattleActionGenerater = cc.Class.extend({
                         stat_add(ske, "magicDmg", 2 * ske.magicDmg - ske.magicDmg);
                         ske.isCritHit = true;
                     }
+                    if (typeof DuyenBattle != "undefined") DuyenBattle.hitMod(actor, target, ske, "magicDmg");   // J390 duyên: ST gây ra / GST / ST nhận thêm
                 }
 
                 var dmgtoheal = false;
@@ -2211,6 +2214,7 @@ var BattleActionGenerater = cc.Class.extend({
 
 
                     target.killHp(ske.magicDmg);
+                    if (typeof DuyenBattle != "undefined") DuyenBattle.afterHit(actor, target, ske.magicDmg, timepoint);   // J390 duyên: hút máu / giảm hồi máu
                     //检查目标是否有不死
                     if (target.getHp() <= 0)
                     {

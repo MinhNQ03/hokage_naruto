@@ -718,6 +718,7 @@ var BattleUnit = cc.Class.extend({
         {
             return;
         }
+        if (this.duyenAH && typeof DuyenBattle != "undefined") n = DuyenBattle.healMul(this, n);   // J390 duyên: giảm hồi máu
 
 
         //特殊：猴子只被治疗1点

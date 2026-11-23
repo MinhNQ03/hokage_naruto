@@ -7066,10 +7066,131 @@ var BALANCE_PATCH = {
         ]
     },
     "battle_bonds": {
-        "note": "J261 duyên ra trận: cần ĐỦ nhóm (Config.friendship[id].heros) cùng phía. tier=[[phẩm TB các thành viên, giá trị]]. cap_total = trần cộng chỉ số tổng/unit (phần gốc).",
+        "note": "J390 duyên ra trận v2 (thay J261): mỗi nhóm một cơ chế. Cần ĐỦ nhóm cùng phía; tier=[[phẩm TB, giá trị]]. on: start|every|death|ult|last; kind: buff|ramp|power|heal|summon|drain|debuff|mod. cap_total = trần cộng % chỉ số/unit; mod/debuff có trần riêng trong DuyenBattle.",
         "cap_total": 0.5,
         "bonds": {
+            "1001": {
+                "lore": "Đội 7: một người tung tuyệt kỹ, đồng đội tiếp nộ để nối chiêu",
+                "effects": [
+                    {
+                        "on": "ult",
+                        "kind": "power",
+                        "who": "others",
+                        "tier": [
+                            [
+                                1,
+                                15
+                            ],
+                            [
+                                7,
+                                20
+                            ],
+                            [
+                                11,
+                                25
+                            ],
+                            [
+                                15,
+                                30
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1002": {
+                "lore": "Byakugan, khứu giác, côn trùng: nhìn thấu điểm yếu đối phương",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "debuff",
+                        "stats": [
+                            "def",
+                            "mp_def"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.03
+                            ],
+                            [
+                                7,
+                                0.04
+                            ],
+                            [
+                                11,
+                                0.05
+                            ],
+                            [
+                                15,
+                                0.06
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1003": {
+                "lore": "Ino-Shika-Cho: Ảnh trói thuật kìm chân, đối phương chậm tích nộ",
+                "effects": [
+                    {
+                        "on": "every",
+                        "every_ms": 4000,
+                        "while": "all_alive",
+                        "kind": "drain",
+                        "tier": [
+                            [
+                                1,
+                                5
+                            ],
+                            [
+                                7,
+                                6
+                            ],
+                            [
+                                11,
+                                7
+                            ],
+                            [
+                                15,
+                                8
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1004": {
+                "lore": "Đội Gai: càng đánh càng hăng",
+                "effects": [
+                    {
+                        "on": "every",
+                        "every_ms": 2000,
+                        "kind": "ramp",
+                        "stats": [
+                            "atk"
+                        ],
+                        "max": 10,
+                        "tier": [
+                            [
+                                1,
+                                0.01
+                            ],
+                            [
+                                7,
+                                0.0125
+                            ],
+                            [
+                                11,
+                                0.015
+                            ],
+                            [
+                                15,
+                                0.02
+                            ]
+                        ]
+                    }
+                ]
+            },
             "1005": {
+                "lore": "Cặp bất tử: Kakuzu vá thân Hidan, Hidan hút máu nhờ nghi lễ Jashin",
                 "effects": [
                     {
                         "on": "every",
@@ -7097,20 +7218,135 @@ var BALANCE_PATCH = {
                                 0.06
                             ]
                         ]
+                    },
+                    {
+                        "on": "start",
+                        "kind": "mod",
+                        "who": [
+                            10320
+                        ],
+                        "mods": [
+                            "lifesteal"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.05
+                            ],
+                            [
+                                7,
+                                0.06
+                            ],
+                            [
+                                11,
+                                0.08
+                            ],
+                            [
+                                15,
+                                0.1
+                            ]
+                        ]
                     }
                 ]
             },
-            "1013": {
+            "1006": {
+                "lore": "Samehada nuốt chakra, Itachi – Kisame bền bỉ",
                 "effects": [
                     {
-                        "on": "death",
-                        "of": [
-                            10140
+                        "on": "start",
+                        "kind": "mod",
+                        "mods": [
+                            "lifesteal"
                         ],
+                        "tier": [
+                            [
+                                1,
+                                0.04
+                            ],
+                            [
+                                7,
+                                0.05
+                            ],
+                            [
+                                11,
+                                0.06
+                            ],
+                            [
+                                15,
+                                0.08
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1007": {
+                "lore": "Nghệ thuật là bùng nổ: mỗi tuyệt kỹ làm cả nhóm mạnh thêm",
+                "effects": [
+                    {
+                        "on": "ult",
                         "kind": "buff",
-                        "who": [
-                            10110
+                        "stats": [
+                            "atk",
+                            "mp"
                         ],
+                        "tier": [
+                            [
+                                1,
+                                0.03
+                            ],
+                            [
+                                7,
+                                0.04
+                            ],
+                            [
+                                11,
+                                0.05
+                            ],
+                            [
+                                15,
+                                0.06
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1008": {
+                "lore": "Thần Đạo của Pain và giấy của Konan che chắn",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "mod",
+                        "mods": [
+                            "red"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.06
+                            ],
+                            [
+                                7,
+                                0.08
+                            ],
+                            [
+                                11,
+                                0.1
+                            ],
+                            [
+                                15,
+                                0.12
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1009": {
+                "lore": "Haku hi sinh, Zabuza hoá quỷ (và ngược lại)",
+                "effects": [
+                    {
+                        "on": "last",
+                        "kind": "buff",
+                        "who": "survivor",
                         "stats": [
                             "atk",
                             "mp"
@@ -7119,25 +7355,268 @@ var BALANCE_PATCH = {
                         "tier": [
                             [
                                 1,
-                                0.1
-                            ],
-                            [
-                                7,
                                 0.15
                             ],
                             [
-                                11,
+                                7,
                                 0.2
                             ],
                             [
-                                15,
+                                11,
                                 0.25
+                            ],
+                            [
+                                15,
+                                0.3
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1010": {
+                "lore": "Tsunade chữa thương cho Sannin",
+                "effects": [
+                    {
+                        "on": "every",
+                        "every_ms": 8000,
+                        "src": 10130,
+                        "kind": "heal",
+                        "tier": [
+                            [
+                                1,
+                                0.03
+                            ],
+                            [
+                                7,
+                                0.04
+                            ],
+                            [
+                                11,
+                                0.05
+                            ],
+                            [
+                                15,
+                                0.06
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1011": {
+                "lore": "Vĩ thú trong người: chakra dồi dào ngay từ đầu",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "power",
+                        "tier": [
+                            [
+                                1,
+                                15
+                            ],
+                            [
+                                7,
+                                20
+                            ],
+                            [
+                                11,
+                                25
+                            ],
+                            [
+                                15,
+                                30
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1012": {
+                "lore": "Phi Lôi Thần mở đường, Naruto nối Rasengan",
+                "effects": [
+                    {
+                        "on": "ult",
+                        "of": [
+                            10010
+                        ],
+                        "kind": "power",
+                        "who": [
+                            10020
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                20
+                            ],
+                            [
+                                7,
+                                25
+                            ],
+                            [
+                                11,
+                                30
+                            ],
+                            [
+                                15,
+                                35
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1013": {
+                "lore": "Giáp xương Kimimaro, thân thể bất hoại của Orochimaru",
+                "effects": [
+                    {
+                        "on": "every",
+                        "every_ms": 3000,
+                        "kind": "ramp",
+                        "stats": [
+                            "def",
+                            "mp_def"
+                        ],
+                        "max": 8,
+                        "tier": [
+                            [
+                                1,
+                                0.015
+                            ],
+                            [
+                                7,
+                                0.02
+                            ],
+                            [
+                                11,
+                                0.025
+                            ],
+                            [
+                                15,
+                                0.03
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1014": {
+                "lore": "Karin cho cắn để hồi chakra",
+                "effects": [
+                    {
+                        "on": "every",
+                        "every_ms": 7000,
+                        "src": 10350,
+                        "kind": "heal",
+                        "tier": [
+                            [
+                                1,
+                                0.03
+                            ],
+                            [
+                                7,
+                                0.035
+                            ],
+                            [
+                                11,
+                                0.04
+                            ],
+                            [
+                                15,
+                                0.05
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1015": {
+                "lore": "Thầy dạy đánh vào chỗ hiểm: thương khó lành",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "mod",
+                        "mods": [
+                            "antiheal"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.25
+                            ],
+                            [
+                                7,
+                                0.3
+                            ],
+                            [
+                                11,
+                                0.35
+                            ],
+                            [
+                                15,
+                                0.4
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1016": {
+                "lore": "Lá chắn cát, quạt gió, rối gỗ",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "buff",
+                        "stats": [
+                            "def",
+                            "mp_def"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.06
+                            ],
+                            [
+                                7,
+                                0.08
+                            ],
+                            [
+                                11,
+                                0.1
+                            ],
+                            [
+                                15,
+                                0.12
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1017": {
+                "lore": "ANBU ám sát: một đòn chí mạng",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "mod",
+                        "mods": [
+                            "crit"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.04
+                            ],
+                            [
+                                7,
+                                0.05
+                            ],
+                            [
+                                11,
+                                0.06
+                            ],
+                            [
+                                15,
+                                0.08
                             ]
                         ]
                     }
                 ]
             },
             "1018": {
+                "lore": "Konohamaru kế thừa ý chí của Hokage Đệ Tam",
                 "effects": [
                     {
                         "on": "death",
@@ -7174,7 +7653,72 @@ var BALANCE_PATCH = {
                     }
                 ]
             },
+            "1019": {
+                "lore": "Năm Kage dốc toàn lực, bỏ phòng thủ",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "mod",
+                        "mods": [
+                            "dmg"
+                        ],
+                        "fixed": {
+                            "vuln": 0.05
+                        },
+                        "tier": [
+                            [
+                                1,
+                                0.08
+                            ],
+                            [
+                                7,
+                                0.1
+                            ],
+                            [
+                                11,
+                                0.12
+                            ],
+                            [
+                                15,
+                                0.15
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1020": {
+                "lore": "Root của Danzo phá hoại từ bên trong",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "debuff",
+                        "stats": [
+                            "atk",
+                            "mp"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.03
+                            ],
+                            [
+                                7,
+                                0.04
+                            ],
+                            [
+                                11,
+                                0.05
+                            ],
+                            [
+                                15,
+                                0.06
+                            ]
+                        ]
+                    }
+                ]
+            },
             "1021": {
+                "lore": "Xích chakra của Kushina kìm Cửu Vĩ, Naruto tụ chakra",
                 "effects": [
                     {
                         "on": "start",
@@ -7205,20 +7749,96 @@ var BALANCE_PATCH = {
                         ]
                     },
                     {
-                        "on": "death",
-                        "of": [
-                            10490,
-                            10010
-                        ],
-                        "kind": "buff",
+                        "on": "every",
+                        "every_ms": 6000,
+                        "src": 10490,
+                        "kind": "power",
                         "who": [
                             10020
                         ],
-                        "power": 30
+                        "tier": [
+                            [
+                                1,
+                                8
+                            ],
+                            [
+                                7,
+                                10
+                            ],
+                            [
+                                11,
+                                12
+                            ],
+                            [
+                                15,
+                                15
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1022": {
+                "lore": "Cát vàng và cát sắt của hai đời Kazekage",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "mod",
+                        "mods": [
+                            "dmg"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.05
+                            ],
+                            [
+                                7,
+                                0.06
+                            ],
+                            [
+                                11,
+                                0.08
+                            ],
+                            [
+                                15,
+                                0.1
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1023": {
+                "lore": "Độc kỳ nhông Ibuse của Hanzo",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "debuff",
+                        "stats": [
+                            "hp"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.03
+                            ],
+                            [
+                                7,
+                                0.04
+                            ],
+                            [
+                                11,
+                                0.05
+                            ],
+                            [
+                                15,
+                                0.06
+                            ]
+                        ]
                     }
                 ]
             },
             "1024": {
+                "lore": "Itachi trao mắt và ý chí cho Sasuke",
                 "effects": [
                     {
                         "on": "death",
@@ -7255,7 +7875,134 @@ var BALANCE_PATCH = {
                     }
                 ]
             },
+            "1025": {
+                "lore": "Lôi giáp tăng tốc theo trận",
+                "effects": [
+                    {
+                        "on": "every",
+                        "every_ms": 2000,
+                        "kind": "ramp",
+                        "stats": [
+                            "atk"
+                        ],
+                        "max": 8,
+                        "tier": [
+                            [
+                                1,
+                                0.01
+                            ],
+                            [
+                                7,
+                                0.015
+                            ],
+                            [
+                                11,
+                                0.02
+                            ],
+                            [
+                                15,
+                                0.025
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1026": {
+                "lore": "Ấn chú nguyền: người còn lại hoá cuồng",
+                "effects": [
+                    {
+                        "on": "last",
+                        "kind": "buff",
+                        "who": "survivor",
+                        "stats": [
+                            "def",
+                            "mp_def"
+                        ],
+                        "power": 30,
+                        "tier": [
+                            [
+                                1,
+                                0.15
+                            ],
+                            [
+                                7,
+                                0.2
+                            ],
+                            [
+                                11,
+                                0.25
+                            ],
+                            [
+                                15,
+                                0.3
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1027": {
+                "lore": "Dung độn axit của Mei làm mục giáp chakra",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "debuff",
+                        "stats": [
+                            "mp_def"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.04
+                            ],
+                            [
+                                7,
+                                0.05
+                            ],
+                            [
+                                11,
+                                0.06
+                            ],
+                            [
+                                15,
+                                0.08
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1028": {
+                "lore": "Ý chí lửa nhà Sarutobi",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "buff",
+                        "stats": [
+                            "atk",
+                            "mp"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.05
+                            ],
+                            [
+                                7,
+                                0.06
+                            ],
+                            [
+                                11,
+                                0.08
+                            ],
+                            [
+                                15,
+                                0.1
+                            ]
+                        ]
+                    }
+                ]
+            },
             "1029": {
+                "lore": "Kabuto gọi Zetsu trắng bằng Uế Thổ",
                 "effects": [
                     {
                         "on": "every",
@@ -7299,7 +8046,184 @@ var BALANCE_PATCH = {
                     }
                 ]
             },
+            "1030": {
+                "lore": "Trần độn của hai đời Tsuchikage",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "mod",
+                        "mods": [
+                            "dmg"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.06
+                            ],
+                            [
+                                7,
+                                0.08
+                            ],
+                            [
+                                11,
+                                0.1
+                            ],
+                            [
+                                15,
+                                0.12
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1031": {
+                "lore": "Mộc độn tái sinh của Hashirama",
+                "effects": [
+                    {
+                        "on": "every",
+                        "every_ms": 7000,
+                        "src": 10540,
+                        "kind": "heal",
+                        "tier": [
+                            [
+                                1,
+                                0.03
+                            ],
+                            [
+                                7,
+                                0.04
+                            ],
+                            [
+                                11,
+                                0.05
+                            ],
+                            [
+                                15,
+                                0.06
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1032": {
+                "lore": "Đội Minato: thầy ra tay, trò tiếp chiêu",
+                "effects": [
+                    {
+                        "on": "ult",
+                        "of": [
+                            10010
+                        ],
+                        "kind": "power",
+                        "who": "others",
+                        "tier": [
+                            [
+                                1,
+                                15
+                            ],
+                            [
+                                7,
+                                20
+                            ],
+                            [
+                                11,
+                                25
+                            ],
+                            [
+                                15,
+                                30
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1033": {
+                "lore": "Tế bào Hashirama trong người Obito và Madara",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "mod",
+                        "mods": [
+                            "lifesteal"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.04
+                            ],
+                            [
+                                7,
+                                0.05
+                            ],
+                            [
+                                11,
+                                0.06
+                            ],
+                            [
+                                15,
+                                0.08
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1034": {
+                "lore": "Kế hoạch Nguyệt Nhãn rút cạn chakra",
+                "effects": [
+                    {
+                        "on": "every",
+                        "every_ms": 5000,
+                        "while": "all_alive",
+                        "kind": "drain",
+                        "tier": [
+                            [
+                                1,
+                                4
+                            ],
+                            [
+                                7,
+                                5
+                            ],
+                            [
+                                11,
+                                6
+                            ],
+                            [
+                                15,
+                                7
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1035": {
+                "lore": "Ảo thuật mở màn",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "power",
+                        "tier": [
+                            [
+                                1,
+                                10
+                            ],
+                            [
+                                7,
+                                15
+                            ],
+                            [
+                                11,
+                                20
+                            ],
+                            [
+                                15,
+                                25
+                            ]
+                        ]
+                    }
+                ]
+            },
             "1036": {
+                "lore": "Jinchuuriki hoàn hảo hoà hợp vĩ thú",
                 "effects": [
                     {
                         "on": "every",
@@ -7312,6 +8236,334 @@ var BALANCE_PATCH = {
                         ],
                         "per_alive": true,
                         "v": 2
+                    }
+                ]
+            },
+            "1037": {
+                "lore": "Chakra Lục Đạo dâng dần",
+                "effects": [
+                    {
+                        "on": "every",
+                        "every_ms": 2000,
+                        "kind": "ramp",
+                        "stats": [
+                            "mp"
+                        ],
+                        "max": 10,
+                        "tier": [
+                            [
+                                1,
+                                0.01
+                            ],
+                            [
+                                7,
+                                0.0125
+                            ],
+                            [
+                                11,
+                                0.015
+                            ],
+                            [
+                                15,
+                                0.02
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1038": {
+                "lore": "Bốn đời Mizukage nối tiếp",
+                "effects": [
+                    {
+                        "on": "ult",
+                        "kind": "power",
+                        "who": "others",
+                        "tier": [
+                            [
+                                1,
+                                10
+                            ],
+                            [
+                                7,
+                                12
+                            ],
+                            [
+                                11,
+                                15
+                            ],
+                            [
+                                15,
+                                20
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1039": {
+                "lore": "Thế hệ Kage mới vững vàng",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "buff",
+                        "stats": [
+                            "hp"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.05
+                            ],
+                            [
+                                7,
+                                0.06
+                            ],
+                            [
+                                11,
+                                0.08
+                            ],
+                            [
+                                15,
+                                0.1
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1040": {
+                "lore": "Pha lê và Tenseigan phong ấn vết thương",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "mod",
+                        "mods": [
+                            "antiheal"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.2
+                            ],
+                            [
+                                7,
+                                0.25
+                            ],
+                            [
+                                11,
+                                0.3
+                            ],
+                            [
+                                15,
+                                0.35
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1041": {
+                "lore": "Kunoichi y thuật chăm đồng đội",
+                "effects": [
+                    {
+                        "on": "every",
+                        "every_ms": 7000,
+                        "kind": "heal",
+                        "tier": [
+                            [
+                                1,
+                                0.02
+                            ],
+                            [
+                                7,
+                                0.03
+                            ],
+                            [
+                                11,
+                                0.04
+                            ],
+                            [
+                                15,
+                                0.05
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1042": {
+                "lore": "Sấm sét Kumo",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "mod",
+                        "mods": [
+                            "dmg"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.05
+                            ],
+                            [
+                                7,
+                                0.06
+                            ],
+                            [
+                                11,
+                                0.08
+                            ],
+                            [
+                                15,
+                                0.1
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1043": {
+                "lore": "Sannin trẻ trưởng thành qua từng trận",
+                "effects": [
+                    {
+                        "on": "every",
+                        "every_ms": 3000,
+                        "kind": "ramp",
+                        "stats": [
+                            "atk",
+                            "mp"
+                        ],
+                        "max": 8,
+                        "tier": [
+                            [
+                                1,
+                                0.01
+                            ],
+                            [
+                                7,
+                                0.0125
+                            ],
+                            [
+                                11,
+                                0.015
+                            ],
+                            [
+                                15,
+                                0.02
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1044": {
+                "lore": "Mộc độn, Kotoamatsukami, sáo ma: phá chakra địch",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "debuff",
+                        "stats": [
+                            "mp"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.03
+                            ],
+                            [
+                                7,
+                                0.04
+                            ],
+                            [
+                                11,
+                                0.05
+                            ],
+                            [
+                                15,
+                                0.06
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1045": {
+                "lore": "Sức mạnh Lục Đạo",
+                "effects": [
+                    {
+                        "on": "start",
+                        "kind": "mod",
+                        "mods": [
+                            "dmg"
+                        ],
+                        "tier": [
+                            [
+                                1,
+                                0.06
+                            ],
+                            [
+                                7,
+                                0.08
+                            ],
+                            [
+                                11,
+                                0.1
+                            ],
+                            [
+                                15,
+                                0.12
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1046": {
+                "lore": "Bách Hào của Sakura",
+                "effects": [
+                    {
+                        "on": "every",
+                        "every_ms": 7000,
+                        "src": 10870,
+                        "kind": "heal",
+                        "tier": [
+                            [
+                                1,
+                                0.03
+                            ],
+                            [
+                                7,
+                                0.04
+                            ],
+                            [
+                                11,
+                                0.05
+                            ],
+                            [
+                                15,
+                                0.06
+                            ]
+                        ]
+                    }
+                ]
+            },
+            "1047": {
+                "lore": "Ashura và Indra: hai nửa của Lục Đạo",
+                "effects": [
+                    {
+                        "on": "ult",
+                        "kind": "power",
+                        "who": "others",
+                        "tier": [
+                            [
+                                1,
+                                20
+                            ],
+                            [
+                                7,
+                                25
+                            ],
+                            [
+                                11,
+                                30
+                            ],
+                            [
+                                15,
+                                35
+                            ]
+                        ]
                     }
                 ]
             }
