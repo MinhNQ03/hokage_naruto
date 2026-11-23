@@ -576,3 +576,10 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Waydroid 1.0.7.99 PASS (xmas 6 tab + arena vào trận + khoá cấp min_lv=200 ẩn biểu tượng + cấp 40 thấy 5 nhiệm vụ). Báo cáo rel70 reports/native/1.0.7.99.md (chưa commit). Gói nóng ĐÃ DỰNG: rel70/work/hotfix-out/vn/1.0.7.99 (259 khoá, .98 + 21 khoá đổi/mới).
 - Máy reboot xoá /tmp/j209-native: dựng lại APK gốc bằng pack.sh repo chính (NINJA_SERVER=192.168.240.1:33900 PACK_APP_ID=vn.hokagenaruto.hf2) + adb install -r -d.
 - Còn: (4) update.sh master 1c461eef; (5) `cd rel70 && NINJA_VPS=192.206.117.29 bash work/deploy/hotfix.sh --no-web --dir work/hotfix-out/vn/1.0.7.99`; (6) web --web-only từ master; (7) prod server_tunables server_id 0: xmas.enabled=1, xmas.from=<ngày phát>, skin.enabled=1 (xmas.min_lv để mặc định 10) + pg_notify tunables.
+
+## 23/11 — J379 BẢO MẬT ĐÃ PHÁT (server = nhánh deploy/j379-only 49a8a896 = J377 + J379) — ★ ĐỌC TRƯỚC KHI DEPLOY
+- Code: server/security.js + index.js — chặn lệnh trước Login (trừ Time), chỉ gọi handler thật, WS maxPayload 1MB + 300 gói/10s/socket, /auth body 16KB + 60 lần/phút/IP + tạo TK 20/giờ/IP + khoá 15' khi sai mật khẩu 10 lần, phiên /auth 7 ngày. Bật khi NODE_ENV=production (hoặc SEC_FORCE=1). t379 12/12; tools/exploit_audit.js (332 lệnh × tham số âm/khổng lồ/lẻ/chuỗi: 0 cờ đỏ).
+- VPS: SSH chỉ còn khoá (/etc/ssh/sshd_config.d/00-ninja-keyonly.conf — file 99 cũ KHÔNG có tác dụng vì sshd lấy giá trị ĐẦU TIÊN, 50-cloud-init bật mật khẩu); fail2ban jail sshd (5 lần/10' ⇒ cấm 1h); Caddy thêm header nosniff/SAMEORIGIN/Referrer/HSTS 1 ngày, bỏ Server (backup Caddyfile.bak_j379).
+- SỰ CỐ: deploy đầu chạy từ master ⇒ kéo J366/J374 (CHƯA PHÁT) lên prod ~20 phút; đã lùi bằng --ref deploy/j379-only + dời 4 tệp xmas sang /root/j366_rollback_*. Không có migration nên không đổi DB.
+- CHẶN BẰNG CODE: update.sh nay so với /etc/ninja-game/deployed_rev, liệt kê commit server/admin MỚI và DỪNG nếu thiếu `--ack <số commit>`; dời .js thừa trên VPS sang /root/deploy_orphans_*. Thử bằng SSH_BIN giả: dừng đúng với 16 commit J366/J374.
+- Còn: cổng 8899 vẫn mở công khai (3 IP app cũ nối thẳng http) — đóng khi mọi máy đã dùng https domain.

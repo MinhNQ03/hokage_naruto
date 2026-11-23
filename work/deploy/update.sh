@@ -27,6 +27,7 @@ REPO=$(cd "$HERE/../.." && pwd)
 
 HOST=${NINJA_VPS:-}          # địa chỉ VPS: biến môi trường NINJA_VPS hoặc --host (không ghi IP vào repo)
 REF=${DEPLOY_REF:-master}
+ACK=${DEPLOY_ACK:-}          # J379: số commit server/admin MỚI so với bản đang chạy trên VPS — phải khớp mới cho đẩy
 PORT=22
 IDENTITY=""
 REMOTE_DIR=${DEPLOY_REMOTE_DIR:-/opt/ninja}   # đổi được để chạy thử trên máy dev (test)
@@ -45,6 +46,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --host) HOST=${2:-}; shift ;;
     --ref) REF=${2:-}; shift ;;
+    --ack) ACK=${2:-}; shift ;;
     --port) PORT=${2:-}; shift ;;
     --identity|-i) IDENTITY=${2:-}; shift ;;
     --admin-user) ADMIN_USER=${2:-}; shift ;;
@@ -149,6 +151,27 @@ else
   log "lần đầu trên VPS này → cài hệ thống (install.sh: Node, Postgres 16, db.env, systemd, ufw, swap)"
 fi
 
+# J379 (23/11): CỔNG "chỉ phát cái đã duyệt". Lần deploy 23/11 từ master đã kéo theo J366/J374 (HANDOFF ghi
+# "CHƯA PHÁT") lên prod. VPS ghi commit đang chạy vào /etc/ninja-game/deployed_rev; mọi commit server/admin
+# MỚI so với nó được liệt kê và PHẢI xác nhận bằng --ack <số commit> (hoặc DEPLOY_ACK) — không khớp ⇒ dừng.
+PREV_REV=$(ssh_run "cat /etc/ninja-game/deployed_rev 2>/dev/null" 2>/dev/null | tr -d '[:space:]')
+if [ -n "$PREV_REV" ] && git -C "$REPO" cat-file -e "$PREV_REV^{commit}" 2>/dev/null; then
+  NEWC=$(git -C "$REPO" log --oneline "$PREV_REV..$SHA" -- work/server work/admin | wc -l | tr -d ' ')
+  if [ "$NEWC" != 0 ]; then
+    log "commit server/admin MỚI so với bản đang chạy ($PREV_REV):"
+    git -C "$REPO" log --oneline "$PREV_REV..$SHA" -- work/server work/admin | sed 's/^/    /' | cut -c1-150 >&2
+    [ "$ACK" = "$NEWC" ] || die "dừng: có $NEWC commit chưa từng lên prod — đọc danh sách trên (HANDOFF: việc nào 'CHƯA PHÁT'?) rồi chạy lại với --ack $NEWC"
+  fi
+  if ! git -C "$REPO" merge-base --is-ancestor "$PREV_REV" "$SHA"; then
+    log "CHÚ Ý: $SHA không chứa bản đang chạy $PREV_REV (lùi/rẽ nhánh) — commit chỉ có ở prod sẽ mất:"
+    git -C "$REPO" log --oneline "$SHA..$PREV_REV" -- work/server work/admin | sed 's/^/    /' | cut -c1-150 >&2
+    [ -n "$ACK" ] || die "dừng: deploy lùi/rẽ nhánh cần --ack <số commit mới> (kể cả 0) để xác nhận"
+  fi
+elif [ -n "$PREV_REV" ]; then
+  log "CHÚ Ý: bản đang chạy $PREV_REV không có trong repo này (chưa fetch?) — không kiểm được commit mới"
+  [ -n "$ACK" ] || die "dừng: thêm --ack <số> sau khi tự kiểm danh sách commit"
+fi
+
 if [ "$YES" != 1 ] && [ -t 0 ]; then
   printf 'Tiếp tục đẩy %s file (~%s MB) lên %s? [y/N] ' "$COUNT" "$TOTAL_MB" "$HOST"
   read -r ans
@@ -166,6 +189,18 @@ RT_EXCL=""; for f in "${RUNTIME_DATA[@]}"; do RT_EXCL="$RT_EXCL --exclude='$f'";
 git -C "$REPO" archive --format=tar.gz "$SHA" -- "${PATHS[@]}" \
   | ssh_run "${SUDO}tar -xzf - -C '$REMOTE_DIR' --exclude='work/server/node_modules' --exclude='work/admin/test'$RT_EXCL" \
   || die "giải nén thất bại trên VPS"
+# J379: file .js trên VPS KHÔNG có trong commit (vd handler của bản đã lùi) vẫn bị nạp (handlers/*.js nạp hết)
+# ⇒ dời vào /root/deploy_orphans_<giờ> (không xoá, lấy lại được).
+git -C "$REPO" ls-tree -r --name-only "$SHA" -- work/server work/admin | grep '\.js$' | grep -v node_modules | sort > /tmp/ninja_deploy_want.$$
+ssh_run "cd '$REMOTE_DIR' && find work/server work/admin -type f -name '*.js' -not -path '*/node_modules/*' -not -path 'work/admin/test/*' | sort" > /tmp/ninja_deploy_have.$$ 2>/dev/null || true
+ORPHANS=$(comm -13 /tmp/ninja_deploy_want.$$ /tmp/ninja_deploy_have.$$ | grep -E '^work/(server|admin)/' || true)
+rm -f /tmp/ninja_deploy_want.$$ /tmp/ninja_deploy_have.$$
+if [ -n "$ORPHANS" ]; then
+  OB="/root/deploy_orphans_$(date +%m%d%H%M%S)"
+  log "dời $(echo "$ORPHANS" | wc -l) file .js không có trong commit sang $OB:"; echo "$ORPHANS" | sed 's/^/    /' >&2
+  echo "$ORPHANS" | ssh_run "${SUDO}mkdir -p '$OB' && cd '$REMOTE_DIR' && while read -r f; do ${SUDO}mkdir -p '$OB'/\$(dirname \"\$f\") && ${SUDO}mv \"\$f\" '$OB'/\"\$f\"; done" \
+    || die "không dời được file thừa trên VPS"
+fi
 git -C "$REPO" archive --format=tar.gz "$SHA" -- "${RUNTIME_DATA[@]}" \
   | ssh_run "${SUDO}tar -xzf - -C '$REMOTE_DIR' --skip-old-files" \
   || die "không đặt được file dữ liệu mặc định trên VPS"
@@ -184,6 +219,10 @@ else
   log "chạy install.sh trên VPS (lần đầu)…"
   ssh_run "${SUDO}bash '$REMOTE_DIR/work/deploy/install.sh' $ARGS" || die "install.sh thất bại trên VPS"
 fi
+
+# J379: ghi commit đang chạy ⇒ lần sau cổng --ack biết commit nào là MỚI.
+ssh_run "${SUDO}mkdir -p /etc/ninja-game && echo '$SHA' | ${SUDO}tee /etc/ninja-game/deployed_rev >/dev/null" \
+  || log "CHÚ Ý: không ghi được /etc/ninja-game/deployed_rev"
 
 # ---------------------------------------------------------------- 6. tổng kết
 cat <<EOF
