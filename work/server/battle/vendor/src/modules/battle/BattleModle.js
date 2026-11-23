@@ -285,6 +285,28 @@ BattleModle.getDataString = function(bm){
     }
 
     pw.appendByte(this.result?1:0);
+    // J384: khối đuôi cờ Boss Guild (cc_guard/energy_guard) — CHỈ ghi khi có ≥1 đơn vị mang cờ ⇒ chuỗi cũ giữ nguyên từng byte.
+    // [dấu 384384 (int)][N (byte)] rồi N mục [nhóm 0=công/1=thủ (byte)][chỉ số trong nhóm (byte)][ccGuard (byte)][energyGuard (byte)]
+    var gtail = [];
+    var gl = [ag, dg];
+    for(var gi=0;gi<2;gi++){
+        for(var ui=0;ui<gl[gi].length && ui<255;ui++){
+            var gh = gl[gi][ui].hero;
+            if(gh && (gh.ccGuard || gh.energyGuard)){
+                gtail.push([gi, ui, gh.ccGuard ? 1 : 0, gh.energyGuard ? 1 : 0]);
+            }
+        }
+    }
+    if(gtail.length > 0){
+        pw.appendInt(384384);
+        pw.appendByte(gtail.length);
+        for(var ti=0;ti<gtail.length;ti++){
+            pw.appendByte(gtail[ti][0]);
+            pw.appendByte(gtail[ti][1]);
+            pw.appendByte(gtail[ti][2]);
+            pw.appendByte(gtail[ti][3]);
+        }
+    }
     return pw.getPackage();
 }
 
@@ -389,5 +411,19 @@ BattleModle.getModleFromString = function(arr){
         bm.defenceGroup.push(unit);
     }
     bm.result = pr.readByte();
+    // J384: khối đuôi cờ Boss Guild (xem getDataString). Chuỗi cũ/lạ không có đuôi ⇒ bỏ qua, không ném lỗi.
+    try {
+        if(pr._index + 5 <= pr._package.length && pr.readInt() == 384384){
+            var gn = pr.readByte();
+            for(var gi=0;gi<gn;gi++){
+                var gg = pr.readByte(), gu = pr.readByte(), gcc = pr.readByte(), gen = pr.readByte();
+                var gunit = (gg == 0 ? bm.attackGroup : bm.defenceGroup)[gu];
+                if(gunit && gunit.hero){
+                    gunit.hero.ccGuard = gcc;
+                    gunit.hero.energyGuard = gen;
+                }
+            }
+        }
+    } catch(e) {}
     return bm;
 }

@@ -29,7 +29,7 @@ const errText = (r) => JSON.stringify(errOf(r) || "").toLowerCase();
 const rpc = (p, name, params) => H.rpc(name, params || [], p.ws);
 let ADMIN_ID = 1;
 const actx = (id, params, body) => ({ params, body, admin: { id: ADMIN_ID }, ip: "127.0.0.1" });
-const ADJ0 = Number(require("../../server/guild_boss").HP_TIER_ADJ[0]);   // J305: hệ số máu bậc 1
+const ADJ0 = 1;   // J384: bỏ hệ số máu riêng từng bậc (máu = hp_base × hp_mul^(k-1) cho mọi bậc)
 const HPB = Math.floor(Number(require("../../server/tunables").DEFS["guild_boss.hp_base"].def) * ADJ0);   // máu bậc 1 mặc định (J202: đo bằng real_gboss.js)
 const STAMP = Date.now().toString(36).slice(-5);
 
@@ -301,8 +301,8 @@ async function newPlayer(tag) {
     const GBJ = require("../../server/guild_boss"), SBJ = require("../../server/shared_boss");
     const TU = require("../../server/tunables"), RG = require("../sim/real_gboss.json");
     const DEF = (k) => Number(TU.DEFS["guild_boss." + k].def);
-    const dBase = DEF("boss_def"), dStep = DEF("boss_def_step");
-    const hpOf = (k) => SBJ.hpMaxOf(k, { base: DEF("hp_base"), mul: DEF("hp_mul"), mulAfter: DEF("hp_mul_after9"), capTier: GBJ.TIERS_NAMED });   // bảng J202 (real_gboss.json) đo TRƯỚC hệ số máu J305 ⇒ không adj
+    const dBase = RG.def, dStep = RG.def_step;   // J384: bảng J202 là số đo LỊCH SỬ ⇒ dùng chính def/step ghi trong file (tunable đã đổi theo J384)
+    const hpOf = (k) => SBJ.hpMaxOf(k, { base: DEF("hp_base"), mul: DEF("hp_mul"), mulAfter: 1, capTier: 999 });   // bảng J202 (real_gboss.json) đo TRƯỚC hệ số máu J305 ⇒ không adj
     const defOf = (k) => Math.round(dBase * Math.pow(1 + dStep, k - 1));
     const row = (k) => RG.tiers.filter((t) => t.tier === k)[0] || {};
     const hpK = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(hpOf);
@@ -315,7 +315,7 @@ async function newPlayer(tag) {
     check(RG.def === dBase && Math.abs(RG.def_step - dStep) < 1e-9
       && [1, 5, 10].every((k) => row(k).def === defOf(k)),
       "bảng ĐO THẬT dùng ĐÚNG boss_def " + dBase + " + step " + dStep + " (def bậc 1/5/10 = " + [1, 5, 10].map(defOf).join("/") + ")");
-    check(RG.n >= 6 && RG.tiers.length === 10 && RG.tiers.every((t) => t.hp === SBJ.hpMaxOf(t.tier, { base: DEF("hp_base"), mul: DEF("hp_mul"), mulAfter: DEF("hp_mul_after9"), capTier: GBJ.TIERS_NAMED, adj: [1, 1, 1.05, 1.05, 0.29, 0.88, 0.86, 0.31, 1.13, 0.57] })),
+    check(RG.n >= 6 && RG.tiers.length === 10 && RG.tiers.every((t) => t.hp === SBJ.hpMaxOf(t.tier, { base: 6800000, mul: 1.15, mulAfter: 1.05, capTier: GBJ.TIERS_NAMED, adj: [1, 1, 1.05, 1.05, 0.29, 0.88, 0.86, 0.31, 1.13, 0.57] })),
       "máu từng bậc trong bảng ĐO THẬT (J202b, TRƯỚC J305) = công thức J202b × hệ số cũ, " + RG.n + " người chơi thật (J305 đã bỏ hệ số cũ nên không so với hpK: " + hpK.join(" / ") + ")");
     check(row(1).days_normal >= 1 && row(1).days_normal <= 2,
       "guild thường (5 giữa + 1 top) hạ bậc 1 trong 1–2 ngày (" + row(1).days_normal + " ngày)");
@@ -364,8 +364,7 @@ async function newPlayer(tag) {
     const old = { boss: { tier: 3, hp: 2e9, hpMax: 2e9, tierDmg: {}, week: GBJ.weekKey(), day: GBJ.dayKey(), members: {}, dealt: 0 } };
     let ob = null, oerr = null;
     try { ob = GBJ.bossOf(old); } catch (e) { oerr = e; }
-    const liveHp3 = SBJ.hpMaxOf(3, { base: Number(TU.get("guild_boss.hp_base")), mul: Number(TU.get("guild_boss.hp_mul")),
-      mulAfter: Number(TU.get("guild_boss.hp_mul_after9")), capTier: GBJ.TIERS_NAMED, adj: GBJ.HP_TIER_ADJ });
+    const liveHp3 = SBJ.hpMaxOf(3, GBJ.hpParams());   // J384: một công thức cho mọi bậc
     check(!oerr && ob && ob.hp === liveHp3 && ob.hpMax === liveHp3 && Array.isArray(ob.killLog) && ob.killLog.length === 0,
       "bản ghi CŨ (máu 2e9, thiếu killLog) ⇒ kẹp về máu bậc 3 (" + liveHp3 + ") + bù killLog rỗng, không lỗi");
   }

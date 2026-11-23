@@ -138,3 +138,12 @@ nâng/hạ trần cho khớp công thức mới. Kiểm: `work/tools/tests/t305_
   chip Phá giáp xx% + đồng hồ Hiệu triệu, lượt còn, nút Đánh / Hiệu triệu (chỉ Chủ/Phó) / Xếp hạng / Quà / Thể lệ.
 - Chọn đội: tái dùng màn đội hình có tab Lính (FightEmbattleView/CrossBossEmbattleView), ninja đã đánh xám.
 - Sau trận: xem trận (ReplayScene) rồi bảng kết quả sát thương × hệ số, quà, máu còn.
+
+## J384 — cân bằng lại theo người chơi 23/11 (realcopy_1123)
+
+- Chỉ số boss bậc k tăng ĐỀU cho MỌI bậc (kể cả > 10), không còn mảng vá theo bậc: atk = mp = `atk_base`·g^(k-1); def = mp_def = `boss_def`·g^(k-1) (g = 1 + `boss_def_step`); máu = `hp_base`·`hp_mul`^(k-1). Giá trị: hp_base 6.800.000, hp_mul 1,76, boss_def 300, boss_def_step 0,5, atk_base 4.000.
+- Một đường máu chung cho mọi guild. Đo (engine thật, P1..P10 theo lực chiến; sim 90s, máu boss 1e9): P10 một mình hạ bậc 1 = 2,2 ngày; guild top (P1..P10) bậc 10 = 4,5 ngày (×1,5 sát thương: 3,0), bậc 12 = 17,8 ngày; ngày top tăng ngặt bậc 1..15. Bảng đầy đủ: work/tools/sim/j384_result.json; công cụ: work/tools/sim/j384_fit.js (--measure / --fit), j384_diag.js (đếm lượt boss ra đòn, bị đẩy, bị hút năng lượng).
+- Vĩ thú bậc > 10 xoay vòng [Matatabi, Son Goku, Kokuo, Shukaku] (bỏ Tam Vĩ): 11 Matatabi +2, 12 Son Goku +2, 13 Kokuo +2, 14 Shukaku +3…
+- Engine (client/src và server/battle/vendor/src, giống hệt): hai cờ bản ghi `cc_guard` (miễn đẩy lùi/kéo/bay: Hero.js ccGuard, BattleUnit.hasCcGuard/hasPushImmune, BattleActionGenerater drag + hug) và `energy_guard` (miễn hút/giảm năng lượng: MPSTEAL, POWER âm, POWERPERTIME âm). Chỉ `guild_boss.teamFor` đặt cờ; không cờ ⇒ hành vi cũ (t309_engine_golden 168/168 khớp byte).
+- Giới hạn đã biết: boss Vĩ thú chỉ ra đòn 1–4 lần/trận và nhắm vào phân thân/nhận khiên; đội top (P1..P3) không chết ở Kokuo dù atk rất lớn. P1 chỉ chết ở Shukaku (bậc 14: 2,5/trận).
+- Bản ghi đang đánh dở (prod: bậc 11, còn 40,51tr): bossOf() nâng trần máu, giữ máu còn lại, không hồi, không reset tiến độ (t305 mục 7).

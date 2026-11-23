@@ -273,7 +273,9 @@ const OLD_KILLER = (k) => { const l = [{ type: 3, item_id: 0, amount: 5000000 * 
     // T302 — mức GIỮA: người kết liễu đóng góp ≥ full_share nhưng < killer_bonus_share (10%) ⇒ chỉ quà kết liễu NHỎ.
     // B hạ bậc 5 (máu 1); bậc 6 sinh với hp_base 1000, tràn của B đổ đầy còn 1 máu; full_share hạ 0,01% để 1 sát thương
     // của A (~0,1%) đủ quà kết liễu nhỏ nhưng dưới ngưỡng 10% của quà kết liễu lớn.
-    await setTune("hp_base", 1000);
+    // J384: sát thương trận phụ thuộc def/atk boss ⇒ máu bậc 6 = 1,6 × sát thương 1 trận của A (fa.damage) để tràn của B chỉ đổ ~60%,
+    // C kết liễu phần còn lại (đóng góp lớn nhưng < 99%) — tất định theo chỉ số boss hiện hành.
+    await setTune("hp_base", Math.max(1000, Math.floor(fa.damage * 1.6)));
     const fb5 = D(await rpc(B, "GuildBossFight", [String(B.heroes[1])]));
     check(fb5.killed && fb5.tier === 5, "[T302] B hạ bậc 5, tràn sang bậc 6");
     const C = await newPlayer("c");                // A đã hết 3 lượt/ngày ⇒ người thứ ba kết liễu

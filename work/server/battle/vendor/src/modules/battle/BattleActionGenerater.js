@@ -3039,6 +3039,7 @@ var BattleActionGenerater = cc.Class.extend({
         {
             ske.buffStatus = SKILLEFFECT_POWER;
             //获取能量
+            if (effval < 0 && target.hero && target.hero.energyGuard) effval = 0;   // J384: Boss Guild miễn giảm năng lượng
             ske.powerGain += effval;
 
             //计算能量
@@ -3231,7 +3232,7 @@ var BattleActionGenerater = cc.Class.extend({
             //检查魔免buff
             var mc = (this.magicBuffCounter(actor, target, bm, timepoint, ske.magicDmg)).v;
 
-            if (mc == -1 || mc == -2)
+            if (mc == -1 || mc == -2 || target.hasCcGuard())   // J384: Boss Guild miễn kéo
             {
                 ske.buffStatus = 0;
                 ske.isactive = false;
@@ -3405,7 +3406,7 @@ var BattleActionGenerater = cc.Class.extend({
 
             var mc = (this.magicBuffCounter(actor, target, bm, timepoint, ske.magicDmg)).v;
 
-            if (mc == -1 || mc == -2)
+            if (mc == -1 || mc == -2 || (target.hero && target.hero.energyGuard))   // J384: Boss Guild miễn hút năng lượng
             {
                 ske.buffStatus = 0;
                 ske.isactive = false;
@@ -3750,10 +3751,13 @@ var BattleActionGenerater = cc.Class.extend({
             var spl = efftime / (cfg.getValByKey("dam_times") <= 0 ? 1 : cfg.getValByKey("dam_times"));
 
 
-            target.mpresume = 0 - permdmg;
-            target.mpresumeSplit = spl;
-            target.mpresumeLast = timepoint + efftime;
-            target.mpresumefromAction = act;
+            if (!(target.hero && target.hero.energyGuard && permdmg < 0))   // J384: Boss Guild miễn bị hút (permdmg<0) năng lượng theo thời gian
+            {
+                target.mpresume = 0 - permdmg;
+                target.mpresumeSplit = spl;
+                target.mpresumeLast = timepoint + efftime;
+                target.mpresumefromAction = act;
+            }
         }
 
         else if (vareffect == SKILLEFFECT_DMGUPWHENKILL)
@@ -4016,7 +4020,7 @@ var BattleActionGenerater = cc.Class.extend({
             //检查魔免buff
             var mc = (this.magicBuffCounter(actor, target, bm, timepoint, ske.magicDmg)).v;
 
-            if (mc == -1 || mc == -2)
+            if (mc == -1 || mc == -2 || target.hasCcGuard())   // J384: Boss Guild miễn kéo
             {
                 ske.buffStatus = 0;
                 ske.isactive = false;

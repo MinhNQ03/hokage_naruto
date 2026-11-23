@@ -2919,7 +2919,13 @@ var BattleUnit = cc.Class.extend({
      * 是否有防击退和击飞的buff
      * @returns {null}
      */
+    // J384: cờ cc_guard của Hero (Boss Guild) ⇒ miễn đẩy lùi/kéo/bay; không cờ ⇒ false (hành vi cũ)
+    hasCcGuard: function() {
+        return !!(this.hero && this.hero.ccGuard);
+    },
+
     hasPushImmune: function() {
+        if (this.hasCcGuard()) return true;   // J384
         var rtn = null;
         var acts = this.actions;
         if (acts.length == 0)
