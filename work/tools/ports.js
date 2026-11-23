@@ -9,15 +9,20 @@
 // Vẫn nhận biến môi trường riêng của từng bộ test (T7B_MOCK_PORT/T7B_ADMIN_PORT, T7A_*,
 // TEST_MOCK_PORT/TEST_ADMIN_PORT/TEST_SCHEMA_PREFIX) để chạy tay khi cần.
 const BASE = Number(process.env.MOCK_PORT || 8899);
+// 23/11: regress_par đặt các mảnh cách nhau 300 cổng, mỗi mảnh dùng gốc+100..199 (mock) và +200..299 (console)
+// ⇒ k PHẢI < 100. Nhiều test dùng k = số việc (121…371) ⇒ mock lấn sang console/mock mảnh khác (EADDRINUSE chỉ khi
+// chạy song song: t233_tb_rules/t23_has_awake cổng 39394). Kẹp k về 0..99; trùng k%100 trong CÙNG mảnh vẫn an toàn
+// vì test chạy lần lượt và phải tự tắt tiến trình của mình.
+const slotOf = (k) => ((Math.floor(Number(k) || 0) % 100) + 100) % 100;
 
 function mockPort(k, envName) {
   const fromEnv = Number((envName && process.env[envName]) || process.env.TEST_MOCK_PORT || 0);
-  return fromEnv || BASE + 100 + Number(k || 0);
+  return fromEnv || BASE + 100 + slotOf(k);
 }
 
 function adminPort(k, envName) {
   const fromEnv = Number((envName && process.env[envName]) || process.env.TEST_ADMIN_PORT || 0);
-  return fromEnv || BASE + 200 + Number(k || 0);
+  return fromEnv || BASE + 200 + slotOf(k);
 }
 
 // Tên schema riêng của lần chạy: t<MOCK_PORT>_<tên> (chữ thường, chỉ [a-z0-9_]).

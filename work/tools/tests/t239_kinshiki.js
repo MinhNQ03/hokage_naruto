@@ -62,7 +62,11 @@ if (process.argv.includes('--baseline')) {
 {
   const mk = fs.readFileSync(path.join(ROOT, 'tools/hotfix/make.js'), 'utf8');
   const list = /const KINSHIKI_FILES = \[([\s\S]*?)\];/.exec(mk)[1].match(/"[^"]+"/g).map(x => x.slice(1, -1));
-  eq(list.length, 20, 'KINSHIKI_FILES count');
+  // 23/11: J366 dùng chung mảng này cho mô hình skin Haku (biểu thức ghép tên + chú thích có chữ trong ngoặc kép)
+  // ⇒ đếm mọi chuỗi ra 33. Đếm ĐÚNG tệp Kinshiki (tên/ mã 11070, 11071, effect 30815/31071, âm 31071–31074).
+  const kin = list.filter((f) => /kinshiki|1107[01]|30815|3107[1-4]/.test(f));
+  eq(kin.length, 20, 'KINSHIKI_FILES count (tệp Kinshiki)');
+  check(/\["10190s1", "10191s1"/.test(mk), 'KINSHIKI_FILES còn mô hình skin Haku J366 (10190s1/10191s1)');
   // J246: skill icon atlas holds exactly the 11 frames missing from skill_ex.
   const sp = fs.readFileSync(path.join(ROOT, 'client/res/skill_ex_kinshiki.plist'), 'utf8');
   const pngBuf = fs.readFileSync(path.join(ROOT, 'client/res/skill_ex_kinshiki.png'));
@@ -110,7 +114,11 @@ for (const [table, matches] of Object.entries(importedSource)) {
   // J334 CỐ Ý thêm Thẻ Tháng Bạch Kim (goods 3106, goods_drop 20/21, daily_task 24): không có trong game gốc.
   // J374 CỐ Ý thêm 2 thiên phú tự thiết kế cho Haku (game gốc không có): skill 40191/40192 + skill_effect + buff_effect.
   const J374_ADDED = ['skill:40191', 'skill:40192', 'skill_effect:40191:4', 'skill_effect:40192:3', 'skill_effect:40191', 'skill_effect:40192', 'buff_effect:40192'];
-  const T268_ADDED = new Set(['shop:160', 'box_drop:126117', 'item:10180', 'goods:3106', 'goods_drop:20', 'goods_drop:21', 'daily_task:24'].concat(J374_ADDED));
+  // J365 (21/11) CỐ Ý nối bảng Lục Đạo làm mới tới lượt 100 (goods2 6001 buy_count 51..100, 250→375 KC) — game gốc dừng ở 50.
+  // J366 CỐ Ý thêm 2 bộ Duyên mùa Giáng sinh (friendship 2012 Bộ Giáng Sinh, 2013 Bộ Băng Vương).
+  const J365_ADDED = Array.from({ length: 50 }, (_, i) => 'goods2:6001:' + (51 + i));
+  const J366_ADDED = ['friendship:2012', 'friendship:2013'];
+  const T268_ADDED = new Set(['shop:160', 'box_drop:126117', 'item:10180', 'goods:3106', 'goods_drop:20', 'goods_drop:21', 'daily_task:24'].concat(J374_ADDED, J365_ADDED, J366_ADDED));
   PATCH.rows_add[table].forEach((row, i) => {
     if (oldKeys.has(key(row)) || oldNoId.has(noId(row)) || T268_ADDED.has(table + ':' + key(row))) return;
     check(matches[i].length === 1, 'new ' + table + ' ' + key(row) + ' has unique original source');
