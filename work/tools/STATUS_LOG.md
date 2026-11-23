@@ -354,3 +354,4 @@ J338: làm mới Tháp Vô Cực/Tháp Mở rộng 1 lượt/THÁNG theo `reset_
 - J380/J380b + 1.0.7.100 (23/11): 14 test đỏ xanh lại; gói .99 thiếu res/xmas ⇒ phát .100 + chặn make.js; thông báo id 16.
 - J381 (23/11) Tiệm Tất: Chocolate giá bậc thang cost_steps [[5,60],[20,150]] 20/ngày; món 3–6 đổi sang giới hạn tuần 5/3/3/2 (thứ Hai làm mới). t366 +14. ĐÃ DEPLOY 82697958.
 - J382 (23/11) WS maxPayload J379 1MB cắt socket sau trận PK (ArenaFightReport mang biên bản: p50 558KB, p90 1,39MB, max 4,1MB; 10 lỗi RangeError trên prod) ⇒ 8MB (≥2×MAX_RECORD). t379 13/13, t382 3/3, t298 25/25. Commit 97e27e8a — CHỜ deploy.
+- 23/11 J383 (hotfix 1.0.7.101): NumUnit.topZ() — popup Đã trúng thưởng/toast/tooltip gắn trên cùng scene (Hub Giáng Sinh z 10000 che, chỉ hiện khi đóng Hub); Quà Boss Guild boss ≥ bậc 10 ghi "Bậc 9 trở lên (đang bậc N)". Waydroid PASS (x10 chưa kiểm), t194 PASS. J384 cân bằng Boss Guild trên realcopy_1123 đang làm.
