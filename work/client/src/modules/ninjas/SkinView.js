@@ -147,7 +147,7 @@ var SkinView = BaseLayer.extend({
         // Mỗi chỉ số một ô (2 cột × 4 hàng) thay cho 2 dòng dồn — chữ không còn thành 1 khối dày (T269_17).
         this._statCells = [];
         for (var sc = 0; sc < 8; sc++) {
-            this._statCells.push(this.ctext(sc % 2 ? 915 : 715, 380 + Math.floor(sc / 2) * 32, 200, 26, "", this.BROWN));
+            this._statCells.push(this.ctext(sc % 2 ? 915 : 715, 376 + Math.floor(sc / 2) * 27, 200, 22, "", this.BROWN));   // J386e: 27/22 (32/26 chạm dòng sao)
         }
         // "Sao kế tiếp"/"Cách nhận" ngay dưới lưới chỉ số, trên nút Nâng cấp (456) — không đè chữ.
         this._nextStar = this.ctext(815,470,410,22,"",cc.color(150,60,16));
@@ -372,13 +372,14 @@ var SkinView = BaseLayer.extend({
             }
         }
         // Nhãn độ hiềm (kèm tên sự kiện với skin Giới hạn) ngay dưới tên skin.
-        var label = this.ctext(p[0] + p[2] / 2, top + 80, p[2] - 16, 22,
-            rf.name + (slot.event ? " · " + slot.event : ""), rf.edge || this.CREAM, this.DARK, this._cardContent);
-        this.fitText(label, 22, p[2] - 16);
+        // J386e: DƯỚI ảnh thẻ (trước top+80 ⇒ chữ đỏ đè lên ảnh). Chỉ tên độ hiếm; tên sự kiện đã có ở bảng bên phải.
+        var label = this.ctext(p[0] + p[2] / 2, top + p[3] - 112, p[2] - 16, 18,
+            rf.name, rf.edge || this.CREAM, this.DARK, this._cardContent);
+        this.fitText(label, 18, p[2] - 16);
         // Hàng sao (1..3 sao): sao đặc = đã có, sao rỗng = chưa có. Trên dải huy hiệu "Đang dùng" (852).
         if (si.max) {
             var sd = cc.DrawNode.create(), gap = 22;
-            var sx = p[0] + p[2] / 2 - (si.max - 1) * gap / 2, sy = 1024 - 838;
+            var sx = p[0] + p[2] / 2 - (si.max - 1) * gap / 2, sy = 1024 - (top + p[3] - 84);   // J386e: theo thẻ, trên huy hiệu (trước cố định 838 ⇒ đè "Đang dùng" khi thẻ nổi)
             for (var s = 0; s < si.max; s++) {
                 var has = s < si.stars;
                 this.starShape(sd, sx + s * gap, sy, 9, has, has ? (rf.sparkle || gameColor.gold) : cc.color(126,100,60));
@@ -428,8 +429,11 @@ var SkinView = BaseLayer.extend({
         for (q = 0; q < this._statCells.length; q++) {
             var cell = this._statCells[q];
             cell.setVisible(q < cells.length);
-            if (q < cells.length) { cell.setString(cells[q]); this.fitText(cell, 26, 200); }
+            if (q < cells.length) { cell.setString(cells[q]); this.fitText(cell, 22, 200); }
         }
+        // J386e: "Sao kế tiếp"/"Cách nhận" đặt NGAY DƯỚI hàng chỉ số cuối (trước cố định 470 ⇒ đè hàng 3 "Chí mạng").
+        var statRows = Math.max(1, Math.ceil(Math.min(cells.length, this._statCells.length) / 2));
+        this._nextStar.setPositionY(1024 - (376 + statRows * 27 + 6));
         var total = this.bonusText(info.bonus), nextLine = "";
         if (isDefault) nextLine = "Tổng hiện có: " + (total || "chưa cộng chỉ số");
         else if (slot) nextLine = owned ? this.nextStarText(slot) : "Cách nhận: " + this.acquireText(slot);
@@ -490,7 +494,7 @@ var SkinView = BaseLayer.extend({
                 this.fitText(this.ctext(cx, p[1] + 20, p[2] - 30, 22, cardSlot.name || "", this.CREAM, this.DARK, this._cardContent), 22, p[2] - 30);   // 1 dòng, thu cỡ chữ (không ngắt giữa từ)
                 var cardFrame = cardSlot.card ? String(cardSlot.card).replace(/^#/,"") : "";
                 if (cardFrame && (/^res\//.test(cardFrame) || cc.spriteFrameCache.getSpriteFrame(cardFrame))) {
-                    this.art(cardFrame, cx - 72, 675 + dy, 144, 145, this._cardContent);
+                    this.art(cardFrame, cx - 64, p[1] + 46, 128, 129, this._cardContent);   // J386e: ngay dưới tên, chừa chỗ độ hiếm + sao
                 }
                 if (!cardOwned) {
                     this.art("23_lock_icon.png", cx - 26, 700 + dy, 52, 64, this._cardContent);
@@ -502,7 +506,7 @@ var SkinView = BaseLayer.extend({
             if (!i) this.ctext(cx, 812 + dy, p[2] - 20, 26, "Cấp " + lv + "/" + maxLv, this.CREAM, this.DARK, this._cardContent);
             var id = i ? cardSlot && cardSlot.skin_id : 0;
             if (id != null && String(info.wear) === String(id)) {
-                this._badge = this.art("24_active_status_badge.png", cx - 81, 852 + dy, 163, 44, this._cardContent);
+                this._badge = this.art("24_active_status_badge.png", cx - 76, p[1] + p[3] - 64, 152, 42, this._cardContent);   // J386e: đáy thẻ
                 this._badgeSkinId = id;
             }
         }
