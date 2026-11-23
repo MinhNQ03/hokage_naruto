@@ -30,6 +30,7 @@ Thay đổi lớn / đổi cấu trúc DB: báo bảo trì trước (admin Thôn
 - KHÔNG tự chế luật game (kể cả khi viết prompt cho DeepSeek): mỗi luật phải dẫn nguồn client/ConfigData/`docs/game_spec`; không có nguồn ⇒ ghi "chưa xác định" và hỏi người dùng. Ví dụ sai đã gặp: "thoát giữa trận = thua" — thật ra thoát chỉ bỏ qua phần xem, trận vẫn tính và được lưu để xem lại.
 - Chạy song song (regress_par, nhiều job): KHÔNG có tài nguyên dùng chung theo tên cố định — cổng, schema, kênh NOTIFY (theo DATABASE, không theo schema!), file ghi được (`server/data/events.json`), lock. Lỗi "chỉ đỏ khi song song" = tìm tài nguyên chung trước, không tăng timeout. Chi tiết: `work/tools/dsh/LESSONS.md`.
 - Thêm tính năng / đổi chỉ số: đọc `work/docs/design/change_playbook.md` + `stat_pipeline.md` trước.
+- ★ WAYDROID (máy thật): ĐỌC skill `ninja-waydroid` trước — một lệnh `wd_check`, không tự bật mock, không dựng lại APK, toạ độ có sẵn.
 - Bug kiểu "thất bại"/danh sách trống: skill `ninja-bug-scan`. Chơi thử như người dùng: skill `ninja-playtest`.
 - Restart mock: chỉ kill node có cwd `work/server` (`readlink /proc/PID/cwd`). Không `pkill -x node` / `pkill -f`.
 - Test qua WebSocket script trước, trình duyệt sau.

@@ -1,0 +1,49 @@
+---
+name: ninja-waydroid
+description: Kiểm game Ninja trên Waydroid (Android native) NHANH, một mạch, không làm lại từ đầu. Dùng trước MỌI việc đụng Waydroid — cổng native trước khi phát gói nóng, tái hiện lỗi chỉ có trên điện thoại, bấm thử một màn. Cũng dùng khi giao việc Waydroid cho agent (chép mục "Luật cứng" vào prompt).
+---
+
+# Waydroid nhanh — một lệnh, không dò lại
+
+Lỗi chỉ có trên điện thoại (JSB) KHÔNG thấy trên Chrome: đối tượng không gắn vào màn bị autorelease cuối khung
+hình (vd J386b `_probe` ⇒ "Invalid Native Object"), `cc.Sprite.create` thiếu file trả null. Vì vậy màn mới/màn
+sửa phải bấm thật trên Waydroid trước khi phát.
+
+## Một lệnh (chạy trong worktree chứa code cần kiểm)
+
+```
+cd <worktree>/work
+timeout 500 bash tools/native/wd_check.sh --hotfix --tap village:0,0:1 --tap <tên>:<x>,<y>[:giây] ...
+```
+- `--hotfix`: dựng lớp đè từ `client/src` CỦA WORKTREE NÀY + `pm clear` + tự tải. Lớp đè CÓ chứa JS ⇒
+  KHÔNG dựng/cài lại APK để "nạp code". Log `(bỏ writable: no-state)` chỉ là lần mở đầu chưa có lớp đè.
+- Tự làm: bật mock đúng (wd_remock, PUBLIC_HOST=<ip host>:33900), signin wdtest, mở app, đăng nhập, vào làng,
+  chụp mỗi bước vào `tools/reports/wd/<giờ>/`, soi logcat (rc 0 sạch · 1 JSERR · 2 CRASH/không vào làng).
+- Dòng cuối LUÔN là `[wd_check] KẾT THÚC rc=N`. Vòng chờ chỉ chờ đúng mẫu này, luôn có `timeout`.
+- Preset: `--preset xmas` (Hub Giáng Sinh), `--preset arena` (vào 1 trận đấu trường, chụp 3/6/9 giây).
+- Sau khi wd_check xong, bấm tiếp bằng `adb shell input tap x y` + `adb exec-out screencap -p` (adb:
+  `$HOME/.local/android/platform-tools/adb`). Màn 1854x1048.
+
+## Toạ độ đã chạy được (1854x1048)
+- Làng: menu mở rộng (1730,56) · Ninja (1730,160) · đóng màn Ninja (1650,60)
+- Danh sách ninja: Haku (1280,256), Rock Lee (670,256) · nút Skin trên màn ninja (836,784)
+- Màn Trang bị Skin: thẻ 2 (≈506,770) · Dùng Skin (1470,536) · Đóng (1484,670)
+- Màn đăng nhập: Đăng nhập (925,780) · Vào game (925,950) · hộp Đăng ký nút Hủy (690,836)
+
+## Luật cứng (lỗi đã gặp 22–23/11 — đừng lặp)
+1. KHÔNG tự gõ lệnh bật mock. Chỉ `wd_check` hoặc `tools/native/wd_remock.sh` (PUBLIC_HOST đúng IP).
+   `PUBLIC_HOST=":33900"` (thiếu IP) ⇒ "Không thể kết nối, hãy kiểm tra mạng" mãi.
+2. Mock chạy từ server MASTER (dữ liệu mới nhất, vd hero_skins.json có Haku). Server trong `rel70` là cũ.
+3. KHÔNG restart mock khi app đang mở. Ghi DB test ⇒ bật mock ⇒ mới mở app. Mock giữ state trong RAM:
+   muốn ghi DB thì mock phải tắt trước (`curl :33900/__shutdown`).
+4. KHÔNG bấm mù. Chụp màn trước, rồi mới bấm. Màn về đăng nhập sau lỗi mạng ⇒ chạy lại wd_check.
+5. Kiểm nút thì phải BẤM thật: `--skin`/preset cấp sẵn trạng thái trong DB (vd mặc skin) ⇒ không kiểm được nút.
+   Muốn trạng thái "có skin chưa mặc": ghi `characters.data.misc.skins["<hero>"]={"lv":0,"wear":0,"owned":[1],"stars":{"1":1}}`
+   (PGDATABASE=ninja_test, schema n39, tài khoản wdtest/wdpass123).
+6. Không `pkill -f` (khớp chính shell). Tắt theo PID.
+7. Xong việc: `waydroid session stop` (trả RAM), `git -C rel70 checkout work/tools/native/waydroid.sh` nếu bị đè.
+8. Cổng phát gói nóng: `make.js --version X` đòi `work/tools/reports/native/X.md` (HEAD đúng, PASS, không FAIL).
+
+## Khi giao agent
+Prompt phải có: worktree + HEAD, đúng các bước bấm + toạ độ ở trên, trạng thái DB cần ghi, "chỉ dùng wd_check/
+wd_remock, không tự bật mock, không dựng lại APK", và trần thời gian. Đừng để agent tự dò lại.
