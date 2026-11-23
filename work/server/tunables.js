@@ -975,9 +975,21 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_hp_6": {
-    def: 45, min: 0.1, max: 300, unit: "×máu", step: 0.1,
+    def: 130, min: 0.1, max: 300, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 6.",
-    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
+    src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
+    warn: null,
+  },
+  "coboss.diff_hp_7": {
+    def: 170, min: 0.1, max: 300, unit: "×máu", step: 0.1,
+    desc: "Hợp Kích: hệ số máu boss độ khó 7.",
+    src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
+    warn: null,
+  },
+  "coboss.diff_hp_8": {
+    def: 220, min: 0.1, max: 300, unit: "×máu", step: 0.1,
+    desc: "Hợp Kích: hệ số máu boss độ khó 8.",
+    src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
     warn: null,
   },
   "coboss.kaguya_hp_share": {
@@ -1023,9 +1035,21 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_atk_6": {
-    def: 4.5, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    def: 10, min: 0.1, max: 100, unit: "×công", step: 0.1,
     desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 6.",
-    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
+    src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
+    warn: null,
+  },
+  "coboss.diff_atk_7": {
+    def: 12, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 7.",
+    src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
+    warn: null,
+  },
+  "coboss.diff_atk_8": {
+    def: 15, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 8.",
+    src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
     warn: null,
   },
   "coboss.diff_def_1": {
@@ -1059,9 +1083,21 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_def_6": {
-    def: 1.3, min: 0.1, max: 100, unit: "×thủ", step: 0.1,
+    def: 2.1, min: 0.1, max: 100, unit: "×thủ", step: 0.1,
     desc: "Hợp Kích: hệ số thủ (def/mp_def) của boss độ khó 6.",
-    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
+    src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
+    warn: null,
+  },
+  "coboss.diff_def_7": {
+    def: 2.6, min: 0.1, max: 100, unit: "×thủ", step: 0.1,
+    desc: "Hợp Kích: hệ số thủ (def/mp_def) của boss độ khó 7.",
+    src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
+    warn: null,
+  },
+  "coboss.diff_def_8": {
+    def: 3.2, min: 0.1, max: 100, unit: "×thủ", step: 0.1,
+    desc: "Hợp Kích: hệ số thủ (def/mp_def) của boss độ khó 8.",
+    src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
     warn: null,
   },
   "coboss.min_members_1": {
@@ -1097,6 +1133,18 @@ const DEFS = {
   "coboss.min_members_6": {
     def: 5, min: 1, max: 5, unit: "người", step: 1,
     desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 6.",
+    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
+    warn: null,
+  },
+  "coboss.min_members_7": {
+    def: 5, min: 1, max: 5, unit: "người", step: 1,
+    desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 7.",
+    src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
+    warn: null,
+  },
+  "coboss.min_members_8": {
+    def: 5, min: 1, max: 5, unit: "người", step: 1,
+    desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 8.",
     src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
     warn: null,
   },
@@ -1173,6 +1221,18 @@ const DEFS = {
     src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
     warn: null,
   },
+  "coboss.reward_silver_key_7": {
+    def: 12, min: 0, max: 100, unit: "Chìa bạc",
+    desc: "Hợp Kích: Chìa bạc (10420) mỗi trận THẮNG độ khó 7 (nhân hệ số cống hiến/đội/MVP, làm tròn xuống, tối thiểu 1).",
+    src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
+    warn: null,
+  },
+  "coboss.reward_silver_key_8": {
+    def: 15, min: 0, max: 100, unit: "Chìa bạc",
+    desc: "Hợp Kích: Chìa bạc (10420) mỗi trận THẮNG độ khó 8 (nhân hệ số cống hiến/đội/MVP, làm tròn xuống, tối thiểu 1).",
+    src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
+    warn: null,
+  },
   "coboss.first_win_silver_mul": {
     def: 1, min: 0, max: 100, unit: "×độ khó",
     desc: "Hợp Kích: thắng lần đầu mỗi độ khó thêm (số này × độ khó) Chìa bạc.",
@@ -1219,6 +1279,18 @@ const DEFS = {
     def: 5, min: 0, max: 100, unit: "Chìa vàng",
     desc: "Huyết Nguyệt: số Chìa khóa vàng (10430) MỖI NGƯỜI nhận khi THẮNG độ khó 6 — số CỐ ĐỊNH, không nhân thưởng phòng/lần đầu.",
     src: "J371 — người dùng 22/11: chìa vàng 0/0/2/3/4/5 theo mức 1–6",
+    warn: null,
+  },
+  "coboss.reward_gold_key_7": {
+    def: 6, min: 0, max: 100, unit: "Chìa vàng",
+    desc: "Huyết Nguyệt: số Chìa khóa vàng (10430) MỖI NGƯỜI nhận khi THẮNG độ khó 7 — số CỐ ĐỊNH, không nhân thưởng phòng/lần đầu.",
+    src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
+    warn: null,
+  },
+  "coboss.reward_gold_key_8": {
+    def: 8, min: 0, max: 100, unit: "Chìa vàng",
+    desc: "Huyết Nguyệt: số Chìa khóa vàng (10430) MỖI NGƯỜI nhận khi THẮNG độ khó 8 — số CỐ ĐỊNH, không nhân thưởng phòng/lần đầu.",
+    src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
     warn: null,
   },
   "coboss.reward_key_min_diff": {
@@ -1431,6 +1503,18 @@ const DEFS = {
     src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
     warn: null,
   },
+  "coboss.diff_points_7": {
+    def: 320, min: 0, max: 100000, unit: "điểm",
+    desc: "Hợp Kích: điểm BXH của một trận thắng độ khó 7 (nhân hệ số cống hiến).",
+    src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
+    warn: null,
+  },
+  "coboss.diff_points_8": {
+    def: 420, min: 0, max: 100000, unit: "điểm",
+    desc: "Hợp Kích: điểm BXH của một trận thắng độ khó 8 (nhân hệ số cống hiến).",
+    src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
+    warn: null,
+  },
   "coboss.rank_key_1": {
     def: 5, min: 0, max: 100, unit: "chìa sắt",
     desc: "Hợp Kích: chìa sắt thưởng BXH tuần cho dải hạng 1.",
@@ -1576,7 +1660,7 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_count": {
-    def: 6, min: 1, max: 6, unit: "độ khó",
+    def: 8, min: 1, max: 8, unit: "độ khó",
     desc: "Hợp Kích: số độ khó mở (1..6; bảng máu/công boss có 6 mức).",
     src: "J318 (quyết định người dùng 19/11)",
     warn: null,

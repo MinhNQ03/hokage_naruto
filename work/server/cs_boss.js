@@ -179,9 +179,18 @@ function bossTeam(tier, type, ww) {   // T183a: `ww` (1..7) tuỳ chọn — Bos
   const id = (Number(type) === 1 ? 130000 : 120000) + (Number(ww) || weekday()) * 1000 + Number(tier);
   const rows = ((S.CONFIG && S.CONFIG.chapter_npc) || []).filter(
     (r) => Number(r.chapter_id) === id && Number(r.difficult) === BOSS_DIFFICULT);
+  // J394: ĐÚNG game gốc (MonsterUnitGenerater.gen): phẩm bậc = `r.hero_quality` của dòng chapter_npc
+  // (Kaguya 12, Vĩ thú 11), chỉ số = hp + (cấp−1)·hp_inc… theo CẤP THẬT. Trước đây ép phẩm 17 ⇒ Vĩ thú
+  // (không có dòng 17) bị BỎ khỏi đội ở mọi ngày T2–T5 và Kaguya mạnh hơn gốc. Phẩm 17 không còn cần:
+  // engine_node (T193) đã vá Config.equip[0]. Cấp >270 chỉ hạ `lv` cho engine (bảng exp), chỉ số giữ cấp thật.
   return rows.map((r) => {
-    const q = Number(r.hero_level) > ENGINE_MAX_LV ? 0 : engineQuality(r.hero_id);   // T183a: bảng hero_level chỉ tới 270 ⇒ engine ném 'upg_exp' với cấp cao hơn
-    return q ? S.npcHeroQ(Number(r.hero_id), Number(r.hero_level), q) : null;
+    const id = Number(r.hero_id);
+    const lv = Math.max(1, Number(r.hero_level) || 1);
+    const rec = S.npcHeroQ(id, lv, Number(r.hero_quality) || engineQuality(id) || 1);
+    if (!rec) return null;
+    rec.lv = Math.min(lv, ENGINE_MAX_LV);
+    rec.maxhp = rec.hp;
+    return rec;
   }).filter(Boolean);
 }
 
