@@ -733,6 +733,18 @@ NumUnit.initScale9Sprite = function(xx, yy, wid, hei, parentContent, type, index
 };
 
 /**
+ * J383: z để gắn popup lên TRÊN CÙNG scene (trên mọi màn đang mở, vd Hub Giáng Sinh z 10000 + vòng quay z 10001).
+ * Popup gắn z thấp (0/100) bị màn sự kiện che ⇒ chỉ hiện sau khi đóng màn.
+ */
+NumUnit.topZ = function(minZ) {
+    var z = minZ || 0, scene = cc.director.getRunningScene();
+    var ch = scene ? scene.getChildren() : [];
+    for (var i = 0; i < ch.length; i++)
+        if (ch[i].getLocalZOrder() >= z) z = ch[i].getLocalZOrder() + 1;
+    return z;
+};
+
+/**
  *  提示信息条
  */
 NumUnit.prompts = function(str) {
@@ -746,7 +758,7 @@ NumUnit.prompts = function(str) {
 
     var bg = NumUnit.initScale9Sprite(WINSIZE.width / 2, WINSIZE.height / 2 - 100, txt.getContentSize().width + 20, txt.getContentSize().height + 14, null, 2);
     var scene = cc.director.getRunningScene();
-    scene.addChild(bg, 100);
+    scene.addChild(bg, NumUnit.topZ(100));
 
     txt.setPosition(bg.width / 2, bg.height / 2);
     bg.addChild(txt);
@@ -789,7 +801,7 @@ NumUnit.promptsColor = function(str, fontName) {
 NumUnit.promptsNode = function(node) {
     var bg = NumUnit.initScale9Sprite(WINSIZE.width / 2, WINSIZE.height / 2 - 100, node.width + 20, node.height + 14, null, 2);
     var scene = cc.director.getRunningScene();
-    scene.addChild(bg, 100);
+    scene.addChild(bg, NumUnit.topZ(100));
 
     node.setPosition(bg.width / 2, bg.height / 2);
     bg.addChild(node);

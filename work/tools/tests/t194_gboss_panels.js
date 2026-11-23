@@ -144,6 +144,23 @@ ok(!/txt\.slice\(0,\s*11\)\s*\+\s*"…"/.test(src), 'không còn cắt cứng t�
   ok(menus().length === 1, 'Quà: qua lại tab không rò menu +/− (' + menus().length + ' menu)');
 }
 
+// ---------- (2b) J383: Boss bậc 10, bảng quà 9 dòng ⇒ mở đúng dòng cuối, ghi "Bậc 9 trở lên (đang bậc 10)" ----------
+{
+  const w = makeCtx();
+  w.ctx.__ASK.data = { 1: rewardsData };
+  const v = new w.P.GuildBossRewardsView({ tier: 10 });
+  v.initLayer();
+  const labels = () => walk(v, []).filter((n) => n._isLabel).map((n) => n._txt);
+  ok(labels().indexOf('Bậc 9 trở lên (đang bậc 10)') >= 0, 'J383 Quà bậc 10: nhãn "Bậc 9 trở lên (đang bậc 10)"');
+  ok(!labels().some((t) => /Bậc\s+10\b/.test(t) && /-/.test(t)), 'J383 Quà bậc 10: không ghi tên Vĩ thú bậc 9 cho bậc 10');
+  const menus = () => walk(v, []).filter((n) => n._items && n._items.length === 2);
+  const press = (dir) => { const m = menus(); m[m.length - 1]._items[dir]._cb.call(v); };
+  press(0);
+  ok(labels().some((t) => /Shukaku\s+-\s+Bậc\s+8$/.test(t)), 'J383 Quà: − từ dòng cuối về Bậc 8');
+  press(1);
+  ok(labels().indexOf('Bậc 9 trở lên (đang bậc 10)') >= 0, 'J383 Quà: + lại về "Bậc 9 trở lên"');
+}
+
 // ---------- (3) Xếp hạng: tên 20 ký tự hiện đủ, không "…" ----------
 for (const tab of [0, 1]) {
   const w = makeCtx();

@@ -153,7 +153,7 @@ var ActiveItem  = cc.Layer.extend({
                     var hei = intro.getContentSize().height;
                     var hei_num = txt_num.getContentSize().height + 5;
                     var scene = cc.director.getRunningScene();
-                    _this.popup = NumUnit.initScale9Sprite(WINSIZE.width/2 + 100, WINSIZE.height/2, 260, hei_name + hei + hei2 + hei_num + 40, scene, 2);
+                    _this.popup = NumUnit.initScale9Sprite(WINSIZE.width/2 + 100, WINSIZE.height/2, 260, hei_name + hei + hei2 + hei_num + 40, scene, 2, NumUnit.topZ());
 
                     txt_name.y = _this.popup.height - 20;
                     intro.y = _this.popup.height - hei_name - 20;
