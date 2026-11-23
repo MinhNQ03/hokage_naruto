@@ -588,3 +588,13 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Server: update.sh master b9ef227d (--ack 16; prod trước = deploy/j379-only 49a8a896, J379 có sẵn trong master). Lần 1 HỎNG: kiểm file thừa (J379b) sort theo locale khác VPS ⇒ dời NHẦM 8 file có trong commit (handlers_ext.js…) ⇒ activate dừng ở bước 2, CHƯA restart (game vẫn chạy bản cũ). Đã sửa update.sh (LC_ALL=C + dừng nếu lệch thứ tự) và chạy lại: 7/7 OK, không dời file nào. Thư mục /root/deploy_orphans_1123090657 trên VPS chỉ là bản sao thừa của 8 file đó — xoá được.
 - Gói nóng vn 1.0.7.99 (rel70 903a80f4, 259 tệp) đang phát; lùi: `NINJA_VPS=… bash work/deploy/hotfix.sh --rollback --lang vn`. Web --web-only từ master.
 - Prod tunables (server_id 0, audit 850–852, actor claude-deploy, pg_notify ninja_tunables): xmas.from 20261212→20261123, skin.enabled 0→1, xmas.enabled 0→1. xmas.min_lv mặc định 10, xmas.to 20270103, shop_end 20270105. Tắt khẩn: xmas.enabled=0.
+
+## 23/11 ~10:10 VN — SỰ CỐ gói 1.0.7.99 thiếu ảnh Lễ Hội trên iOS/Android ⇒ ĐÃ PHÁT 1.0.7.100
+- Người dùng báo: biểu tượng Lễ Hội trên điện thoại là chấm tròn xanh (web vẫn đúng). Gốc: rel70 dựng gói bằng make.js CŨ (UI_RES_DIRS thiếu "xmas", "skin_art"; KINSHIKI_FILES thiếu mô hình 10190s1/10191s1 + effect_*s1) ⇒ .99 phát thiếu toàn bộ res/xmas + mô hình skin. Cổng Waydroid PASS vì wd_check dựng lớp đè bằng make.js master.
+- Sửa: rel70 release/1.0.7.100 cb76c31e = .99 + make.js master; manifest .100: đủ 50/50 tệp cần (md5 khớp), so .99 chỉ THÊM 53 tệp ảnh/mô hình, không đổi code. Waydroid: biểu tượng đúng ảnh. Đang phát vn 1.0.7.100 (icon_lang.png tải công khai 200). HotfixVersion.compare số ⇒ 100 > 99.
+- Chặn bằng code (master 18dc9a02): make.js quét MỌI client/src tìm 'res/<dir>/' (trước chỉ resource.js). Thử với danh sách cũ ⇒ dừng "xmas".
+- ★ LUẬT: gói nóng dựng trong worktree phát hành PHẢI dùng tools/hotfix/make.js bản master; cổng Waydroid phải đối chiếu manifest GÓI THẬT, không chỉ lớp đè của Waydroid.
+- J380/J380b (master 69b7d1f2): 8 test đỏ có sẵn + 6 test mới đỏ so 21/11 đã xanh (t30,t164,t155,t170,t181,t232,t356,t371e,t45_engine_node golden mới,t239,t287,t325,t23/t233 ports.js k%100). Còn đỏ do môi trường: t233_tb_click (cần Chrome slot 1). J380 có đổi SERVER (rule_vars chữ Huyết Nguyệt mức 5–6 + vendor_sync hiển thị) — CHƯA update.sh, gộp vào lần deploy tới.
+- Đã đăng thông báo id 16 (Lễ Hội, tới 03/01). Đã xoá /root/deploy_orphans_1123090657 (8 bản sao giống hệt). /root/j366_rollback_11230156 để nguyên (bản cũ, có trong git).
+- Prod 10:00: người chơi đã dùng Lễ Hội (XmasInfo/ClaimDay/ClaimTask/Race), 0 lỗi server, 0 lỗi diag máy khách.
+- Hẹn: sáng 30/11 kiểm thư Đua Tuyết tuần 1 (chốt 00:00 T2 30/11). Bảo mật 24/11: cổng 8899 + lb_reward S3 chờ người dùng quyết.

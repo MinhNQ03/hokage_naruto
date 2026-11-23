@@ -351,3 +351,4 @@ J338: làm mới Tháp Vô Cực/Tháp Mở rộng 1 lượt/THÁNG theo `reset_
 - J376 (22/11): web SHOW_ALL chốt khung khi đổi cỡ cửa sổ + hướng dẫn bước 18 chốt step 12 (user 155). Web + 1.0.7.97.
 - J377 (22/11): Tháp Vô Cực quà tăng theo tầng + Chìa bạc từ 30 + Bí đỏ x2 từ 30; tầng 201+ hết rỗng. Server + web + 1.0.7.98.
 - J366c/J366d (23/11): hồi quy J366 (t14b/t181) + xmas.min_lv=10 + nhiệm vụ ẩn theo cấp mở; gộp master 1c461eef; Waydroid .99 PASS; chờ deploy.
+- J380/J380b + 1.0.7.100 (23/11): 14 test đỏ xanh lại; gói .99 thiếu res/xmas ⇒ phát .100 + chặn make.js; thông báo id 16.
