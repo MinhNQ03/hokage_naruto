@@ -71,6 +71,8 @@ function build() {
     // J268 — số Skin dùng cùng đơn vị %/điểm với tunables (không đổi sang chuỗi).
     skin_enabled: tune["skin.enabled"],
     skin_cap_pct: tune["skin.cap_pct"],
+    skin_limited_aura_pct: tune["skin.limited_aura_pct"],
+    skin_limited_aura_cap: tune["skin.limited_aura_cap"],
     skin_cri_cap: tune["skin.cri_cap"],
     skin_default_step_pct: tune["skin.default_step_pct"],
     skin_default_max: tune["skin.default_max"],
