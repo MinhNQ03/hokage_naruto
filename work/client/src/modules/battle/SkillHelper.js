@@ -1226,9 +1226,10 @@ var SkillHelper = cc.Class.extend({
         // J366: skin Haku ⇒ tuyết rơi tại mục tiêu
         try {
             var cid2 = action && action.actor && action.actor.id;
-            if (cid2 && typeof SkinHitSnow !== "undefined" && action.target) {
-                var tp = action.target.getCurPosition();
-                SkinHitSnow.burst(FightDataManager.instance().getCharacterById(cid2), action.target, tp);
+            // J391: mục tiêu là NHÂN VẬT trên màn (character, toạ độ _characterLayer) — action.target là đơn vị dữ liệu
+            // (toạ độ logic, không có data.id) ⇒ tuyết từng rơi sai chỗ / không hiện.
+            if (cid2 && typeof SkinHitSnow !== "undefined" && character && character.getPosition) {
+                SkinHitSnow.burst(FightDataManager.instance().getCharacterById(cid2), character, character.getPosition());
             }
         } catch (e) { }
     },

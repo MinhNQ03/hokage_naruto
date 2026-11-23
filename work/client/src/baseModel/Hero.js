@@ -120,6 +120,7 @@ var Hero = cc.Class.extend({
         rtn._skills = this._skills.slice(0);
         rtn.quality = this.quality;
         rtn.has_awake = this.has_awake ? 1 : 0;
+        rtn.skinWear = this.skinWear;   // J391: clone làm rơi skin ⇒ PvE/tháp/map hiện mô hình + hiệu ứng mặc định
         rtn._tacticSkills = this._tacticSkills.slice(0);
         rtn.gem_caps = this.gem_caps;
         rtn.new_gems_enabled = this.new_gems_enabled;
@@ -1012,6 +1013,7 @@ var Hero = cc.Class.extend({
         this.physicCirt = obj.physicCirt;
         this.magicCirt = obj.magicCirt;
         this.has_awake = obj.has_awake;
+        if (obj.skinWear !== undefined) this.skinWear = obj.skinWear;   // J391
         this.quality = Config.heroQuality[obj.quality.split("_")[0]][obj.quality.split("_")[1]];
         this._skills = new Array();
         for (var i = 0; i < obj._skills.length; i++)
