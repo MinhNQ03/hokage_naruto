@@ -153,6 +153,7 @@
   "task_all_bonus": [
     [1, 10160, 1]
   ],
+  "_doc_shop": "J381 23/11 (người dùng: quà tiệm ít, đổi 1–2 hôm hết): Chìa vàng/Hồn Haku/Đá Skin/Mật Quyển giới hạn THEO TUẦN 5/3/3/2 (thứ Hai 5:00, xmas.js shopWeekOf); Chocolate giá bậc thang cost_steps: 5 viên đầu/ngày 60 Tất, tới viên 20 giá 150 Tất (cùng một ô — màn tiệm chỉ đủ 6 ô phụ). Mô phỏng 41 ngày: không nạp tiêu hết Tất, chi mạnh (~120 lượt/ngày như prod) dư <3%; trần món tuần 1.710 Tất.",
   "shop": [
     {
       "id": 1,
@@ -169,7 +170,8 @@
       "id": 2,
       "name": "Chocolate",
       "cost": 60,
-      "limit": 2,
+      "cost_steps": [[5, 60], [20, 150]],
+      "limit": 20,
       "per": "day",
       "rewards": [
         [1, 10160, 1]
@@ -177,40 +179,40 @@
     },
     {
       "id": 3,
-      "name": "Chìa khóa vàng ×5",
+      "name": "Chìa khóa vàng ×5 (mỗi tuần)",
       "cost": 100,
-      "limit": 10,
-      "per": "season",
+      "limit": 5,
+      "per": "week",
       "rewards": [
         [1, 10430, 5]
       ]
     },
     {
       "id": 4,
-      "name": "Hồn Haku ×5",
+      "name": "Hồn Haku ×5 (mỗi tuần)",
       "cost": 150,
-      "limit": 6,
-      "per": "season",
+      "limit": 3,
+      "per": "week",
       "rewards": [
         [1, 20190, 5]
       ]
     },
     {
       "id": 5,
-      "name": "Đá Skin ×20",
+      "name": "Đá Skin ×20 (mỗi tuần)",
       "cost": 120,
-      "limit": 5,
-      "per": "season",
+      "limit": 3,
+      "per": "week",
       "rewards": [
         [1, 10180, 20]
       ]
     },
     {
       "id": 6,
-      "name": "Mật Quyển Ngày Lễ",
+      "name": "Mật Quyển Ngày Lễ (mỗi tuần)",
       "cost": 200,
-      "limit": 3,
-      "per": "season",
+      "limit": 2,
+      "per": "week",
       "rewards": [
         [1, 10040, 1]
       ]

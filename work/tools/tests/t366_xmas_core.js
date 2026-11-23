@@ -84,8 +84,35 @@ const ON = { "xmas.enabled": 1 };
   r = handlers.XmasShopBuy([1, 1]);
   check(!isErr(r) && bag(SOCK) === 800 && bag(760) >= 1, "đổi khung 760 = 1.200 Tất");
   check(isErr(handlers.XmasShopBuy([1, 1])), "khung 760 giới hạn 1");
-  check(!isErr(handlers.XmasShopBuy([2, 2])) && isErr(handlers.XmasShopBuy([2, 1])), "Chocolate 2/ngày");
-  check(isErr(handlers.XmasShopBuy([3, 11])), "mua quá giới hạn mùa ⇒ lỗi");
+  // J381: Chocolate giá bậc thang (5 viên đầu/ngày 60 Tất, tới viên 20 giá 150), một ô; món chính giới hạn THEO TUẦN.
+  { S.items[SOCK] = 5000; const sh = (id) => handlers.XmasInfo().shop.find((t) => t.id === id);
+    check(sh(2).cost === 60 && sh(2).limit === 20 && sh(2).left === 20, "Chocolate: giá đầu 60, 20 viên/ngày");
+    let t0 = bag(SOCK); check(!isErr(handlers.XmasShopBuy([2, 5])) && t0 - bag(SOCK) === 300, "5 viên đầu = 5×60");
+    check(sh(2).cost === 150, "viên thứ 6 hiện giá 150 (client đọc it.cost)");
+    t0 = bag(SOCK); check(!isErr(handlers.XmasShopBuy([2, 2])) && t0 - bag(SOCK) === 300, "viên 6–7 = 2×150");
+    t0 = bag(SOCK); const c0 = bag(CHOCO); check(!isErr(handlers.XmasShopBuy([2, 13])) && t0 - bag(SOCK) === 13 * 150 && bag(CHOCO) - c0 === 13, "tới viên 20");
+    const e21 = handlers.XmasShopBuy([2, 1]); check(isErr(e21) && /Hôm nay/.test(errOf(e21)), "viên 21 ⇒ hết lượt hôm nay");
+    S.items[SOCK] = 120; t0 = bag(SOCK);
+    at(2026, 12, 31, 10); check(sh(2).cost === 60 && isErr(handlers.XmasShopBuy([2, 3])) && bag(SOCK) === t0, "sang ngày: giá về 60; thiếu Tất cho 3 viên (180) ⇒ lỗi, không trừ");
+    at(2026, 12, 30, 10);
+    S.items[SOCK] = 5000;
+    check(sh(3).per === "week" && sh(3).limit === 5 && /mỗi tuần/.test(sh(3).name), "Chìa vàng: 5 lần/tuần, tên ghi (mỗi tuần)");
+    check(!isErr(handlers.XmasShopBuy([3, 5])) && sh(3).left === 0, "mua đủ 5 lần trong tuần");
+    const e6 = handlers.XmasShopBuy([3, 1]); check(isErr(e6) && /Tuần này/.test(errOf(e6)), "lần 6 ⇒ 'Tuần này đã đổi hết… thứ Hai làm mới'");
+    at(2027, 1, 4, 4); check(isErr(handlers.XmasShopBuy([3, 1])), "04:00 thứ Hai (trước 5:00) vẫn tuần cũ");
+    at(2027, 1, 4, 6); check(sh(3).left === 5 && !isErr(handlers.XmasShopBuy([3, 1])), "06:00 thứ Hai: tuần mới, đổi lại được");
+    at(2026, 12, 30, 10);
+    // Chuyển đổi: lượt mua trước J381 (đếm MÙA ở x.shop) tính vào tuần 23/11, tuần khác không tính; XmasInfo không ghi state.
+    const xs = S.misc.xmas, keepW = xs.shopWeek, keepS = Object.assign({}, xs.shop);
+    delete xs.shopWeek; xs.shop[3] = 8; xs.shop[6] = 1;
+    at(2026, 11, 25, 10);
+    const snap = JSON.stringify(S.misc.xmas);
+    check(sh(3).left === 0 && sh(6).left === 1 && JSON.stringify(S.misc.xmas) === snap, "tuần 23/11: đã mua 8 chìa (mùa cũ) ⇒ tuần này còn 0; Mật Quyển 1/2 ⇒ còn 1; XmasInfo không ghi state");
+    at(2026, 12, 2, 10);
+    check(sh(3).left === 5, "tuần sau: không mang lượt mùa cũ sang");
+    xs.shopWeek = keepW; xs.shop = keepS; at(2026, 12, 30, 10);
+  }
+  check(isErr(handlers.XmasShopBuy([3, 6])), "mua quá giới hạn tuần ⇒ lỗi");
   S.items[SOCK] = 10;
   const st0 = bag(SOCK);
   check(isErr(handlers.XmasShopBuy([4, 1])) && bag(SOCK) === st0, "thiếu Tất ⇒ lỗi, không trừ");

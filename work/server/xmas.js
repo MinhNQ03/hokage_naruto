@@ -87,6 +87,7 @@ function touch(x) {
   if (phase() === "open" && x.lastDay !== d) { x.lastDay = d; x.days = num(x.days) + 1; }
   if (x.task.day !== d) x.task = { day: d, got: [], all: 0 };
   if (x.shopDay.day !== d) x.shopDay = { day: d, n: {} };
+  x.shopWeek = shopWeekOf(x);
   if (x.choco.day !== d) x.choco = { day: d, n: 0 };
   if (x.chocoG.day !== d) x.chocoG = { day: d, n: 0 };
   if (x.packDay.day !== d) x.packDay = { day: d, n: {} };
@@ -98,7 +99,7 @@ function eff(x) {
   const d = gameDay(), open = phase() === "open", same = (o) => o && o.day === d;
   return { days: num(x.days) + (open && x.lastDay !== d ? 1 : 0), today: open || x.lastDay === d,
     got: same(x.task) ? x.task.got : [], all: same(x.task) ? num(x.task.all) : 0,
-    dayN: same(x.shopDay) ? x.shopDay.n : {}, choco: same(x.choco) ? num(x.choco.n) : 0, chocoG: same(x.chocoG) ? num(x.chocoG.n) : 0,
+    dayN: same(x.shopDay) ? x.shopDay.n : {}, weekN: shopWeekOf(x).n, choco: same(x.choco) ? num(x.choco.n) : 0, chocoG: same(x.chocoG) ? num(x.chocoG.n) : 0,
     packDayN: same(x.packDay) ? x.packDay.n : {} };
 }
 function dailyProgress(st) {
@@ -131,10 +132,30 @@ function tasksFor(st) { const lv = lvOf(st); return DATA.tasks.filter((t) => lv 
 const allDone = (got, vis) => vis.length > 0 && vis.every((t) => got.includes(t.id));
 
 function lim(o, k) { return num(o[k]); }
-function shopLeft(x, it, dayN) {
+// J381 (người dùng 23/11: "quà tiệm Tất ít, đổi 1–2 hôm là hết"): món theo TUẦN (per "week") làm mới thứ Hai 5:00
+// (weekKey theo ngày game). Bộ đếm x.shopWeek = {wk, n}. Chuyển đổi: trước J381 các món này giới hạn MÙA (đếm ở x.shop);
+// lượt đã mua trong tuần ĐẦU (23/11) tính vào tuần này — chỉ tuần đó, vì mua trước J381 đều nằm trong tuần 23/11.
+const FIRST_SHOP_WEEK = 20261123;
+function shopWeekOf(x) {
+  const wk = weekKey();
+  if (x.shopWeek && x.shopWeek.wk === wk) return x.shopWeek;
+  const n = {};
+  if (!x.shopWeek && wk === FIRST_SHOP_WEEK) for (const it of DATA.shop) if (it.per === "week" && num(x.shop[it.id])) n[it.id] = num(x.shop[it.id]);
+  return { wk, n };
+}
+const usedOf = (x, it, dayN, weekN) => (it.per === "day" ? lim(dayN || x.shopDay.n, it.id)
+  : it.per === "week" ? lim(weekN || shopWeekOf(x).n, it.id) : lim(x.shop, it.id));
+// Giá Tất bậc thang (data cost_steps = [[tới lượt thứ, giá/lượt], ...]); không có ⇒ giá phẳng `cost`.
+function sockCost(it, used, n) {
+  const steps = Array.isArray(it.cost_steps) ? it.cost_steps.map((r) => [num(r[0]), num(r[1])]) : null;
+  if (!steps || !steps.length) return num(it.cost) * n;
+  let sum = 0;
+  for (let k = used; k < used + n; k++) { const st = steps.find((r) => k < r[0]) || steps[steps.length - 1]; sum += st[1]; }
+  return sum;
+}
+function shopLeft(x, it, dayN, weekN) {
   if (!num(it.limit)) return -1; // không giới hạn
-  const used = it.per === "day" ? lim(dayN || x.shopDay.n, it.id) : lim(x.shop, it.id);
-  return Math.max(0, num(it.limit) - used);
+  return Math.max(0, num(it.limit) - usedOf(x, it, dayN, weekN));
 }
 
 // Thang giá Chocolate mua bằng KC (data choco_kc_ladder = [[tới lượt thứ, giá/viên], ...]); trần/ngày = mốc cuối.
@@ -190,10 +211,10 @@ function info() {
         state: e.got.includes(t.id) ? 2 : (p >= t.target ? 1 : 0) };
     }),
     task_all: { rewards: toRewards(DATA.task_all_bonus), state: e.all ? 2 : (allDone(e.got, vis) ? 1 : 0) },
-    shop: DATA.shop.map((it) => ({ id: it.id, name: it.name, cost: it.cost, per: it.per, limit: num(it.limit),
-      left: shopLeft(x, it, e.dayN), top: !!it.top, rewards: toRewards(it.rewards),
+    shop: DATA.shop.map((it) => ({ id: it.id, name: it.name, cost: sockCost(it, usedOf(x, it, e.dayN, e.weekN), 1), per: it.per, limit: num(it.limit),
+      left: shopLeft(x, it, e.dayN, e.weekN), top: !!it.top, rewards: toRewards(it.rewards),
       cost_gold: Array.isArray(it.cost_gold) ? it.cost_gold.map(num) : [],
-      gold_price: Array.isArray(it.cost_gold) ? goldCost(it, it.per === "day" ? lim(e.dayN, it.id) : lim(x.shop, it.id), 1) : 0 })),
+      gold_price: Array.isArray(it.cost_gold) ? goldCost(it, usedOf(x, it, e.dayN, e.weekN), 1) : 0 })),
     choco_buy: chocoInfo(e.choco), choco_buy_gold: chocoInfo(e.chocoG, true),
     wheel: { id: w.id, cost: w.cost, spins: num(x.spins),
       // Tỉ lệ CÔNG KHAI (hiện ở luật màn Lễ Hội): trọng số / tổng, 2 chữ số thập phân.
@@ -259,18 +280,19 @@ function shopBuy(id, count) {
   if (!it) return fail("Món hàng không tồn tại");
   const n = Math.max(1, Math.min(99, Math.floor(num(count)) || 1));
   const left = shopLeft(x, it);
-  if (left === 0) return fail(it.per === "day" ? "Hôm nay đã đổi hết lượt món này" : "Đã đổi hết lượt món này");
+  if (left === 0) return fail(it.per === "day" ? "Hôm nay đã đổi hết lượt món này" : it.per === "week" ? "Tuần này đã đổi hết lượt món này, thứ Hai làm mới" : "Đã đổi hết lượt món này");
   if (left > 0 && n > left) return fail("Chỉ còn đổi được " + left + " lần");
   if (Array.isArray(it.cost_gold)) { // món mua bằng VÀNG (bể rút vàng: vàng → Tất, KHÔNG có đường Tất → vàng)
-    const used = it.per === "day" ? lim(x.shopDay.n, it.id) : lim(x.shop, it.id), gp = goldCost(it, used, n);
+    const used = usedOf(x, it), gp = goldCost(it, used, n);
     if (num(S.attr.gold) < gp) return { err: "Không đủ vàng (cần " + gp + ")", gold: gp };
     S.attr.gold -= gp;
   } else {
-    const price = num(it.cost) * n;
+    const price = sockCost(it, usedOf(x, it), n);
     if (num(S.items[DATA.socks_id]) < price) return fail("Không đủ Tất Giáng Sinh (cần " + price + ")");
     S.addItem(DATA.socks_id, -price);
   }
   if (it.per === "day") x.shopDay.n[it.id] = lim(x.shopDay.n, it.id) + n;
+  else if (it.per === "week") x.shopWeek.n[it.id] = lim(x.shopWeek.n, it.id) + n;
   else x.shop[it.id] = lim(x.shop, it.id) + n;
   const rows = [];
   for (let i = 0; i < n; i++) rows.push(...it.rewards);
