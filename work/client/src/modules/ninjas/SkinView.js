@@ -309,7 +309,12 @@ var SkinView = BaseLayer.extend({
     // Đo bề rộng chữ thật bằng label dò (không đặt dimensions); chỉ thu cỡ chữ khi dài hơn width.
     // (NumUnit.fitLabelToParent đo label có dimensions ⇒ thu nhầm mọi chữ xuống tí hon — T269_21.)
     fitSize: function(str, size, width) {
-        if (!this._probe) this._probe = cc.LabelTTF.create("", font.font_name, size);
+        if (!this._probe) {
+            this._probe = cc.LabelTTF.create("", font.font_name, size);
+            // J386b: label dò KHÔNG gắn vào màn ⇒ JSB autorelease hết khung hình ⇒ lần vẽ sau (bấm thẻ/Dùng Skin)
+            // ném "LabelTTF_setFontSize : Invalid Native Object" (Waydroid 23/11, người chơi 152). Giữ lại, nhả ở onExit.
+            if (cc.sys.isNative && this._probe.retain) this._probe.retain();
+        }
         this._probe.setFontSize(size);
         this._probe.setString(String(str));
         var w = this._probe.getContentSize().width;
@@ -543,6 +548,7 @@ var SkinView = BaseLayer.extend({
         this._closed = true;
         for (var i=0;i<this._animations.length;i++) juggler.remove(this._animations[i]);
         this._animations = [];
+        if (this._probe && cc.sys.isNative && this._probe.release) { try { this._probe.release(); } catch (e) {} }   // J386b
         this._probe = null;
         this._super();
     }
