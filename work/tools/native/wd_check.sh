@@ -44,6 +44,8 @@ while [ $# -gt 0 ]; do case "$1" in
   *) echo "tham số lạ: $1"; exit 3;; esac; shift; done
 TS=$(date +%y%m%d_%H%M%S); DIR=$W/tools/reports/wd/$TS; mkdir -p "$DIR" /tmp/claude-1001
 say(){ echo "[wd_check +$(( $(date +%s)-T0 ))s] $*"; }
+# J385b: LUÔN in 1 dòng kết thúc cố định để vòng chờ (until grep …) không treo vô hạn khi thoát giữa chừng (vd "KHÔNG vào được làng" không khớp mẫu PASS/FAIL).
+trap 'rc=$?; echo "[wd_check] KẾT THÚC rc=$rc (0 sạch · 1 JSERR · 2 CRASH/không vào làng)"' EXIT
 export PGDATABASE=ninja_test PGOPTIONS="-c search_path=$SCHEMA,public" GAME_TEST_SCHEMA=$SCHEMA
 nodedb(){ ( cd "$W/server" && node -e "const cfg=require('./db/config.js');const q=(s,a)=>cfg.pool.query(s,a).then(r=>r.rows);(async()=>{$1;process.exit(0)})().catch(e=>{console.error(e.message);process.exit(9)})" ); }
 
