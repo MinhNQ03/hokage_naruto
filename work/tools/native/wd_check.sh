@@ -35,8 +35,9 @@ while [ $# -gt 0 ]; do case "$1" in
     xmas) TUNE="$TUNE,xmas.enabled=1,xmas.from=today,xmas.to=+30d,xmas.shop_end=+32d,skin.enabled=1"; SKIN=${SKIN:-10190:1}
       TAPS+=("village:0,0:1" "xmas_icon:1063,190:4" "tab_lich:188,225" "tab_nhiemvu:188,338" "tab_tiemtat:188,452" "tab_vongquay:188,566"
              "tab_quale:188,680" "tab_duatuyet:188,793" "close:1753,65:2");;
+    # 23/11: tài khoản wdtest mới tạo lại ⇒ lần đầu vào Đấu trường hiện hộp "Đặt tên cho đội" che nút ⇒ KHÔNG_VÀO_TRẬN. Bấm OK (1090,368); không có hộp thì điểm này là vùng trống.
     arena) TUNE="$TUNE,skin.enabled=1"; SKIN=${SKIN:-10190:1}
-      TAPS+=("village:0,0:1" "dau_truong:1660,380:3" "vao_dau_truong:609,924:3" "khieu_chien:708,894:3" "nut_chien:1665,915:2"
+      TAPS+=("village:0,0:1" "dau_truong:1660,380:3" "vao_dau_truong:609,924:3" "ok_dat_ten_doi:1090,368:2" "khieu_chien:708,894:3" "nut_chien:1665,915:2"
              "ok_thieu_nguoi:1089,651:3" "tran_3s:0,0:3" "tran_6s:0,0:3" "tran_9s:0,0:0");;
     *) echo "preset lạ: $2"; exit 3;; esac; shift;;
   *) echo "tham số lạ: $1"; exit 3;; esac; shift; done
