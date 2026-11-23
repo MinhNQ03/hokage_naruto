@@ -17,6 +17,7 @@ var SkinView = BaseLayer.extend({
         this._info = info;
         this._onInfo = onInfo;
         this._selected = 0;
+        try { this._selected = this.wornIndex(); } catch (e) { this._selected = 0; }   // J386d: mở màn chọn sẵn thẻ ĐANG DÙNG
         this._cards = [];
         this._animations = [];
         this._closed = false;
@@ -193,13 +194,25 @@ var SkinView = BaseLayer.extend({
             this._board.addChild(dn, 2);
         } catch (e) { /* thiếu API vẽ ⇒ bỏ hoa văn, chữ vẫn đúng chỗ */ }
     },
+    // J386d: mô hình của THẺ index (0 = mặc định; thẻ skin = <id>s<skin> nếu có mô hình skin).
+    modelFor: function(index) {
+        var base = Hero.getHeroAwakenIconId(this._hero), s = index ? this.slot(index) : null;
+        var key = s ? base + "s" + Number(s.skin_id) : "";
+        return (key && Hero.SKIN_MODELS && Hero.SKIN_MODELS[key]) ? key : base;
+    },
     addIdle: function() {
-        var self = this, icon = Hero.getModelId(this._hero);
-        cc.loader.load(["res/character/skeleton_"+icon+".json","res/character/texture_"+icon+".json","res/character/texture_"+icon+".png"],function(error) {
+        // J386d: [0] hình lớn = mô hình THẺ ĐANG CHỌN (trước: luôn skin đang mặc ⇒ chọn "Mặc định" vẫn thấy skin);
+        // [1] hình nhỏ trong thẻ Mặc định = LUÔN mô hình mặc định.
+        var self = this, icons = [this.modelFor(this._selected), this.modelFor(0)];
+        this._idleModel = icons[0];
+        var files = [];
+        for (var f = 0; f < 2; f++) files.push("res/character/skeleton_"+icons[f]+".json","res/character/texture_"+icons[f]+".json","res/character/texture_"+icons[f]+".png");
+        cc.loader.load(files,function(error) {
             if (self._closed || error) return;
             // [0] hình lớn trong khung xem trước bên trái; [1] hình nhỏ đứng trong thẻ 1 (che chỗ khoá chín của frame).
             var locations = [[340,1024-482,1.75],[132,1024-780,0.6]];
             for (var i=0;i<locations.length;i++) {
+                var icon = icons[i];
                 var node = DragonBonesNode.create("skeleton_"+icon,"texture_"+icon,"character_"+icon);
                 if (!node) continue;
                 var p = locations[i]; node.setPosition(p[0],p[1]); node.setScale(p[2]);
@@ -227,6 +240,7 @@ var SkinView = BaseLayer.extend({
     selectSkin: function(index) {
         if (index < 0 || index > 4) return;
         this._selected = index;
+        if (this.modelFor(index) !== this._idleModel) this.rebuildIdle();   // J386d
         this.safeRender();
     },
     // "+0,3%" — dấu phẩy thập phân, ngăn cách bằng ", " (không dùng "·" kiểu debug).
@@ -556,8 +570,11 @@ var SkinView = BaseLayer.extend({
         if (!h || Number(h.skinWear || 0) === w) return;
         h.skinWear = w;
         if (h.link && h.link !== h) h.link.skinWear = w;
+        this.rebuildIdle();
+    },
+    rebuildIdle: function() {
         for (var i = 0; i < this._animations.length; i++) { try { juggler.remove(this._animations[i]); this._animations[i].removeFromParent(true); } catch (e) {} }
-        this._animations = []; this._previewIdle = null;
+        this._animations = []; this._previewIdle = null; this._idleModel = null;
         this.addIdle();
     },
     // J386: renderInfo ném lỗi (ảnh lạ, dữ liệu thiếu) không được làm kẹt _busy hay cc.Menu.
