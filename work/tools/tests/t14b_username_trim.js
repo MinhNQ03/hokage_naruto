@@ -459,7 +459,7 @@ function scanNameWrites() {
 
     const rename = await auth("change_username", ["tao_moi_14b", PWD_OLD, "doi_ten_14b\r\n"]);
     const renamed = await sql("SELECT username::text AS u FROM accounts WHERE id = $1", [Number((up || [])[0]) || 0]);
-    check("đổi tên qua /auth với tên mới dính \\r\\n trả thành công", rename === 1, JSON.stringify(rename));
+    check("đổi tên qua /auth với tên mới dính \\r\\n trả thành công", Array.isArray(rename) && rename[0] === 1, JSON.stringify(rename));
     check("tên mới sau khi đổi là tên sạch", (renamed[0] || {}).u === "doi_ten_14b", JSON.stringify((renamed[0] || {}).u));
 
     const writes = scanNameWrites();

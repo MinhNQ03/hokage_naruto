@@ -57,7 +57,7 @@ var ChangePassword = BaseLayer.extend({
         this._new_txt = cc.EditBox.create(cc.size(270, 50), cc.Scale9Sprite.create(res.Touming_png));
         this._new_txt.setPosition(new_txt.x, new_txt.y);
         this._new_txt.setPlaceholderFont(font.font_name, 20);
-//        this._new_txt.setPlaceHolder(LANSTR.SettingsView_new_password);
+        this._new_txt.setPlaceHolder(LANSTR.SettingsView_new_password); // J393
         this._new_txt.setDelegate(this);
         this._new_txt.setMaxLength(19);
         this._new_txt.setInputFlag(cc.EDITBOX_INPUT_FLAG_PASSWORD);
@@ -68,7 +68,7 @@ var ChangePassword = BaseLayer.extend({
         this._new_txt_2 = cc.EditBox.create(cc.size(270, 50), cc.Scale9Sprite.create(res.Touming_png));
         this._new_txt_2.setPosition(new_txt_2.x, new_txt_2.y);
         this._new_txt_2.setPlaceholderFont(font.font_name, 20);
-//        this._new_txt_2.setPlaceHolder(LANSTR.SettingsView_new_password_2);
+        this._new_txt_2.setPlaceHolder(LANSTR.SettingsView_new_password_2); // J393
         this._new_txt_2.setDelegate(this);
         this._new_txt_2.setMaxLength(19);
         this._new_txt_2.setInputFlag(cc.EDITBOX_INPUT_FLAG_PASSWORD);
@@ -167,6 +167,15 @@ var ChangePassword = BaseLayer.extend({
 
                     cc.sys.localStorage.setItem("password",_this._new_txt.getString());
                     Cache.accountInfo.password = _this._new_txt.getString();
+                    // J393: server huỷ mọi phiên cũ khi đổi mật khẩu ⇒ lấy phiên mới ngay, để đổi server/nhân vật
+                    // (gửi Login bằng sessionKey đang giữ) không bị "Phiên đăng nhập không hợp lệ".
+                    Netty.shared().sendHttpRequest(LoginLogic.SIGNIN, function(){}, function (r) {
+                        Loading.remove();
+                        if (r && !r.err_code && r[0] && r[1]) {
+                            Cache.accountInfo.userId = r[0];
+                            Cache.accountInfo.sessionKey = r[1];
+                        }
+                    }, Cache.accountInfo.account, Cache.accountInfo.password);
                     _this.onClose();
                 } else {
                     NumUnit.prompts(LANSTR.change_password_fail);

@@ -231,14 +231,24 @@ async function authChangePassword(params) {
   const uname = String(params[0] || "").toLowerCase();
   if (SEC.over("fail:" + uname, SEC.LIMITS.failPerUser)) return LOCKED;
   const r = await accounts.changePassword(String(params[0] || ""), String(params[1] || ""), String(params[2] || ""));
-  if (r.error) return { err_code: r.error.code, err_msg: r.error.msg };
-  return 1; // the client checks `result == 1`
+  if (r.error) {
+    // J393: sai mật khẩu cũ cũng tính vào khoá 10 lần/15 phút (trước chỉ kiểm, không đếm ⇒ dò mật khẩu qua đây được)
+    if (r.error.code === 3) SEC.hit("fail:" + uname, SEC.LIMITS.failPerUser, SEC.LIMITS.failWindowMs);
+    return { err_code: r.error.code, err_msg: r.error.msg };
+  }
+  SEC.clear("fail:" + uname);
+  // J393: đổi mật khẩu ⇒ huỷ mọi phiên /auth cũ của tài khoản (máy lạ đã đăng nhập không dùng lại phiên được).
+  // Máy đang chơi không bị ảnh hưởng: client lưu mật khẩu mới, lần nối lại tự signin lấy phiên mới.
+  for (const [k, v] of sessions) if (Number(v.accountId) === Number(r.id)) sessions.delete(k);
+  // J393: [1] chứ không phải 1 — Netty.sendHttpRequest từ chối phản hồi không phải object/mảng ('invalid-response');
+  // client kiểm `result == 1` ⇒ [1] == 1 vẫn đúng.
+  return [1];
 }
 
 async function authChangeUsername(params) {
   const r = await accounts.changeUsername(String(params[0] || ""), String(params[1] || ""), String(params[2] || ""));
   if (r.error) return { err_code: r.error.code, err_msg: r.error.msg };
-  return 1;
+  return [1]; // J393: xem authChangePassword
 }
 
 function logError(cmd, params, e, characterId) {

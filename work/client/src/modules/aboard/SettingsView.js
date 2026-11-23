@@ -70,6 +70,15 @@ var SettingsView = BaseLayer.extend({
         NumUnit.initImage(blacklist_btn.width/2-Cache.languageConfig.SettingView_blackImgDX, blacklist_btn.height/2, resPlist.blackList_icon, blacklist_btn);
         NumUnit.initLabelYellow(blacklist_btn.width/2 + Cache.languageConfig.SettingView_blackTxtDX, blacklist_btn.height/2, blacklist_btn, 24, LANSTR.SettingsView_blacklistTxt, null, null, 0, 0, 0);
 
+        // J393: nút Sửa mật mã (bản gốc tắt vì đổi mật khẩu đi qua SDK nhà phát hành; bản mình không có SDK).
+        // Chỉ tài khoản thường — khách chưa có mật khẩu tự đặt. updateBtns tự nối nút này vào cuối danh sách.
+        this._pwdBtn = null;
+        if (!isguest) {
+            this._pwdBtn = NumUnit.initButtonUI(resPlist.button_long_up, resPlist.button_long_down, this.toChangePassword, this);
+            NumUnit.initImage(this._pwdBtn.width/2-Cache.languageConfig.SettingView_exchangeImgDX, this._pwdBtn.height/2, resPlist.exchange_icon, this._pwdBtn);
+            NumUnit.initLabelYellow(this._pwdBtn.width/2 + Cache.languageConfig.SettingView_exchangeTxtDX, this._pwdBtn.height/2, this._pwdBtn, 24, LANSTR.SettingsView_change_password, null, null, 0, 0, 0);
+        }
+
         var menu = null;
         // ufo版本添加登出功能
         if(Cache.currentSdkName == "ufo_ios" || Cache.currentSdkName == "ufo") {
@@ -125,6 +134,7 @@ var SettingsView = BaseLayer.extend({
     },
 
     updateBtns : function(scroll, btns, bWidth){
+        if (this._pwdBtn && btns.indexOf(this._pwdBtn) < 0) btns = btns.concat([this._pwdBtn]); // J393
         if(btns.length > 0) {
             var offset = btns[0].height + 20;
             scroll.setInnerContainerSize(cc.size(bWidth, btns.length * offset));
