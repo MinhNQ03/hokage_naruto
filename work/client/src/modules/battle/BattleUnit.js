@@ -985,6 +985,11 @@ var BattleUnit = cc.Class.extend({
 
                     if (deadfg.length > 0)
                     {
+                        // J392: mỗi ninja chỉ tung Ngoại Đạo Luân Hồi MỘT lần mỗi trận. Trước: người được hồi sinh nạp lại bị
+                        // động (reset + addPassiveAction) ⇒ Pain ↔ Hagoromo (Gudodama+ 31024) hồi sinh nhau tới hết giờ
+                        // (prod 23/11 biên bản 11455140: 9 lần; sim j392 trung bình 9,5, tối đa 19). Cờ nằm trên đơn vị nên
+                        // giữ qua lần hồi sinh; trận mới dựng đơn vị mới ⇒ cờ trống.
+                        this.lunhuiUsed = true;
                         //随机复活N个友方
                         var revieNum = lhske.config.getValByKey("lauch_num");
                         if (!revieNum)
@@ -2619,6 +2624,7 @@ var BattleUnit = cc.Class.extend({
      */
     hasWaidaolunhui: function() {
         var rtn = null;
+        if (this.lunhuiUsed) return null;   // J392: đã tung Luân Hồi trong trận này
         var acts = this.actions;
         if (acts.length == 0)
         {
