@@ -434,6 +434,7 @@ const NOT_RULE_TEXT = [
   ["xmas.enabled", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
   ["xmas.from", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
   ["xmas.to", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
+  ["xmas.min_lv", "J366d: người dưới cấp không thấy màn Lễ Hội (XmasInfo phase off) ⇒ không có chữ luật nào để hiện; lệnh ghi trả thông báo 'Đạt cấp N…' trực tiếp"],
   ["xmas.shop_end", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
   ["xmas.choco_sell", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
   ["xmas.choco_gold_sell", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],

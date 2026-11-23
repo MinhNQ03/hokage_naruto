@@ -450,6 +450,7 @@ module.exports = {
     // J366: vòng Giáng sinh = bể ô + giá RIÊNG (xmas_2026.json), chỉ tab 3, chỉ khi Lễ Hội đang mở.
     const xmasWheel = XMAS.isWheel(wheelId);
     if (xmasWheel && !XMAS.wheelLive()) return E.invalidMsg("Vòng Quay Giáng Sinh đã đóng");
+    if (xmasWheel && XMAS.lvDeny()) return E.invalidMsg(XMAS.lvDeny());   // J366d: dưới xmas.min_lv — từ chối TRƯỚC khi trừ Chocolate
     if (xmasWheel && tab !== 3) return E.lotteryMissing();
     const ring = xmasWheel ? XMAS.wheelRing() : luckyRing(tab);
     const pool = xmasWheel

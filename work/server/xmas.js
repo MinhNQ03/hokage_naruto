@@ -113,6 +113,23 @@ function taskProgress(st, x, t) {
   return num(dailyProgress(st)[t.type]);
 }
 
+// ---- J366d: điều kiện CẤP (người dùng 23/11: cấp 10 mới tham gia; nhiệm vụ chưa mở theo cấp thì ẩn) ----
+// xmas.min_lv (0 = không giới hạn). Dưới cấp: XmasInfo trả phase "off" (client ẩn biểu tượng — XmasHub.installEntry),
+// mọi lệnh ghi/gói nạp/vòng quay từ chối, đăng nhập không đếm ngày (lịch bắt đầu từ ngày đủ cấp).
+const minLv = () => Math.max(0, Math.floor(num(T.get("xmas.min_lv"))));
+const lvOf = (st) => num(((st || S.getState() || {}).attr || {}).team_lv);
+// Cấp còn thiếu (trả cấp yêu cầu) hoặc 0 nếu đủ.
+function lvLock(st) { const m = minLv(); return m > 0 && lvOf(st) < m ? m : 0; }
+const lvMsg = (m) => "Đạt cấp " + m + " để tham gia Lễ Hội Tuyết Trắng";
+function lvDeny(st) { const m = lvLock(st); return m ? lvMsg(m) : ""; }
+// Nhiệm vụ gắn tính năng có cấp mở — CÙNG hằng số client khoá nút "Đi tới" (baseModel/Mission.js reach():
+// 8 ARENA, 11 NINJA_FIGHT, 16 TREASURE; modules/honor/HonorItemRender.js case 20 Tháp vô tận = TOWER_OPEN_LV).
+// Chưa đủ cấp ⇒ nhiệm vụ ẨN và không tính vào "xong đủ nhiệm vụ" (trước đây quà đủ nhiệm vụ chỉ cấp 60+ nhận được).
+const TASK_GV = { 8: "ARENA_OPEN_LV", 11: "NINJA_FIGHT_OPEN_LV", 16: "TREASURE_OPEN_LV", 20: "TOWER_OPEN_LV" };
+const taskLv = (t) => num(S.GV && S.GV[TASK_GV[t.type]]);
+function tasksFor(st) { const lv = lvOf(st); return DATA.tasks.filter((t) => lv >= taskLv(t)); }
+const allDone = (got, vis) => vis.length > 0 && vis.every((t) => got.includes(t.id));
+
 function lim(o, k) { return num(o[k]); }
 function shopLeft(x, it, dayN) {
   if (!num(it.limit)) return -1; // không giới hạn
@@ -152,6 +169,9 @@ function goldCost(it, used, n) {
 function info() {
   const st = S.getState(), x = bag(st, true), e = eff(x), ph = phase();
   if (ph === "off") return { phase: "off" };
+  const lk = lvLock(st);
+  if (lk) return { phase: "off", min_lv: lk };   // dưới cấp: như chưa có sự kiện (client ẩn biểu tượng)
+  const vis = tasksFor(st);
   const from = num(T.get("xmas.from")), to = num(T.get("xmas.to")), shopEnd = num(T.get("xmas.shop_end"));
   const w = DATA.wheel;
   return {
@@ -164,12 +184,12 @@ function info() {
     days: e.days,
     calendar: DATA.calendar.map((c) => ({ day: c.day, big: !!c.big, rewards: toRewards(c.rewards),
       state: x.cal.includes(c.day) ? 2 : ((ph === "open" || ph === "shop") && e.days >= c.day ? 1 : 0) })),
-    tasks: DATA.tasks.map((t) => {
+    tasks: vis.map((t) => {
       const p = ph === "open" ? Math.min(taskProgress(st, x, t), t.target) : 0;
       return { id: t.id, name: t.name, target: t.target, progress: p, socks: t.socks,
         state: e.got.includes(t.id) ? 2 : (p >= t.target ? 1 : 0) };
     }),
-    task_all: { rewards: toRewards(DATA.task_all_bonus), state: e.all ? 2 : (e.got.length >= DATA.tasks.length ? 1 : 0) },
+    task_all: { rewards: toRewards(DATA.task_all_bonus), state: e.all ? 2 : (allDone(e.got, vis) ? 1 : 0) },
     shop: DATA.shop.map((it) => ({ id: it.id, name: it.name, cost: it.cost, per: it.per, limit: num(it.limit),
       left: shopLeft(x, it, e.dayN), top: !!it.top, rewards: toRewards(it.rewards),
       cost_gold: Array.isArray(it.cost_gold) ? it.cost_gold.map(num) : [],
@@ -199,7 +219,7 @@ function info() {
 const fail = (msg) => ({ err: msg });
 function needOpen(allowShop) {
   const ph = phase();
-  if (ph === "open" || (allowShop && ph === "shop")) return null;
+  if (ph === "open" || (allowShop && ph === "shop")) { const m = lvLock(); return m ? fail(lvMsg(m)) : null; }
   if (ph === "teaser") return fail("Lễ Hội Tuyết Trắng chưa mở");
   return fail("Lễ Hội Tuyết Trắng đã kết thúc");
 }
@@ -220,12 +240,13 @@ function claimTask(id) {
   const st = S.getState(), x = touch(bag(st));
   if (num(id) === 0) { // quà làm đủ mọi nhiệm vụ
     if (x.task.all) return fail("Bạn đã nhận quà hoàn thành hôm nay");
-    if (x.task.got.length < DATA.tasks.length) return fail("Nhận đủ quà mọi nhiệm vụ hôm nay trước");
+    if (!allDone(x.task.got, tasksFor(st))) return fail("Nhận đủ quà mọi nhiệm vụ hôm nay trước");
     x.task.all = 1;
     return { got: give(DATA.task_all_bonus, x) };
   }
   const t = DATA.tasks.find((r) => r.id === num(id));
   if (!t) return fail("Nhiệm vụ không tồn tại");
+  if (lvOf(st) < taskLv(t)) return fail("Nhiệm vụ này mở ở cấp " + taskLv(t));
   if (x.task.got.includes(t.id)) return fail("Bạn đã nhận quà nhiệm vụ này");
   if (taskProgress(st, x, t) < t.target) return fail("Chưa hoàn thành nhiệm vụ");
   x.task.got.push(t.id);
@@ -392,6 +413,7 @@ function packDrops(st, id) {
 }
 function packDeny(st, id) {
   const pk = packOf(id); if (!pk) return "";
+  if (lvDeny(st)) return lvDeny(st);   // kiểm TRƯỚC khi trừ ví (wallet.js gọi packDeny trước khi trừ)
   const x = touch(bag(st));
   return packDenyMsg(x, pk);
 }
@@ -437,12 +459,12 @@ function pityCell(i) {
 
 // Gọi từ side_effects khi Login (đếm 1 lần/ngày): ghi ngày đăng nhập + cấp skin đang nợ.
 function noteLogin(st) {
-  if (phase(Date.now()) === "open") touch(bag(st));
+  if (phase(Date.now()) === "open" && !lvLock(st)) touch(bag(st));
   flushSkin();
 }
 const isWheel = (id) => num(id) === DATA.wheel.id;
-const wheelLive = () => phase() === "open";
+const wheelLive = () => phase() === "open";   // cấp: zz_events Lucky kiểm lvDeny riêng (thông báo rõ)
 
 module.exports = { DATA, phase, gameDay, weekKey, bag, info, claimDay, claimTask, shopBuy, buyChoco, noteSpins, claimRaceMs, raceWeeks, raceWeek, raceMin, raceN, chocoCost, chocoInfo, goldCost,
-  claimMilestone, flushSkin, noteLogin, wheelRing,
+  claimMilestone, flushSkin, noteLogin, wheelRing, minLv, lvLock, lvDeny, tasksFor, taskLv,
   packOf, packPrice, packDrops, packDeny, notePack, seasonUsd, claimRecharge, pityCell, isWheel, wheelLive };
