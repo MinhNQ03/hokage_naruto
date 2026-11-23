@@ -105,7 +105,7 @@ const keyOf = (cells) => ((cells || []).find((c) => c.item_id === KEY_ITEM) || {
 
   const i0 = await info(A);
   const wk = (i0.week || {}).boss || {};
-  check((i0.diffs || []).length === 6, "Hub: 6 độ khó", (i0.diffs || []).length);
+  check((i0.diffs || []).length === 8, "Hub: 8 độ khó (J394)", (i0.diffs || []).length);
   const units = (i0.diffs || []).map((x) => (x.boss || []).map((u) => u.id).join("+"));
   check(units[4] === "16501+17001" && units[5] === "16501+16401+17001" && units[0] === wk.id + "+17001",
     "Hub: đội boss theo mức (1–4 boss tuần + Kaguya, 5 Kokuo + Kaguya, 6 Kokuo + Son Goku + Kaguya)", JSON.stringify(units));

@@ -49,8 +49,8 @@ const serverId = () => Number(S.getState().server_id) || Number(global.__server_
 // Boss tuần: 5 Vĩ thú CÓ SẴN trong ConfigData (guild_boss.js HERO_BASE), xoay theo tuần.
 const BOSS_NAMES = ["Shukaku", "Matatabi", "Isobu", "Son Goku", "Kokuo"];
 const BOSS_IDS = [16101, 16201, 16301, 16401, 16501];
-const MAX_DIFF = 6;   // J371: độ khó tối đa (1..6)
-const DIFFS_ALL = [1, 2, 3, 4, 5, 6];
+const MAX_DIFF = 8;   // J371: 1..6; J394: thêm 7/8
+const DIFFS_ALL = [1, 2, 3, 4, 5, 6, 7, 8];
 const DIFFS = DIFFS_ALL;   // danh sách độ khó theo tunable `diff_count`: xem diffList()
 const diffList = () => DIFFS_ALL.slice(0, Math.max(1, Math.min(MAX_DIFF, Math.round(T("diff_count")))));
 const capOf = () => Math.max(1, Math.min(5, Math.floor(T("slots")) || 5, Math.round(T("room_size")) || 5));
@@ -120,7 +120,9 @@ function kaguyaRec(like) {
 // Ngũ Vĩ + Tứ Vĩ + Kaguya. Thêm mức 7/8/9 (Lục/Thất/Bát Vĩ…) = thêm 1 dòng ở đây + id vào BOSS_IDS/BOSS_NAMES khi có
 // hero trong ConfigData + skeleton/texture; rồi MAX_DIFF + tunables diff_*_N. KHÔNG dùng Tam Vĩ 16301 trong đội cố
 // định: engine chỉ nhận 1 sát thương/đòn với nó (guild_boss.js J305).
-const DIFF_LINEUP = { 5: [16501], 6: [16501, 16401] };
+// J394 (người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s): mức 7 = Ngũ+Tứ+Nhị Vĩ+Kaguya,
+// mức 8 = Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya (đủ 5 ô engine; chưa có mô hình Lục/Thất Vĩ, vẫn bỏ Tam Vĩ).
+const DIFF_LINEUP = { 5: [16501], 6: [16501, 16401], 7: [16501, 16401, 16201], 8: [16501, 16401, 16201, 16101] };
 const beastName = (id) => BOSS_NAMES[BOSS_IDS.indexOf(Number(id))] || ("#" + id);
 function lineupOf(diff, t) {
   const fixed = DIFF_LINEUP[Math.floor(Number(diff) || 1)];

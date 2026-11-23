@@ -16,7 +16,7 @@ const silver = (o) => sum(o.cells, 1, 10420);
 const cellKey = (o) => JSON.stringify(o.cells);
 
 // (1) độ khó 1..6
-check(CB.diffList().length === 6 && CB.diffList().join("") === "123456", "1) diffList() = 1..6 (diff_count mặc định 6)", CB.diffList().join(","));
+check(CB.diffList().length === 8 && CB.diffList().join("") === "12345678", "1) diffList() = 1..8 (diff_count mặc định 8, J394)", CB.diffList().join(","));
 
 // (2) THẮNG 5 người, diff 5, tất cả đã thắng độ khó: quà y hệt nhau
 const win5 = CB.rulesOf({ win: true, diff: 5, bossHpPct: 100, rows: rowsOf(DMG, () => true) });
