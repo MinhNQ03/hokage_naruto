@@ -118,7 +118,9 @@ var GuildBossRewardsView = GuildBossPanel.extend({
     _info: null,
     _data: null,
     _tier: 1,
-    ctor: function(info) { this._info = info; this._tier = Math.max(1, Math.min(9, Number(info.tier) || 1)); this._super(); },
+    // J383: bảng quà server có N dòng (gb_rewards TIER_ROWS = 9), bậc ≥ N dùng dòng N ⇒ dòng cuối là "Bậc N trở lên".
+    // Trước đây chặn cứng 9 và ghi "Kokuo +1 - Bậc 9" khi Boss đang bậc 10 ⇒ người chơi tưởng sai bậc.
+    ctor: function(info) { this._info = info; this._bossTier = Math.max(1, Math.floor(Number(info.tier) || 1)); this._tier = this._bossTier; this._super(); },
 
     initLayer: function() {
         this._super();
@@ -129,6 +131,7 @@ var GuildBossRewardsView = GuildBossPanel.extend({
         GuildBossUtil.ask(this, SVRCMD.GuildBossRewards, [], function(d) {
             if (!d) { self.onClose(); return; }
             self._data = d;
+            self._tier = Math.min(self._tier, Math.max(1, d.tiers.length));
             self.setTab(0);
         });
     },
@@ -164,7 +167,8 @@ var GuildBossRewardsView = GuildBossPanel.extend({
             this._navLabel = NumUnit.initLabel(bg.x, ny, nav, 28, "", cc.color(255, 255, 255, 255), null, 0, 0, 0.5, 0.5);
         }
         this._nav.setVisible(true);
-        this._navLabel.setString(row.name + "  -  Bậc " + this._tier);
+        var nRows = d.tiers.length, last = this._tier >= nRows && nRows > 1;
+        this._navLabel.setString(last ? "Bậc " + nRows + " trở lên" + (this._bossTier > nRows ? " (đang bậc " + this._bossTier + ")" : "") : row.name + "  -  Bậc " + this._tier);
         var top = ny - 34, bottom = bg.y - bg.height / 2 + 24, sc = this._scrollArea(top, bottom, 6 * 72 + 100), ih = sc.getInnerContainerSize().height, y = ih - 44;
         var names = [["member", "Mọi người đã đánh"], ["top1", "Top 1 sát thương"], ["top2", "Top 2 sát thương"], ["top3", "Top 3 sát thương"], ["killer", "Người kết liễu"], ["killer_bonus", "Kết liễu + đóng góp từ " + (Math.round(Number(((this._info && this._info.rules) || {}).killer_bonus_share || 0.1) * 100)) + "% (thêm)"]];
         for (var i = 0; i < names.length; i++) y = this._group(sc, y, names[i][1], row[names[i][0]] || []);
