@@ -554,9 +554,10 @@ var CoBossHub = BaseLayer.extend({
         if (!bossPic && wk.boss) this.showArmature(wk.boss.id, 218, 250, 0.25);
         this.label(this.bossName(), 215, 172, 22, cc.color(255, 158, 130));
         this.label('BOSS TUẦN NÀY', 215, 154, 11, cc.color(214, 176, 146));
-        var anyFixed = false, dfs0 = d.diffs || [];
-        for (var fi = 0; fi < dfs0.length; fi++) if (dfs0[fi] && dfs0[fi].fixed) anyFixed = true;
-        if (anyFixed) this.label('Mức 5–6: đội boss riêng', 215, 140, 10, cc.color(176, 150, 128));
+        // J394: khoảng mức có đội boss riêng lấy từ server (mức 5–8), không ghi cứng.
+        var fx0 = 0, fx1 = 0, dfs0 = d.diffs || [];
+        for (var fi = 0; fi < dfs0.length; fi++) if (dfs0[fi] && dfs0[fi].fixed) { var fid = Number(dfs0[fi].id); if (!fx0 || fid < fx0) fx0 = fid; if (fid > fx1) fx1 = fid; }
+        if (fx0) this.label('Mức ' + fx0 + (fx1 > fx0 ? '–' + fx1 : '') + ': đội boss riêng', 215, 140, 10, cc.color(176, 150, 128));
         // Dải chân bảng: ninja cường hoá (trái) · chìa sắt + trợ giúp (giữa) — gọn trong khung.
         var sep = cc.DrawNode.create();
         sep.drawRect(cc.p(96, 118), cc.p(928, 118), cc.color(0, 0, 0, 0), 1, cc.color(120, 84, 44, 150));
