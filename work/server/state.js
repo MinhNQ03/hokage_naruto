@@ -155,6 +155,10 @@ function friendshipBonus(owner) {
         const cfg = itemCfg[Number(id)] || {};
         if (Number(cfg.quality) === 1) {
           if (vip < (Number(cfg.sell_price) || 0)) { got = false; break; }
+        } else if (LB_IDS.cfg(id)) {
+          // J366: khung/avatar ĐỘNG (901+) không nằm trong túi — sở hữu = misc.framesOwned/headsOwned.
+          const key = LB_IDS.ownedKey(id), own = (owner.misc && owner.misc[key]) || [];
+          if (!(Array.isArray(own) && own.map(Number).includes(Number(id)))) { got = false; break; }
         } else if (!((Number(items[id] || items[Number(id)]) || 0) > 0)) { got = false; break; }
       }
       if (got) level = 1;
@@ -205,8 +209,14 @@ function withFriendship(view, owner) {
   const v = beastBonus(view.hero_id, owner);
   const skin = skinBonus(view.hero_id, owner);
   const gb = guildBonus(owner);
-  if (!(b.hp || b.atk || b.mp || b.def || b.mp_def || gb.hp || gb.atk || gb.def || BEAST_KEYS.some((k) => v[k] || skin[k]))) return view;
+  // J366: skin ĐANG MẶC ⇒ client đổi mô hình trong trận (Hero.getModelId). Hệ thống Skin bật ⇒ LUÔN gửi, kể cả 0
+  // (client chỉ cập nhật khi có trường `skin`; thiếu thì tháo skin xong vẫn giữ mô hình cũ tới lúc đăng nhập lại).
+  // Tắt ⇒ không gửi (giữ nguyên dạng bản ghi cũ: t15e so RAM↔DB).
+  const skinOn = Number(TUNE.get('skin.enabled')) > 0;
+  const wear = skinOn ? (Number(require('./skin_store').record(owner, view.hero_id).wear) || 0) : 0;
+  if (!(b.hp || b.atk || b.mp || b.def || b.mp_def || gb.hp || gb.atk || gb.def || BEAST_KEYS.some((k) => v[k] || skin[k]))) return skinOn ? Object.assign({}, view, { skin: wear }) : view;
   const out = Object.assign({}, view);
+  if (skinOn) out.skin = wear;
   for (const k of Object.keys(b)) out[k] = (Number(out[k]) || 0) + b[k];
   for (const k of BEAST_KEYS) out[k] = (Number(out[k]) || 0) + v[k];
   for (const k of BEAST_KEYS) out[k] = (Number(out[k]) || 0) +

@@ -754,6 +754,8 @@ const CASES = [
 
 // ---------- (b) READ_ONLY: display commands, verified below (no state change, no error) ----------
 const READ_ONLY = [
+  // J366: Lễ Hội Tuyết Trắng — XmasInfo chỉ TÍNH (eff), không ghi misc.xmas.
+  "XmasInfo", "XmasRace",   // XmasRace: BXH tuần đọc DB (async), không ghi state
   // J360: bảng quà BXH (đọc rank_rewards, không ghi gì).
   "GetLbRewardTable",
   // J127: Đấu Trường Giới Hạn — 4 lệnh đọc (ArenaLimitedView.js) + bậc quà VIP đang hiển thị.
@@ -802,6 +804,14 @@ const READ_ONLY = [
 // battle replay, it only signs a session for a fight, or the state it moves lives inside another
 // module. Commands whose feature is simply missing MUST be errorOnly cases instead (review T1c3 mục 1).
 const EXEMPT = {
+  // J366 Lễ Hội Tuyết Trắng (handlers/zzz_xmas.js).
+  XmasClaimDay: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta (trừ Tất/KC/Chocolate, cấp quà, giới hạn) kiểm ở tests/t366_xmas_core.js",
+  XmasClaimTask: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta (trừ Tất/KC/Chocolate, cấp quà, giới hạn) kiểm ở tests/t366_xmas_core.js",
+  XmasShopBuy: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta (trừ Tất/KC/Chocolate, cấp quà, giới hạn) kiểm ở tests/t366_xmas_core.js",
+  XmasBuyChoco: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta (trừ Tất/KC/Chocolate, cấp quà, giới hạn) kiểm ở tests/t366_xmas_core.js",
+  XmasClaimRecharge: "xmas.enabled=0 mặc định ⇒ lỗi; delta mốc Tích Nạp kiểm ở tests/t366_xmas_core.js",
+  XmasClaimSpin: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta (trừ Tất/KC/Chocolate, cấp quà, giới hạn) kiểm ở tests/t366_xmas_core.js",
+  XmasRaceClaim: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta mốc Đua Tuyết (nhận 1 lần) kiểm ở tests/t366_xmas_core.js",
   // T174: cần nhân vật tạo TRƯỚC hôm nay trong tháng (created_at từ DB) + đã điểm danh hôm nay; tài khoản mới
   // của audit luôn 0 ngày lỡ ⇒ từ chối đúng luật. Delta vàng/quà kiểm ở tests/t174_signin_makeup.js (12 ca).
   SignInMakeup: "điểm danh bù: tài khoản mới không có ngày lỡ — delta kiểm ở tests/t174_signin_makeup.js",
@@ -925,7 +935,17 @@ const roName = (e) => (typeof e === "string" ? e : e.cmd);
 const roParams = (e) => (typeof e === "string" ? undefined : e.params);
 const roSet = new Set(READ_ONLY.map(roName));
 const exSet = new Set(Object.keys(EXEMPT));
-const all = Object.keys(handlers).sort();
+// --only <Prefix>: chỉ kiểm lệnh tên bắt đầu bằng Prefix (vd --only Xmas) — bỏ qua mọi nhóm/case khác (không sửa 63 lệnh cũ).
+const onlyIdx = process.argv.indexOf("--only"), ONLY = onlyIdx > 0 ? String(process.argv[onlyIdx + 1] || "") : "";
+if (ONLY) {
+  const keep = (n) => String(n).startsWith(ONLY), nm = (e) => (typeof e === "string" ? e : e.cmd);
+  for (let k = CASES.length - 1; k >= 0; k--) if (!keep(CASES[k].cmd)) CASES.splice(k, 1);
+  for (let k = READ_ONLY.length - 1; k >= 0; k--) if (!keep(nm(READ_ONLY[k]))) READ_ONLY.splice(k, 1);
+  for (const k of Object.keys(EXEMPT)) if (!keep(k)) delete EXEMPT[k];
+  for (const k of Object.keys(NOOP_OK)) if (!keep(k)) delete NOOP_OK[k];
+  console.log("--only " + ONLY + ": " + CASES.length + " case, " + READ_ONLY.length + " READ_ONLY (" + READ_ONLY.map(nm).join(",") + "), " + Object.keys(EXEMPT).length + " EXEMPT (" + Object.keys(EXEMPT).join(",") + ")");
+}
+const all = Object.keys(handlers).sort().filter((n) => !ONLY || n.startsWith(ONLY));
 for (const name of all) {
   const n = (caseCmds.has(name) ? 1 : 0) + (roSet.has(name) ? 1 : 0) + (exSet.has(name) ? 1 : 0);
   if (n === 0) fail(name + " — không thuộc nhóm nào (thêm case, READ_ONLY hoặc EXEMPT kèm lý do)");

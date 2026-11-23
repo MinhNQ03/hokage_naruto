@@ -1,0 +1,20 @@
+PROMPT GEMINI ĐỢT 3 — skin Haku + khung động Băng Vương
+Cách làm như cũ: chat Gemini (nên cùng chat cũ để giữ phong cách), dán NGUYÊN khối, tải về, đặt ĐÚNG tên, bỏ vào ~/Pictures/xmas_gemini/
+MẸO: đính kèm ảnh chân dung Haku gốc của game (chụp màn chọn ninja) rồi gõ thêm "giữ đúng khuôn mặt và kiểu tóc của nhân vật trong ảnh" để skin giống nhân vật trong game.
+
+===== 1. skin_haku_card.png  (ảnh trên thẻ skin, vuông) =====
+Mobile anime ninja game art, bright saturated cartoon style, thick clean outlines, cel shading, Christmas winter theme. Square bust portrait of a calm young ninja with long straight dark hair, gentle face, wearing a white winter haori with red trim and white fur collar, ice-blue snowflake patterns on the sleeves, a white hunter-ninja mask with red lines pushed to the side of the head, small ice crystals floating around, soft snowfall. Head and shoulders centered, looking slightly to the side. No text, no logo. No glow halo, no soft shadow. Isolated on a plain flat solid magenta background (#FF00FF), nothing else.
+
+===== 2. skin_haku_full.png  (dáng toàn thân, khung xem trước skin, dọc) =====
+Same character and same outfit as the square portrait you just made: full body standing pose, portrait 2:3, holding three ice senbon needles between fingers, the white winter haori with red trim and fur collar flowing slightly, ice crystals and snowflakes floating around the feet. Bright cartoon style, thick outlines. No text. No glow halo, no soft shadow. Isolated on a plain flat solid magenta background (#FF00FF), nothing else.
+
+===== 3. skin_haku_head.png  (avatar đầu, vuông nhỏ) =====
+Same character and outfit: a square close-up face icon for an avatar, head fills the square, white fur collar visible at the bottom, a few snowflakes. Thick outline, bright cartoon style. No text, no border frame. Isolated on a plain flat solid magenta background (#FF00FF), nothing else.
+
+===== 4. frame_904.png  (khung avatar ĐỘNG "Băng Vương", vuông, GIỮA TRỐNG) =====
+Mobile anime ninja game UI art, bright saturated cartoon style, thick clean outlines. A square avatar frame: a ring of jagged translucent ice-blue crystals forming a crown at the top, thin gold filigree edging, white frost and snow on the bottom edge, two small red holly berries at the lower corners, a small golden star on the crown. The CENTER is a large empty circle (about 60% of the width) filled with plain flat solid magenta (#FF00FF) — nothing inside it. No text. No glow halo, no light rays. Background outside the frame also plain flat solid magenta (#FF00FF).
+
+===== 5. set_xmas.png + set_bangvuong.png  (huy hiệu 2 bộ sưu tập Duyên, vuông nhỏ) — 2 ảnh =====
+Same art style: a square badge icon: two small avatar frames crossed and tied together with a red ribbon and a golden bell, warm festive colors. (lần 2 thay bằng: an ice crown above two crossed avatar frames, cold ice-blue with gold trim.) No text. No glow. Isolated on a plain flat solid magenta background (#FF00FF), nothing else.
+
+KHÔNG cần Gemini cho: hiệu ứng động của khung (mình dựng 9 khung hình lấp lánh từ ảnh tĩnh bằng code), tia sáng, hiệu ứng nút.

@@ -62,6 +62,7 @@ var FriendshipItemRender = ccui.Layout.extend({
         else{
 
             var bg = NumUnit.initImage(0, 0, FriendshipRes.friend_panel, this);
+            try { if(typeof LbReward !== "undefined") LbReward.ensure("frame", Number(this._hero_id_arr[0])); } catch(e) {} // J366: alias #item_90x cho khung động
             var texture = "#item_" + this._hero_id_arr[0] + ".png";
             var headImg = NumUnit.initImage(0, 65, texture, this);
             headImg.setScale(0.68);

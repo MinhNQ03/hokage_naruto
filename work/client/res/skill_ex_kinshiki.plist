@@ -103,6 +103,24 @@
             <key>textureRect</key><string>{{921,1},{90,90}}</string>
             <key>textureRotated</key><false/>
         </dict>
+        <key>skill_40191.jpg</key>
+        <dict>
+            <key>aliases</key><array/>
+            <key>spriteOffset</key><string>{0,0}</string>
+            <key>spriteSize</key><string>{90,90}</string>
+            <key>spriteSourceSize</key><string>{90,90}</string>
+            <key>textureRect</key><string>{{1,93},{90,90}}</string>
+            <key>textureRotated</key><false/>
+        </dict>
+        <key>skill_40192.jpg</key>
+        <dict>
+            <key>aliases</key><array/>
+            <key>spriteOffset</key><string>{0,0}</string>
+            <key>spriteSize</key><string>{90,90}</string>
+            <key>spriteSourceSize</key><string>{90,90}</string>
+            <key>textureRect</key><string>{{93,93},{90,90}}</string>
+            <key>textureRotated</key><false/>
+        </dict>
     </dict>
     <key>metadata</key>
     <dict>
@@ -110,7 +128,7 @@
         <key>pixelFormat</key><string>RGBA8888</string>
         <key>premultiplyAlpha</key><false/>
         <key>realTextureFileName</key><string>skill_ex_kinshiki.png</string>
-        <key>size</key><string>{1024,128}</string>
+        <key>size</key><string>{1024,256}</string>
         <key>textureFileName</key><string>skill_ex_kinshiki.png</string>
     </dict>
 </dict>

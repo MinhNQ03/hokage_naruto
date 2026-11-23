@@ -69,6 +69,9 @@ const DEFS = {
   "skin.collect_points.3": { def: 60, min: 0, max: 1000000, unit: "điểm", desc: "Điểm sở hữu skin Huyền thoại.", src: "T268_skin_design.md §2.2" },
   "skin.collect_points.4": { def: 80, min: 0, max: 1000000, unit: "điểm", desc: "Điểm sở hữu skin Giới hạn (sự kiện).", src: "T268_skin_design.md §2.2 + J268d" },
   "skin.collect_points.star": { def: 5, min: 0, max: 1000000, unit: "điểm/sao", desc: "Điểm sưu tầm thêm cho mỗi sao skin.", src: "J268d yêu cầu: mỗi sao thêm điểm sưu tầm" },
+  // J374: skin giới hạn (sự kiện) đã sở hữu cộng nhẹ cho cả đội — skin Haku Đêm Tuyết đáng mua cả khi không dùng Haku.
+  "skin.limited_aura_pct": { def: 1, min: 0, max: 10, step: 0.1, unit: "%/skin", desc: "Mỗi skin giới hạn (sự kiện) đã sở hữu cộng % HP/công cho MỌI ninja.", src: "J374 (người dùng 22/11: skin Haku phải có giá trị dù ít người dùng Haku)" },
+  "skin.limited_aura_cap": { def: 3, min: 0, max: 25, step: 0.1, unit: "%", desc: "Trần tổng % từ skin giới hạn.", src: "J374" },
   "skin.ranks.1.score": { def: 50, min: 1, max: 100000000, unit: "điểm", desc: "Ngưỡng Đồng.", src: "T268_skin_design.md §2.2" },
   "skin.ranks.1.pct": { def: 0.5, min: 0, max: 100, step: 0.1, unit: "%", desc: "Hạng Đồng cộng HP/atk/mp.", src: "T268_skin_design.md §2.2" },
   "skin.ranks.2.score": { def: 200, min: 1, max: 100000000, unit: "điểm", desc: "Ngưỡng Bạc.", src: "T268_skin_design.md §2.2" },
@@ -1594,6 +1597,43 @@ const DEFS = {
   // ===== J339 — HIỆU ỨNG MÙA CHO LÀNG (work/client/src/modules/season/SeasonFx.js) ==============
   // Người dùng 19/11: sắp Giáng sinh ⇒ làng có tuyết trắng rơi. Một bộ công tắc dùng lại cho mùa sau.
   // Client đọc qua RuleVars: season_theme (đã tính theo khung ngày), season_density, season_overlay.
+  // J366 Lễ Hội Tuyết Trắng (xmas.js, data/xmas_2026.json). Ngày theo NGÀY GAME (đổi lúc reset_hour = 05:00).
+  "xmas.enabled": {
+    def: 0, min: 0, max: 1, unit: "0/1",
+    desc: "Bật Lễ Hội Tuyết Trắng (Giáng sinh). 0 = ẩn hoàn toàn. Bật xong mới tính pha theo xmas.from/to/shop_end.",
+    src: "J366 — PLAN.md v2 (người dùng 21-22/11)",
+    warn: null,
+  },
+  "xmas.from": {
+    def: 20261212, min: 0, max: 99991231, unit: "YYYYMMDD",
+    desc: "Ngày MỞ Lễ Hội (từ 05:00). Trước ngày này: chỉ xem trước (teaser), không nhận/đổi được.",
+    src: "J364 quyết định 21/11: mở thứ Bảy 12/12",
+    warn: null,
+  },
+  "xmas.to": {
+    def: 20270103, min: 0, max: 99991231, unit: "YYYYMMDD",
+    desc: "Ngày CUỐI còn hoạt động (lịch, nhiệm vụ, vòng quay, mua Chocolate) — hết lúc 05:00 hôm sau.",
+    src: "J364 PLAN.md mục 3",
+    warn: null,
+  },
+  "xmas.shop_end": {
+    def: 20270105, min: 0, max: 99991231, unit: "YYYYMMDD",
+    desc: "Tiệm Tất + nhận mốc vòng quay ĐÓNG lúc 05:00 ngày này (cho tiêu nốt Tất dư sau xmas.to).",
+    src: "J364 PLAN.md mục 3",
+    warn: null,
+  },
+  "xmas.choco_sell": {
+    def: 1, min: 0, max: 1, unit: "0/1",
+    desc: "Công tắc bán Chocolate (vé Vòng Quay Giáng Sinh) bằng KC. 0 = ngừng bán. Giá + trần/ngày theo thang bậc choco_kc_ladder trong data/xmas_2026.json (50 KC ×3 viên đầu, 120 tới viên 10, 200 tới 20, 500 tới 50, 1.000 tới 100; trần 100/ngày).",
+    src: "J366 — thang giá thay giá phẳng xmas.choco_kc/choco_daily (J364); số liệu prod 22/11",
+    warn: null,
+  },
+  "xmas.choco_gold_sell": {
+    def: 1, min: 0, max: 1, unit: "0/1",
+    desc: "Công tắc bán Chocolate bằng VÀNG (đếm riêng với KC). 0 = ngừng bán. Thang choco_gold_ladder: 2tr vàng ×5 viên đầu, 5tr tới 10, 10tr tới 20; trần 20/ngày.",
+    src: "J366 — hố rút vàng cho người nhiều vàng (prod: top có 2–4,5 tỉ vàng)",
+    warn: null,
+  },
   "season.theme": {
     def: 0, min: 0, max: 2, unit: "0/1/2",
     desc: "Hiệu ứng mùa ở làng: 0 = TẮT (mặc định), 1 = Giáng sinh (tuyết trắng rơi), 2 = Tết (cánh hoa mai/đào rơi). Ngoài khung season.from-season.to thì server coi như 0.",

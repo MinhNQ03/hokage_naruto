@@ -103,6 +103,7 @@ const luckyName = (id) => {
 // File là JSON riêng, KHÔNG nhét vào events.json: events_schema giới hạn 10 phần thưởng một sự kiện
 // (events_schema.js:283) và không có trường giá/trọng số ⇒ 36 ô không vừa schema sự kiện.
 const LUCKY = require("../data/lucky_wheels.json");
+const XMAS = require("../xmas");
 const LUCKY_RINGS = (LUCKY.rings || []).filter((r) => Array.isArray(r.cells) && r.cells.length);
 const LUCKY_DISCOUNT = Math.min(100, Math.max(1, Number(LUCKY.discount_x10) || 100)); // 90 = "10%off"
 const luckyRing = (tab) => LUCKY_RINGS.find((r) => Number(r.tab) === Number(tab)) || null;
@@ -408,7 +409,20 @@ module.exports = {
   // hoat_dong.md mục "1. Thẻ và kind" #6). Ảnh game thật là MỘT màn có 3 tab trái (Vật phẩm/Medal, Vàng,
   // KC) ⇒ mỗi vòng quay trả cả 3 vòng của data/lucky_wheels.json; giá/ô/trọng số nằm ở file đó, không
   // bịa ở đây. KHÔNG trả map rỗng vì như vậy là tắt tính năng đang chạy.
-  LuckyInfo: () => {
+  LuckyInfo: (params = []) => {
+    // J366: vòng quay Giáng sinh KHÔNG nằm trong events.json (để không chiếm icon vòng quay ở làng) — màn
+    // Lễ Hội gọi `LuckyInfo [id vòng Giáng sinh]` và chỉ nhận đúng vòng đó, chỉ tab vật phẩm (Chocolate).
+    const reqId = Number((params || [])[0]) || 0;
+    if (XMAS.isWheel(reqId)) {
+      const ring = XMAS.wheelRing();
+      const basic = { id: reqId, name: ring.name, descble: "Mỗi lượt quay tốn 1 Chocolate.$" + XMAS.DATA.wheel.rule,
+        gold_enable: 0, stone_enable: 0, item_enable: 1, gold_cost: 0, stone_cost: 0,
+        item_id: ring.cost.item_id, item_amount: ring.cost.amount, gold_limit: 0, stone_limit: 0,
+        item_limit: Number(LUCKY_LIMITS.item) || 999999 };
+      const pool = ring.cells.map((c, i) => ({ seq: 300 + i, lucky_type: 3, item_type: Number(c.item_type) || 1,
+        item_id: Number(c.item_id) || 0, item_amount: Number(c.amount) || 1, weight: Math.max(1, Number(c.weight) || 1) }));
+      return { luckys: { [reqId]: basic }, items: { [reqId]: pool } };
+    }
     // Tên biến tránh chữ `items` trần: reward_audit quét tĩnh coi `items[...] = ...` là handler tự ghi túi.
     const wheelBasicById = {}, wheelPoolById = {};
     for (const id of ACT.LOTTERY_IDS) {
@@ -433,8 +447,15 @@ module.exports = {
     const wheelId = Number(params[0]);
     const tab = Number(params[1]);
     const count = Math.max(1, Math.min(10, Number(params[2]) || 1));
-    const ring = luckyRing(tab);
-    const pool = luckyItems.filter((x) => x.lucky_type === tab);
+    // J366: vòng Giáng sinh = bể ô + giá RIÊNG (xmas_2026.json), chỉ tab 3, chỉ khi Lễ Hội đang mở.
+    const xmasWheel = XMAS.isWheel(wheelId);
+    if (xmasWheel && !XMAS.wheelLive()) return E.invalidMsg("Vòng Quay Giáng Sinh đã đóng");
+    if (xmasWheel && tab !== 3) return E.lotteryMissing();
+    const ring = xmasWheel ? XMAS.wheelRing() : luckyRing(tab);
+    const pool = xmasWheel
+      ? ring.cells.map((c, i) => ({ seq: 300 + i, lucky_type: 3, item_type: Number(c.item_type) || 1,
+          item_id: Number(c.item_id) || 0, item_amount: Number(c.amount) || 1, weight: Math.max(1, Number(c.weight) || 1) }))
+      : luckyItems.filter((x) => x.lucky_type === tab);
     if (!ring || !pool.length) return E.lotteryMissing();
     const field = LUCKY_TAB_FIELD[tab];
     const used = luckyUsed(wheelId);            // bộ đếm của ĐÚNG vòng quay client đang mở
@@ -460,14 +481,18 @@ module.exports = {
       for (const x of pool) { r -= Number(x.weight) || 1; if (r < 0) return x; }
       return pool[pool.length - 1];
     };
-    const logs = [];
+    const logs = [], wonRows = [];
     for (let i = 0; i < count; i++) {
-      const won = pick();
+      // J366: bảo hiểm vòng Giáng sinh — lượt thứ 50, 100… chắc chắn ra ô lớn (đếm trước noteSpins).
+      const forced = xmasWheel ? XMAS.pityCell(i) : -1;
+      const won = forced >= 0 && pool[forced] ? pool[forced] : pick();
       grant([{ type: won.item_type, item_id: won.item_id, amount: won.item_amount }]);
       const log = { seq: won.seq, player_name: String(S.attr.team_name || ""), item: won.item_id };
       logs.push(log);
       luckyLogs().push(log);
+      if (xmasWheel) wonRows.push({ type: won.item_type, item_id: won.item_id, amount: won.item_amount });
     }
+    if (xmasWheel) XMAS.noteSpins(count, wonRows);
     return { logs };
   },
 

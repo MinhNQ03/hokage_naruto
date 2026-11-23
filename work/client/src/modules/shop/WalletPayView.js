@@ -151,6 +151,7 @@ var WalletPayView = BaseLayer.extend({
         var lockContent = function(box) { box.setString(content); };
         edit.setDelegate({editBoxTextChanged: lockContent, editBoxEditingDidEnd: lockContent});
         bg.addChild(edit, 3);
+        this._edit = edit;
 
         if (!WalletClipboard.supported()) {
             // iOS (và Android native không có ClipHelper): không có clipboard ⇒ chỉ đường chạm-giữ.
@@ -252,6 +253,16 @@ var WalletPayView = BaseLayer.extend({
     },
 
     onExit: function() {
+        // J366: bản web — ô nội dung chuyển khoản là phần tử HTML đè trên canvas; gỡ chắc chắn khi đóng
+        // (ảnh kiểm thấy chữ "NR… S3" còn nổi trên màn Lễ Hội sau khi đóng popup nạp).
+        try {
+            var e = this._edit; this._edit = null;
+            if (e && cc.sys.isNative !== true) {
+                e.setVisible(false);
+                var d = e._domInputSprite && e._domInputSprite.dom;
+                if (d && d.parentNode) d.parentNode.removeChild(d);
+            }
+        } catch (err) {}
         this._alive = false;
         this._qrSprite = null;
         this._qrSpot = null;

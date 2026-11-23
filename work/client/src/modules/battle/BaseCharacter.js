@@ -261,7 +261,7 @@ var BaseCharacter = cc.Sprite.extend({
             this.setCascadeColorEnabled(true);
             this.setCascadeOpacityEnabled(true);
 
-            var modelId = Hero.getHeroAwakenIconId(this.data.hero)
+            var modelId = Hero.getModelId(this.data.hero)
             var dragonBonesNode = DragonBonesNode.create("skeleton_" + modelId, "texture_" + modelId, "character_" + modelId);
             // J365b: thiếu model thức tỉnh ⇒ thử model gốc
             if (!dragonBonesNode && String(modelId) !== String(this.data.hero.config.icon)) {

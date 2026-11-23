@@ -928,6 +928,8 @@ var Hero = cc.Class.extend({
         {
             this.quality = Config.heroQuality[data.quality][data.hero_id];
         }
+        // J366: skin đang mặc (server gửi `skin` khi hệ thống Skin bật) ⇒ mô hình trong trận (Hero.getModelId).
+        if (data.skin !== undefined) this.skinWear = Number(data.skin) || 0;
 
         if (data.bagate_level)
         {
@@ -1025,6 +1027,26 @@ Hero.getHeroAwakenIconId = function(hero) {
         icon_id = (parseInt(hero.config.icon) + 1).toString();
     }
     return icon_id;
+};
+
+// J366: mã MÔ HÌNH trong trận = mã thức tỉnh + hậu tố skin nếu có bộ hình skin (res/character/*_<id>s<skin>).
+// KHÔNG gộp vào getHeroAwakenIconId: hàm đó còn làm tên icon đầu (#head_<id>.jpg) ở >80 chỗ.
+Hero.SKIN_MODELS = { "10190s1": 1, "10191s1": 1 };
+Hero.getModelId = function(hero) {
+    var id = Hero.getHeroAwakenIconId(hero);
+    var w = hero && Number(hero.skinWear);
+    return (w && Hero.SKIN_MODELS[id + "s" + w]) ? id + "s" + w : id;
+};
+
+// J366: hiệu ứng chiêu của skin (res/character/*_effect_<id>s<skin>): chỉ id có trong bảng này mới đổi; thiếu ⇒ giữ id gốc.
+Hero.SKIN_HIT_SNOW = { "10190s1": 1, "10191s1": 1 };   // J366: skin có tuyết rơi khi đòn trúng (SkinHitSnow)
+Hero.SKIN_FX = { "1036s1": 1, "1037s1": 1, "1038s1": 1, "1048s1": 1 };
+Hero.getSkinFxId = function(hero, fxId) {
+    try {
+        var w = hero && Number(hero.skinWear);
+        if (w && fxId && Hero.SKIN_FX[fxId + "s" + w]) return fxId + "s" + w;
+    } catch (e) { }
+    return fxId;
 };
 
 Hero.getIconByHeroIdNQuality = function(heroId, quality) {

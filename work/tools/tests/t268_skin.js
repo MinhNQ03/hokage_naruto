@@ -97,7 +97,7 @@ async function units() {
       try{
         a.items={}; a.misc.skins={};
         // Tách thưởng HẠNG sưu tầm (cộng vào hp/atk/mp) để chỉ đo đúng phần skin × sao.
-        const pure=()=>{const c=store.collection(a),b=store.bonus(id,a,q);return{hp:b.hp-c.rank_bonus,atk:b.atk-c.rank_bonus};};
+        const pure=()=>{const c=store.collection(a),b=store.bonus(id,a,q),x=c.rank_bonus+(c.limited_aura||0);return{hp:b.hp-x,atk:b.atk-x};}; // J374: tách cả cộng toàn đội của skin giới hạn
         assert.strictEqual(store.giveSkin(id,sid),true,'nhận skin lần đầu');
         near(pure().hp,4,'1 sao (×1,0)');
         assert(store.giveSkin(id,sid)); near(pure().hp,4*1.2,'2 sao (×1,2)');
@@ -186,7 +186,7 @@ async function units() {
       for(const k of ['hp',main,'def','mp_def'])near(b[k],original('skin.cap_pct'),'trần '+k);
       near(b.cri,original('skin.cri_cap'),'trần cri'); near(b.mp_cri,original('skin.cri_cap'),'trần mp_cri');
     });
-    test('wear changes appearance only; signature pushes Hero',()=>{const before=S.withFriendship(base,a);const r=H.SkinWear({hero_id:id,skin_id:91000});assert(!r.error);assert.equal(r.wear,91000);assert.deepEqual(S.withFriendship(base,a),before);assert(H.SkinWear({hero_id:id,skin_id:999999}).error);});
+    test('wear changes appearance only; signature pushes Hero',()=>{const before=S.withFriendship(base,a);const r=H.SkinWear({hero_id:id,skin_id:91000});assert(!r.error);assert.equal(r.wear,91000);const after=Object.assign({},S.withFriendship(base,a));/* J366: mặc skin chỉ thêm trường ngoại hình `skin` (mô hình trong trận) khi Skin bật — chỉ số giữ nguyên */if(after.skin!==undefined){assert.equal(after.skin,91000);delete after.skin;}const bef=Object.assign({},before);delete bef.skin;assert.deepEqual(after,bef);assert(H.SkinWear({hero_id:id,skin_id:999999}).error);});
     test('snapshot uses owner A, not current B, power matches independent snapshot',()=>{const b=owner();S.setState(b);const aa=SNAP.snapshotTeam([base],[],a)[0],bb=SNAP.snapshotTeam([base],[],b)[0];assert(aa.hp>bb.hp);assert.equal(aa.fight_value,SNAP.power(aa));assert.equal(bb.fight_value,SNAP.power(bb));assert.deepEqual(SNAP.snapshotTeam([aa],null)[0],aa);S.setState(a);});
     test('skin percent uses base before friendship and beast flat additions',()=>{
       const beast=S.CONFIG.beast.find(r=>r.hp>0); assert(beast);a.misc.beasts={[id]:[{beast_id:beast.id,lv:beast.level}]};

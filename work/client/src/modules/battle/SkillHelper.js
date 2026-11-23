@@ -35,6 +35,7 @@ var SkillHelper = cc.Class.extend({
      * @param action
      */
     playFlyEffect: function(skillEffectInfo, character, action) {
+        skillEffectInfo = this.skinFxInfo(skillEffectInfo, character); // J366: skin ⇒ hiệu ứng riêng
         //飞行特效
         if (skillEffectInfo.fly_effect_id)
         {
@@ -1202,6 +1203,11 @@ var SkillHelper = cc.Class.extend({
      * @param character
      */
     playHurtEffect: function(skillEffectInfo, character, action) {
+        // J366: hiệu ứng trúng đòn theo NGƯỜI RA CHIÊU (character ở đây là mục tiêu)
+        try {
+            var casterId = action && action.actor && action.actor.id;
+            if (casterId) skillEffectInfo = this.skinFxInfo(skillEffectInfo, FightDataManager.instance().getCharacterById(casterId));
+        } catch (e) { }
         var i = 1;
         var curScene = cc.director.getRunningScene();
         if (!(curScene instanceof FightScene || curScene instanceof ReplayScene)) return;
@@ -1217,6 +1223,14 @@ var SkillHelper = cc.Class.extend({
             }
         }
         while (i++);
+        // J366: skin Haku ⇒ tuyết rơi tại mục tiêu
+        try {
+            var cid2 = action && action.actor && action.actor.id;
+            if (cid2 && typeof SkinHitSnow !== "undefined" && action.target) {
+                var tp = action.target.getCurPosition();
+                SkinHitSnow.burst(FightDataManager.instance().getCharacterById(cid2), action.target, tp);
+            }
+        } catch (e) { }
     },
 
     /**
@@ -1336,7 +1350,43 @@ var SkillHelper = cc.Class.extend({
      * @param prefix
      * @returns {*|dragonBones.Armature}
      */
+    /**
+     * J366: người ra chiêu mặc skin có bộ hiệu ứng riêng (Hero.SKIN_FX) ⇒ bản sao skillEffectInfo với id "<id>s<skin>".
+     * Mọi lỗi/thiếu dữ liệu ⇒ trả nguyên bản gốc.
+     */
+    skinFxInfo: function(info, caster) {
+        try {
+            var hero = caster && caster.data && caster.data.hero;
+            if (!info || !hero || !hero.skinWear || typeof Hero.getSkinFxId !== "function") return info;
+            var keys = ["fly_effect_id", "hurt_id_1", "hurt_id_2", "caster_effect_id"], out = null;
+            for (var i = 0; i < keys.length; i++) {
+                var v = info[keys[i]], m = v ? Hero.getSkinFxId(hero, v) : v;
+                if (m !== v) {
+                    if (!out) { out = {}; for (var k in info) out[k] = info[k]; }
+                    out[keys[i]] = m;
+                }
+            }
+            return out || info;
+        } catch (e) { return info; }
+    },
+
     getArmatureAnimation: function(effectId, prefix) {
+        if (typeof effectId === "string" && /^\d+s\d+$/.test(effectId)) {
+            // id skin: thiếu file/nạp lỗi ⇒ lùi về hiệu ứng gốc
+            var sk = null;
+            try { sk = DragonBonesNode.create("skeleton_" + prefix + "_" + effectId, "texture_" + prefix + "_" + effectId, prefix + "_" + effectId, prefix + "_" + effectId); } catch (e) { sk = null; }
+            if (sk) return sk;
+            // J366: trận không nạp sẵn bộ s<skin> (NumUnit preload chỉ biết id gốc) ⇒ nạp nền để lần ra chiêu sau dùng hiệu ứng skin
+            try {
+                var base = "res/character/", stem = prefix + "_" + effectId;
+                if (!SkillHelper._skinFxLoading) SkillHelper._skinFxLoading = {};
+                if (!SkillHelper._skinFxLoading[stem] && cc.loader && cc.loader.load) {
+                    SkillHelper._skinFxLoading[stem] = 1;
+                    cc.loader.load([base + "skeleton_" + stem + ".json", base + "texture_" + stem + ".json", base + "texture_" + stem + ".png"], function() { });
+                }
+            } catch (e1) { }
+            effectId = effectId.replace(/s\d+$/, "");
+        }
         return DragonBonesNode.create("skeleton_" + prefix + "_" + effectId, "texture_" + prefix + "_" + effectId, prefix + "_" + effectId, prefix + "_" + effectId);
     }
 

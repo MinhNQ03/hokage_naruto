@@ -1448,7 +1448,7 @@ NumUnit.prepareLoadingRes = function(bmlist) {
 
     for (i in heros)
     {
-        var heroIcon = Hero.getHeroAwakenIconId(heros[i].hero);
+        var heroIcon = Hero.getModelId(heros[i].hero);   // J366: skin trong trận
         if (heroIcons.indexOf(heroIcon) < 0)
         {
             heroIcons.push(heroIcon);
@@ -1562,6 +1562,16 @@ NumUnit.prepareLoadingRes = function(bmlist) {
         loadRes.push("res/character/texture_" + heroIcons[i] + ".png");
         loadRes.push("res/character/skeleton_" + heroIcons[i] + ".json");
     }
+    // J366: có ninja mặc skin (mô hình "<id>s<n>") ⇒ nạp sẵn hiệu ứng chiêu theo skin (Hero.SKIN_FX),
+    // không thì lần tung chiêu đầu chưa có file và rơi về hiệu ứng gốc. Hiện chỉ 4 tệp của Haku.
+    try {
+        var skinned = false;
+        for (i in heroIcons) if (String(heroIcons[i]).indexOf("s") > 0) skinned = true;
+        if (skinned && Hero.SKIN_HIT_SNOW) { loadRes.push("res/xmas/snow_flake.png"); loadRes.push("res/xmas/snow_dot.png"); }
+        if (skinned && typeof Hero !== "undefined" && Hero.SKIN_FX) {
+            for (var fx in Hero.SKIN_FX) if (heroSkillEffects.indexOf(fx) < 0) heroSkillEffects.push(fx);
+        }
+    } catch (e) {}
     for (i in heroSkillEffects)
     {
         loadRes.push("res/character/texture_effect_" + heroSkillEffects[i] + ".json");

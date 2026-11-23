@@ -124,6 +124,16 @@ function heroBad(h) {
 
 // Mỗi hàm trả về danh sách lỗi (rỗng = đạt). ctx = { me, heroes, attr }.
 const RULES = {
+  // J366: tài khoản mới + Lễ Hội tắt (mặc định) ⇒ chỉ {phase:"off"}; bật thì chưa nhận ô/nhiệm vụ/mốc nào.
+  XmasInfo: (d) => {
+    if (d.phase === "off") return [];
+    const bad = [];
+    for (const c of d.calendar || []) if (c.state === 2) bad.push(`ô lịch ${c.day} đã nhận`);
+    for (const t of d.tasks || []) if (t.state === 2) bad.push(`nhiệm vụ ${t.id} đã nhận`);
+    if (Number(d.earned) || Number((d.wheel || {}).spins)) bad.push(`earned=${d.earned} spins=${(d.wheel || {}).spins}`);
+    for (const w of ((d.race_me || {}).weeks) || []) if (Number(w.spins) || (w.ms || []).some((m) => m.state)) bad.push(`Đua Tuyết tuần ${w.key} đã có điểm/mốc`);
+    return bad;
+  },
   PlayerInfo: (d, ctx) => {
     const a = d.player_attr || {};
     const want = {
@@ -431,6 +441,7 @@ function receivedBad(d) {
 const NOT_OWN = {
   "trạng thái Đấu Trường Giới Hạn của chính người chơi (tài khoản mới chưa đấu, mua lượt, xoá CD)": ["LimitedArenaInfo"],
   "dữ liệu NPC/đối thủ hoặc bảng xếp hạng (không phải state của tài khoản mới)": [
+    "XmasRace",   // J366: BXH tuần Đua Tuyết (người khác + quà hạng chung server)
     "GetLbRewardTable",   // J360: bảng quà BXH chung server
     "LimitedArenaOpponents", "LimitedArenaRank", "LimitedArenaHistory", "LimitedArenaPlayerInfo",
     "ArenaFightHistory", "ArenaFightHistoryInfo", "MatchFighters",

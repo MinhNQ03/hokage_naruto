@@ -35,6 +35,7 @@ var FriendshipLookItemFrame = ccui.Layout.extend({
         }
 
         var icon = this._obj;
+        try { if(typeof LbReward !== "undefined") LbReward.ensure("frame", Number(icon)); } catch(e) {} // J366: alias #item_90x cho khung động
         var texture = "#item_" + icon + ".png";
         var npc_btn = NumUnit.initImage(0, 0, texture, this);
         npc_btn.setScale(0.85)

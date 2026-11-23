@@ -53,7 +53,18 @@ function collection(owner) {
     if (score >= threshold) { rank = names[i - 1]; rank_bonus = value('ranks.' + i + '.pct'); }
     else { next_rank_score = threshold; break; }
   }
-  return { score, rank, next_rank_score, rank_bonus };
+  // J374: skin GIỚI HẠN (rarity 4, skin sự kiện) đã sở hữu cộng thêm skin.limited_aura_pct% HP/công cho MỌI ninja
+  // (kể cả ninja không mặc/không có skin), trần skin.limited_aura_cap — để skin sự kiện có giá trị cả khi
+  // người chơi không xếp ninja đó vào đội. Vẫn nằm trong trần chung skin.cap_pct ở bonus().
+  let limited = 0;
+  for (const id of Object.keys(owner && owner.misc && owner.misc.skins || {})) {
+    for (const sid of record(owner, id).owned) {
+      const skin = rows.find(s => s.enabled && Number(s.hero_id) === Number(id) && s.skin_id === sid);
+      if (skin && Number(skin.rarity) === 4) limited += 1;
+    }
+  }
+  const limited_aura = Math.min(limited * num(value('limited_aura_pct')), num(value('limited_aura_cap')));
+  return { score, rank, next_rank_score, rank_bonus, limited_aura };
 }
 // Tổng %/điểm skin của MỘT ninja: Skin Mặc định theo bậc + mọi skin đã mở (× sao) + thưởng hạng sưu tầm,
 // mỗi chỉ số bị chặn ở skin.cap_pct (chí mạng: skin.cri_cap điểm). Trả % (không phải hệ số).
@@ -69,7 +80,7 @@ function bonus(heroId, owner, q) {
     for (const k of KEYS) b[k] += one[k];
   }
   const c = collection(owner);
-  for (const k of ['hp', 'atk', 'mp']) b[k] += num(c.rank_bonus);
+  for (const k of ['hp', 'atk', 'mp']) b[k] += num(c.rank_bonus) + num(c.limited_aura);
   const cap = num(value('cap_pct')), criCap = num(value('cri_cap'));
   for (const k of KEYS) b[k] = Math.min(b[k], k === 'cri' || k === 'mp_cri' ? criCap : cap);
   return b;

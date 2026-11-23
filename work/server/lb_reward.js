@@ -262,5 +262,5 @@ function owns(st, id) {
 // Khung động dùng dải 901..999 (client LbReward.CFG: 901/902/903...), avatar động 9001+.
 const isLbId = (id) => IDS.isLbId(id);
 
-module.exports = { due, owns, isLbId, applyHold, periodIdx, settleServer, napRankOf, napRewardItems, TOP_NAP_N,
+module.exports = { due, owns, isLbId, applyHold, mutateChar, periodIdx, settleServer, napRankOf, napRewardItems, TOP_NAP_N,
   FRAME_NAP, FRAME_SRV, FRAME_TOP, HEAD_NARUTO, HEAD_SASUKE, HEAD_ITACHI, HEAD_KURAMA };

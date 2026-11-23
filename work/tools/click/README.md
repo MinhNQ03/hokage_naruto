@@ -1,3 +1,15 @@
+## Waydroid nhanh
+
+Kiểm tính năng trên app native (Waydroid) bằng MỘT lệnh, không dò lại từng bước:
+
+    bash tools/native/wd_check.sh --preset xmas            # Lễ Hội: làng + icon + 6 tab (~100s; trận đánh chưa tự động hoá)
+    bash tools/native/wd_check.sh --hotfix --preset xmas   # sau khi sửa client: phát lớp đè + pm clear + đăng nhập lại
+    bash tools/native/wd_check.sh --tunables k=v,k=v --tap tên:x,y[:giây] ...   # việc khác: tunable + chạm tuỳ ý
+
+Giữ dữ liệu (mock chạy lại, KHÔNG `waydroid.sh up` vì nó xoá schema; chỉ `--fresh` mới dựng lại). Ảnh + soi logcat
+(SIGSEGV = CRASH, lỗi JS = JSERR) vào `tools/reports/wd/<giờ>/`; thoát 0 sạch / 1 lỗi JS / 2 crash. Tài khoản wdtest/wdpass123.
+Tắt mock sau khi xong: `bash tools/native/waydroid.sh down`.
+
 # Bộ công cụ CLICK KIỂM (`work/tools/click/`)
 
 Dùng cho **Verify mode** của skill `ninja-playtest`: dựng TRẠNG THÁI bằng script, MỞ THẲNG màn cần kiểm,

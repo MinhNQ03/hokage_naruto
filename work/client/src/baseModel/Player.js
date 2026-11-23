@@ -27,6 +27,9 @@ var LbReward = {
         // `fit` = cạnh lớn của ảnh khung (ô Đổi khung dùng khi sprite chưa kịp có kích thước).
         f903: {kind: "frame", id: 903, prefix: "lbf_n800_", n: 9, dt: 0.16, alias: "item_903.png", hole: [123, 103], off: [2, -25], mini: "lbm_n800_", name: "TOP NẠP", board: "Nạp", what: "khung", fit: 238,
             tip: "Nạp đủ $800 trong sự kiện Nạp Mỗi Ngày để mở VĨNH VIỄN khung này."},
+        // J366: khung 904 "Khung Băng Vương" (sự kiện Lễ Hội Tuyết Trắng) — 9 khung lấp lánh, lỗ 104x102 lệch tâm (tools/xmas/frame904.py).
+        f904: {kind: "frame", id: 904, prefix: "lbf_ice_", n: 9, dt: 0.16, alias: "item_904.png", hole: [104, 102], off: [-0.5, -11.5], mini: "lbm_ice_", name: "Khung Băng Vương", board: "Sự kiện", what: "khung", fit: 176,
+            tip: "Phần thưởng Lễ Hội Tuyết Trắng."},
         h9001: {kind: "head", id: 9001, prefix: "lba_naruto_", n: 12, dt: 0.1, alias: "head_9001.jpg", name: "Avatar Naruto", board: "Lực chiến", what: "avatar"},
         // J285: avatar động TOP 1 BXH Nạp (server lb_owned.heads khi lbReward.nap).
         h9004: {kind: "head", id: 9004, prefix: "lba_kurama_", n: 9, dt: 0.14, alias: "head_9004.jpg", name: "Avatar Naruto Cửu Vĩ", board: "Nạp", what: "avatar"},

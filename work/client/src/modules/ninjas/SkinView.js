@@ -30,7 +30,7 @@ var SkinView = BaseLayer.extend({
         });
     },
     art: function(name, x, top, width, height, parent) {
-        var sprite = cc.Sprite.create("#" + name);
+        var sprite = cc.Sprite.create(/^res\//.test(name) ? name : "#" + name);   // "res/..." = file rời (skin sự kiện), còn lại = frame atlas
         sprite.setAnchorPoint(0, 1);
         sprite.setPosition(x, 1024 - top);
         sprite.setScaleX(width / sprite.width);
@@ -189,7 +189,7 @@ var SkinView = BaseLayer.extend({
         } catch (e) { /* thiếu API vẽ ⇒ bỏ hoa văn, chữ vẫn đúng chỗ */ }
     },
     addIdle: function() {
-        var self = this, icon = Hero.getHeroAwakenIconId(this._hero);
+        var self = this, icon = Hero.getModelId(this._hero);
         cc.loader.load(["res/character/skeleton_"+icon+".json","res/character/texture_"+icon+".json","res/character/texture_"+icon+".png"],function(error) {
             if (self._closed || error) return;
             // [0] hình lớn trong khung xem trước bên trái; [1] hình nhỏ đứng trong thẻ 1 (che chỗ khoá chín của frame).
@@ -416,8 +416,11 @@ var SkinView = BaseLayer.extend({
         this.fitText(this._info1, 26, 360);
         this._info2.setString("Đá Skin: " + info.stone + (info.next_cost == null ? " (tối đa)" : " / cần " + info.next_cost));
         this.fitText(this._info2, 26, 360);
+        // J374: hạng sưu tầm + skin giới hạn cộng cho MỌI ninja ⇒ ghi rõ "+x% toàn đội".
+        var teamPct = (Number(collect.rank_bonus) || 0) + (Number(collect.limited_aura) || 0);
         this._info3.setString("Sưu tầm: " + (collect.score || 0) + " điểm · Hạng " + (collect.rank || "chưa có") +
-            (collect.next_rank_score ? " (" + (collect.score || 0) + "/" + collect.next_rank_score + ")" : ""));
+            (collect.next_rank_score ? " (" + (collect.score || 0) + "/" + collect.next_rank_score + ")" : "") +
+            (teamPct > 0 ? " · +" + (Math.round(teamPct * 10) / 10) + "% toàn đội" : ""));
         this.fitText(this._info3, 22, 360);
         var canUp = !this._busy && info.enabled === true && lv < maxLv && info.next_cost != null && Number(info.stone) >= Number(info.next_cost);
         var reason = "";
@@ -458,9 +461,9 @@ var SkinView = BaseLayer.extend({
                 this.art("23_lock_icon.png", cx - 26, 688, 52, 64, this._cardContent);
                 this.ctext(cx, 770, p[2] - 20, 26, "Sắp ra mắt", this.CREAM, this.DARK, this._cardContent);
             } else {
-                this.fitText(this.ctext(cx, p[1] + 20, p[2] - 30, 22, cardSlot.name || "", this.CREAM, this.DARK, this._cardContent), 22, (p[2] - 30) * 1.9);   // tối đa 2 dòng
+                this.fitText(this.ctext(cx, p[1] + 20, p[2] - 30, 22, cardSlot.name || "", this.CREAM, this.DARK, this._cardContent), 22, p[2] - 30);   // 1 dòng, thu cỡ chữ (không ngắt giữa từ)
                 var cardFrame = cardSlot.card ? String(cardSlot.card).replace(/^#/,"") : "";
-                if (cardFrame && cc.spriteFrameCache.getSpriteFrame(cardFrame)) {
+                if (cardFrame && (/^res\//.test(cardFrame) || cc.spriteFrameCache.getSpriteFrame(cardFrame))) {
                     this.art(cardFrame, cx - 72, 675, 144, 145, this._cardContent);
                 }
                 if (!cardOwned) {
@@ -485,9 +488,9 @@ var SkinView = BaseLayer.extend({
         this._cardContent.addChild(dn, 4);
         if (this._selectedPreview) { this._selectedPreview.removeFromParent(true); this._selectedPreview = null; }
         var frame = slot && slot.preview ? String(slot.preview).replace(/^#/,"") : "";
-        var hasPreview = frame && cc.spriteFrameCache.getSpriteFrame(frame);
+        var hasPreview = frame && (/^res\//.test(frame) || cc.spriteFrameCache.getSpriteFrame(frame));
         if (this._previewIdle) this._previewIdle.setVisible(!hasPreview);
-        if (hasPreview) this._selectedPreview = this.art(frame,180,200,310,280);
+        if (hasPreview) this._selectedPreview = this.art(frame,256,170,150,345);
     },
     request: function(command, params) {
         if (this._busy || this._closed) return;

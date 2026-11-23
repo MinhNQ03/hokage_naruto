@@ -203,6 +203,7 @@ async function makeAdminUser(username, role) {
 // Ngoại lệ phải có lý do viết ngay đây — thêm đường tạo tài khoản mới mà quên là test đỏ.
 const NAME_WRITE_OK = [
   { file: "work/tools/tests/t14b_username_trim.js", why: "chính test này: cố tình ghi tên THÔ để dựng dữ liệu cũ" },
+  { file: "tools/tests/t366_race_payout_db.js", why: "J366 fixture DB: tên ASCII t366p<i>_<pid> không khoảng trắng/hoa, normUsername không đổi gì" },
 ];
 function scanNameWrites() {
   const writeRe = /INSERT\s+INTO\s+accounts\s*\(\s*username|UPDATE\s+accounts\s+SET\s+username/i;
