@@ -4,7 +4,7 @@
 //   · THẮNG ⇒ 5 người nhận quà Y HỆT nhau; Chìa vàng 0/0/2/3/4/5; thư quà ghi cho cả 5
 //   · thắng mức d ⇒ mở mức d+1 cho cả 5; mức 6 cần đủ 5 người (4 người bị chặn)
 // Công boss hạ trong BÀI TEST (diff_atk_* = 0.2) để kiểm ĐƯỜNG CHẠY, không kiểm cân bằng (cân bằng: tools/sim coboss_calib).
-//   cd work/.. && MOCK_PORT=53971 node work/tools/tests/t371e_coboss_ladder.js
+//   cd work/.. && T371E_MOCK_PORT=53971 node work/tools/tests/t371e_coboss_ladder.js
 "use strict";
 const path = require("path");
 const PORTS = require("../ports");
@@ -12,7 +12,7 @@ process.env.PGDATABASE = PORTS.testDatabase();
 const SCHEMA = PORTS.schema("j371e", process.env.T371E_SCHEMA);
 process.env.PGOPTIONS = "-c search_path=" + SCHEMA + ",public";
 const { Harness, sql } = require("../t7b_harness");
-const H = new Harness({ schema: SCHEMA, mockPort: Number(process.env.MOCK_PORT) || 53971, adminPort: PORTS.adminPort(0, "T371E_ADMIN_PORT") });
+const H = new Harness({ schema: SCHEMA, mockPort: PORTS.mockPort(371, "T371E_MOCK_PORT"),   /* 23/11: cổng riêng — trước dùng MOCK_PORT chung, tắt luôn mock của regress */ adminPort: PORTS.adminPort(0, "T371E_ADMIN_PORT") });
 const pg = (t, p) => sql(t, p, H.schema);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passes = 0, fails = 0;

@@ -243,13 +243,17 @@ function diffPromised(before, after, want) {
     // Cửa sổ chu kỳ: server trả from_time/to_time = cửa sổ ĐANG CHẠY, phải chứa bây giờ (tuần 05:00).
     const badWin = evs.filter((e) => !(e.from_time <= now && now <= e.to_time) || e.to_time <= e.from_time);
     check(!badWin.length, "mọi sự kiện đang mở có cửa sổ chứa bây giờ (" + evs.length + " sự kiện)" + (badWin.length ? " — sai: " + badWin.slice(0, 3).map((e) => e.id).join(",") : ""));
+    // J164 (12/11): sự kiện lặp có độ dài chu kỳ = độ dài khung from→to (events_schema.periodOf), nhãn day/week
+    // chỉ để đọc — "Nạp 3 ngày" (kind 1820) lặp mỗi 3 ngày, "Nạp tuần" 7 ngày. Luật đúng: chu kỳ là SỐ NGUYÊN ngày
+    // (giữ giờ bắt đầu, không trôi), tuần thì đúng 7 ngày.
+    const SCHEMA_ = require(path.join(SERVER, "events_schema"));
     const badLen = RAW.filter((r) => {
-      const len = Number(r.to) - Number(r.from);
+      if (!r.cycle || r.cycle === "forever") return false;
+      const len = SCHEMA_.periodOf(r);
       if (r.cycle === "week") return Math.abs(len - 7 * 86400) > 600;
-      if (r.cycle === "day") return Math.abs(len - 86400) > 600;
-      return false;
+      return !len || Math.abs(len / 86400 - Math.round(len / 86400)) > 600 / 86400;
     });
-    check(!badLen.length, "sự kiện cycle week/day dài đúng chu kỳ (week 7 ngày · day 24 giờ, mốc 05:00)" + (badLen.length ? " — sai: " + badLen.slice(0, 3).map((r) => r.id).join(",") : ""));
+    check(!badLen.length, "sự kiện lặp có chu kỳ số nguyên ngày (tuần = 7 ngày) — không trôi giờ bắt đầu" + (badLen.length ? " — sai: " + badLen.slice(0, 3).map((r) => r.id).join(",") : ""));
 
     // Đủ trường client vẽ: `title` ngăn ";" (ActivityItemRender.js:88 đọc title.split(";")), `content`
     // ngăn "<>" (dòng mô tả), conditions/items để vẽ thanh tiến độ + danh sách quà.
@@ -287,7 +291,7 @@ function diffPromised(before, after, want) {
         await call(p.c, "ClearArenaFightCD", []);
         const foe = await ARENA.foeId(askFn);
         r = await call(p.c, "ArenaFight", [foe, 1, "", "", 1]);
-      } else if (type === 19) r = await call(p.c, "Lucky", [1, 1, 5]);
+      } else if (type === 19) r = await call(p.c, "Lucky", [Number(require(path.join(SERVER, "activity_store")).LOTTERY_IDS[0]) || 1, 1, 5]);   // 23/11: id vòng THẬT (events.json types 101), id 1 không được tính types 19
       else if (type === 20) {
         const found = await call(p.c, "SearchTreasure", []);
         const t = (found.data || {}).treasure || {};

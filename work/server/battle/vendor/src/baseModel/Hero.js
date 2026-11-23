@@ -928,6 +928,8 @@ var Hero = cc.Class.extend({
         {
             this.quality = Config.heroQuality[data.quality][data.hero_id];
         }
+        // J366: skin đang mặc (server gửi `skin` khi hệ thống Skin bật) ⇒ mô hình trong trận (Hero.getModelId).
+        if (data.skin !== undefined) this.skinWear = Number(data.skin) || 0;
 
         if (data.bagate_level)
         {
@@ -1014,14 +1016,37 @@ var Hero = cc.Class.extend({
     }
 });
 
+// J365b: các icon này KHÔNG có model thức tỉnh (icon+1) trong res/character — quân triệu hồi/phân thân/thú thông linh nhận phẩm thức tỉnh của người gọi ⇒ dùng model gốc (lỗi màn đen xem lại LSV 7v7).
+Hero.NO_AWAKEN_MODEL = {"10381":1,"10541":1,"10621":1,"10961":1,"15201":1,"15211":1,"15231":1,"15241":1,"15251":1,"15261":1,"15271":1,"15281":1,"15313":1,"16101":1,"16201":1,"16301":1,"16401":1,"16501":1,"17020":1,"17030":1,"17070":1,"17080":1,"18005":1};
+
 // 获取英雄觉醒icon_id(传hero)
 Hero.getHeroAwakenIconId = function(hero) {
     var icon_id = hero.config.icon;
-    if (hero.quality.quality >= Hero.QUALITY_JUEXING)
+    if (hero.quality.quality >= Hero.QUALITY_JUEXING && !Hero.NO_AWAKEN_MODEL[String(hero.config.icon)])
     {
         icon_id = (parseInt(hero.config.icon) + 1).toString();
     }
     return icon_id;
+};
+
+// J366: mã MÔ HÌNH trong trận = mã thức tỉnh + hậu tố skin nếu có bộ hình skin (res/character/*_<id>s<skin>).
+// KHÔNG gộp vào getHeroAwakenIconId: hàm đó còn làm tên icon đầu (#head_<id>.jpg) ở >80 chỗ.
+Hero.SKIN_MODELS = { "10190s1": 1, "10191s1": 1 };
+Hero.getModelId = function(hero) {
+    var id = Hero.getHeroAwakenIconId(hero);
+    var w = hero && Number(hero.skinWear);
+    return (w && Hero.SKIN_MODELS[id + "s" + w]) ? id + "s" + w : id;
+};
+
+// J366: hiệu ứng chiêu của skin (res/character/*_effect_<id>s<skin>): chỉ id có trong bảng này mới đổi; thiếu ⇒ giữ id gốc.
+Hero.SKIN_HIT_SNOW = { "10190s1": 1, "10191s1": 1 };   // J366: skin có tuyết rơi khi đòn trúng (SkinHitSnow)
+Hero.SKIN_FX = { "1036s1": 1, "1037s1": 1, "1038s1": 1, "1048s1": 1 };
+Hero.getSkinFxId = function(hero, fxId) {
+    try {
+        var w = hero && Number(hero.skinWear);
+        if (w && fxId && Hero.SKIN_FX[fxId + "s" + w]) return fxId + "s" + w;
+    } catch (e) { }
+    return fxId;
 };
 
 Hero.getIconByHeroIdNQuality = function(heroId, quality) {

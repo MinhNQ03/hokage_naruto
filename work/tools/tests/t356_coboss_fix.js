@@ -3,7 +3,7 @@
 //       vẫn không điểm BXH, không mở độ khó; cả 3 nhận CoBossBattle + CoBossResult.
 //   (b) chốt trận xong thì CHƯA mở trận mới (nextReadyAt): Start trước mốc ⇒ lỗi rõ; sau mốc ⇒ chạy.
 //   (c) một người đánh độ khó 1: đủ lực ⇒ thắng; boss quá trâu ⇒ thua.
-//   cd work/.. && MOCK_PORT=53956 PGDATABASE=ninja_test node work/tools/tests/t356_coboss_fix.js
+//   cd work/.. && T356_MOCK_PORT=53956 PGDATABASE=ninja_test node work/tools/tests/t356_coboss_fix.js
 "use strict";
 const path = require("path");
 const PORTS = require("../ports");
@@ -11,7 +11,7 @@ process.env.PGDATABASE = PORTS.testDatabase();
 const SCHEMA = PORTS.schema("j356", process.env.T356_SCHEMA);
 process.env.PGOPTIONS = "-c search_path=" + SCHEMA + ",public";
 const { Harness, sql } = require("../t7b_harness");
-const H = new Harness({ schema: SCHEMA, mockPort: Number(process.env.MOCK_PORT) || 53956, adminPort: PORTS.adminPort(0, "T356_ADMIN_PORT") });
+const H = new Harness({ schema: SCHEMA, mockPort: PORTS.mockPort(356, "T356_MOCK_PORT"),   /* 23/11: KHÔNG dùng MOCK_PORT chung của regress (mock khác schema ⇒ "Không tìm thấy nhân vật") */ adminPort: PORTS.adminPort(0, "T356_ADMIN_PORT") });
 const pg = (t, p) => sql(t, p, H.schema);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passes = 0, fails = 0;
