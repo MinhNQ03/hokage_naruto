@@ -583,3 +583,8 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - SỰ CỐ: deploy đầu chạy từ master ⇒ kéo J366/J374 (CHƯA PHÁT) lên prod ~20 phút; đã lùi bằng --ref deploy/j379-only + dời 4 tệp xmas sang /root/j366_rollback_*. Không có migration nên không đổi DB.
 - CHẶN BẰNG CODE: update.sh nay so với /etc/ninja-game/deployed_rev, liệt kê commit server/admin MỚI và DỪNG nếu thiếu `--ack <số commit>`; dời .js thừa trên VPS sang /root/deploy_orphans_*. Thử bằng SSH_BIN giả: dừng đúng với 16 commit J366/J374.
 - Còn: cổng 8899 vẫn mở công khai (3 IP app cũ nối thẳng http) — đóng khi mọi máy đã dùng https domain.
+
+## 23/11 ~09:10 VN — J366 + J366d + J374 ĐÃ PHÁT (theo lệnh người dùng)
+- Server: update.sh master b9ef227d (--ack 16; prod trước = deploy/j379-only 49a8a896, J379 có sẵn trong master). Lần 1 HỎNG: kiểm file thừa (J379b) sort theo locale khác VPS ⇒ dời NHẦM 8 file có trong commit (handlers_ext.js…) ⇒ activate dừng ở bước 2, CHƯA restart (game vẫn chạy bản cũ). Đã sửa update.sh (LC_ALL=C + dừng nếu lệch thứ tự) và chạy lại: 7/7 OK, không dời file nào. Thư mục /root/deploy_orphans_1123090657 trên VPS chỉ là bản sao thừa của 8 file đó — xoá được.
+- Gói nóng vn 1.0.7.99 (rel70 903a80f4, 259 tệp) đang phát; lùi: `NINJA_VPS=… bash work/deploy/hotfix.sh --rollback --lang vn`. Web --web-only từ master.
+- Prod tunables (server_id 0, audit 850–852, actor claude-deploy, pg_notify ninja_tunables): xmas.from 20261212→20261123, skin.enabled 0→1, xmas.enabled 0→1. xmas.min_lv mặc định 10, xmas.to 20270103, shop_end 20270105. Tắt khẩn: xmas.enabled=0.
