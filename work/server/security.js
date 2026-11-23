@@ -9,7 +9,9 @@ const LIMITS = {
   failPerUser: Number(process.env.SEC_FAIL_PER_USER) || 10,           // sai mật khẩu / tài khoản trong cửa sổ khoá
   failWindowMs: 15 * 60 * 1000,
   wsMsgsPer10s: Number(process.env.SEC_WS_PER_10S) || 300,            // gói WS / socket / 10 giây
-  wsMaxPayload: 1024 * 1024,                                          // 1 MB (thư viện ws mặc định 100 MB)
+  // J382: phải > 2 × arena_replay MAX_RECORD (4 MB) — ArenaFightReport mang biên bản trận (p90 1,4 MB, max 4,1 MB
+  // trên prod, thêm escape JSON). 1 MB của J379 cắt socket ~10% trận PK. Server vẫn bỏ biên bản > MAX_RECORD.
+  wsMaxPayload: 8 * 1024 * 1024,                                      // 8 MB (thư viện ws mặc định 100 MB)
   authMaxBody: 16 * 1024,                                             // body /auth tối đa 16 KB
   sessionTtlMs: 7 * 24 * 3600 * 1000,                                 // phiên /auth sống 7 ngày
 };

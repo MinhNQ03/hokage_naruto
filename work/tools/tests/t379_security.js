@@ -81,9 +81,16 @@ async function waitFor(ws, pred, ms = 4000) {
     check("gửi 400 gói / 10s ⇒ đóng socket", w2.closed);
     // 4. gói quá cỡ ⇒ đóng
     const w3 = await openWs();
-    w3.send(JSON.stringify({ func_name: "Time", params: ["x".repeat(2 * 1024 * 1024)] }));
-    await sleep(800);
-    check("gói 2 MB ⇒ đóng socket", w3.closed);
+    const LIM = require("../../server/security.js").LIMITS.wsMaxPayload; // J382: 8 MB (biên bản trận tới 4 MB)
+    w3.send(JSON.stringify({ func_name: "Time", params: ["x".repeat(LIM + 1024)] }));
+    await sleep(1500);
+    check("gói > " + (LIM >> 20) + " MB ⇒ đóng socket", w3.closed);
+    // 4b. J382: gói 3 MB (cỡ biên bản ArenaFightReport p99 trên prod) KHÔNG bị cắt socket
+    const w3b = await openWs();
+    w3b.send(JSON.stringify({ func_name: "Time", params: ["x".repeat(3 * 1024 * 1024)] }));
+    await sleep(1500);
+    check("gói 3 MB (biên bản trận) ⇒ socket còn mở", !w3b.closed);
+    try { w3b.close(); } catch (e) {}
     // 5. sai mật khẩu 10 lần ⇒ khoá tạm (kể cả mật khẩu đúng)
     for (let i = 0; i < 10; i++) await auth("signin", [u, "sai_" + i], "10.0.0." + (i + 1));
     const locked = await auth("signin", [u, "pw_t379_1234"], "10.0.1.1");
