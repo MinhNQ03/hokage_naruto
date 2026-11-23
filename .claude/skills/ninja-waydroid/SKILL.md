@@ -30,6 +30,12 @@ timeout 500 bash tools/native/wd_check.sh --hotfix --tap village:0,0:1 --tap <t�
 - Màn Trang bị Skin: thẻ 2 (≈506,770) · Dùng Skin (1470,536) · Đóng (1484,670)
 - Đấu trường: màn Chọn chế độ → VÀO ĐẤU TRƯỜNG (608,928) · Khiêu chiến đối thủ 3 (1474,898) · nút Chiến (1644,918) ·
   hết lượt ("Đang chờ lượt khiêu chiến") ⇒ Làm mới (428,778, 50 KC); "Đổi" (346,882) chỉ đổi đối thủ
+- Nạp KC: dấu + cạnh KC (1532,56) · Hoạt động (720,180) → Nạp Tích Lũy "+" (494,556) → Single Recharge (430,756)
+- Đấu trường → Lịch sử (1238,384) → nút máy quay dòng 1 (1544,268) = xem lại trận
+- CUỘN danh sách ccui (Single Recharge…): `input swipe` hay HỤT. Dùng kéo từng bước, bắt đầu ở vùng chữ (không trên nút):
+  `adb shell "input motionevent DOWN 760 760; for y in \$(seq 760 -15 380); do input motionevent MOVE 760 \$y; done; input motionevent UP 760 380"`
+  (23/11 tưởng nhầm "chỉ có 6 mốc" vì vuốt hụt — thật ra đủ 12).
+- Trận đấu trường cần kéo dài (đếm chiêu tuyệt kỹ): hạng thấp đối thủ yếu, thắng < 9 s ⇒ wd_check báo TRẬN_THOÁT_SỚM oan; xem kết quả report = 1 là thắng.
 - Màn đăng nhập: Đăng nhập (925,780) · Vào game (925,950) · hộp Đăng ký nút Hủy (690,836)
 
 ## Luật cứng (lỗi đã gặp 22–23/11 — đừng lặp)
