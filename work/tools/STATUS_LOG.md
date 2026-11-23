@@ -352,3 +352,5 @@ J338: làm mới Tháp Vô Cực/Tháp Mở rộng 1 lượt/THÁNG theo `reset_
 - J377 (22/11): Tháp Vô Cực quà tăng theo tầng + Chìa bạc từ 30 + Bí đỏ x2 từ 30; tầng 201+ hết rỗng. Server + web + 1.0.7.98.
 - J366c/J366d (23/11): hồi quy J366 (t14b/t181) + xmas.min_lv=10 + nhiệm vụ ẩn theo cấp mở; gộp master 1c461eef; Waydroid .99 PASS; chờ deploy.
 - J380/J380b + 1.0.7.100 (23/11): 14 test đỏ xanh lại; gói .99 thiếu res/xmas ⇒ phát .100 + chặn make.js; thông báo id 16.
+- J381 (23/11) Tiệm Tất: Chocolate giá bậc thang cost_steps [[5,60],[20,150]] 20/ngày; món 3–6 đổi sang giới hạn tuần 5/3/3/2 (thứ Hai làm mới). t366 +14. ĐÃ DEPLOY 82697958.
+- J382 (23/11) WS maxPayload J379 1MB cắt socket sau trận PK (ArenaFightReport mang biên bản: p50 558KB, p90 1,39MB, max 4,1MB; 10 lỗi RangeError trên prod) ⇒ 8MB (≥2×MAX_RECORD). t379 13/13, t382 3/3, t298 25/25. Commit 97e27e8a — CHỜ deploy.
