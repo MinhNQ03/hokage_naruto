@@ -143,6 +143,8 @@ var DuyenBattle = {
     onUlt: function(mgr, unit, tp) {
         var st = mgr && mgr._duyen;
         if (!st || !unit || unit.calledUnit) return;
+        if (unit.duyenUltTp != null && tp - unit.duyenUltTp < 1000) return;   // cùng 1 lần ulti đi qua 2 đường (BAG + BU) ⇒ chỉ tính 1
+        unit.duyenUltTp = tp;
         for (var a = 0; a < st.list.length; a++)
         {
             var inst = st.list[a];

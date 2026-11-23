@@ -115,7 +115,7 @@ const Q = (ids, q) => ids.map((i) => [i, q || 17]);
 {
   const v = TV(1001, 17);
   const r = run(Q([10020, 10030, 10040]), `var n = byId(10020), s = byId(10030), k = byId(10040); [n, s, k].forEach(function(u){ u.setPower(0); });
-    D.onUlt(m, n, 100); var p1 = [n.getPower(), s.getPower(), k.getPower()]; D.onUlt(m, n, 200); return { p1: p1, p2: [n.getPower(), s.getPower(), k.getPower()] };`);
+    D.onUlt(m, n, 100); var p1 = [n.getPower(), s.getPower(), k.getPower()]; D.onUlt(m, n, 1200); return { p1: p1, p2: [n.getPower(), s.getPower(), k.getPower()] };`);
   check(J(r.p1) === J([0, v, v]) && J(r.p2) === J([0, 2 * v, 2 * v]), `(6) Đội 7: Naruto ulti ⇒ Sasuke + Sakura +${v} nộ, người tung không nhận; ulti lần 2 cộng tiếp ${J(r)}`);
   const cc = run(Q([10010, 10020]), `var n = byId(10020), h = byId(10010); n.setPower(0); D.onUlt(m, n, 100); var a = n.getPower(); D.onUlt(m, h, 116); return [a, n.getPower()];`);
   check(cc[0] === 0 && cc[1] === TV(1012, 17), '(6) Cha Con: chỉ ulti của Hokage IV mới tiếp nộ cho Naruto ' + J(cc));

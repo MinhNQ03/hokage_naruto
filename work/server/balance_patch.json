@@ -7419,17 +7419,12 @@
         ]
       },
       "1012": {
-        "lore": "Phi Lôi Thần mở đường, Naruto nối Rasengan",
+        "lore": "Phi Lôi Thần và Rasengan: cha hay con tung tuyệt kỹ, người kia tiếp chiêu",
         "effects": [
           {
             "on": "ult",
-            "of": [
-              10010
-            ],
             "kind": "power",
-            "who": [
-              10020
-            ],
+            "who": "others",
             "tier": [
               [
                 1,
@@ -7605,17 +7600,16 @@
         ]
       },
       "1018": {
-        "lore": "Konohamaru kế thừa ý chí của Hokage Đệ Tam",
+        "lore": "Ông che chở cháu, cháu kế thừa ý chí ông: ai ngã trước, người còn lại bùng nổ",
         "effects": [
           {
             "on": "death",
             "of": [
-              10410
-            ],
-            "kind": "buff",
-            "who": [
+              10410,
               10420
             ],
+            "kind": "buff",
+            "who": "others",
             "stats": [
               "atk",
               "mp"
@@ -8529,28 +8523,29 @@
         ]
       },
       "1047": {
-        "lore": "Ashura và Indra: hai nửa của Lục Đạo",
+        "lore": "Ashura và Indra: hai nửa chakra Lục Đạo cộng hưởng khi cùng đứng",
         "effects": [
           {
-            "on": "ult",
+            "on": "every",
+            "every_ms": 4000,
+            "while": "all_alive",
             "kind": "power",
-            "who": "others",
             "tier": [
               [
                 1,
-                30
+                5
               ],
               [
                 7,
-                35
+                6
               ],
               [
                 11,
-                45
+                8
               ],
               [
                 15,
-                55
+                10
               ]
             ]
           }

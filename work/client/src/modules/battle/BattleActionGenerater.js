@@ -319,6 +319,7 @@ var BattleActionGenerater = cc.Class.extend({
             if (sk.config.getValByKey("type") == SKILLTYPE_DRIVING)
             {
                 actor.setPower(0);
+                if (typeof DuyenBattle != "undefined") DuyenBattle.onUlt(BattleManager.shared(), actor, timepoint);   // J390d duyên: trigger "ult" (đường ulti chính)
             }
 
 
