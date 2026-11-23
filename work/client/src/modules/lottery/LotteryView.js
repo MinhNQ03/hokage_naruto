@@ -831,7 +831,7 @@ var LotteryView = BaseLayer.extend({
 
             var intro = this.getRewardIntro(rewardData, this._endRewardLog.item)
             var rewardView = new LotteryRewardView(rewardIcon, intro);
-            target.addChild(rewardView);
+            target.addChild(rewardView, NumUnit.topZ());
         }, 0.8);
 
         var logSprite = this.createLogItem(this._endRewardLog);
@@ -869,7 +869,7 @@ var LotteryView = BaseLayer.extend({
 
             var target = cc.director.getRunningScene();
             var rewardView = new LotteryRewardViewX10(rewardList);
-            target.addChild(rewardView);
+            target.addChild(rewardView, NumUnit.topZ());
         }, 0.2);
 
         // var logSprite = this.createLogItem(this._endRewardLog);
