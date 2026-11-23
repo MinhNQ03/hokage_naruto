@@ -64,7 +64,7 @@ var FriendshipLookItemFrame = ccui.Layout.extend({
         var src = FriendshipLookItemFrame.sourceOf(this._obj);
         var hint = this._ishas ? "Đã có" : (src ? src.short : "");
         if (hint) {
-            var lb = NumUnit.initLabel(0, -84, this, 16, hint, this._ishas ? cc.color(120, 230, 90) : gameColor.gold, null, 180, 0, 0.5, 0.5);
+            var lb = NumUnit.initLabel(0, -92, this, 15, hint, this._ishas ? cc.color(120, 230, 90) : gameColor.gold, null, 150, 0, 0.5, 0.5);   // J385b: 2 dòng, rộng 150 < khoảng cách ô (Waydroid: 1 dòng 180 đè ô bên)
             if (lb && lb.setHorizontalAlignment) lb.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
         }
         if (src) {
@@ -82,9 +82,9 @@ var FriendshipLookItemFrame = ccui.Layout.extend({
 // J385: nguồn các khung trong Bộ sưu tập (Config.friendship type 2). Số liệu theo work/server/data/xmas_2026.json
 // (calendar ngày 14, shop id 1, race.frame_ranks) và xmas_race.js — đổi dữ liệu sự kiện thì sửa cả đây.
 FriendshipLookItemFrame.SOURCES = {
-    100: { short: "Lịch Tuyết ô 14", full: "Lễ Hội Tuyết Trắng > LỊCH TUYẾT: đăng nhập đủ 14 ngày trong mùa, mở ô 14." },
-    760: { short: "Tiệm Tất - 1.200 Tất", full: "Lễ Hội Tuyết Trắng > TIỆM TẤT: đổi 1.200 Tất (mỗi mùa 1 lần)." },
-    904: { short: "Top 1-3 Đua Tuyết/tuần", full: "Lễ Hội Tuyết Trắng > ĐUA TUYẾT: đạt hạng 1-3 tuần (quay vòng Giáng Sinh, tối thiểu 30 lượt/tuần). Khung gửi qua thư, dùng vĩnh viễn." }
+    100: { short: "Lịch Tuyết\nô 14", full: "Lễ Hội Tuyết Trắng > LỊCH TUYẾT: đăng nhập đủ 14 ngày trong mùa, mở ô 14." },
+    760: { short: "Tiệm Tất\n1.200 Tất", full: "Lễ Hội Tuyết Trắng > TIỆM TẤT: đổi 1.200 Tất (mỗi mùa 1 lần)." },
+    904: { short: "Top 1-3\nĐua Tuyết/tuần", full: "Lễ Hội Tuyết Trắng > ĐUA TUYẾT: đạt hạng 1-3 tuần (quay vòng Giáng Sinh, tối thiểu 30 lượt/tuần). Khung gửi qua thư, dùng vĩnh viễn." }
 };
 FriendshipLookItemFrame.sourceOf = function (id) {
     var s = FriendshipLookItemFrame.SOURCES[Number(id)];

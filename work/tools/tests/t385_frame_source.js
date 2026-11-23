@@ -25,7 +25,7 @@ function makeCtx(owned) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'client/src/modules/friendship/FriendshipLookItemFrame.js'), 'utf8'), ctx);
   return ctx;
 }
-for (const [id, short] of [[904, 'Top 1-3 Đua Tuyết/tuần'], [760, 'Tiệm Tất - 1.200 Tất'], [100, 'Lịch Tuyết ô 14'], [55, 'VIP 5']]) {
+for (const [id, short] of [[904, 'Top 1-3\nĐua Tuyết/tuần'], [760, 'Tiệm Tất\n1.200 Tất'], [100, 'Lịch Tuyết\nô 14'], [55, 'VIP 5']]) {
   const c = makeCtx(); const v = new c.FriendshipLookItemFrame(id, [], null);
   ok(c.labels.some((l) => l.s === short), 'khung ' + id + ' chưa có: ghi "' + short + '"');
   ok(v._touch === true && v._swallow === false, 'khung ' + id + ': bấm được, không chặn cuộn');
