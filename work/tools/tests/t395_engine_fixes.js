@@ -2,7 +2,7 @@
 // J395 — sửa engine học từ Shinobi test ("[home] VÁ"): (A3) thức tỉnh không làm mất cơ chế đặc biệt — Raikage III
 // Ippon Nukite+ 30501 -> Hắc Lôi 30505, Sasuke Chidori+ 30031 -> Chidori 2+ 30035, Deidara Tự Nổ+ 30311 -> Tự Nổ 2+ 30315
 // (ngưỡng/hệ số GỐC 20% / +50%); (A2) ninja được Luân Hồi hồi sinh LUÔN đặt lại powerSended; (A4, client) quét hình đã chết
-// còn đứng + không ăn mừng. A1 (sát thương kèm) CHƯA làm — chờ người dùng (đổi 144/168 trận golden).
+// còn đứng + không ăn mừng. A1 (23/11 người dùng duyệt, giống Hồi Ức/Shinobi test): sát thương kèm không giết vẫn trừ máu.
 // Đo hành vi bằng engine server thật (vendor), 12 trận mỗi tướng, đội bậc 17 (đã mở chiêu "+").
 const fs = require("fs");
 const path = require("path");
@@ -41,7 +41,7 @@ check(/hpper <= \.2\)/.test(BAG) && /1\.5 \* ske\.magicDmg/.test(BAG), "Deidara 
 const BU = fs.readFileSync(path.join(ROOT, "work/server/battle/vendor/src/modules/battle/BattleUnit.js"), "utf8");
 check(/revunit\.alreadyDead = false;\s*\n(\s*\/\/[^\n]*\n)*\s*revunit\.powerSended = false;/.test(BU) && !/if \(revunit\.hasRevie\(\)\) \{\s*revunit\.powerSended = false;/.test(BU),
   "A2 hồi sinh Luân Hồi LUÔN đặt lại powerSended (không còn chỉ khi có hồi sinh riêng)");
-check(!/J395 \(A1\)/.test(BU), "A1 (sát thương kèm) KHÔNG có trong engine — chờ người dùng quyết");
+check(/J395 \(A1, giống Hồi Ức/.test(BU) && /else\s*\{\s*(\/\/[^\n]*\n\s*)+unit\.killHp\(unit\.willKillHp\);\s*\}\s*if \(unit\.hero\.config\.id == 16301\)/.test(BU), "A1: sát thương kèm KHÔNG giết vẫn trừ máu (nhánh else trước Tam Vĩ 16301)");
 // vendor = client
 for (const f of ["BattleUnit.js", "BattleAI.js", "BattleActionGenerater.js", "FightDataManager.js", "FightScene.js"]) {
   const a = fs.readFileSync(path.join(ROOT, "work/client/src/modules/battle", f)), b = fs.readFileSync(path.join(ROOT, "work/server/battle/vendor/src/modules/battle", f));

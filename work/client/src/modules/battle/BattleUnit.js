@@ -3860,6 +3860,13 @@ var BattleUnit = cc.Class.extend({
                     }
                 }
             }
+            else
+            {
+                // J395 (A1, giống Hồi Ức / Shinobi test): sát thương đánh kèm (effect 28 DAMAGEAPPEND, 56 thu sát thương,
+                // hpresumeByAppend) trước chỉ trừ máu khi đủ giết ⇒ đòn không giết hiện số mà máu không giảm (Kiba, Sai,
+                // Shisui, Kashin Koji, Boruto, Shimon Gai...). Nay trừ cả khi không giết; Tam Vĩ 16301 vẫn chỉ nhận 1.
+                unit.killHp(unit.willKillHp);
+            }
             if (unit.hero.config.id == 16301)
             {
                 //三尾只受1点伤害
