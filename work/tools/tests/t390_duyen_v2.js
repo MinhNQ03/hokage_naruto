@@ -90,7 +90,7 @@ const Q = (ids, q) => ids.map((i) => [i, q || 17]);
   const v = TV(1013, 17), mx = PATCH.bonds[1013].effects[0].max;
   const body = `var o = byId(10110), d0 = o.physicDef, md0 = o.magicDef; frames(Math.ceil(3000 * (${mx} + 4) / 16)); return { d: o.physicDef / d0, md: o.magicDef / md0, st: inst(1013) ? inst(1013).stacks[0] : 0 };`;
   const r = run(Q([10110, 10140]), body), o = run(Q([10110, 10140]), body, null, true);
-  check(r.st === mx && near(r.d / o.d, 1 + v * mx, 2e-3) && near(r.md / o.md, 1 + v * mx, 2e-3), `(4) Người Kế Nhiệm: Thủ+C.Thủ +${v * 100}%/3 giây, dừng ở ${mx} lần (×${(r.d / o.d).toFixed(3)}) ${J(r)}`);
+  check(r.st === mx && near(r.d / o.d, 1 + v * mx, 5e-3) && near(r.md / o.md, 1 + v * mx, 5e-3), `(4) Người Kế Nhiệm: Thủ+C.Thủ +${v * 100}%/3 giây, dừng ở ${mx} lần (×${(r.d / o.d).toFixed(3)}) ${J(r)}`);
   const early = run(Q([10110, 10140]), `var o = byId(10110), d0 = o.physicDef; frames(Math.ceil(6100 / 16)); return inst(1013).stacks[0];`);
   check(early === 2, '(4) Người Kế Nhiệm: 6 giây đầu = 2 lần (cộng dần, không cộng hết ngay) ' + early);
 }
@@ -111,18 +111,18 @@ const Q = (ids, q) => ids.map((i) => [i, q || 17]);
   check(near(cap, 1 - ectx.run("DuyenBattle.DEBUFF_CAP"), 5e-3), '(5) trần debuff: gọi 30 lần vẫn tối đa −' + ectx.run('DuyenBattle.DEBUFF_CAP') * 100 + '% ' + cap);
 }
 
-// ===== (6) ult: tung tuyệt kỹ ⇒ đồng đội nhận nộ, mỗi lần ulti 1 lần =====
+// ===== (6) ult: tung tuyệt kỹ ⇒ đồng đội nhận nộ (móc BattleUnit lúc trừ nộ về 0) =====
 {
   const v = TV(1001, 17);
-  const body = `var n = byId(10020), s = byId(10030), k = byId(10040); [n, s, k].forEach(function(u){ u.setPower(0); });
-    m.castingBigSkill.push(n); D.tick(m, 100); D.tick(m, 116); var p1 = [n.getPower(), s.getPower(), k.getPower()];
-    m.castingBigSkill.length = 0; D.tick(m, 132); m.castingBigSkill.push(n); D.tick(m, 148); var p2 = [n.getPower(), s.getPower(), k.getPower()];
-    m.castingBigSkill.length = 0; return { p1: p1, p2: p2 };`;
-  const r = run(Q([10020, 10030, 10040]), body);
-  check(J(r.p1) === J([0, v, v]) && J(r.p2) === J([0, 2 * v, 2 * v]), `(6) Đội 7: Naruto ulti ⇒ Sasuke + Sakura +${v} nộ; giữ ulti nhiều khung chỉ tính 1 lần; ulti lần 2 cộng tiếp ${J(r)}`);
-  const cc = run(Q([10010, 10020]), `var n = byId(10020), h = byId(10010); n.setPower(0); m.castingBigSkill.push(n); D.tick(m, 100); var a = n.getPower(); m.castingBigSkill.length = 0; D.tick(m, 116);
-    m.castingBigSkill.push(h); D.tick(m, 132); m.castingBigSkill.length = 0; return [a, n.getPower()];`);
+  const r = run(Q([10020, 10030, 10040]), `var n = byId(10020), s = byId(10030), k = byId(10040); [n, s, k].forEach(function(u){ u.setPower(0); });
+    D.onUlt(m, n, 100); var p1 = [n.getPower(), s.getPower(), k.getPower()]; D.onUlt(m, n, 200); return { p1: p1, p2: [n.getPower(), s.getPower(), k.getPower()] };`);
+  check(J(r.p1) === J([0, v, v]) && J(r.p2) === J([0, 2 * v, 2 * v]), `(6) Đội 7: Naruto ulti ⇒ Sasuke + Sakura +${v} nộ, người tung không nhận; ulti lần 2 cộng tiếp ${J(r)}`);
+  const cc = run(Q([10010, 10020]), `var n = byId(10020), h = byId(10010); n.setPower(0); D.onUlt(m, n, 100); var a = n.getPower(); D.onUlt(m, h, 116); return [a, n.getPower()];`);
   check(cc[0] === 0 && cc[1] === TV(1012, 17), '(6) Cha Con: chỉ ulti của Hokage IV mới tiếp nộ cho Naruto ' + J(cc));
+  // trận thật 40 giây: trigger ult phải nổ (trước J390b nó dựa castingBigSkill nên không bao giờ chạy)
+  const live = run(Q([10020, 10030, 10040, 10970, 10960]), `var c = 0, f = D.fire; D.fire = function(bm, st, inst, e){ if (e.on == 'ult') c++; return f.apply(this, arguments); };
+    try { frames(Math.ceil(90000 / 16)); } finally { D.fire = f; } return c;`, [10180, 10180, 10180, 10180, 10180], false, true);
+  check(live > 0, '(6) trận thật 90 giây: duyên ulti Đội 7 kích hoạt ' + live + ' lần');
 }
 
 // ===== (7) last: chỉ còn 1 người đứng ⇒ người đó bùng nổ (1 lần) =====

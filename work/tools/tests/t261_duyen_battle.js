@@ -203,7 +203,7 @@ deathCase('Ông Cháu 1018', 1018, [10410, 10420], 10410, 10420, 50);
   ectx.run('BALANCE_PATCH.battle_bonds.bonds[1029].effects[0].tier[1][1] = 0.25; BALANCE_PATCH.battle_bonds.bonds[1029].effects[0].every_ms = 5000; BALANCE_PATCH.battle_bonds.bonds[1029].effects[0].cap = 3;');
   check(/mỗi 7 giây \(31% chỉ số Kabuto, tối đa 2 con\)/.test(t2), '(5) đổi số trong dữ liệu ⇒ chữ đổi theo (không viết cứng): ' + t2.slice(0, 80));
   const all = [1029, 1013, 1024, 1021, 1005, 1036, 1018].map((id) => ectx.run(`DuyenBattle.text(${id}, 17)`));
-  check(all.every((x) => x.startsWith('Ra trận: ') && x.endsWith('.')) && /cả nhóm \+3% Thủ\+C\.Thủ \(cộng dồn tối đa 8 lần\)/.test(all[1]) && /Naruto \+25% Máu/.test(all[3]) && /Hidan hồi 6% máu tối đa/.test(all[4]), '(5) chữ 6 duyên còn lại đúng số: ' + all.slice(1).map((x) => x.slice(9, 60)).join(' | '));
+  check(all.every((x) => x.startsWith('Ra trận: ') && x.endsWith('.')) && /cả nhóm \+4% Thủ\+C\.Thủ \(cộng dồn tối đa 8 lần\)/.test(all[1]) && /Naruto \+25% Máu/.test(all[3]) && /Hidan hồi 6% máu tối đa/.test(all[4]), '(5) chữ 6 duyên còn lại đúng số: ' + all.slice(1).map((x) => x.slice(9, 60)).join(' | '));
   check(ectx.run('DuyenBattle.text(2001, 4)') === '', '(5) duyên không có hiệu ứng ra trận ⇒ chữ rỗng (giữ nguyên popup)');
   const pop = fs.readFileSync(path.join(ROOT, 'client/src/modules/friendship/FriendshipLookPopup.js'), 'utf8');
   check(/DuyenBattle\.text\(/.test(pop) && /cc\.color\(\s*120\s*,\s*230\s*,\s*90\s*\)/.test(pop) && /Sưu tập: /.test(pop), '(5) popup duyên gọi DuyenBattle.text, vẽ màu xanh lá, có "Sưu tập: "');

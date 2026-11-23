@@ -29,6 +29,7 @@ var DuyenBattle = {
     MODS: { dmg: "sát thương gây ra", red: "giảm sát thương nhận", lifesteal: "hút máu", crit: "tỷ lệ chí mạng", vuln: "sát thương nhận thêm", antiheal: "giảm hồi máu của địch trúng đòn" },
     MOD_CAP: { dmg: 0.3, red: 0.4, lifesteal: 0.2, crit: 0.15, vuln: 0.3, antiheal: 0.5 },
     DEBUFF_CAP: 0.3,
+    onlySide: null,
     ANTIHEAL_MS: 5000,
     cfg: function() {
         var p = (typeof BALANCE_PATCH !== "undefined" && BALANCE_PATCH) ? BALANCE_PATCH.battle_bonds : null;
@@ -69,6 +70,7 @@ var DuyenBattle = {
         var groups = [bm.attackGroup, bm.defenceGroup];
         for (var g = 0; g < 2; g++)
         {
+            if (this.onlySide != null && g != this.onlySide) continue;   // chỉ công cụ đo (sim gương): null trong game thật
             for (var fid in cfg.bonds)
             {
                 if (!Object.prototype.hasOwnProperty.call(cfg.bonds, fid)) continue;
@@ -85,7 +87,7 @@ var DuyenBattle = {
                 }
                 if (!ok) continue;
                 var inst = { fid: Number(fid), side: g, units: units, size: mem.length, avgq: Math.floor(sumq / mem.length),
-                    effects: cfg.bonds[fid].effects || [], next: [], fired: {}, stacks: [], ulting: {} };
+                    effects: cfg.bonds[fid].effects || [], next: [], fired: {}, stacks: [] };
                 for (var k in units) this.snapshot(units[k]);
                 st.list.push(inst);
                 for (var x = 0; x < inst.effects.length; x++)
@@ -127,18 +129,6 @@ var DuyenBattle = {
                         this.fire(bm, st, inst, e, tp, x, u);
                     }
                 }
-                else if (e.on == "ult")
-                {
-                    var ofs = e.of && e.of.length ? e.of : [];
-                    if (!ofs.length) for (var mk in inst.units) ofs.push(Number(mk));
-                    for (o = 0; o < ofs.length; o++)
-                    {
-                        u = inst.units[ofs[o]]; key = x + ":" + ofs[o];
-                        var casting = !!u && u.getHp() > 0 && mgr.castingBigSkill.indexOf(u) >= 0;
-                        if (casting && !inst.ulting[key]) this.fire(bm, st, inst, e, tp, x, u);
-                        inst.ulting[key] = casting;
-                    }
-                }
                 else if (e.on == "last")
                 {
                     if (inst.fired[x] || inst.size < 2 || this.alive(inst) != 1) continue;
@@ -146,6 +136,22 @@ var DuyenBattle = {
                     inst.fired[x] = true;
                     this.fire(bm, st, inst, e, tp, x, u);
                 }
+            }
+        }
+    },
+    // Gọi từ BattleUnit ngay khi unit tung tuyệt kỹ (trừ nộ về 0): kích hoạt mọi hiệu ứng on:"ult" của nhóm có unit (of rỗng = mọi thành viên).
+    onUlt: function(mgr, unit, tp) {
+        var st = mgr && mgr._duyen;
+        if (!st || !unit || unit.calledUnit) return;
+        for (var a = 0; a < st.list.length; a++)
+        {
+            var inst = st.list[a];
+            if (inst.units[unit.hero.config.id] !== unit) continue;
+            for (var x = 0; x < inst.effects.length; x++)
+            {
+                var e = inst.effects[x];
+                if (e.on != "ult" || (e.of && e.of.length && e.of.indexOf(Number(unit.hero.config.id)) < 0)) continue;
+                this.fire(mgr.battleModle, st, inst, e, tp, x, unit);
             }
         }
     },

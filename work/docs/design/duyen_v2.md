@@ -74,3 +74,11 @@ Nguồn: `~/Downloads/waydroid_games/hoiuc_hot/all/src/modules/battle/BattleModl
 Số đầy đủ: `work/server/balance_patch.json` → `battle_bonds`. Engine: `DuyenBattle` (BattleManager.js). Móc vào engine: `hitMod`/`afterHit` (BAG, sau chí mạng và sau killHp) và `healMul` (BU.healHp).
 Test: `work/tools/tests/t261_duyen_battle.js` (49) và `t390_duyen_v2.js` (24). Đo cân bằng: `work/tools/sim/j390_duyen.js`.
 
+
+## Đo cân bằng (J390b)
+Cách đo: `node work/tools/sim/j390_duyen.js --n 60 --q 17|7`. Trận gương: cùng đội, một bên bật duyên, một bên tắt, cùng seed, đổi bên.
+- Không dùng tỉ lệ thắng: trận gương do bên đánh trước quyết định, nên kể cả mốc "+10% mọi chỉ số" vẫn ra 50%. Thước đo là Δ% máu còn lại (bên có duyên trừ bên không có).
+- Mốc chuẩn REF10 / REF20 (3 người +10% / +20% mọi chỉ số): q17 = 1.1 / 13.7, q7 = 12.5 / 19.8. Nhiễu khoảng ±5.
+- Đã giảm, vì vượt REF20: 1003 trừ nộ (22→17 / 24→7), hồi máu 1014 / 1031 / 1046. Đã tăng: ulti tiếp nộ, hút máu, GST, chí mạng, cộng dồn, giảm chỉ số địch.
+- Lỗi đã sửa: trigger ult trước đây dựa vào castingBigSkill (chỉ có khi chiêu có pause_time) nên KHÔNG BAO GIỜ chạy trong trận thật. Giờ móc thẳng vào BattleUnit, ngay lúc trừ nộ khi tung ulti (`DuyenBattle.onUlt`). Lưu ý: ulti hiếm (khoảng 2 lần trong 40 giây cho cả 2 đội), nên duyên ulti thiên về nối chiêu cuối trận.
+- Hút máu / chí mạng / antiheal / last / death đo ra gần 0 trong trận gương. Đây là hiệu ứng tình huống (antiheal chỉ có tác dụng khi địch có hồi máu), không phải lỗi; t390 đã chứng minh cơ chế chạy đúng.

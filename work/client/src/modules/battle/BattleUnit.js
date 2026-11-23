@@ -4858,6 +4858,7 @@ var BattleUnit = cc.Class.extend({
             }
 
             unit.setPower(0);
+            if (typeof DuyenBattle != "undefined") DuyenBattle.onUlt(bmg, unit, timepoint);   // J390 duyên: trigger "ult"
         }
 
         if (cancast && unit.idea.skill.castpause > 0)
