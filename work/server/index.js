@@ -104,11 +104,18 @@ const handlers = require("./rpc_handlers").loadHandlers();
 
 // Sessions issued by /auth (signin/signup/guest): sessionKey -> { accountId, username }.
 const sessions = new Map();
+const SEC = require("./security"); // J379: chặn lạm dụng (tần suất, sai mật khẩu, hạn phiên, cỡ gói)
 function newSession(accountId, username) {
   const key = crypto.randomBytes(24).toString("hex");
-  sessions.set(key, { accountId, username });
+  sessions.set(key, { accountId, username, t: Date.now() });
   return key;
 }
+// J379: phiên /auth hết hạn sau SEC.LIMITS.sessionTtlMs (trước sống mãi trong RAM, lộ key = vào được mãi).
+const sessionSweep = setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of sessions) if (now - (v.t || 0) > SEC.LIMITS.sessionTtlMs) sessions.delete(k);
+}, 3600 * 1000);
+if (sessionSweep.unref) sessionSweep.unref();
 
 // servers.status ('open'|'maintenance'|'closed') -> the numeric code the client list renders:
 // 5 = closed ("Server này đã đóng"), 7 = maintenance ("Server đang bảo trì"), else a normal badge.
@@ -187,9 +194,14 @@ async function notificationsResponse() {
   return common.length ? { common, special: [] } : [];
 }
 
+// J379: sai mật khẩu quá SEC.LIMITS.failPerUser lần / 15 phút ⇒ khoá tạm tài khoản đó (chống dò mật khẩu).
+const LOCKED = { err_code: 429, err_msg: "Sai mật khẩu quá nhiều lần, vui lòng thử lại sau 15 phút" };
 async function authSignin(params) {
+  const uname = String(params[0] || "").toLowerCase();
+  if (SEC.over("fail:" + uname, SEC.LIMITS.failPerUser)) return LOCKED;
   const r = await accounts.signin(String(params[0] || ""), String(params[1] || ""));
-  if (r.error) return { err_code: r.error.code, err_msg: r.error.msg };
+  if (r.error) { SEC.hit("fail:" + uname, SEC.LIMITS.failPerUser, SEC.LIMITS.failWindowMs); return { err_code: r.error.code, err_msg: r.error.msg }; }
+  SEC.clear("fail:" + uname);
   return [r.id, newSession(r.id, String(params[0]))];
 }
 
@@ -203,8 +215,10 @@ async function authGuest(params) {
   const gid = String(params[0] || "");
   const gpwd = String(params[1] || "");
   if (gid) {
+    if (SEC.over("fail:" + gid.toLowerCase(), SEC.LIMITS.failPerUser)) return LOCKED;
     const r = await accounts.signin(gid, gpwd);
     if (!r.error) return [gid, gpwd, r.id, newSession(r.id, gid)];
+    SEC.hit("fail:" + gid.toLowerCase(), SEC.LIMITS.failPerUser, SEC.LIMITS.failWindowMs);
   }
   const name = "guest_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
   const pwd = crypto.randomBytes(8).toString("hex");
@@ -214,6 +228,8 @@ async function authGuest(params) {
 }
 
 async function authChangePassword(params) {
+  const uname = String(params[0] || "").toLowerCase();
+  if (SEC.over("fail:" + uname, SEC.LIMITS.failPerUser)) return LOCKED;
   const r = await accounts.changePassword(String(params[0] || ""), String(params[1] || ""), String(params[2] || ""));
   if (r.error) return { err_code: r.error.code, err_msg: r.error.msg };
   return 1; // the client checks `result == 1`
@@ -262,10 +278,26 @@ const httpServer = http.createServer((req, res) => {
   if (req.method === "OPTIONS") { res.statusCode = 204; return res.end(); }
   const u = new URL(req.url, "http://localhost");
   if (req.method === "POST" && u.pathname === "/auth") {
-    let body = "";
-    req.on("data", (c) => (body += c));
+    let body = "", tooBig = false;
+    req.on("data", (c) => {
+      if (tooBig) return;
+      body += c;
+      if (body.length > SEC.LIMITS.authMaxBody) { tooBig = true; res.statusCode = 413; res.end("{}"); req.destroy(); }
+    });
     req.on("end", () => {
+      if (tooBig) return;
       const api = u.searchParams.get("api");
+      // J379: giới hạn tần suất theo IP (sau Caddy: X-Forwarded-For). Tạo tài khoản (đăng ký / khách mới) chặt hơn.
+      const ip = SEC.clientIp(req);
+      if (!SEC.isLoopback(ip)) {
+        const isCreate = api === "signup" || (api === "check_guest_user" && !(() => { try { return (JSON.parse(body || "[]") || [])[0]; } catch (e) { return ""; } })());
+        if (!SEC.hit("auth:" + ip, SEC.LIMITS.authIpPerMin, 60 * 1000) ||
+            (isCreate && !SEC.hit("signup:" + ip, SEC.LIMITS.signupIpPerHour, 3600 * 1000))) {
+          console.log("[sec] chặn /auth api=" + api + " ip=" + ip);
+          res.setHeader("Content-Type", "application/json");
+          return res.end(JSON.stringify({ err_code: 429, err_msg: "Thao tác quá nhanh, vui lòng thử lại sau ít phút" }));
+        }
+      }
       res.setHeader("Content-Type", "application/json");
       console.log("[HTTP] api=" + api);
       let params = [];
@@ -383,6 +415,7 @@ const httpServer = http.createServer((req, res) => {
 // client thật có xin nén. Khi bật: chỉ nén khi CLIENT xin, ngưỡng 8 KB.
 const wss = new WebSocketServer({
   server: httpServer,
+  maxPayload: SEC.LIMITS.wsMaxPayload, // J379: gói lớn hơn ⇒ ws tự đóng socket (trước 100 MB/gói)
   perMessageDeflate: process.env.WS_DEFLATE === "1" ? {
     threshold: 8192, concurrencyLimit: 2, serverNoContextTakeover: true, clientNoContextTakeover: true,
     zlibDeflateOptions: { level: 3 },
@@ -454,7 +487,17 @@ wss.on("connection", (ws, req) => {
   ws.on("message", (raw) => {
     let pkg;
     try { pkg = JSON.parse(raw.toString()); } catch (e) { return; }
-    const name = pkg.func_name;
+    const name = pkg && typeof pkg.func_name === "string" ? pkg.func_name : "";
+    // J379: một socket gửi dồn dập ⇒ đóng (chống spam/DoS); ngưỡng rộng hơn nhiều so với client thật.
+    if (SEC.ON) {
+      const now = Date.now();
+      if (!ws._rate || now - ws._rate.t >= 10000) ws._rate = { t: now, n: 0 };
+      if (++ws._rate.n > SEC.LIMITS.wsMsgsPer10s) {
+        console.log("[sec] đóng socket gửi dồn dập pid=" + (ws._state && ws._state.player && ws._state.player.id) + " n=" + ws._rate.n);
+        try { ws.close(1008, "rate"); } catch (e) { /* bỏ */ }
+        return;
+      }
+    }
     // Client luôn gửi params là MẢNG. Gói lạ (params là object/chuỗi/số) từng làm handler ném
     // ("params.slice is not a function", destructure object -> "not iterable") rồi người chơi nhận lỗi
     // nội bộ. Chuẩn hoá ở MỘT chỗ, trước mọi handler (T3q1 "lệnh có params lạ").
@@ -465,8 +508,15 @@ wss.on("connection", (ws, req) => {
     if (LOG_CMDS) console.log("[WS] <- " + name + " " + JSON.stringify(params));
 
     if (name === "Login") { handleLogin(ws, params); return; }
+    // J379: chưa Login thì chỉ được hỏi giờ server; trước đây socket lạ chạy MỌI lệnh trên state mặc định
+    // dùng chung (chat/bang/BXH dưới tên người chơi 0).
+    if (SEC.ON && !ws._state && name !== "Time") {
+      ws.send(JSON.stringify({ func_name: name, error: { code: 6, msg: "Phiên đăng nhập không hợp lệ" }, data: {} }));
+      return;
+    }
 
-    const fn = handlers[name];
+    // J379: chỉ lệnh có thật trong bảng (không gọi nhầm Object.prototype: constructor, toString, __proto__…).
+    const fn = Object.prototype.hasOwnProperty.call(handlers, name) && typeof handlers[name] === "function" ? handlers[name] : null;
     if (!fn) console.log("[WS] unhandled command: " + name);
 
     // Run the handler against this connection's character; restore the previous current afterwards.
@@ -672,7 +722,8 @@ async function handleLogin(ws, params) {
       " tower=" + g("tower") + " char=" + g("char") + " send=" + g("send"));
   };
   const session = sessions.get(sessionKey);
-  if (!session || session.accountId !== userId) {
+  if (session && Date.now() - (session.t || 0) > SEC.LIMITS.sessionTtlMs) sessions.delete(sessionKey);
+  if (!session || session.accountId !== userId || !sessions.has(sessionKey)) {
     ws.send(JSON.stringify({ func_name: "Login", error: { code: 6, msg: "Phiên đăng nhập không hợp lệ" }, data: {} }));
     loginLog();
     return;
