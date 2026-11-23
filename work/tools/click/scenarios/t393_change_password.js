@@ -21,7 +21,7 @@ const ev = async (c, js) => (await lib.getJson("http://127.0.0.1:" + c.player + 
       var p = b.convertToWorldSpace(cc.p(b.width/2, b.height/2));
       return JSON.stringify({ txt: txt, visible: b.isVisible(), inParent: !!b.getParent(), x: Math.round(p.x), y: Math.round(p.y) });
     })()`));
-  result.check("có nút 'Sửa mật mã' cho tài khoản thường", btn.txt && btn.txt.indexOf("Sửa mật mã") >= 0 && btn.inParent, JSON.stringify(btn));
+  result.check("có nút 'Sửa mật mã' cho tài khoản thường", btn.txt && btn.txt.indexOf("Sửa mật khẩu") >= 0 && btn.inParent, JSON.stringify(btn));
   result.image(await lib.shot(c, path.join(shots, "t393_settings.png")));
   const cp = await ev(c, `(function(){ try { window.__sv.toChangePassword(); 
       var ch = window.__sv.getChildren(), l = null; for (var i = 0; i < ch.length; i++) if (ch[i]._new_txt) l = ch[i];
@@ -36,7 +36,7 @@ const ev = async (c, js) => (await lib.getJson("http://127.0.0.1:" + c.player + 
   await lib.sleep(2500);
   const st = JSON.parse(await ev(c, `JSON.stringify({ toasts: window.__toasts, ls: cc.sys.localStorage.getItem('password'), pw: Cache.accountInfo.password,
       key: Cache.accountInfo.sessionKey, closed: !window.__cp.getParent() })`));
-  result.check("toast 'Sửa mật mã thành công'", (st.toasts || []).indexOf("Sửa mật mã thành công") >= 0, JSON.stringify(st.toasts));
+  result.check("toast 'Sửa mật khẩu thành công'", (st.toasts || []).indexOf("Sửa mật khẩu thành công") >= 0, JSON.stringify(st.toasts));
   result.check("máy lưu mật khẩu mới (tự đăng nhập lần sau)", st.ls === NEW && st.pw === NEW);
   result.check("lấy phiên mới sau khi đổi", st.key && st.key !== oldKey);
   result.check("màn đổi mật khẩu tự đóng", st.closed === true);

@@ -53,10 +53,17 @@ Game.start = function() {
     var curLanguage = languagePack || "en"
     var languagePath = "res/language/" + curLanguage + ".json";
     cc.log("languagePath: " + languagePath)
+    // J393c: gói ngôn ngữ vn gọi password là "mật mã" (9 chuỗi Sửa/nhập mật khẩu) ⇒ đổi thành "mật khẩu".
+    // Gói ngôn ngữ mã hoá không đi qua cập nhật nóng được nên vá lúc nạp.
+    var fixLan = function(t) {
+        for (var k in t) if (typeof t[k] === "string" && t[k].indexOf("ật mã") >= 0)
+            t[k] = t[k].replace(/mật mã/g, "mật khẩu").replace(/Mật mã/g, "Mật khẩu");
+        return t;
+    };
     cc.loader.loadJson(languagePath, function(err, txt) {
         if (err == null && txt)
         {
-            LANSTR = txt;
+            LANSTR = fixLan(txt);
             if (typeof RuleText !== "undefined") RuleText.install(); // T181: chữ luật tự khớp server
             startGame()
             cc.log("语言包已加载完毕：" + LANSTR.language);
@@ -64,7 +71,7 @@ Game.start = function() {
             cc.log("Failed loading language " + languagePath + ", falling back to en.json");
             cc.loader.loadJson("res/language/en.json", function(fbErr, fbTxt) {
                 if (fbErr == null && fbTxt) {
-                    LANSTR = fbTxt;
+                    LANSTR = fixLan(fbTxt);
                     if (typeof RuleText !== "undefined") RuleText.install();
                 }
                 startGame();

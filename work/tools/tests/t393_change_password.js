@@ -85,7 +85,7 @@ const login = async (uid, key) => {
 
     // client: nút chỉ cho tài khoản thường, gọi toChangePassword, dùng chữ có sẵn; ChangePassword làm mới phiên
     const sv = fs.readFileSync(path.join(__dirname, "../../client/src/modules/aboard/SettingsView.js"), "utf8");
-    check("SettingsView: nút Sửa mật mã chỉ khi !isguest", /if \(!isguest\) \{\s*this\._pwdBtn = NumUnit\.initButtonUI\([^)]*this\.toChangePassword/.test(sv));
+    check("SettingsView: nút đổi mật khẩu chỉ khi !isguest", /if \(!isguest\) \{\s*this\._pwdBtn = NumUnit\.initButtonUI\([^)]*this\.toChangePassword/.test(sv));
     check("SettingsView: updateBtns nối _pwdBtn", /btns = btns\.concat\(\[this\._pwdBtn\]\)/.test(sv));
     const cp = fs.readFileSync(path.join(__dirname, "../../client/src/modules/aboard/ChangePassword.js"), "utf8");
     check("ChangePassword: signin lại lấy sessionKey mới", /LoginLogic\.SIGNIN[\s\S]{0,300}Cache\.accountInfo\.sessionKey = r\[1\]/.test(cp));
