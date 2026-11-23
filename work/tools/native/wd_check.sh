@@ -76,7 +76,12 @@ fi
 if [ -n "$SKIN" ]; then h=${SKIN%%:*}; s=${SKIN##*:}; say "skin $h:$s mặc cho $USER_"
   nodedb "await q(\"update characters set data=jsonb_set(data,'{misc,skins}',coalesce(data->'misc'->'skins','{}'::jsonb)||jsonb_build_object('$h',jsonb_build_object('lv',0,'owned',jsonb_build_array($s),'stars',jsonb_build_object('$s',1),'wear',$s))) where account_id=(select id from accounts where username=\$1)\",['$USER_'])"; fi
 say "mock chạy lại (giữ dữ liệu)"; bash "$HERE/waydroid.sh" down >/dev/null 2>&1; sleep 1; ip=$(hostip)
-( cd "$W/server" && exec setsid env MOCK_PORT=$MOCK MOCK_HOST=0.0.0.0 MOCK_TEST=1 MOCK_RESET=0 ${ip:+PUBLIC_HOST="$ip:$MOCK"} HOTFIX_DIR="$OUT/hotfix" node index.js ) >"$OUT/mock.log" 2>&1 &
+# J386: mock LUÔN chạy server MASTER (dữ liệu mới = prod; server của worktree phát hành rel70 là cũ ⇒ thiếu
+# hero_skins Haku…), và LUÔN có PUBLIC_HOST (thiếu IP ⇒ client nhận địa chỉ WS rỗng ⇒ "Không thể kết nối").
+MOCK_SRV=${WD_MOCK_SERVER:-$HOME/Downloads/ninja-worktrees/master/work/server}; [ -f "$MOCK_SRV/index.js" ] || MOCK_SRV="$W/server"
+[ -n "$ip" ] || ip=192.168.240.1
+say "mock: $MOCK_SRV · PUBLIC_HOST=$ip:$MOCK"
+( cd "$MOCK_SRV" && exec setsid env MOCK_PORT=$MOCK MOCK_HOST=0.0.0.0 MOCK_TEST=1 MOCK_RESET=0 PUBLIC_HOST="$ip:$MOCK" HOTFIX_DIR="$OUT/hotfix" node index.js ) >"$OUT/mock.log" 2>&1 &
 echo $! > "$OUT/mock.pid"
 for i in $(seq 40); do curl -sf -o /dev/null -X POST "http://127.0.0.1:$MOCK/auth?api=get_server_list" && break; sleep 0.5; done
 
