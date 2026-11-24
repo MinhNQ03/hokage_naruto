@@ -112,6 +112,7 @@ DragonBonesNode.buildArmature = function(skeletonFile, textureFile, armatureName
     var texturePath = cc.path.changeBasename(textureFile, textureData.imagePath || ".png");
 
     var texture = cc.textureCache.addImage(texturePath);
+    DragonBonesNode.texGC.touch(texturePath);   // J405: ghi lần dùng để dọn ảnh model cũ trên web
     var skeletonData = NumUnit.getJsonData(skeletonFile);
 
     var factory = new dragonBones.factorys.Cocos2DFactory();
@@ -154,4 +155,85 @@ DragonBonesNode.create = function(skeletonFile, textureFile, dragonBonesName, ar
         }
     }
     return null;
+};
+
+
+// J405: [WEB] Dọn ảnh model nhân vật. Mỗi model (res/character/texture_*.png, ~2048² ⇒ ~16 MB khi giải nén) nạp qua
+// cc.textureCache.addImage và engine web GIỮ MÃI (cả ảnh giải nén lẫn texture GPU) ⇒ chơi ~20 phút nhiều trận
+// (24/11 người chơi Brave: 188 ảnh ≈ 919 MB) thì tab Chrome/Brave sập "Out of Memory".
+// Luật dọn (an toàn): chỉ ảnh do DragonBonesNode nạp; KHÔNG nằm trong cây của bất kỳ scene nào (đang chạy, sắp chạy,
+// chồng scene); KHÔNG dùng trong 90 s gần nhất; và chỉ khi tổng vượt ngân sách ⇒ bỏ ảnh dùng lâu nhất trước.
+// Cần lại ⇒ đường nạp sẵn có (cc.loader.load trước trận) tải lại từ cache HTTP của trình duyệt.
+// Native (JSB) không đụng: engine C++ tự quản lý.
+DragonBonesNode.texGC = {
+    BUDGET: 256 * 1024 * 1024,   // byte ảnh giải nén (RGBA) được giữ
+    KEEP_MS: 90000,
+    _use: {},                    // đường dẫn -> lần dùng cuối (ms)
+    released: 0,
+    _armed: false,
+    touch: function (path) {
+        if (cc.sys.isNative || !path) return;
+        this._use[path] = Date.now();
+        this.arm();
+    },
+    arm: function () {
+        if (this._armed) return;
+        this._armed = true;
+        var self = this;
+        // đổi scene: dọn ngay sau khi scene mới vào (scene cũ đã gỡ khỏi cây)
+        var orig = cc.director.setNextScene;
+        cc.director.setNextScene = function () {
+            orig.apply(this, arguments);
+            try { self.collect(); } catch (e) { cc.log("J405 texGC: " + e); }
+        };
+        // ở lâu trong một scene (AFK nhiều trận): kiểm mỗi 60 s
+        setInterval(function () { try { self.collect(); } catch (e) { cc.log("J405 texGC: " + e); } }, 60000);
+    },
+    bytesOf: function (tex) {
+        if (!tex) return 0;
+        var w = tex.getPixelsWide ? tex.getPixelsWide() : 0, h = tex.getPixelsHigh ? tex.getPixelsHigh() : 0;
+        return w * h * 4;
+    },
+    // Ảnh đang được node nào đó trong các scene dùng.
+    inUse: function () {
+        var used = {}, d = cc.director, roots = [], i;
+        if (d._runningScene) roots.push(d._runningScene);
+        if (d._nextScene) roots.push(d._nextScene);
+        for (i = 0; d._scenesStack && i < d._scenesStack.length; i++) roots.push(d._scenesStack[i]);
+        var walk = function (n) {
+            var t = n._texture || (n.getTexture && n.getTexture());
+            if (t && t.url) used[t.url] = 1;
+            var ch = n._children;
+            if (ch) for (var k = 0; k < ch.length; k++) walk(ch[k]);
+        };
+        for (i = 0; i < roots.length; i++) walk(roots[i]);
+        return used;
+    },
+    collect: function (budget) {
+        if (cc.sys.isNative) return 0;
+        budget = budget === undefined ? this.BUDGET : budget;
+        var tc = cc.textureCache, now = Date.now(), list = [], total = 0, p;
+        for (p in this._use) {
+            if (!this._use.hasOwnProperty(p)) continue;
+            var tex = tc.getTextureForKey(p);
+            if (!tex) { delete this._use[p]; continue; }
+            var b = this.bytesOf(tex);
+            total += b;
+            list.push({ p: p, t: this._use[p], b: b, tex: tex });
+        }
+        if (total <= budget) return 0;
+        var used = this.inUse(), n = 0;
+        list.sort(function (a, b) { return a.t - b.t; });
+        for (var i = 0; i < list.length && total > budget; i++) {
+            var it = list[i];
+            if (used[it.p] || now - it.t < this.KEEP_MS) continue;
+            try { it.tex.releaseTexture(); } catch (e1) { /* */ }   // xoá texture GPU + cc.loader.release(url)
+            tc.removeTextureForKey(it.p);
+            delete this._use[it.p];
+            total -= it.b; n++;
+        }
+        this.released += n;
+        if (n) cc.log("J405 texGC: bỏ " + n + " ảnh model, còn " + Math.round(total / 1048576) + " MB");
+        return n;
+    }
 };
