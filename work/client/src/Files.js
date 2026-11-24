@@ -34,6 +34,7 @@ var jsFiles = [
     "src/utils/StringUtil.js",
     "src/utils/EventDispatcher.js",
     "src/utils/NumUnit.js",
+    "src/utils/WebMem.js",
     "src/utils/PromptBoxManager.js",
     "src/utils/TabController.js",
     "src/utils/SCRandom.js",

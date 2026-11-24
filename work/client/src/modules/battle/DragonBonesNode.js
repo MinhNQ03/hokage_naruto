@@ -175,6 +175,7 @@ DragonBonesNode.texGC = {
         if (cc.sys.isNative || !path) return;
         this._use[path] = Date.now();
         this.arm();
+        try { WebMem.start(); } catch (e) { /* van khẩn cấp + báo bộ nhớ */ }
     },
     arm: function () {
         if (this._armed) return;

@@ -110,6 +110,7 @@ SoundManager.playMusic = function(path, loop) {
 SoundManager.playEffect = function(path, loop, callback) {
     if (cc.sys.isNative && !jsb.fileUtils.isFileExist(path)) return;
     if (!SoundManager.fileReady(path)) return;      // web: file thiếu thì bỏ qua, không nạp (#109)
+    try { WebMem.touchFx(path); } catch (eM) { /* J405: dọn âm thanh LRU trên web */ }
     var effid = 0;
     if (loop == undefined)
     {

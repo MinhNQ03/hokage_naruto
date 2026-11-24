@@ -68,12 +68,39 @@ let fail = 0; const ok = (n, c, d) => { console.log((c ? "PASS " : "FAIL ") + n 
       var peak=0, made=0; G.BUDGET=64*1048576;
       for (var i=0;i<f.length;i++){ try{ await __ld([f[i]]); var n=__mk(f[i]); if(n){made++; cc.director.getRunningScene().addChild(n); n.removeFromParent(true);} }catch(e){}
         G._use['res/character/texture_'+f[i]+'.png']=Date.now()-100000;     // coi như trận đã xong >90 s
-        cc.director.setNextScene.call(cc.director);                         // đổi scene ⇒ dọn
+        G.collect();
         peak=Math.max(peak,bytes()); }
       return {made:made, peakMB:Math.round(peak/1048576), endMB:Math.round(bytes()/1048576), budgetMB:G.BUDGET/1048576, released:G.released};
     })()`);
     ok("40 model liên tiếp (ngân sách 64 MB): bộ nhớ ảnh model không vượt ngân sách + 1 ảnh, có dọn thật", r3.made >= 30 && r3.released > 10 && r3.peakMB <= r3.budgetMB + 17, r3);
     console.log("INFO " + JSON.stringify(r3));
+    const r6 = await ev(`(async()=>{
+      var G=DragonBonesNode.texGC, n0=0, orig=G.collect; G.collect=function(){n0++; return orig.apply(G,arguments)};
+      cc.director.runScene(new cc.Scene()); await new Promise(function(r){setTimeout(r,300)});
+      G.collect=orig; return {calls:n0, scene:!!cc.director.getRunningScene()};
+    })()`);
+    ok("đổi scene thật (runScene) ⇒ tự dọn", r6.calls >= 1 && r6.scene, r6);
+    // Âm thanh hiệu ứng: PCM giải nén giữ mãi ⇒ WebMem.collectFx dọn LRU.
+    const r5 = await ev(`(async()=>{
+      SoundManager.isEnabled=true; SoundManager.isSoundEnabled=true;
+      var L=['res/soundeffect/121.mp3','res/soundeffect/365.mp3','res/soundeffect/1611.mp3'];
+      L.forEach(function(p){SoundManager._fileExists[p]=true});
+      L.forEach(function(p){SoundManager.playEffect(p)});
+      await new Promise(function(r){setTimeout(r,2500)});
+      var loaded=L.filter(function(p){return WebMem.fxBytes(p)>0}).length;
+      cc.audioEngine.stopAllEffects();
+      L.forEach(function(p){WebMem._fxUse[p]=Date.now()-120000});
+      var n=WebMem.collectFx(1);
+      var gone=L.filter(function(p){return !cc.loader.cache[p] && !cc.audioEngine._audioPool[p]}).length;
+      SoundManager.playEffect(L[0]); await new Promise(function(r){setTimeout(r,1500)});
+      var rep=WebMem.report();
+      return {loaded:loaded, n:n, gone:gone, again:WebMem.fxBytes(L[0])>0, rep:rep};
+    })()`);
+    ok("âm thanh đã nạp thành PCM (đo được byte)", r5.loaded === 3, r5);
+    ok("dọn âm thanh cũ không phát: rời cache loader + pool engine", r5.n === 3 && r5.gone === 3, r5);
+    ok("phát lại tiếng đã dọn ⇒ tự nạp lại", r5.again, r5);
+    ok("WebMem.report có bảng ảnh/âm thanh/node", r5.rep && r5.rep.texN > 0 && r5.rep.nodes > 0 && typeof r5.rep.fx === "number", r5.rep);
+    console.log("INFO mem " + JSON.stringify(r5.rep));
   } catch (e) { console.log("FAIL exception " + (e && e.stack)); fail++; }
   chrome.kill(); console.log(fail ? "T405 FAIL " + fail : "T405 ALL PASS"); process.exit(fail ? 1 : 0);
 })();
