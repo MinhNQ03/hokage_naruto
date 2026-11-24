@@ -613,3 +613,10 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Cổng Waydroid: reports/native/1.0.7.112.md — trận Đấu trường chạy trọn, 0 crash/JSERR. wd_check --preset arena ra rc=2 GIẢ khi thắng trước giây 9 (tài khoản wdtest mạnh hơn đối thủ).
 - Lùi: `NINJA_VPS=… bash work/deploy/hotfix.sh --rollback --lang vn` + update.sh --ref 478d646d.
 - Theo dõi: 7 nhóm "hit" (1004/1023/1025/1033/1034/1040/1042) — sim gương margin thấp vì thành viên chết sớm ít đòn; chờ phản hồi người chơi để chỉnh số trong balance_patch.json.
+
+## 24/11 ~15:30 VN — J402 tuyết chạm hết lag + Huyết Nguyệt 7/8 khó lại: ĐÃ PHÁT (theo lệnh người dùng)
+- Server: update.sh master 8fb5e59e (--ack 1; prod trước f4d6cdc0 = J401). Tunables coboss.diff_hp_7=300 atk_7=16, diff_hp_8=330 atk_8=17 (mặc định code; prod không ghi đè). Trần diff_hp 300→1000.
+- Gói nóng vn 1.0.7.113 = rel70 release/1.0.7.113 (.112 + XmasHub.js, SeasonFx.js, Player.js, res/xmas/tap_{burst,spark,trail}.plist). Web --web-only từ master. Cổng Waydroid reports/native/1.0.7.113.md.
+- Sim Huyết Nguyệt: tools/sim/j402_cob.js (phòng thật theo log [coboss] tran; --replay playAt:diff:cid-hid,... chạy lại đúng seed; --boost). Dữ liệu tools/sim/prod/prod_teams_1124.json (chép chỉ đọc, KHÔNG commit). Sim từ bảng DB YẾU hơn prod ~×1.3 (chạy lại đúng seed vẫn lệch: pid 25 prod 3.6–4.5 tr, sim 1.5) ⇒ luôn hiệu chỉnh --boost cho khớp kết quả prod trước khi cân.
+- Lùi: `NINJA_VPS=… bash work/deploy/hotfix.sh --rollback --lang vn` + update.sh --ref f4d6cdc0.
+- Theo dõi: log [coboss] tran mức 7/8 sau phát (tỉ lệ thắng, thời gian). Chưa đổi luật thưởng: thắng ⇒ ai sát thương > 0 cũng đủ chìa vàng (J371) — người dùng quyết có đặt sàn % sát thương cho mức ≥7 không.
