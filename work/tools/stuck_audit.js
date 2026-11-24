@@ -18,7 +18,6 @@ const SERVER = path.join(HERE, "../server");
 // reason is how bugs get through — see work/tools/dsh/LESSONS.md).
 const NO_HANDLER_OK = {
   Login: "index.js xử lý riêng (session -> nhân vật Postgres), không nằm trong bảng handler",
-  LsvChatReplay: "phát lại đoạn chat = dữ liệu ghi âm, mock không có; client không chờ",
   SetCsGroupFightStatus: "đấu bang liên server đã đóng (CrossServerStatus guild_war enabled:false, handlers/zzz_cross_arena.js)",
   GMSendCrossGroupFightSeasonRankAward: "lệnh GM liên server, đã đóng",
 };

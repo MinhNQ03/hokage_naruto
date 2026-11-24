@@ -36,10 +36,12 @@ module.exports = {
     const r = CHAT.lsvSay(params[0], params[1]);
     return r.error ? fail(r) : { chat: r.chat };
   },
-  // ChatContentItemRender.js:157 mở lại trận của MỘT dòng Liên SV: mock KHÔNG có audio/replay động
-  // (như mọi trận đấu nhóm/liên server). Cố ý KHÔNG thêm handler: reply mặc định `{}` cũng làm client
-  // hiện "Không thể mở replay này" (nhánh `!history` → catch), còn thêm handler thì phải sửa allowlist
-  // NO_HANDLER_OK trong work/tools/stuck_audit.js:29 (ngoài vùng file của job này).
+  // ChatContentItemRender.showFightArray mở lại trận của MỘT dòng Liên SV: `LsvChatReplay [fight_record_id]`,
+  // client đọc `data.history.fight_data` (JSON có `bm`). Trước 24/11 KHÔNG có handler ⇒ prod log
+  // "[WS] unhandled command: LsvChatReplay" ⇒ reply `{}` ⇒ "Không thể mở replay này" dù LsvChatSend đã
+  // chụp biên bản thật vào kho chung (chat_store.keepFight → cross().fights). Không có bản chụp ⇒ ""
+  // (client vẫn hiện câu không mở được — không giả replay).
+  LsvChatReplay: (params = []) => ({ history: CHAT.fightData(params[0]) || "" }),
   // ChatContentItemRender.js:185 mở trận của một dòng chat share. Biên bản THẬT đã chụp lúc chia sẻ
   // (chat_store.fightData) được trả về. KHÔNG giả replay, và KHÔNG trả `history: []` như trước: client
   // coi mảng rỗng là CÓ dữ liệu ⇒ dựng bảng trận trống.

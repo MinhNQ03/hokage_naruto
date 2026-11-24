@@ -322,12 +322,13 @@ const texts = (rows) => (rows || []).map((c) => c.msg);
     const lh = await rpc(C.ws, "LsvChatHistory", []);
     const lrow = (lh.data.chats || []).find((c) => Number(c.fight_record_id) === recId);
     check("server KHÁC thấy dòng chia sẻ trong LsvChatHistory", !!lrow, JSON.stringify((lh.data.chats || []).slice(0, 2).map((c) => c.fight_record_id)));
-    // LsvChatReplay = replay động (audio/khung hình) — mock cố ý KHÔNG có handler (allowlist
-    // NO_HANDLER_OK ở work/tools/stuck_audit.js:29). Kiểm điều client cần: KHÔNG có history ⇒ client
-    // hiện "Không thể mở replay này" (ChatContentItemRender.js:143-155) — tức là lỗi RÕ, không treo.
+    // LsvChatReplay (ChatContentItemRender.showFightArray): người ở server KHÁC mở dòng chia sẻ ⇒ nhận
+    // đúng bản chụp trận (24/11 prod: thiếu handler ⇒ "Không thể mở replay này"). Id không có ⇒ "".
     const lrep = await rpc(C.ws, "LsvChatReplay", [recId]);
-    check("LsvChatReplay: không giả replay động (không có history ⇒ client báo 'Không thể mở replay này')",
-      !lrep.error && !(lrep.data && lrep.data.history), JSON.stringify(lrep.data).slice(0, 120));
+    check("LsvChatReplay: server khác mở được bản chụp trận đã chia sẻ",
+      !lrep.error && !!(lrep.data && lrep.data.history) && Number(lrep.data.history.id) === recId, JSON.stringify(lrep.data).slice(0, 120));
+    const lmiss = await rpc(C.ws, "LsvChatReplay", [987654]);
+    check("LsvChatReplay id không có: history rỗng, không giả replay", !lmiss.error && !(lmiss.data && lmiss.data.history));
     const gfd = await rpc(D.ws, "GetChatFightData", [recId]);
     check("GetChatFightData của người khác đọc được biên bản đã chia sẻ", !gfd.error && !!gfd.data.history && Number(gfd.data.history.id) === recId);
     const missing = await rpc(D.ws, "GetChatFightData", [987654]);
