@@ -34,7 +34,12 @@ var LbReward = {
         // J285: avatar động TOP 1 BXH Nạp (server lb_owned.heads khi lbReward.nap).
         h9004: {kind: "head", id: 9004, prefix: "lba_kurama_", n: 9, dt: 0.14, alias: "head_9004.jpg", name: "Avatar Naruto Cửu Vĩ", board: "Nạp", what: "avatar"},
         h9003: {kind: "head", id: 9003, prefix: "lba_itachi_", n: 6, seq: [0, 1, 2, 3, 4, 5, 4, 3, 2, 1], dt: 0.12, alias: "head_9003.jpg", name: "Avatar Itachi", board: "Lực chiến", what: "avatar"},
-        h9002: {kind: "head", id: 9002, prefix: "lba_sasuke_", n: 12, dt: 0.1, alias: "head_9002.jpg", name: "Avatar Sasuke", board: "Lực chiến", what: "avatar"}
+        h9002: {kind: "head", id: 9002, prefix: "lba_sasuke_", n: 12, dt: 0.1, alias: "head_9002.jpg", name: "Avatar Sasuke", board: "Lực chiến", what: "avatar"},
+        // J399: đầu NINJA động (theo bản tham khảo 1.0.3.78 "Animated Frame"; ảnh tools/dynhead/build.py -> res/lb_reward/lb_heroes).
+        // hero:true = alias ĐÈ đúng khung tĩnh head_<id>.jpg của hero_head.plist (nạp trước, không bao giờ gỡ) ⇒ MỌI chỗ vẽ
+        // "#head_<id>.jpg" (danh sách ninja, đội hình, BXH, ô quà…) tự chạy; không lửa nền, không vào danh sách Đổi avatar.
+        h10020: {kind: "head", hero: true, id: 10020, prefix: "lbh_10020_", n: 15, dt: 1 / 12, alias: "head_10020.jpg", name: "Naruto"},
+        h10030: {kind: "head", hero: true, id: 10030, prefix: "lbh_10030_", n: 17, dt: 1 / 12, alias: "head_10030.jpg", name: "Sasuke"}
     },
     // T203 — trần số sprite động chạy CÙNG LÚC. Trước là 6, quá thấp: ô BXH/chat/thông tin người chơi
     // (mỗi ô một khung) + khung của màn trước còn sống ⇒ 6 slot kín trước khi tới ô cần xem, khung ĐỨNG YÊN.
@@ -293,7 +298,7 @@ var LbReward = {
         }
         if (c.kind !== "head") LbReward._fit(sp);   // T304: khớp NGAY khi lên màn (cha + avatar thường đã có), không chờ nhịp sau
         try { sp.scheduleOnce(function () { LbReward._fit(sp); }, 0.05); } catch (e2) { LbReward._err(e2); }
-        sp._lbWantGlow = (a.length === 0 && c.kind === "head");   // chỉ avatar có lớp lửa nền (vẽ trong _fit khi đã có vị trí)
+        sp._lbWantGlow = (a.length === 0 && c.kind === "head" && !c.hero);   // chỉ avatar có lớp lửa nền (vẽ trong _fit khi đã có vị trí)
         var w = LbReward._pending, j;
         for (j = w.length - 1; j >= 0; j--) if (w[j] === sp) w.splice(j, 1);
         if (a.length >= LbReward.MAX) { LbReward._wait(sp); return; }   // T203: hết trần ⇒ xếp hàng chờ slot, không nằm im
@@ -506,6 +511,11 @@ var LbReward = {
     },
 
     // ---- trạng thái sở hữu (server gửi attr.lb_owned = {frames:[], heads:[]}, attr.lb_cycle = số ngày/chu kỳ)
+    // J399: bật đầu ninja động (gọi sau khi nạp lb_heroes.plist ở LogoScene). Thiếu ảnh (gói cũ) ⇒ ensure false, giữ ảnh tĩnh.
+    ensureHeroes: function () {
+        for (var k in LbReward.CFG) if (LbReward.CFG[k].hero) { try { LbReward.ensure("head", LbReward.CFG[k].id); } catch (e) { LbReward._err(e); } }
+    },
+
     owns: function (kind, id) {
         var o = (typeof gamePlayer !== "undefined" && gamePlayer.lb_owned) || null;
         var arr = o ? (kind === "frame" ? o.frames : o.heads) : null;
@@ -518,7 +528,7 @@ var LbReward = {
         keys.sort(function (a, b) { return LbReward.CFG[a].id - LbReward.CFG[b].id; });
         for (var ki = 0; ki < keys.length; ki++) {
             var c = LbReward.CFG[keys[ki]];
-            if (c.kind === kind && LbReward.ensure(kind, c.id)) out.push({id: c.id, icon_id: c.id, name: c.name, owned: LbReward.owns(kind, c.id)});
+            if (c.kind === kind && !c.hero && LbReward.ensure(kind, c.id)) out.push({id: c.id, icon_id: c.id, name: c.name, owned: LbReward.owns(kind, c.id)});
         }
         return out;
     },

@@ -153,6 +153,64 @@ var Xmas = {
             return root;
         } catch (e) { cc.log('Xmas snow: ' + e); return null; }
     },
+    // J399 — chạm làng ⇒ bung tuyết (theo bản tham khảo 1.0.3.78 NrNoelLobby: chạm = chùm bung, kéo = rắc thêm).
+    // Sprite + action cả web lẫn native (ParticleSystem tạo bằng new + setter SIGSEGV trên JSB, J366). Không nuốt chạm
+    // (swallowTouches false) ⇒ bấm nhà / kéo làng vẫn y như cũ. Trần TAP_MAX sprite sống, bấm liên tục không phình.
+    TAP_MAX: 90,
+    addTapSnow: function (parent, z) {
+        try {
+            if (!parent || parent._xmasTap) return null;
+            var root = new cc.Node(), self = this, last = null;
+            parent.addChild(root, z || 0);
+            parent._xmasTap = root;
+            var burst = function (p, n) {
+                if (!cc.sys.isObjectValid || cc.sys.isObjectValid(root)) {
+                    for (var i = 0; i < n && root.getChildrenCount() < self.TAP_MAX; i++) self._tapFlake(root, p, i === 0 && n > 4);
+                }
+            };
+            cc.eventManager.addListener(cc.EventListener.create({
+                event: cc.EventListener.TOUCH_ONE_BY_ONE,
+                swallowTouches: false,
+                onTouchBegan: function (t) {
+                    try { last = root.convertToNodeSpace(t.getLocation()); burst(last, 12); } catch (e) { /* */ }
+                    return true;
+                },
+                onTouchMoved: function (t) {
+                    try {
+                        var p = root.convertToNodeSpace(t.getLocation());
+                        if (!last || cc.pDistance(p, last) >= 45) { last = p; burst(p, 3); }
+                    } catch (e) { /* */ }
+                }
+            }), root);
+            return root;
+        } catch (e) { cc.log('Xmas tap snow: ' + e); return null; }
+    },
+    // một hạt: bung ra theo hướng ngẫu nhiên (lệch lên) rồi rơi đung đưa, xoay, mờ dần; hạt đầu chùm = ánh lấp lánh
+    _tapFlake: function (root, p, spark) {
+        var sp = cc.Sprite.create(this.IMG + (spark ? 'tap_sparkle.png' : (Math.random() < 0.7 ? 'tap_flake.png' : 'snow_dot.png')));
+        if (!sp) return;
+        var tw = sp.getContentSize().width || 24;
+        sp.setPosition(p);
+        if (spark) {
+            sp.setScale(36 / tw);
+            sp.setOpacity(230);
+            sp.runAction(cc.sequence(cc.spawn(cc.scaleTo(0.35, 80 / tw), cc.fadeOut(0.35)), cc.removeSelf()));
+            root.addChild(sp, 1);
+            return;
+        }
+        var size = 9 + Math.random() * 13, a = Math.PI * (0.05 + Math.random() * 0.9) + (Math.random() < 0.25 ? Math.PI : 0);
+        var r = 30 + Math.random() * 45, dx = Math.cos(a) * r, dy = Math.sin(a) * r * 0.8;
+        var t2 = 1.4 + Math.random() * 1.0, fallY = -(90 + Math.random() * 110), sway = (Math.random() - 0.5) * 70;
+        sp.setScale(size / tw);
+        sp.setRotation(Math.random() * 360);
+        sp.setOpacity(0);
+        sp.runAction(cc.sequence(
+            cc.spawn(cc.moveBy(0.3, cc.p(dx, dy)).easing(cc.easeOut(2.5)), cc.fadeTo(0.12, 240)),
+            cc.spawn(cc.moveBy(t2, cc.p(sway, fallY)), cc.rotateBy(t2, (Math.random() < 0.5 ? -1 : 1) * (90 + Math.random() * 180)),
+                cc.sequence(cc.delayTime(t2 * 0.45), cc.fadeOut(t2 * 0.55))),
+            cc.removeSelf()));
+        root.addChild(sp);
+    },
     removeSnow: function (parent) {
         try { if (parent && parent._xmasSnow) { parent._xmasSnow.removeFromParent(true); parent._xmasSnow = null; } } catch (e) { /* */ }
     },
@@ -168,7 +226,7 @@ var Xmas = {
             var d = (packet && packet.data) || {};
             if (!d.phase || d.phase === 'off' || d.phase === 'closed') return;
             try { self.addEntry(layer, host); } catch (e) { cc.log('Xmas entry: ' + e); }
-            if (d.phase === 'open' || d.phase === 'shop' || d.phase === 'teaser') self.addSnow(layer, 3, cc.winSize.width, cc.winSize.height);
+            if (d.phase === 'open' || d.phase === 'shop' || d.phase === 'teaser') { self.addSnow(layer, 3, cc.winSize.width, cc.winSize.height); self.addTapSnow(layer, 9000); }
         }, host);
         Netty.shared().sendPackage('XmasInfo', []);
     },

@@ -75,6 +75,8 @@ var res = {
     Lb_frames_png: "res/lb_reward/lb_frames.png",
     Lb_avatars_plist: "res/lb_reward/lb_avatars.plist",
     Lb_avatars_png: "res/lb_reward/lb_avatars.png",
+    Lb_heroes_plist: "res/lb_reward/lb_heroes.plist",   // J399 đầu ninja động
+    Lb_heroes_png: "res/lb_reward/lb_heroes.png",
     Lb_srv_plist: "res/lb_reward/lb_srv.plist",
     Lb_srv_png: "res/lb_reward/lb_srv.png",
     Lb_glow_png: "res/lb_reward/lb_glow.png",
@@ -688,6 +690,8 @@ var res_logo = [
     res.Lb_frames_png,
     res.Lb_avatars_plist,
     res.Lb_avatars_png,
+    res.Lb_heroes_plist,
+    res.Lb_heroes_png,
     res.Lb_srv_plist,
     res.Lb_srv_png,
     res.Lb_glow_png,
