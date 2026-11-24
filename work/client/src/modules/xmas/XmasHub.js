@@ -154,34 +154,83 @@ var Xmas = {
         } catch (e) { cc.log('Xmas snow: ' + e); return null; }
     },
     // J399 — chạm làng ⇒ bung tuyết (theo bản tham khảo 1.0.3.78 NrNoelLobby: chạm = chùm bung, kéo = rắc thêm).
-    // Sprite + action cả web lẫn native (ParticleSystem tạo bằng new + setter SIGSEGV trên JSB, J366). Không nuốt chạm
-    // (swallowTouches false) ⇒ bấm nhà / kéo làng vẫn y như cũ. Trần TAP_MAX sprite sống, bấm liên tục không phình.
+    // J402 — tối ưu (người chơi báo bấm trễ từ 1.0.7.111; đo Waydroid: +3 ms/chạm trên PC, hạt bung cả SAU màn Ninja/Học thuật):
+    //  (1) z TAP_Z=5: trên cảnh làng (scrollView z3, layer_top z4) DƯỚI mọi màn mở trên làng (tagMain ≥ 8: Ninja 10, Học thuật/
+    //      Shop 20, …, BaseLayer nuốt chạm) ⇒ màn mở ra tự chặn chạm tới tuyết, hạt không bao giờ vẽ đè giao diện.
+    //  (2) hạt = cc.ParticleSystem tạo từ plist (tools/xmas/tap_particles.py; create(plist) an toàn JSB — chỉ new+setter mới
+    //      SIGSEGV, J366), POOL dùng lại: mỗi chạm = setPosition + resetSystem (C++ mô phỏng), 0 sprite/action JS, 0 rác GC.
+    //  Không tạo được hạt (gói nóng thiếu plist…) ⇒ dự phòng sprite+action cũ, 6 hạt/chạm.
     TAP_MAX: 90,
-    addTapSnow: function (parent, z) {
+    TAP_Z: 5,
+    TAP_POOL: 6,
+    TAP_FILES: ['tap_burst.plist', 'tap_spark.plist', 'tap_trail.plist', 'tap_flake.png', 'tap_sparkle.png'],
+    addTapSnow: function (parent) {
         try {
             if (!parent || parent._xmasTap) return null;
-            var root = new cc.Node(), self = this, last = null;
-            parent.addChild(root, z || 0);
+            var root = new cc.Node(), self = this, last = null, fx = null, bi = 0, trailOn = false;
+            parent.addChild(root, this.TAP_Z);
             parent._xmasTap = root;
-            var burst = function (p, n) {
-                if (!cc.sys.isObjectValid || cc.sys.isObjectValid(root)) {
-                    for (var i = 0; i < n && root.getChildrenCount() < self.TAP_MAX; i++) self._tapFlake(root, p, i === 0 && n > 4);
+            var alive = function () { return !cc.sys.isObjectValid || cc.sys.isObjectValid(root); };
+            // dựng pool LƯỜI ở lần chạm đầu (không tốn gì lúc vào làng nếu người chơi không chạm). Web: plist phải có trong cc.loader.
+            var build = function () {
+                if (fx) return fx;
+                fx = { ok: false };
+                var mk = function (name) {
+                    var ps = cc.ParticleSystem.create(self.IMG + name);
+                    if (!ps) throw new Error('no ' + name);
+                    ps.stopSystem();
+                    root.addChild(ps);
+                    return ps;
+                };
+                var go = function () {
+                    try {
+                        if (!alive()) return;
+                        var b = [], s = [], i;
+                        for (i = 0; i < self.TAP_POOL; i++) {
+                            b.push(mk('tap_burst.plist')); b[i].setEmissionRate(2000);   // cả chùm ra trong khung đầu (duration 0.05)
+                            s.push(mk('tap_spark.plist')); s[i].setEmissionRate(2000);
+                        }
+                        fx.burst = b; fx.spark = s; fx.trail = mk('tap_trail.plist'); fx.ok = true;
+                    } catch (e) { cc.log('Xmas tap fx: ' + e); fx.ok = false; fx.fallback = true; }
+                };
+                if (!cc.sys.isNative && !cc.loader.getRes(self.IMG + 'tap_burst.plist')) {
+                    var list = self.TAP_FILES.map(function (f) { return self.IMG + f; });
+                    try { cc.loader.load(list, function () { go(); }); } catch (e) { fx.fallback = true; }
+                } else go();
+                return fx;
+            };
+            var burst = function (p) {
+                var f = build();
+                if (f.ok) {
+                    var k = bi; bi = (bi + 1) % f.burst.length;
+                    f.burst[k].setPosition(p); f.burst[k].resetSystem();
+                    f.spark[k].setPosition(p); f.spark[k].resetSystem();
+                } else if (f.fallback && alive()) {
+                    for (var i = 0; i < 6 && root.getChildrenCount() < self.TAP_MAX; i++) self._tapFlake(root, p, i === 0);
                 }
             };
+            var stopTrail = function () { if (trailOn && fx && fx.ok) { trailOn = false; try { fx.trail.stopSystem(); } catch (e) { /* */ } } };
             cc.eventManager.addListener(cc.EventListener.create({
                 event: cc.EventListener.TOUCH_ONE_BY_ONE,
                 swallowTouches: false,
                 onTouchBegan: function (t) {
-                    try { last = root.convertToNodeSpace(t.getLocation()); burst(last, 12); } catch (e) { /* */ }
+                    try { last = root.convertToNodeSpace(t.getLocation()); burst(last); } catch (e) { /* */ }
                     return true;
                 },
                 onTouchMoved: function (t) {
                     try {
                         var p = root.convertToNodeSpace(t.getLocation());
-                        if (!last || cc.pDistance(p, last) >= 45) { last = p; burst(p, 3); }
+                        if (fx && fx.ok) {
+                            if (!trailOn) { if (last && cc.pDistance(p, last) < 12) return; trailOn = true; fx.trail.setPosition(p); fx.trail.resetSystem(); }
+                            else fx.trail.setPosition(p);
+                        } else if (!last || cc.pDistance(p, last) >= 45) { last = p; if (fx && fx.fallback && root.getChildrenCount() < self.TAP_MAX) self._tapFlake(root, p, false); }
                     } catch (e) { /* */ }
-                }
+                },
+                onTouchEnded: function () { stopTrail(); },
+                onTouchCancelled: function () { stopTrail(); }
             }), root);
+            // dựng pool sẵn 2 s sau khi vào làng (khung hình rảnh) ⇒ lần chạm ĐẦU cũng không giật (đo: dựng lúc chạm = 37 ms/1 lần)
+            try { root.scheduleOnce(function () { try { build(); } catch (eB) { /* */ } }, 2); } catch (eS) { /* */ }
             return root;
         } catch (e) { cc.log('Xmas tap snow: ' + e); return null; }
     },
@@ -226,7 +275,7 @@ var Xmas = {
             var d = (packet && packet.data) || {};
             if (!d.phase || d.phase === 'off' || d.phase === 'closed') return;
             try { self.addEntry(layer, host); } catch (e) { cc.log('Xmas entry: ' + e); }
-            if (d.phase === 'open' || d.phase === 'shop' || d.phase === 'teaser') { self.addSnow(layer, 3, cc.winSize.width, cc.winSize.height); self.addTapSnow(layer, 9000); }
+            if (d.phase === 'open' || d.phase === 'shop' || d.phase === 'teaser') { self.addSnow(layer, 3, cc.winSize.width, cc.winSize.height); self.addTapSnow(layer); }
         }, host);
         Netty.shared().sendPackage('XmasInfo', []);
     },

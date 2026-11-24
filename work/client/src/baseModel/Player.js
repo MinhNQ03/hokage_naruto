@@ -211,14 +211,19 @@ var LbReward = {
     // J208 — bộ quét 0,25 s: đường CHÍNH để bắt đầu/dừng khung động (không phụ thuộc onEnter/onExit của JSB).
     // Lỗi của một sprite không được chặn cả vòng.
     _scan: function () {
-        var t = LbReward._tagged, i, sp;
+        var t = LbReward._tagged, i, sp, run;
+        if (!t.length) return;
+        // J402: mỗi lệnh gọi xuống native ~30–40 µs (Waydroid), điện thoại chậm hơn nhiều ⇒ bớt lệnh thừa mỗi nhịp 0.25 s:
+        // isObjectValid chỉ 1 lần (trước gọi 2 lần qua _alive), _runAct (kiểm action/lửa nền còn chạy) mỗi 4 nhịp = 1 s.
+        var full = ((LbReward._tick = (LbReward._tick || 0) + 1) & 3) === 0;
         for (i = t.length - 1; i >= 0; i--) {
             sp = t[i];
             try {
                 if (!LbReward._valid(sp)) { LbReward._drop(sp); continue; }
                 if (!sp._lbCfg) { t.splice(i, 1); continue; }
                 if (sp._lbVeil && Date.now() - sp._lbVeil > 700) LbReward._unveil(sp);   // T304: không tìm được avatar để khớp ⇒ vẫn hiện
-                if (LbReward._alive(sp)) { if (!sp._lbRun) LbReward._begin(sp); else LbReward._runAct(sp); if (sp._lbCfg.kind !== "head") LbReward._fit(sp); }   // T213: khớp lỗ↔avatar lại mỗi nhịp (cha đổi tỉ lệ/avatar tạo sau)
+                try { run = !!(sp.isRunning && sp.isRunning()); } catch (eR) { LbReward._err(eR); run = false; }
+                if (run) { if (!sp._lbRun) LbReward._begin(sp); else if (full) LbReward._runAct(sp); if (sp._lbCfg.kind !== "head") LbReward._fit(sp); }   // T213: khớp lỗ↔avatar lại mỗi nhịp (cha đổi tỉ lệ/avatar tạo sau)
                 else if (sp._lbRun) LbReward._halt(sp);
             } catch (e) { LbReward._err(e); LbReward._drop(sp); }
         }

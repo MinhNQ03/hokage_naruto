@@ -76,7 +76,7 @@ var SeasonFx = {
         if (overlay) this.attachOverlay(host, layer, theme);
         if (theme === 1 && overlay === 1) { this.applySnow(host, layer); this.preloadAtlas(); }
         // J399: mùa đông ⇒ chạm/kéo làng bung tuyết (Xmas.addTapSnow — cùng hàm sự kiện Lễ Hội, gắn một lần mỗi làng)
-        if (theme === 1) { try { if (typeof Xmas !== "undefined") Xmas.addTapSnow(host, 9000); } catch (eT) { cc.log("SeasonFx tap: " + eT); } }
+        if (theme === 1) { try { if (typeof Xmas !== "undefined") Xmas.addTapSnow(host); } catch (eT) { cc.log("SeasonFx tap: " + eT); } }
         return layer;
     },
 
