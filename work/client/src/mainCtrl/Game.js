@@ -319,13 +319,44 @@ Game._bgTick = function() {
     if (!Game._bgActive || !document.hidden) return; // J367: tab hiện ⇒ rAF của engine lo, tránh chạy đôi vòng lặp
     try {
         cc.director.mainLoop();
+        if (cc.game) cc.game._loopErrStreak = 0;
     } catch (e) {
-        if (!Game._bgErrLogged) {
+        // J403: cùng đường phục hồi + báo lỗi với vòng rAF của engine
+        if (cc.game && cc.game._recoverLoop) cc.game._recoverLoop(e);
+        else if (!Game._bgErrLogged) {
             Game._bgErrLogged = true;
             cc.log("J367 bgTick lỗi: " + (e && e.stack || e));
         }
     }
 };
+
+// J403: [WEB] Lỗi JS trong vòng khung (update/vẽ) — engine đã bắt + hẹn khung sau (CCBoot.js _recoverLoop).
+// Ở đây: gửi stack lên server (ClientDiag k:"ferr", 1 lần/30 s/lỗi) để đọc trên VPS; lỗi kéo dài liên tục
+// (màn kẹt hỏng) thì tự tải lại trang như người chơi bấm F5 — chỉ 1 lần/2 phút để không lặp vô tận.
+Game.LOOP_RELOAD_STREAK = 180;     // ~3 s ở 60 fps
+Game._ferrAt = {};
+Game.onLoopError = function(e, streak) {
+    var st = String((e && (e.stack || e.message)) || e).split("\n");
+    if (streak === 1) cc.log("[J403] lỗi vòng khung: " + st.slice(0, 4).join(" | "));
+    try {
+        var key = st[0].slice(0, 80), now = Date.now();
+        if (now - (Game._ferrAt[key] || 0) > 30000 && typeof Netty !== "undefined" && Netty && Netty.shared) {
+            Game._ferrAt[key] = now;
+            var scene = cc.director.getRunningScene();
+            Netty.shared().sendPackage("ClientDiag", {k: "ferr", errs: st.slice(0, 3), streak: streak,
+                scene: (scene && scene.__className) || "", ver: (cc.sys && cc.sys.os) + " " + (cc.sys && cc.sys.browserType)});
+        }
+    } catch (e1) {}
+    if (streak !== Game.LOOP_RELOAD_STREAK) return;
+    try {
+        var ss = window.sessionStorage, last = +(ss && ss.getItem("j403_reload") || 0);
+        if (Date.now() - last < 120000) return;  // vừa tự tải lại mà vẫn hỏng ⇒ thôi, tránh vòng lặp
+        if (ss) ss.setItem("j403_reload", String(Date.now()));
+    } catch (e2) {}
+    try { NumUnit.prompts("Có lỗi hiển thị, đang tải lại trò chơi..."); } catch (e3) {}
+    setTimeout(function() { window.location.reload(); }, 1500);   // chờ ClientDiag kịp gửi
+};
+if (!cc.sys.isNative && cc.game) cc.game.onLoopError = Game.onLoopError;
 Game.bgTickStart = function() {
     if (cc.sys.isNative) return; // J367: chỉ web
     if (Game._bgActive) return;

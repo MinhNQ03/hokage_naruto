@@ -7,7 +7,7 @@ const S = require("../state");
 const LIMIT = 20;                    // số lần / người / giờ
 const WINDOW = 60 * 60 * 1000;
 const MAX_KEYS = 5000;               // chặn phình bộ nhớ khi nhiều người chơi
-const seen = new Map();              // pid -> { t0, n }  (chỉ trong bộ nhớ)
+const seen = new Map();              // "pid:loại" -> { t0, n }  (chỉ trong bộ nhớ)
 
 module.exports = {
   ClientDiag: (params) => {
@@ -15,11 +15,14 @@ module.exports = {
       const st = S.getState() || {};
       const pid = (st.player && st.player.id) || 0;
       const now = Date.now();
-      let b = seen.get(pid);
+      // J403: hạn mức RIÊNG từng loại — "lb" định kỳ 30 s từng ăn hết 20 lần/giờ, làm rơi mất báo lỗi lerr/ferr.
+      const kind = String((params && (params.k || (Array.isArray(params) && params[0] && params[0].k))) || "").slice(0, 8);
+      const bk = pid + ":" + kind;
+      let b = seen.get(bk);
       if (!b || now - b.t0 > WINDOW) {
         if (seen.size > MAX_KEYS) seen.clear();
         b = { t0: now, n: 0 };
-        seen.set(pid, b);
+        seen.set(bk, b);
       }
       if (b.n < LIMIT) {
         b.n++;

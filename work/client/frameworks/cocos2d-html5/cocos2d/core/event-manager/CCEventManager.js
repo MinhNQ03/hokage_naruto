@@ -959,23 +959,27 @@ cc.eventManager = /** @lends cc.eventManager# */{
             return;
 
         this._updateDirtyFlagForSceneGraph();
-        this._inDispatch++;
         if(!event || !event.getType)
             throw new Error("event is undefined");
-        if (event.getType() === cc.Event.TOUCH) {
-            this._dispatchTouchEvent(event);
+        // J403: listener ném lỗi từng để _inDispatch kẹt > 0 ⇒ listener mới (popup mới) không bao giờ được
+        // thêm, chạm chết. try/finally luôn trả khoá.
+        this._inDispatch++;
+        try {
+            if (event.getType() === cc.Event.TOUCH) {
+                this._dispatchTouchEvent(event);
+                return;
+            }
+
+            var listenerID = cc.__getListenerID(event);
+            this._sortEventListeners(listenerID);
+            var selListeners = this._listenersMap[listenerID];
+            if (selListeners != null)
+                this._dispatchEventToListeners(selListeners, this._onListenerCallback, event);
+
+            this._updateListeners(event);
+        } finally {
             this._inDispatch--;
-            return;
         }
-
-        var listenerID = cc.__getListenerID(event);
-        this._sortEventListeners(listenerID);
-        var selListeners = this._listenersMap[listenerID];
-        if (selListeners != null)
-            this._dispatchEventToListeners(selListeners, this._onListenerCallback, event);
-
-        this._updateListeners(event);
-        this._inDispatch--;
     },
 
     _onListenerCallback: function(listener, event){

@@ -2532,6 +2532,25 @@ cc.game = /** @lends cc.game# */{
     _ctTime: function(id){
         window.clearTimeout(id);
     },
+    _loopErrStreak: 0,
+    /** J403: hook do game gắn — function(err, streak). streak = số khung lỗi liên tiếp. */
+    onLoopError: null,
+    // J403: sau một khung lỗi giữa chừng, gỡ các khoá engine bị bỏ dở để khung sau chạy sạch.
+    _recoverLoop: function (e) {
+        this._loopErrStreak++;
+        try {
+            var sch = cc.director.getScheduler();
+            sch._updateHashLocked = false;
+            sch._currentTarget = null;
+            sch._currentTargetSalvaged = false;
+        } catch (e1) {}
+        try { if (cc.eventManager) cc.eventManager._inDispatch = 0; } catch (e2) {}
+        try { if (cc.renderer) cc.renderer.childrenOrderDirty = true; } catch (e3) {}
+        try {
+            if (this.onLoopError) this.onLoopError(e, this._loopErrStreak);
+            else if (this._loopErrStreak === 1) cc.error("mainLoop: " + (e && e.stack || e));
+        } catch (e4) {}
+    },
     //Run game.
     _runMainLoop: function () {
         var self = this, callback, config = self.config, CONFIG_KEY = self.CONFIG_KEY,
@@ -2541,7 +2560,14 @@ cc.game = /** @lends cc.game# */{
 
         callback = function () {
             if (!self._paused) {
-                director.mainLoop();
+                // J403: một lỗi JS trong update/vẽ từng làm vòng rAF chết hẳn (không hẹn khung sau) ⇒ web đen màn
+                // tới khi F5. Bắt lỗi, dọn trạng thái engine, LUÔN hẹn khung sau; game quyết báo/tải lại.
+                try {
+                    director.mainLoop();
+                    self._loopErrStreak = 0;
+                } catch (e) {
+                    self._recoverLoop(e);
+                }
                 if(self._intervalId)
                     window.cancelAnimationFrame(self._intervalId);
                 self._intervalId = window.requestAnimFrame(callback);
