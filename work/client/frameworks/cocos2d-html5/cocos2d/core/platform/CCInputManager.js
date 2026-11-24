@@ -358,7 +358,10 @@ cc.inputManager = /** @lends cc.inputManager# */{
             touch_event = event.changedTouches[i];
             if (touch_event) {
                 var location;
-                if (cc.sys.BROWSER_TYPE_FIREFOX === cc.sys.browserType)
+                if (pos._k !== undefined)   // J397: pos theo khung nhìn (touchPos) ⇒ clientX/Y, bù co giãn CSS
+                    location = locView.convertToLocationInView(pos.left + (touch_event.clientX - pos.left) * pos._k,
+                        pos.top + pos.height - (pos.top + pos.height - touch_event.clientY) * pos._k, pos);
+                else if (cc.sys.BROWSER_TYPE_FIREFOX === cc.sys.browserType)
                     location = locView.convertToLocationInView(touch_event.pageX, touch_event.pageY, pos);
                 else
                     location = locView.convertToLocationInView(touch_event.clientX, touch_event.clientY, pos);
@@ -402,14 +405,34 @@ cc.inputManager = /** @lends cc.inputManager# */{
         if( cc.sys.isMobile)
             prohibition = true;
 
+        // J397 (web): iPad Safari "Yêu cầu trang web cho máy tính" (mặc định iPadOS) báo isMobile=false ⇒ engine nghe
+        // CẢ touch LẪN chuột. Sau mỗi lần chạm Safari phát thêm mousedown/mouseup "giả" ~300 ms sau, cùng chỗ ⇒ bấm X đóng
+        // popup ở touchend rồi cú chuột giả rơi xuống nút NẰM DƯỚI (Trại Lính: mở lại ninja; Huyết Nguyệt…). Bỏ mọi sự
+        // kiện chuột trong 800 ms sau sự kiện chạm cuối. Máy tính thật không có touch ⇒ không ảnh hưởng.
+        var lastTouchAt = 0;
+        var ghostMouse = function () { return lastTouchAt && (Date.now() - lastTouchAt) < 800; };
+        var markTouch = function () { lastTouchAt = Date.now(); selfPointer._mousePressed = false; };
+        // J397: toạ độ chạm cũ = clientX/Y (theo khung nhìn) trừ vị trí canvas cộng pageXOffset/pageYOffset (theo TRANG)
+        // ⇒ trang bị cuộn (thanh Safari/iPad) là lệch đúng bằng độ cuộn. Lấy cả hai theo khung nhìn + bù CSS co giãn.
+        var touchPos = function () {
+            var r = element.getBoundingClientRect();
+            var k = 1, dpr = locView._devicePixelRatio || 1;
+            if (!locView._isRotated && r.width > 0 && element.width > 0) {
+                k = element.width / (r.width * dpr);
+                if (!(k > 0.25 && k < 4)) k = 1;
+            }
+            return { left: r.left, top: r.top, width: r.width, height: r.height, _k: k };
+        };
+
         //register touch event
         if (supportMouse) {
             window.addEventListener('mousedown', function () {
+                if (ghostMouse()) return;
                 selfPointer._mousePressed = true;
             }, false);
 
             window.addEventListener('mouseup', function (event) {
-                if(prohibition) return;
+                if(prohibition || ghostMouse()) return;
                 var savePressed = selfPointer._mousePressed;
                 selfPointer._mousePressed = false;
 
@@ -430,6 +453,7 @@ cc.inputManager = /** @lends cc.inputManager# */{
             //register canvas mouse event
             element.addEventListener("mousedown", function (event) {
                 if(prohibition) return;
+                if (ghostMouse()) { event.stopPropagation(); event.preventDefault(); return; }
                 selfPointer._mousePressed = true;
 
                 var pos = selfPointer.getHTMLElementPosition(element);
@@ -448,6 +472,7 @@ cc.inputManager = /** @lends cc.inputManager# */{
 
             element.addEventListener("mouseup", function (event) {
                 if(prohibition) return;
+                if (ghostMouse()) { event.stopPropagation(); event.preventDefault(); return; }
                 selfPointer._mousePressed = false;
 
                 var pos = selfPointer.getHTMLElementPosition(element);
@@ -465,6 +490,7 @@ cc.inputManager = /** @lends cc.inputManager# */{
 
             element.addEventListener("mousemove", function (event) {
                 if(prohibition) return;
+                if (ghostMouse()) { event.stopPropagation(); event.preventDefault(); return; }
 
                 var pos = selfPointer.getHTMLElementPosition(element);
                 var location = selfPointer.getPointByEvent(event, pos);
@@ -537,10 +563,8 @@ cc.inputManager = /** @lends cc.inputManager# */{
             element.addEventListener("touchstart", function (event) {
                 if (!event.changedTouches) return;
 
-                var pos = selfPointer.getHTMLElementPosition(element);
-                pos.left -= document.body.scrollLeft;
-                pos.top -= document.body.scrollTop;
-                selfPointer.handleTouchesBegin(selfPointer.getTouchesByEvent(event, pos));
+                markTouch();
+                selfPointer.handleTouchesBegin(selfPointer.getTouchesByEvent(event, touchPos()));
                 event.stopPropagation();
                 event.preventDefault();
                 element.focus();
@@ -549,10 +573,8 @@ cc.inputManager = /** @lends cc.inputManager# */{
             element.addEventListener("touchmove", function (event) {
                 if (!event.changedTouches) return;
 
-                var pos = selfPointer.getHTMLElementPosition(element);
-                pos.left -= document.body.scrollLeft;
-                pos.top -= document.body.scrollTop;
-                selfPointer.handleTouchesMove(selfPointer.getTouchesByEvent(event, pos));
+                markTouch();
+                selfPointer.handleTouchesMove(selfPointer.getTouchesByEvent(event, touchPos()));
                 event.stopPropagation();
                 event.preventDefault();
             }, false);
@@ -560,10 +582,8 @@ cc.inputManager = /** @lends cc.inputManager# */{
             element.addEventListener("touchend", function (event) {
                 if (!event.changedTouches) return;
 
-                var pos = selfPointer.getHTMLElementPosition(element);
-                pos.left -= document.body.scrollLeft;
-                pos.top -= document.body.scrollTop;
-                selfPointer.handleTouchesEnd(selfPointer.getTouchesByEvent(event, pos));
+                markTouch();
+                selfPointer.handleTouchesEnd(selfPointer.getTouchesByEvent(event, touchPos()));
                 event.stopPropagation();
                 event.preventDefault();
             }, false);
@@ -571,10 +591,8 @@ cc.inputManager = /** @lends cc.inputManager# */{
             element.addEventListener("touchcancel", function (event) {
                 if (!event.changedTouches) return;
 
-                var pos = selfPointer.getHTMLElementPosition(element);
-                pos.left -= document.body.scrollLeft;
-                pos.top -= document.body.scrollTop;
-                selfPointer.handleTouchesCancel(selfPointer.getTouchesByEvent(event, pos));
+                markTouch();
+                selfPointer.handleTouchesCancel(selfPointer.getTouchesByEvent(event, touchPos()));
                 event.stopPropagation();
                 event.preventDefault();
             }, false);
