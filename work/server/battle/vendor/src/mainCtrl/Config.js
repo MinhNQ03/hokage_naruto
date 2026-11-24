@@ -387,6 +387,9 @@ var BALANCE_PATCH = {
             "var_1_effect": 2,
             "intro2": "Gây ${var_1} sát thương chakra. Gây ${var_2} sát thương chakra liên tục."
         },
+        "40921": {
+            "quality": 6
+        },
         "55001": {
             "name": "SR.H.M Hyosho",
             "intro2": "Tăng công vật lý ${var_2}, tăng thủ chakra ${var_1}."

@@ -38,9 +38,30 @@ function expectedBlock(patch) {
   return BEGIN + '\nvar BALANCE_PATCH = ' + JSON.stringify(patch, null, 4) + ';\n' + END;
 }
 
+// J398: client/server dùng skill.quality làm SỐ Ô kỹ năng (SkillView.js:182, Hero.updateSkill,
+// hero_snapshot.js). Ô i (1..5) và ô i+5 phải có quality = i; thiên phú (ô 11/12) phải 0 hoặc 6 (bị bỏ
+// qua). Uchiha Shin 40921 quality 5 ⇒ thiên phú chiếm ô 5 khi lên Lục Đạo, bấm nâng = nâng thiên phú.
+function checkSkillSlots(patch) {
+  const CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'decoded/res_vn/res/ConfigData.json'), 'utf8'));
+  require(path.join(ROOT, 'server/balance_patch.js')).apply(CFG, patch);
+  const sk = {}; for (const s of CFG.skill) sk[s.id] = s;
+  const bad = [];
+  for (const h of CFG.hero) {
+    if (h.id >= 15000) continue;   // 15xxx+ = NPC/triệu hồi/thông linh, không có màn nâng kỹ năng
+    for (let i = 1; i <= 12; i++) {
+      const sid = Number(h['skill_id_' + i]) || 0, s = sk[sid];
+      if (!sid || !s) continue;
+      const q = Number(s.quality), ok = i <= 10 ? q === (i <= 5 ? i : i - 5) : (q === 0 || q === 6);
+      if (!ok) bad.push(h.id + ' ' + h.name + ' ô ' + i + ' skill ' + sid + ' quality ' + q);
+    }
+  }
+  if (bad.length) throw new Error('skill.quality lệch ô kỹ năng:\n  ' + bad.join('\n  '));
+}
+
 // J206: quality_gate (mốc phẩm cho số vá) — kiểm NGAY tại nguồn để gõ sai id/mốc không âm thầm
 // thành no-op. Gate chỉ có nghĩa khi id đó CÓ trong patch.skill (số vá) và có `below` (số gốc).
 function validatePatch(patch) {
+  checkSkillSlots(patch);
   // J261: battle_bonds — kiểm tại nguồn để gõ sai id/kind không âm thầm thành no-op.
   const bb = patch.battle_bonds;
   if (bb) {
