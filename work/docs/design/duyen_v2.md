@@ -20,13 +20,21 @@ Nguồn: `~/Downloads/waydroid_games/hoiuc_hot/all/src/modules/battle/BattleModl
 - Trần: cộng chỉ số tối đa 50%/unit (`cap_total`); mod dmg 30%, red 40%, hút máu 20%, chí mạng 15%, vuln 30%, antiheal 50%; giảm chỉ số địch tối đa 30%. Boss miễn drain/debuff.
 - Chữ "Ra trận: …" trong popup duyên sinh tự động từ dữ liệu (`DuyenBattle.text`).
 
+## J401 (24/11) — cấp theo phẩm thấp nhất + trigger "đòn trúng"
+- **Cấp duyên ra trận = phẩm THẤP NHẤT trong nhóm** (trước: phẩm trung bình). Nhóm (4,4,17) giờ ra cấp 4, không phải 8 ⇒ phải nâng đều cả nhóm. Người dùng chốt 24/11. Popup Duyên hiện số theo cùng luật.
+- **Trigger mới `on:"hit"`**: mỗi `every` đòn trúng địch của từng thành viên (đếm theo act: đòn nhiều hit = 1, chiêu diện rộng trúng 3 địch = 3). `who:"target"` = chỉ địch vừa trúng (drain/debuff, boss miễn), `who:"self"` = người ra đòn. Không random.
+- Vì sao đếm cả chiêu, không chỉ đòn thường: đo 90s trận thật thì đa số ninja chỉ đánh thường 0–4 lần (Raikage III/IV: 1 lần, Guren/Toneri: 0), còn chiêu thì 4–58 lần ⇒ chỉ đòn thường thì gần như không nổ (Hồi Ức normpow/normdrain dính đúng lỗi này). Vẫn giữ `attack:"normal"` nếu cần.
+- 7 nhóm trùng kiểu (5 nhóm +ST, 2 hút máu, 2 giảm hồi máu, 2 trừ nộ theo giờ, 2 cộng Công dần) chuyển sang "hit", mỗi nhóm một kiểu: 1004, 1023, 1025, 1033, 1034, 1040, 1042.
+- Đo: trận thật nổ 7–24 lần/trận. Sim gương j390 cho margin thấp (0–5; 1042: 8–20) vì thành viên yếu chết sớm thì ít đòn ⇒ sức mạnh phụ thuộc thành viên sống lâu. Số đặt bằng tổng tác động/trận ≈ nhóm cũ cùng kiểu (vd 1025 ≈ 225 nộ trừ / 1003 ≈ 450), trần 1025 = 16 nộ/lần để không khoá ulti một mục tiêu.
+- Test: `work/tools/tests/t401_duyen_hit_minq.js` (16).
+
 ## Bảng 47 duyên
 | id | Duyên | Thành viên | Cơ chế | Cốt truyện |
 |---|---|---|---|---|
 | 1001 | Đội 7 Làng Lá | Naruto, Sasuke, Sakura | ult/power | Đội 7: một người tung tuyệt kỹ, đồng đội tiếp nộ để nối chiêu |
 | 1002 | Đội 8 Làng Lá | Hinata, Kiba, Shino | start/debuff | Byakugan, khứu giác, côn trùng: nhìn thấu điểm yếu đối phương |
 | 1003 | Đội 10 Làng Lá | Shikamaru, Chouji, Ino | every/drain | Ino-Shika-Cho: Ảnh trói thuật kìm chân, đối phương chậm tích nộ |
-| 1004 | Đội 3 Làng Lá | Tenten, Neji, Rock Lee | every/ramp | Đội Gai: càng đánh càng hăng |
+| 1004 | Đội 3 Làng Lá | Tenten, Neji, Rock Lee | hit/ramp (self) | Đội Gai thể thuật: mỗi 2 đòn trúng, người ra đòn +Công (cộng dồn) |
 | 1005 | SanHoku | Hidan, Kakuzu | every/heal + start/mod | Cặp bất tử: Kakuzu vá thân Hidan, Hidan hút máu nhờ nghi lễ Jashin |
 | 1006 | Akatsuki | Itachi, Kisame | start/mod | Samehada nuốt chakra, Itachi – Kisame bền bỉ |
 | 1007 | SeiTama | Obito, Sasori, Deidara | ult/buff | Nghệ thuật là bùng nổ: mỗi tuyệt kỹ làm cả nhóm mạnh thêm |
@@ -45,9 +53,9 @@ Nguồn: `~/Downloads/waydroid_games/hoiuc_hot/all/src/modules/battle/BattleModl
 | 1020 | Thầy Trò | Hokage II, Danzo | start/debuff | Root của Danzo phá hoại từ bên trong |
 | 1021 | Người Nhà | Kushina, Hokage IV, Naruto | start/buff + every/power | Xích chakra của Kushina kìm Cửu Vĩ, Naruto tụ chakra |
 | 1022 | Kazekage | Rasa, Gaara | start/mod | Cát vàng và cát sắt của hai đời Kazekage |
-| 1023 | Phản bội | Hanzo, Pain | start/debuff | Độc kỳ nhông Ibuse của Hanzo |
+| 1023 | Phản bội | Hanzo, Pain | hit/debuff (target) | Độc kỳ nhông Ibuse ngấm dần vào kẻ trúng đòn (−Máu tối đa, trần 30%) |
 | 1024 | Gia tộc Uchiha | Madara, Itachi, Sasuke | death/buff | Itachi trao mắt và ý chí cho Sasuke |
-| 1025 | Raikage | Raikage III, Raikage IV | every/ramp | Lôi giáp tăng tốc theo trận |
+| 1025 | Raikage | Raikage III, Raikage IV | hit/drain (target) | Lôi giáp: mỗi 2 đòn trúng, mục tiêu mất nộ |
 | 1026 | Người bảo vệ tâm linh | Jugo, Kimimaro | last/buff | Ấn chú nguyền: người còn lại hoá cuồng |
 | 1027 | Mizukage | Gengetsu, Terumi Mei | start/debuff | Dung độn axit của Mei làm mục giáp chakra |
 | 1028 | Sarutobi Clan | Asuma, Sarutobi, Konohamaru | start/buff | Ý chí lửa nhà Sarutobi |
@@ -55,16 +63,16 @@ Nguồn: `~/Downloads/waydroid_games/hoiuc_hot/all/src/modules/battle/BattleModl
 | 1030 | Tsuchikage | Mu, Oonoki | start/mod | Trần độn của hai đời Tsuchikage |
 | 1031 | Gia tộc Senju | Senju Hashirama, Hokage II, Tsunade | every/heal | Mộc độn tái sinh của Hashirama |
 | 1032 | Team Minato | Hokage IV, Kakashi, 6P-Obito | ult/power | Đội Minato: thầy ra tay, trò tiếp chiêu |
-| 1033 | Accomplice | 6P-Obito, Madara | start/mod | Tế bào Hashirama trong người Obito và Madara |
-| 1034 | Trong bóng tối | Black Zetsu, Madara, Obito | every/drain | Kế hoạch Nguyệt Nhãn rút cạn chakra |
+| 1033 | Accomplice | 6P-Obito, Madara | hit/heal (self) | Tế bào Hashirama: mỗi 2 đòn trúng, người ra đòn tự hồi máu |
+| 1034 | Trong bóng tối | Black Zetsu, Madara, Obito | hit/power (self) | Hắc Zetsu hút chakra theo từng đòn trúng |
 | 1035 | Sếp | Shisui, Kurenai, Kushina | start/power | Ảo thuật mở màn |
 | 1036 | Jinchuuriki hoàn hảo | Yagura, Killer Bee, Naruto | every/power | Jinchuuriki hoàn hảo hoà hợp vĩ thú |
 | 1037 | Sức mạnh của Lục Đạo | 6P-Madara, 6P-Obito, Toneri | every/ramp | Chakra Lục Đạo dâng dần |
 | 1038 | Mizukage tiền nhiệm | Gengetsu, Yagura, Terumi Mei, Chojuro | ult/power | Bốn đời Mizukage nối tiếp |
 | 1039 | Hokage mới | Chojuro, Darui, Kurotsuchi, Gaara | start/buff | Thế hệ Kage mới vững vàng |
-| 1040 | Những kẻ ngoại tộc | Guren, Toneri | start/mod | Pha lê và Tenseigan phong ấn vết thương |
+| 1040 | Những kẻ ngoại tộc | Guren, Toneri | hit/debuff (target) | Pha lê / Tenseigan đập vỡ giáp kẻ trúng đòn (−Thủ, −C.Thủ, trần 30%) |
 | 1041 | Kunoichi cao cấp | Kurenai, Nohara Rin, Chiyo, Tsunade | every/heal | Kunoichi y thuật chăm đồng đội |
-| 1042 | Kaminari no Kuni | Kinkaku, Darui, Raikage III, Raikage IV | start/mod | Sấm sét Kumo |
+| 1042 | Kaminari no Kuni | Kinkaku, Darui, Raikage III, Raikage IV | hit/power (members) | Sét lan: mỗi 4 đòn trúng, cả nhóm +nộ |
 | 1043 | Sannin thời trẻ | Young Tsunade, Young Orochimaru, Sage Jiraiya | every/ramp | Sannin trẻ trưởng thành qua từng trận |
 | 1044 | Góc khuất | Yamato, Shisui, Tayuya | start/debuff | Mộc độn, Kotoamatsukami, sáo ma: phá chakra địch |
 | 1045 | Sức mạnh Lục đạo | 6P Naruto, Rinnegan Sasuke, 6P-Madara, 6P-Obito | start/mod | Sức mạnh Lục Đạo |

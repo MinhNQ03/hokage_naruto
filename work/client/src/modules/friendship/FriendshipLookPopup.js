@@ -75,9 +75,11 @@ var FriendshipLookPopup = BaseLayer.extend({
         // J261: duyên có hiệu ứng RA TRẬN ⇒ dòng "Sưu tập: …" + dòng XANH LÁ "Ra trận: …" (sinh từ dữ liệu battle_bonds); các dòng sau lùi xuống
         var battleStr = "";
         try {
-            var qsum = 0, qn = (this._getHeros_arr || []).length;
-            for (var qi = 0; qi < qn; qi++) qsum += this._getHeros_arr[qi].quality.quality;
-            battleStr = (this._type == 1 && typeof DuyenBattle !== "undefined") ? DuyenBattle.text(this._obj.id, qn == len ? Math.floor(qsum / qn) : 0) : "";
+            // J401: cấp ra trận = phẩm THẤP NHẤT trong nhóm (giống engine DuyenBattle.begin) ⇒ nâng đều cả nhóm mới tăng
+            var qmin = 0, qn = (this._getHeros_arr || []).length;
+            for (var qi = 0; qi < qn; qi++) { var qq = Number(this._getHeros_arr[qi].quality.quality) || 0; qmin = qi == 0 ? qq : Math.min(qmin, qq); }
+            battleStr = (this._type == 1 && typeof DuyenBattle !== "undefined") ? DuyenBattle.text(this._obj.id, qn == len ? qmin : 0) : "";
+            if (battleStr && qn == len) battleStr += " (Mạnh theo ninja phẩm thấp nhất nhóm)";
         } catch (e) { battleStr = ""; }
         var txtY = add.y - 15;
         if (battleStr) {

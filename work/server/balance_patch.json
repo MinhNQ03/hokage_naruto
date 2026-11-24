@@ -2,7 +2,9 @@
   "version": 3,
   "note": "T158 vá cân bằng tướng dùng chung + J169 thêm hàng bảng qua rows_add (shop/box_drop): client (Config.initData) + server (state.CONFIG + engine trận). ConfigData.json không đi qua cập nhật nóng nên mọi lần cân bằng/thêm hàng sau chỉ sửa tệp này rồi chạy node work/tools/balance/sync_patch.js. J170: 3 loại đá mới ô 4/5/6 (Hổ Phách 40401-40410, Nguyệt Thạch 40501-40510, Tử Tinh 40601-40610). J205: Naruto thường 10020 ulti+ 30026 đổi sang SÁT THƯƠNG THEO % đúng cơ chế Madara 6P 30701 (var_1_type 1, 1.11 +0.01/lv, giữ var_1_effect 2); Ảnh Phân Thân+ 30023 thêm KẾT LIỄU địch dưới 5% máu (var_2_effect 49 = SKILLEFFECT_KILL, ngưỡng theo tỉ lệ máu); Hokage Kakashi ulti+ 30751 sang % (1.11/0.01); Killer Bee ulti+ 30171 thêm khống chế không giải được 3s (var_2_effect 65). J206: quality_gate — số vá của 30026/30751 (ulti % ) chỉ dùng khi tướng ĐẠT phẩm 13, 30023 (kết liễu 49) chỉ khi ĐẠT phẩm 15; dưới mốc engine dùng lại trường below (số cố định gốc). J357: Nhẫn cụ tím 'Shuriken quỷ' +1..+5 (skill 110202-110206) Công Chakra (var_3, effect 4) kẹt 15% mọi sao trong ConfigData dù mô tả vật phẩm ghi 18/21/24/27/30% — vá var_3_base = var_2_base (bằng Công vật lý, đúng chữ mô tả). J358: Oonoki skill 2 'tăng tốc độ cho đội' 20432/30432 cd_rnd 99/10 → 3 để buff lặp lại mỗi 3 lượt (thay vì 1 lần cả trận). J365: Shop Lục Đạo làm mới tối đa 100 lượt/ngày (goods2 6001 dòng 51-100, giá tiếp nhịp +5 KC mỗi 2 lượt: 250→375). J374: Haku 10190 — ô 8 = 30196 (Makyouhyoushou+ base 686, trước đây trống) + thiên phú 40191 Ma Kính Băng Phong / 40192 Băng Kính Hộ Chủ (tools/balance/j374_haku_patch.py).",
   "skill": {
-    "40921": { "quality": 6 },
+    "40921": {
+      "quality": 6
+    },
     "20023": {
       "var_1_base": 0.855,
       "start_rnd": 1
@@ -7056,7 +7058,7 @@
     ]
   },
   "battle_bonds": {
-    "note": "J390 duyên ra trận v2 (thay J261): mỗi nhóm một cơ chế. Cần ĐỦ nhóm cùng phía; tier=[[phẩm TB, giá trị]]. on: start|every|death|ult|last; kind: buff|ramp|power|heal|summon|drain|debuff|mod. cap_total = trần cộng % chỉ số/unit; mod/debuff có trần riêng trong DuyenBattle.",
+    "note": "J390 duyên ra trận v2 (thay J261): mỗi nhóm một cơ chế. Cần ĐỦ nhóm cùng phía; tier=[[phẩm THẤP NHẤT nhóm (J401), giá trị]]. on: start|every|death|ult|last|hit (J401: mỗi đòn thường thứ every); kind: buff|ramp|power|heal|summon|drain|debuff|mod. cap_total = trần cộng % chỉ số/unit; mod/debuff có trần riêng trong DuyenBattle.",
     "cap_total": 0.5,
     "bonds": {
       "1001": {
@@ -7151,29 +7153,30 @@
         "lore": "Đội Gai: càng đánh càng hăng",
         "effects": [
           {
-            "on": "every",
-            "every_ms": 2000,
+            "on": "hit",
+            "every": 2,
             "kind": "ramp",
+            "who": "self",
             "stats": [
               "atk"
             ],
-            "max": 10,
+            "max": 12,
             "tier": [
               [
                 1,
-                0.015
+                0.04
               ],
               [
                 7,
-                0.02
+                0.05
               ],
               [
                 11,
-                0.025
+                0.06
               ],
               [
                 15,
-                0.03
+                0.08
               ]
             ]
           }
@@ -7795,27 +7798,29 @@
         "lore": "Độc kỳ nhông Ibuse của Hanzo",
         "effects": [
           {
-            "on": "start",
+            "on": "hit",
+            "every": 2,
             "kind": "debuff",
+            "who": "target",
             "stats": [
               "hp"
             ],
             "tier": [
               [
                 1,
-                0.03
+                0.02
               ],
               [
                 7,
-                0.04
+                0.025
               ],
               [
                 11,
-                0.05
+                0.03
               ],
               [
                 15,
-                0.06
+                0.04
               ]
             ]
           }
@@ -7863,29 +7868,26 @@
         "lore": "Lôi giáp tăng tốc theo trận",
         "effects": [
           {
-            "on": "every",
-            "every_ms": 2000,
-            "kind": "ramp",
-            "stats": [
-              "atk"
-            ],
-            "max": 8,
+            "on": "hit",
+            "every": 2,
+            "kind": "drain",
+            "who": "target",
             "tier": [
               [
                 1,
-                0.015
+                10
               ],
               [
                 7,
-                0.02
+                12
               ],
               [
                 11,
-                0.025
+                14
               ],
               [
                 15,
-                0.03
+                16
               ]
             ]
           }
@@ -8124,27 +8126,26 @@
         "lore": "Tế bào Hashirama trong người Obito và Madara",
         "effects": [
           {
-            "on": "start",
-            "kind": "mod",
-            "mods": [
-              "lifesteal"
-            ],
+            "on": "hit",
+            "every": 2,
+            "kind": "heal",
+            "who": "self",
             "tier": [
               [
                 1,
-                0.06
+                0.03
               ],
               [
                 7,
-                0.08
+                0.04
               ],
               [
                 11,
-                0.1
+                0.05
               ],
               [
                 15,
-                0.12
+                0.06
               ]
             ]
           }
@@ -8154,10 +8155,10 @@
         "lore": "Kế hoạch Nguyệt Nhãn rút cạn chakra",
         "effects": [
           {
-            "on": "every",
-            "every_ms": 5000,
-            "while": "all_alive",
-            "kind": "drain",
+            "on": "hit",
+            "every": 1,
+            "kind": "power",
+            "who": "self",
             "tier": [
               [
                 1,
@@ -8173,7 +8174,7 @@
               ],
               [
                 15,
-                7
+                8
               ]
             ]
           }
@@ -8317,27 +8318,30 @@
         "lore": "Pha lê và Tenseigan phong ấn vết thương",
         "effects": [
           {
-            "on": "start",
-            "kind": "mod",
-            "mods": [
-              "antiheal"
+            "on": "hit",
+            "every": 2,
+            "kind": "debuff",
+            "who": "target",
+            "stats": [
+              "def",
+              "mp_def"
             ],
             "tier": [
               [
                 1,
-                0.2
+                0.03
               ],
               [
                 7,
-                0.25
+                0.04
               ],
               [
                 11,
-                0.3
+                0.05
               ],
               [
                 15,
-                0.35
+                0.06
               ]
             ]
           }
@@ -8375,27 +8379,26 @@
         "lore": "Sấm sét Kumo",
         "effects": [
           {
-            "on": "start",
-            "kind": "mod",
-            "mods": [
-              "dmg"
-            ],
+            "on": "hit",
+            "every": 4,
+            "kind": "power",
+            "who": "members",
             "tier": [
               [
                 1,
-                0.05
+                2
               ],
               [
                 7,
-                0.06
+                3
               ],
               [
                 11,
-                0.08
+                4
               ],
               [
                 15,
-                0.1
+                5
               ]
             ]
           }

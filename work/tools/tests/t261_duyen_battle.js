@@ -63,14 +63,14 @@ const OG = [[10590, 17], [10280, 17], [10110, 17]];
   check(r.noP && r.called && !r.inBackup, '(2) Zetsu: noPowerGain, calledUnit, KHÔNG nằm trong đội gốc (không tính thắng/thua)');
   // chỉ số = hệ số × chỉ số Kabuto (gọi spawn ngay đầu trận: Kabuto chưa dính buff nào)
   const stat = (q) => run(OG.map((a) => [a[0], q]), `
-    var k = byId(10280), e = BALANCE_PATCH.battle_bonds.bonds[1029].effects[0], pct = D.tierValue(e, m._duyen.list[0].avgq);
+    var k = byId(10280), e = BALANCE_PATCH.battle_bonds.bonds[1029].effects[0], pct = D.tierValue(e, m._duyen.list[0].minq);
     var z = D.fire(bm, m._duyen, m._duyen.list[0], e, 0) || bm.attackGroup.filter(function(u){ return u.duyenBond == 1029; })[0];
-    return { pct: pct, hp: z._maxhp / k._maxhp, atk: z.physicDmg / k.physicDmg, mp: z.magicDmg / k.magicDmg, def: z.physicDef / k.physicDef, mdef: z.magicDef / k.magicDef, avgq: m._duyen.list[0].avgq };`);
+    return { pct: pct, hp: z._maxhp / k._maxhp, atk: z.physicDmg / k.physicDmg, mp: z.magicDmg / k.magicDmg, def: z.physicDef / k.physicDef, mdef: z.magicDef / k.magicDef, avgq: m._duyen.list[0].minq };`);
   const lo = stat(4), hi = stat(17);
   check(near(lo.pct, 0.25) && [lo.hp, lo.atk, lo.mp, lo.def, lo.mdef].every((x) => near(x, 0.25)), '(2) 3 Jounin (phẩm 4): Zetsu = 25% chỉ số Kabuto ' + J(lo));
   check(near(hi.pct, 0.5) && [hi.hp, hi.atk, hi.mp, hi.def, hi.mdef].every((x) => near(x, 0.5)), '(2) cả 3 phẩm 17: Zetsu = 50% chỉ số Kabuto ' + J(hi));
-  const mid = run([[10590, 4], [10280, 4], [10110, 17]], 'return { avgq: m._duyen.list[0].avgq, pct: D.tierValue(BALANCE_PATCH.battle_bonds.bonds[1029].effects[0], m._duyen.list[0].avgq) };');
-  check(mid.avgq === 8 && near(mid.pct, 0.3), '(2) bậc trộn (4,4,17 ⇒ TB 8): hệ số 30%, giữa thấp và cao ' + J(mid));
+  const mid = run([[10590, 4], [10280, 4], [10110, 17]], 'return { minq: m._duyen.list[0].minq, pct: D.tierValue(BALANCE_PATCH.battle_bonds.bonds[1029].effects[0], m._duyen.list[0].minq) };');
+  check(mid.minq === 4 && near(mid.pct, 0.25), '(2) J401 bậc trộn (4,4,17 ⇒ phẩm thấp nhất 4): hệ số 25% như cả nhóm phẩm 4 ' + J(mid));
   const keep = run(OG.map((a) => [a[0], 17]), `
     var ids = []; bm.attackGroupBackup.forEach(function(u){ u.setHp(0); });
     frames(400); var z = bm.attackGroup.filter(function(u){ return u.duyenBond == 1029; });
