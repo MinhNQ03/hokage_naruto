@@ -217,11 +217,12 @@ var OnlineGift = {
             self.startTicker();
         });
     },
+    ENTRY_X: 58,      // tâm nút ở làng: cách mép trái
+    ENTRY_TOP: 196,   // tâm nút: cách mép TRÊN (dưới avatar + tên)
     addEntry: function (layer, host) {
         if (host._onlineEntry) return;
-        // dịch các nút sẵn có (kể cả nút Xmas đã thêm) sang phải 105 ⇒ nút mới ở 0, không đè nhau
-        var children = host.getChildren();
-        for (var i = 0; i < children.length; i++) children[i].setPositionX(children[i].getPositionX() + 105);
+        // KHÔNG chen vào hàng biểu tượng trên (đã quá dài — chen thêm đẩy BXH ra ngoài màn điện thoại).
+        // Nút riêng ở cột trái ngay dưới avatar, cùng z với hàng biểu tượng (popup vẫn đè lên).
         var self = this;
         var mk = function (pressed) {
             var sp = cc.Sprite.create();
@@ -238,9 +239,11 @@ var OnlineGift = {
             return sp;
         };
         var item = new cc.MenuItemSprite(mk(false), mk(true), function () { OnlineGift.open(); }, layer);
-        item.setPosition(0, 0);
-        item.setScale(0.8);
-        host.addChild(item);
+        item.setScale(0.72);
+        var menu = new cc.Menu(item);
+        menu.setPosition(0, 0);
+        item.setPosition(OnlineGift.ENTRY_X, cc.director.getWinSize().height - OnlineGift.ENTRY_TOP);
+        layer.addChild(menu, host.getLocalZOrder());
         host._onlineEntry = item;
         var ring = new cc.DrawNode();
         item.addChild(ring, 5);
