@@ -620,3 +620,11 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Sim Huyết Nguyệt: tools/sim/j402_cob.js (phòng thật theo log [coboss] tran; --replay playAt:diff:cid-hid,... chạy lại đúng seed; --boost). Dữ liệu tools/sim/prod/prod_teams_1124.json (chép chỉ đọc, KHÔNG commit). Sim từ bảng DB YẾU hơn prod ~×1.3 (chạy lại đúng seed vẫn lệch: pid 25 prod 3.6–4.5 tr, sim 1.5) ⇒ luôn hiệu chỉnh --boost cho khớp kết quả prod trước khi cân.
 - Lùi: `NINJA_VPS=… bash work/deploy/hotfix.sh --rollback --lang vn` + update.sh --ref f4d6cdc0.
 - Theo dõi: log [coboss] tran mức 7/8 sau phát (tỉ lệ thắng, thời gian). Chưa đổi luật thưởng: thắng ⇒ ai sát thương > 0 cũng đủ chìa vàng (J371) — người dùng quyết có đặt sàn % sát thương cho mức ≥7 không.
+
+## 24/11 ~21:15 VN — J403 + J405 + J406: ĐÃ PHÁT (theo lệnh người dùng)
+- J403 web đen màn (vòng khung ném lỗi ⇒ rAF chết): CCBoot._recoverLoop + CCEventManager try/finally + Game.onLoopError (ClientDiag ferr, lỗi kéo dài tự tải lại). Test t403.
+- J405 web sập "Out of Memory" (người chơi Brave pid 21: 188 ảnh ≈ 919 MB sau 18 phút): DragonBonesNode.texGC (LRU 256 MB) + WebMem (âm thanh LRU 48 MB, van heap, ClientDiag k:"mem" mỗi 10 phút). Test t405 13/13 + click j405_web_mem_fight (trận thật, ải 2 hết giờ cả khi tắt dọn ⇒ không do J405).
+- J406 Thiền Chakra (quà online): server online_gift.js + data/online_chakra.json + tunables online.enabled/min_lv; client OnlineGift.js, nút DƯỚI nút Nạp (người dùng chọn). Test t406 49/49, Waydroid nhận Ấn/Bí Ấn PASS.
+- Phát: server update.sh master a09ce4b3 (--ack 3) · gói nóng vn 1.0.7.114 rồi 1.0.7.115 (rel70 release/1.0.7.115, cổng reports/native/1.0.7.115.md) · web --web-only từ master.
+- Theo dõi: `journalctl -u ninja-game | grep -E '"k":"(mem|ferr)"'` (bảng bộ nhớ web + lỗi vòng khung), lệnh OnlineTick/OnlineClaim.
+- Lùi: hotfix.sh --rollback --lang vn (về .113) + update.sh --ref cfa237f0.
