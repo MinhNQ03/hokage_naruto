@@ -8,16 +8,17 @@ const S = require("./state");
 const NAME = "pending_edits";
 const SERVER = 0;
 const CAP = 40;
-let store = { queue: {}, mines: {}, minesInit: false };
+let store = { queue: {}, mines: {}, mineSv: {}, minesInit: false, mineSvInit: false };
 let loaded = false;
 let tail = Promise.resolve();
 
 function pool() { return require("./db/config").pool; }
 function normalize(d) {
-  const out = { queue: {}, mines: {}, minesInit: !!(d && d.minesInit) };
+  const out = { queue: {}, mines: {}, mineSv: {}, minesInit: !!(d && d.minesInit), mineSvInit: !!(d && d.mineSvInit) };
   if (d && typeof d === "object") {
     for (const [k, v] of Object.entries(d.queue || {})) if (Array.isArray(v)) out.queue[k] = v.filter((x) => x && typeof x === "object");
     for (const [k, v] of Object.entries(d.mines || {})) if (Array.isArray(v)) out.mines[k] = v;
+    for (const [k, v] of Object.entries(d.mineSv || {})) if (Number(v) > 0) out.mineSv[k] = Number(v);
   }
   return out;
 }
@@ -35,10 +36,24 @@ async function ensureLoaded() {
       for (const row of m.rows) {
         const list = (row.data.misc.treasures || []).filter((t) => t && !t.has_pick);
         if (list.length && !store.mines[row.id]) store.mines[row.id] = list;
+        if (row.data && Number(row.data.server_id) > 0) store.mineSv[row.id] = Number(row.data.server_id);
       }
     } catch (e) { console.log("[pending] không nạp được sổ mỏ: " + e.message); }
     store.minesInit = true;
     save();
+  }
+  if (!store.mineSvInit) {
+    // J404: sổ mỏ trước J404 không ghi server của chủ mỏ ⇒ Tìm cứ điểm ở server 1 ra mỏ người server 2.
+    // Một lần: điền server cho mọi chủ mỏ đang có trong sổ. Chủ mỏ không rõ server bị loại khỏi Tìm.
+    try {
+      const ids = Object.keys(store.mines).map(Number).filter((x) => x > 0);
+      if (ids.length) {
+        const r = await pool().query("SELECT id, server_id FROM characters WHERE id = ANY($1::bigint[])", [ids]);
+        for (const row of r.rows) store.mineSv[row.id] = Number(row.server_id) || 1;
+      }
+      store.mineSvInit = true;
+      save();
+    } catch (e) { console.log("[pending] không nạp được server của sổ mỏ: " + e.message); }
   }
   return store;
 }
@@ -158,20 +173,30 @@ function syncMines(st) {
   const id = Number(st && st.player && st.player.id) || 0;
   if (!id) return;
   const list = ((st.misc && st.misc.treasures) || []).filter((t) => t && !t.has_pick).map((t) => Object.assign({}, t));
+  const sv = Number(st.server_id) || 0;
+  const svChanged = sv > 0 && store.mineSv[id] !== sv;
+  if (svChanged) store.mineSv[id] = sv;
   const prev = store.mines[id];
-  if (!list.length && !prev) return;
-  if (JSON.stringify(list) === JSON.stringify(prev || [])) return;
+  if (!list.length && !prev) { if (svChanged) save(); return; }
+  if (JSON.stringify(list) === JSON.stringify(prev || [])) { if (svChanged) save(); return; }
   if (list.length) store.mines[id] = list; else delete store.mines[id];
   save();
 }
-function allMines(exceptPid) {
+// Server của chủ mỏ theo sổ (0 = chưa rõ).
+const mineServer = (pid) => Number(store.mineSv[Number(pid)]) || 0;
+// J404 (lỗi nặng 24/11: người server 1 tìm ra cứ điểm người server 2): CHỈ trả mỏ của chủ CÙNG server.
+// Các server tách hẳn (chưa có gộp server) — chủ mỏ chưa rõ server bị loại, không bao giờ đoán.
+function allMines(exceptPid, serverId) {
   const out = [];
+  const sv = Number(serverId) || 0;
+  if (!sv) return out;
   for (const [pid, list] of Object.entries(store.mines)) {
     if (Number(pid) === Number(exceptPid)) continue;
+    if (mineServer(pid) !== sv) continue;
     // 15/11: cứ điểm GHI player_id = chính mình (bản sao/khoá sổ lệch) cũng bị loại — không bao giờ tìm ra mỏ chính của mình.
     for (const t of list) if (!t.has_pick && !(exceptPid && Number(t.player_id) === Number(exceptPid))) out.push(Object.assign({}, t));
   }
   return out;
 }
 
-module.exports = { ensureLoaded, idle, apply, push, applyAll, queued, syncMines, allMines, save };
+module.exports = { ensureLoaded, idle, apply, push, applyAll, queued, syncMines, allMines, mineServer, save };

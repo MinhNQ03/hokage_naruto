@@ -839,16 +839,29 @@ const isOwnTreasure = (t) => {
   if (me && Number(t.player_id) === me) return true;
   return treasures().some((x) => Number(x.id) === Number(t.id));
 };
+// J404: server của nhân vật đang chạy lệnh — Tìm/Cướp cứ điểm KHÔNG BAO GIỜ vượt server.
+const myServerId = () => Number(S.getState().server_id) || Number(global.__server_id) || 1;
+// Mỏ đích (hoặc bóng của nó: player_id = -(pid*10+k)) thuộc server khác ⇒ không được cướp.
+const isForeignTreasure = (t) => {
+  if (!t) return false;
+  const raw = Number(t.player_id) || 0;
+  const tid = Number(t.id) || 0;
+  if (raw >= 900000 && tid >= 800000 && tid < 900000) return false;   // NPC (npcTreasure)
+  const pid = raw > 0 ? raw : (raw < 0 && Number(t.id) >= 900000000 ? Math.floor(-raw / 10) : 0);
+  if (!pid) return false;   // NPC
+  const sv = require("../pending_edits").mineServer(pid);
+  return !sv || sv !== myServerId();
+};
 function searchTarget(seq) {
   for (let i = 0; i < 12; i += 1) {
     const t = searchTargetRaw(Number(seq) + i * 997);
-    if (!isOwnTreasure(t)) return t;
+    if (!isOwnTreasure(t) && !isForeignTreasure(t)) return t;
   }
   return npcTreasure();
 }
 function searchTargetRaw(seq) {
   // T64: sổ mỏ chung (pending_edits) của MỌI nhân vật đang khai thác — online lẫn offline.
-  const pool = require("../pending_edits").allMines(S.currentPlayerId());
+  const pool = require("../pending_edits").allMines(S.currentPlayerId(), myServerId());
   if (!pool.length) return npcTreasure();
   // J188: trộn đều mỏ thật + bóng theo tỉ lệ 1 mỏ thật : N bóng (N = mineral.bot_per_mine). Mỗi
   // "khối" gồm 1 mỏ thật rồi N bóng của CÙNG mỏ đó, nên xác suất ra mỏ thật = 1/(1+N) và không bao
@@ -1252,7 +1265,7 @@ module.exports = {
     const mine = MINERAL.bag();
     const target = mine.searched;
     const wanted = Number(params[1]);
-    if (!target || (wanted && Number(target.id) !== wanted) || isOwnTreasure(target)) return E.mineralMissing();
+    if (!target || (wanted && Number(target.id) !== wanted) || isOwnTreasure(target) || isForeignTreasure(target)) return E.mineralMissing();
     // Lính của bang thuê cho lượt cướp này (#135): `[player_id, treasure_id, "heroIds", hire_key]`
     // (MineralTeamSet.js:743). Cùng luật với BeforeNinjaFight: trả vàng cho chủ lính (cost_gold) —
     // MineralMercenaryItemRender.js:106 chặn khi thiếu vàng nên server phải trừ thật.
