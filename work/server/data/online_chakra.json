@@ -1,0 +1,44 @@
+{
+  "_doc": "J404 Thiền Chakra — quà thời gian online (chỉ tính khi game đang mở). Logic: online_gift.js. reward = [type, item_id, amount]: type 1 vật phẩm | 3 vàng | 4 KC | 5 thể lực. 6 Ấn theo phút; Ấn bian=1 là Bí Ấn (chọn 1/3 cuộn, quà rút từ pool theo trọng số w). Bộ quà xoay theo tuần: sets[(số tuần kể từ epoch_monday) % số bộ]. Số liệu theo prod 24/11: KC trung vị nhiệm vụ ngày ~6.050/người ⇒ Thiền Chakra ~1.000 KC/ngày (~17%).",
+  "epoch_monday": 20261123,
+  "tick_max_gap": 90,
+  "tick_credit_max": 65,
+  "seals": [
+    { "idx": 1, "name": "Tý", "min": 5 },
+    { "idx": 2, "name": "Sửu", "min": 15 },
+    { "idx": 3, "name": "Dần", "min": 30 },
+    { "idx": 4, "name": "Thìn", "min": 45 },
+    { "idx": 5, "name": "Ngọ", "min": 60 },
+    { "idx": 6, "name": "Bí Ấn", "min": 90, "bian": 1 }
+  ],
+  "sets": [
+    { "theme": "fire", "week_name": "Tuần Hỏa Độn",
+      "rewards": [
+        [[3, 0, 300000], [1, 40010, 3]],
+        [[1, 10020, 5], [5, 0, 30]],
+        [[4, 0, 200], [3, 0, 500000]],
+        [[1, 10030, 3], [1, 40010, 5]],
+        [[4, 0, 300], [5, 0, 50]]
+      ] },
+    { "theme": "water", "week_name": "Tuần Thủy Độn",
+      "rewards": [
+        [[3, 0, 300000], [1, 10010, 5]],
+        [[1, 40010, 5], [5, 0, 30]],
+        [[4, 0, 200], [1, 10020, 5]],
+        [[1, 10030, 3], [3, 0, 800000]],
+        [[4, 0, 300], [1, 40010, 5]]
+      ] }
+  ],
+  "pool": [
+    { "r": [4, 0, 800], "w": 20 },
+    { "r": [4, 0, 400], "w": 30 },
+    { "r": [3, 0, 3000000], "w": 22 },
+    { "r": [1, 10030, 10], "w": 20 },
+    { "r": [1, 11030, 1], "w": 8 }
+  ],
+  "week_tracks": [
+    { "need": 3, "rewards": [[4, 0, 500], [1, 40010, 10]] },
+    { "need": 5, "rewards": [[1, 11030, 1], [1, 10030, 5]] },
+    { "need": 7, "rewards": [[4, 0, 1500], [3, 0, 5000000]] }
+  ]
+}

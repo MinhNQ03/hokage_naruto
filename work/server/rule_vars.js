@@ -431,6 +431,8 @@ function build() {
 // T184 — tunable KHÔNG xuất hiện trong chữ luật nào (người chơi không đọc số này ở màn Quy tắc/giải thích).
 // Test t181 bắt: key tunables.js phải được build() dùng HOẶC có ở đây (kèm lý do). Thêm tunable mới ⇒ quyết định.
 const NOT_RULE_TEXT = [
+  ["online.enabled", "J404: màn Thiền Chakra vẽ mọi số (phút, quà, reset) trực tiếp từ OnlineInfo — không qua RuleText"],
+  ["online.min_lv", "J404: dưới cấp OnlineInfo trả lock_lv ⇒ client ẩn biểu tượng; lệnh ghi trả 'Đạt cấp N…' trực tiếp"],
   ["xmas.enabled", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
   ["xmas.from", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
   ["xmas.to", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],

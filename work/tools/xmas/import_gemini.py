@@ -67,6 +67,28 @@ def skin_main():
     for nm, half in (('set_xmas', st.crop((0, 0, w // 2, h))), ('set_bangvuong', st.crop((w // 2, 0, w, h)))):
         save(key(half), os.path.join(OUT, nm + '.png'), (120, 120))
 if SKIN: skin_main(); sys.exit(0)
+# J404 Thiền Chakra: python3 -I work/tools/xmas/import_gemini.py --online [thư_mục, mặc định ~/Pictures/online_gemini]
+# bg = cắt phủ kín 900x560 (không xoá nền); ảnh khác = xoá nền #FF00FF rồi thu VỪA khung (giữ tỉ lệ, canh giữa).
+ONLINE_SIZE = {'bg': (900, 560), 'icon_lang': (100, 100), 'seal_on': (96, 96), 'seal_off': (96, 96),
+  'scroll_back': (120, 170), 'scroll_front': (120, 170), 'banner_fire': (520, 90), 'banner_water': (520, 90)}
+def online_main():
+    src = args[0] if args else os.path.expanduser('~/Pictures/online_gemini')
+    out = os.path.join(os.path.dirname(__file__), '../../client/res/online')
+    for f in sorted(os.listdir(src)):
+        name, ext = os.path.splitext(f)
+        if name not in ONLINE_SIZE: print('BỎ QUA (tên lạ):', f); continue
+        W, H = ONLINE_SIZE[name]
+        im = unwatermark(Image.open(os.path.join(src, f)))
+        if name == 'bg':
+            im = im.convert('RGB'); s2 = max(W / im.width, H / im.height)
+            im = im.resize((round(im.width * s2), round(im.height * s2)), Image.LANCZOS)
+            l, t = (im.width - W) // 2, (im.height - H) // 2
+            im = im.crop((l, t, l + W, t + H))
+        else:
+            im = key(im); im.thumbnail((W, H), Image.LANCZOS)
+            c = Image.new('RGBA', (W, H), (0, 0, 0, 0)); c.paste(im, ((W - im.width) // 2, (H - im.height) // 2), im); im = c
+        im.save(os.path.join(out, name + '.png'), optimize=True); print('OK', name, im.size)
+if '--online' in sys.argv: online_main(); sys.exit(0)
 for f in sorted(os.listdir(SRC)):
     name, ext = os.path.splitext(f)
     if name not in SIZE: print('BỎ QUA (tên lạ):', f); continue

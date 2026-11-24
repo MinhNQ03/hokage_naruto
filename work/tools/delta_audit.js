@@ -755,6 +755,8 @@ const CASES = [
 // ---------- (b) READ_ONLY: display commands, verified below (no state change, no error) ----------
 const READ_ONLY = [
   // J366: Lễ Hội Tuyết Trắng — XmasInfo chỉ TÍNH (eff), không ghi misc.xmas.
+  // J404: Thiền Chakra — OnlineInfo tính bản đổi ngày trên BẢN SAO, không ghi misc.onl.
+  "OnlineInfo",
   "XmasInfo", "XmasRace",   // XmasRace: BXH tuần đọc DB (async), không ghi state
   // J360: bảng quà BXH (đọc rank_rewards, không ghi gì).
   "GetLbRewardTable",
@@ -804,6 +806,10 @@ const READ_ONLY = [
 // battle replay, it only signs a session for a fight, or the state it moves lives inside another
 // module. Commands whose feature is simply missing MUST be errorOnly cases instead (review T1c3 mục 1).
 const EXEMPT = {
+  // J404 Thiền Chakra (handlers/zzz_online.js): delta thời gian/quà/giới hạn kiểm ở tests/t404_online_core.js.
+  OnlineTick: "chỉ cộng thời gian khi khoảng cách tick ≤ 90 s ⇒ cần đồng hồ giả; kiểm ở tests/t404_online_core.js",
+  OnlineClaim: "cần đủ phút tu luyện trong ngày ⇒ cần đồng hồ giả; delta quà/Bí Ấn kiểm ở tests/t404_online_core.js",
+  OnlineWeekClaim: "cần đủ ngày 90 phút trong tuần ⇒ cần đồng hồ giả; kiểm ở tests/t404_online_core.js",
   // J366 Lễ Hội Tuyết Trắng (handlers/zzz_xmas.js).
   XmasClaimDay: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta (trừ Tất/KC/Chocolate, cấp quà, giới hạn) kiểm ở tests/t366_xmas_core.js",
   XmasClaimTask: "xmas.enabled=0 mặc định ⇒ lệnh ghi Lễ Hội trả lỗi; delta (trừ Tất/KC/Chocolate, cấp quà, giới hạn) kiểm ở tests/t366_xmas_core.js",
