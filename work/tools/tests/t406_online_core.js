@@ -1,5 +1,5 @@
-// J404 — Thiền Chakra phần server (online_gift.js + handlers/zzz_online.js). Đồng hồ giả, trong tiến trình.
-// Chạy: node work/tools/tests/t404_online_core.js
+// J406 — Thiền Chakra phần server (online_gift.js + handlers/zzz_online.js). Đồng hồ giả, trong tiến trình.
+// Chạy: node work/tools/tests/t406_online_core.js
 const path = require("path");
 const S = require(path.join(__dirname, "../../server/state"));
 const TUNE = require(path.join(__dirname, "../../server/tunables"));
@@ -130,6 +130,6 @@ const play = (sec) => { tick(); for (let t = 0; t < sec; t += 60) { adv(60); tic
   check(handlers.OnlineInfo([]).theme === "fire", "tuần kế tiếp quay lại Hỏa Độn");
 
   Date.now = realNow;
-  console.log(fails ? "T404 FAIL " + fails : "T404 ALL PASS");
+  console.log(fails ? "T406 FAIL " + fails : "T406 ALL PASS");
   process.exit(fails ? 1 : 0);
 })();

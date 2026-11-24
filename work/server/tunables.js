@@ -1687,17 +1687,17 @@ const DEFS = {
   // ===== J339 — HIỆU ỨNG MÙA CHO LÀNG (work/client/src/modules/season/SeasonFx.js) ==============
   // Người dùng 19/11: sắp Giáng sinh ⇒ làng có tuyết trắng rơi. Một bộ công tắc dùng lại cho mùa sau.
   // Client đọc qua RuleVars: season_theme (đã tính theo khung ngày), season_density, season_overlay.
-  // J404 Thiền Chakra — quà thời gian online (online_gift.js, data/online_chakra.json).
+  // J406 Thiền Chakra — quà thời gian online (online_gift.js, data/online_chakra.json).
   "online.enabled": {
     def: 1, min: 0, max: 1, unit: "0/1",
     desc: "Bật Thiền Chakra (quà theo thời gian mở game, 6 Ấn/ngày + chuỗi tuần). 0 = ẩn biểu tượng, từ chối nhận.",
-    src: "J404 — người dùng 24/11",
+    src: "J406 — người dùng 24/11",
     warn: null,
   },
   "online.min_lv": {
     def: 5, min: 0, max: 200, unit: "cấp",
     desc: "Cấp đội tối thiểu để thấy và tích thời gian Thiền Chakra (0 = mọi cấp). Chặn acc rác treo lấy KC.",
-    src: "J404 — prod 24/11 cấp trung vị 14",
+    src: "J406 — prod 24/11 cấp trung vị 14",
     warn: null,
   },
   // J366 Lễ Hội Tuyết Trắng (xmas.js, data/xmas_2026.json). Ngày theo NGÀY GAME (đổi lúc reset_hour = 05:00).

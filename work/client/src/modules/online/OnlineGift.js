@@ -1,5 +1,5 @@
 /**
- * J404 Thiền Chakra — quà thời gian online (giữ game MỞ để tích chakra).
+ * J406 Thiền Chakra — quà thời gian online (giữ game MỞ để tích chakra).
  * Server: OnlineInfo (đọc) · OnlineTick (mỗi 60 s) · OnlineClaim [idx] | [6, slot] · OnlineWeekClaim [i].
  * Mọi lệnh trả cùng một object info ⇒ nhận xong vẽ lại từ info (client không tự cộng).
  * Luật: không cc.Menu (nút = LayerColor + touch listener), callback mạng kiểm _alive, không ES6,

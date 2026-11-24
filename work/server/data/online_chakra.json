@@ -1,5 +1,5 @@
 {
-  "_doc": "J404 Thiền Chakra — quà thời gian online (chỉ tính khi game đang mở). Logic: online_gift.js. reward = [type, item_id, amount]: type 1 vật phẩm | 3 vàng | 4 KC | 5 thể lực. 6 Ấn theo phút; Ấn bian=1 là Bí Ấn (chọn 1/3 cuộn, quà rút từ pool theo trọng số w). Bộ quà xoay theo tuần: sets[(số tuần kể từ epoch_monday) % số bộ]. Số liệu theo prod 24/11: KC trung vị nhiệm vụ ngày ~6.050/người ⇒ Thiền Chakra ~1.000 KC/ngày (~17%).",
+  "_doc": "J406 Thiền Chakra — quà thời gian online (chỉ tính khi game đang mở). Logic: online_gift.js. reward = [type, item_id, amount]: type 1 vật phẩm | 3 vàng | 4 KC | 5 thể lực. 6 Ấn theo phút; Ấn bian=1 là Bí Ấn (chọn 1/3 cuộn, quà rút từ pool theo trọng số w). Bộ quà xoay theo tuần: sets[(số tuần kể từ epoch_monday) % số bộ]. Số liệu theo prod 24/11: KC trung vị nhiệm vụ ngày ~6.050/người ⇒ Thiền Chakra ~1.000 KC/ngày (~17%).",
   "epoch_monday": 20261123,
   "tick_max_gap": 90,
   "tick_credit_max": 65,

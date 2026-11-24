@@ -1,4 +1,4 @@
-// J404 Thiền Chakra — lệnh client. Logic ở online_gift.js; đây chỉ mở tham số + đổi {err} ⇒ lỗi chuẩn.
+// J406 Thiền Chakra — lệnh client. Logic ở online_gift.js; đây chỉ mở tham số + đổi {err} ⇒ lỗi chuẩn.
 // Mọi lệnh trả lại TOÀN BỘ info() để màn vẽ lại một lần.
 const S = require("../state");
 const O = require("../online_gift");

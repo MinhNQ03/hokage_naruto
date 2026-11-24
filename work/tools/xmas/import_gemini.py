@@ -67,7 +67,7 @@ def skin_main():
     for nm, half in (('set_xmas', st.crop((0, 0, w // 2, h))), ('set_bangvuong', st.crop((w // 2, 0, w, h)))):
         save(key(half), os.path.join(OUT, nm + '.png'), (120, 120))
 if SKIN: skin_main(); sys.exit(0)
-# J404 Thiền Chakra: python3 -I work/tools/xmas/import_gemini.py --online [thư_mục, mặc định ~/Pictures/online_gemini]
+# J406 Thiền Chakra: python3 -I work/tools/xmas/import_gemini.py --online [thư_mục, mặc định ~/Pictures/online_gemini]
 # bg = cắt phủ kín 900x560 (không xoá nền); ảnh khác = xoá nền #FF00FF rồi thu VỪA khung (giữ tỉ lệ, canh giữa).
 ONLINE_SIZE = {'bg': (900, 560), 'icon_lang': (100, 100), 'seal_on': (96, 96), 'seal_off': (96, 96),
   'scroll_back': (120, 170), 'scroll_front': (120, 170), 'banner_fire': (520, 90), 'banner_water': (520, 90)}

@@ -1,4 +1,4 @@
-// J404 Thiền Chakra — quà thời gian online. handlers/zzz_online.js chỉ gọi vào đây. Nội dung: data/online_chakra.json.
+// J406 Thiền Chakra — quà thời gian online. handlers/zzz_online.js chỉ gọi vào đây. Nội dung: data/online_chakra.json.
 // Đếm thời gian ở SERVER: client gửi OnlineTick ~60 s/lần CHỈ khi game đang hiện; mỗi tick cộng
 // min(khoảng cách tới tick trước, tick_credit_max) nếu khoảng cách ≤ tick_max_gap — tab ẩn/app nền/mất mạng
 // (không có tick) thì khoảng trống bị bỏ, không cộng bù; tick dồn dập không làm nhanh hơn thời gian thật
