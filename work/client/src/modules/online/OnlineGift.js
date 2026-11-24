@@ -217,12 +217,12 @@ var OnlineGift = {
             self.startTicker();
         });
     },
-    ENTRY_X: 58,      // tâm nút ở làng: cách mép trái
-    ENTRY_TOP: 196,   // tâm nút: cách mép TRÊN (dưới avatar + tên)
+    ENTRY_DY: 104,    // nút nằm DƯỚI biểu tượng cuối bên phải của hàng sự kiện (hàng thứ hai), cách 104
     addEntry: function (layer, host) {
         if (host._onlineEntry) return;
         // KHÔNG chen vào hàng biểu tượng trên (đã quá dài — chen thêm đẩy BXH ra ngoài màn điện thoại).
-        // Nút riêng ở cột trái ngay dưới avatar, cùng z với hàng biểu tượng (popup vẫn đè lên).
+        // Hàng thứ hai: ngay dưới biểu tượng CUỐI bên phải của hàng sự kiện (vùng sự kiện quen thuộc), cùng z
+        // với hàng (popup vẫn đè lên). Nhãn dưới nút = đếm ngược mốc kế / "Nhận quà!" / "Đã đủ".
         var self = this;
         var mk = function (pressed) {
             var sp = cc.Sprite.create();
@@ -230,11 +230,6 @@ var OnlineGift = {
             var art = self.sprite('icon_lang.png');
             if (art) { art.setPosition(50, 52); sp.addChild(art); }
             else { var dn = cc.DrawNode.create(); dn.drawDot(cc.p(50, 52), 42, cc.color(60, 40, 120)); sp.addChild(dn); }
-            var lb = new cc.LabelTTF('THIỀN CHAKRA', 'Arial', 13);
-            lb.setPosition(50, 12);
-            lb.setColor(cc.color(255, 240, 200));
-            lb.enableStroke(cc.color(30, 14, 50), 2);
-            sp.addChild(lb);
             if (pressed) sp.setColor(cc.color(185, 185, 185));
             return sp;
         };
@@ -242,7 +237,7 @@ var OnlineGift = {
         item.setScale(0.72);
         var menu = new cc.Menu(item);
         menu.setPosition(0, 0);
-        item.setPosition(OnlineGift.ENTRY_X, cc.director.getWinSize().height - OnlineGift.ENTRY_TOP);
+        this._host = host;
         layer.addChild(menu, host.getLocalZOrder());
         host._onlineEntry = item;
         var ring = new cc.DrawNode();
@@ -252,14 +247,34 @@ var OnlineGift = {
         dot.drawCircle(cc.p(86, 88), 9, 0, 16, false, 1.5, cc.color(255, 255, 255));
         dot.setVisible(false);
         item.addChild(dot, 6);
-        this._entry = { item: item, ring: ring, dot: dot, last: -1 };
+        var lb = new cc.LabelTTF('', 'Arial', 17);
+        lb.setPosition(50, 4);
+        lb.setColor(cc.color(255, 240, 200));
+        lb.enableStroke(cc.color(30, 14, 50), 3);
+        item.addChild(lb, 7);
+        this._entry = { item: item, ring: ring, dot: dot, lb: lb, last: -1 };
+        this.placeEntry();
         item.schedule(function () { OnlineGift.refreshEntry(); }, 1);
         this.refreshEntry();
+    },
+    // Đặt nút ngay dưới biểu tượng cuối bên phải của hàng sự kiện. Gọi lại mỗi giây: nút Lễ Hội nạp sau sẽ
+    // dịch cả hàng sang phải ⇒ nút này đi theo.
+    placeEntry: function () {
+        var e = this._entry, host = this._host;
+        if (!e || !host) return;
+        var kids = host.getChildren(), last = null, k;
+        for (k = 0; k < kids.length; k++) if (kids[k].isVisible() && (!last || kids[k].getPositionX() > last.getPositionX())) last = kids[k];
+        var ws = cc.director.getWinSize();
+        var at = last ? host.convertToWorldSpace(last.getPosition()) : cc.p(ws.width - 60, ws.height - 110);
+        var x = Math.min(at.x, ws.width - 45), y = at.y - this.ENTRY_DY;
+        var p = e.item.getPosition();
+        if (Math.abs(p.x - x) > 0.5 || Math.abs(p.y - y) > 0.5) e.item.setPosition(x, y);
     },
     refreshEntry: function () {
         var e = this._entry;
         if (!e || !this.info) return;
         try {
+            this.placeEntry();
             var max = Number(this.info.max_sec) || 5400, sec = this.localSec(), key = Math.floor(sec);
             var red = false, s = this.info.seals || [];
             for (var i = 0; i < s.length; i++) if (this.sealReady(s[i])) red = true;
@@ -267,6 +282,10 @@ var OnlineGift = {
             if (w && w.tracks) for (var j = 0; j < w.tracks.length; j++) if (w.tracks[j].ready && !w.tracks[j].got) red = true;
             e.dot.setVisible(red);
             if (key === e.last) return;
+            var nxt = 0;
+            for (var q = 0; q < s.length; q++) if (!s[q].got && sec < s[q].min * 60) { nxt = s[q].min * 60; break; }
+            var txt = red ? 'Nhận quà!' : (nxt ? this.mmss(nxt - sec) : 'Đã đủ');
+            if (e.lb.getString() !== txt) e.lb.setString(txt);
             e.last = key;
             var th = this.theme(this.info);
             e.ring.clear();
