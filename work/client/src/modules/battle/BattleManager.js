@@ -23,8 +23,11 @@ var BATTLE_SPEED = 1
 var DuyenBattle = {
     // J390 duyên ra trận v2: mỗi nhóm một cơ chế (học từ nghiên cứu Hồi Ức Ninja 1.1.0.165 + cốt truyện), hết cảnh "A chết → B được buff" lặp lại.
     // Trigger (e.on): start | every (every_ms, while:"all_alive", src: phải còn sống) | death (of) | ult (khi thành viên trong of tung ulti) | last (chỉ còn 1 người trong nhóm)
+    //   | hit (J401: mỗi e.every ĐÒN TRÚNG ĐỊCH của từng thành viên (of rỗng = mọi thành viên), đếm theo đòn, không random;
+    //     attack:"normal" = chỉ đếm đòn đánh thường. Mặc định đếm cả chiêu: đo 90s thì đa số ninja chỉ đánh thường 0–4 lần.)
+    // J401: cấp duyên = phẩm THẤP NHẤT trong nhóm (inst.minq) ⇒ phải nâng đều cả nhóm, không dồn 1 ninja.
     // Kind: buff | ramp (cộng dồn mỗi lần, tối đa max) | power | heal | summon | drain (trừ nộ địch, trừ boss) | debuff (giảm % chỉ số địch) | mod (dmg/red/lifesteal/crit/vuln/antiheal)
-    // who: [id…] | "members" | "survivor" | "others" (thành viên trừ người tung ulti). Không dùng random ⇒ xem lại trận giữ nguyên.
+    // who: [id…] | "members" | "survivor" | "others" (thành viên trừ người tung ulti) | "target" (chỉ drain/debuff: địch vừa trúng đòn). Không dùng random ⇒ xem lại trận giữ nguyên.
     STATS: { hp: "Máu", atk: "Công", mp: "C.Công", def: "Thủ", mp_def: "C.Thủ" },
     MODS: { dmg: "sát thương gây ra", red: "giảm sát thương nhận", lifesteal: "hút máu", crit: "tỷ lệ chí mạng", vuln: "sát thương nhận thêm", antiheal: "giảm hồi máu của địch trúng đòn" },
     MOD_CAP: { dmg: 0.3, red: 0.4, lifesteal: 0.2, crit: 0.15, vuln: 0.3, antiheal: 0.5 },
@@ -74,7 +77,7 @@ var DuyenBattle = {
             for (var fid in cfg.bonds)
             {
                 if (!Object.prototype.hasOwnProperty.call(cfg.bonds, fid)) continue;
-                var mem = this.members(fid), units = {}, sumq = 0, ok = mem.length > 0;
+                var mem = this.members(fid), units = {}, minq = 0, ok = mem.length > 0;
                 for (var m = 0; m < mem.length && ok; m++)
                 {
                     var found = null;
@@ -83,11 +86,11 @@ var DuyenBattle = {
                         var u = groups[g][i];
                         if (!u.calledUnit && u.getHp() > 0 && u.hero.config.id == mem[m]) { found = u; break; }
                     }
-                    if (!found) ok = false; else { units[mem[m]] = found; sumq += found.hero.quality.quality; }
+                    if (!found) ok = false; else { units[mem[m]] = found; var q = Number(found.hero.quality.quality) || 0; minq = m == 0 ? q : Math.min(minq, q); }
                 }
                 if (!ok) continue;
-                var inst = { fid: Number(fid), side: g, units: units, size: mem.length, avgq: Math.floor(sumq / mem.length),
-                    effects: cfg.bonds[fid].effects || [], next: [], fired: {}, stacks: [] };
+                var inst = { fid: Number(fid), side: g, units: units, size: mem.length, minq: minq,
+                    effects: cfg.bonds[fid].effects || [], next: [], fired: {}, stacks: [], hits: [] };
                 for (var k in units) this.snapshot(units[k]);
                 st.list.push(inst);
                 for (var x = 0; x < inst.effects.length; x++)
@@ -157,6 +160,30 @@ var DuyenBattle = {
             }
         }
     },
+    // J401 trigger "hit": gọi từ BAG sau khi một đòn gây sát thương (countSkillEffectByAction). Đòn thường = chiêu id < 20000
+    // (cùng quy ước engine gốc BattleUnit "除了普攻外"). Một act = một đòn lên một mục tiêu ⇒ đòn nhiều hit chỉ đếm 1;
+    // chiêu diện rộng trúng 3 địch = 3 đòn.
+    onHit: function(actor, target, act, tp) {
+        var mgr = BattleManager.shared(), st = mgr && mgr._duyen;
+        if (!st || !actor || !target || actor === target || actor.calledUnit || !actor.hero || !act || !act.skill || !act.skill.config) return;
+        if (actor._duyenHitAct === act) return;
+        actor._duyenHitAct = act;
+        var hid = Number(actor.hero.config.id), normal = Number(act.skill.config.id) < 20000;
+        for (var a = 0; a < st.list.length; a++)
+        {
+            var inst = st.list[a];
+            if (inst.units[hid] !== actor) continue;
+            for (var x = 0; x < inst.effects.length; x++)
+            {
+                var e = inst.effects[x];
+                if (e.on != "hit" || (e.attack == "normal" && !normal) || (e.of && e.of.length && e.of.indexOf(hid) < 0)) continue;
+                var h = inst.hits[x] = inst.hits[x] || {};
+                h[hid] = (h[hid] || 0) + 1;
+                if (h[hid] % (e.every > 0 ? e.every : 1)) continue;
+                this.fire(mgr.battleModle, st, inst, e, tp, x, actor, target);
+            }
+        }
+    },
     addStat: function(st, u, stat, v) {
         this.snapshot(u);
         var used = u.duyenGain[stat] || 0, add = Math.min(v, st.capTotal - used);
@@ -195,8 +222,8 @@ var DuyenBattle = {
         for (var i = 0; i < grp.length; i++) if (grp[i].getHp() > 0) out.push(grp[i]);
         return out;
     },
-    fire: function(bm, st, inst, e, tp, x, who0) {
-        var v = this.tierValue(e, inst.avgq), i, s, u, who;
+    fire: function(bm, st, inst, e, tp, x, who0, tgt) {
+        var v = this.tierValue(e, inst.minq), i, s, u, who;
         if (e.kind == "summon")
         {
             var owner = inst.units[e.owner];
@@ -209,7 +236,7 @@ var DuyenBattle = {
         }
         if (e.kind == "drain" || e.kind == "debuff")
         {
-            var foes = this.enemies(bm, inst);
+            var foes = e.who == "target" ? (tgt && tgt.getHp() > 0 ? [tgt] : []) : this.enemies(bm, inst);
             for (i = 0; i < foes.length; i++)
             {
                 u = foes[i];
@@ -295,11 +322,11 @@ var DuyenBattle = {
         return Math.floor(n * ah.mult);
     },
     pct: function(v) { return Math.round(v * 1000) / 10; },
-    // Chữ "Ra trận: …" sinh từ chính dữ liệu. avgq = phẩm TB hiện có (0 ⇒ chưa đủ người: hiện mốc đầu).
-    text: function(fid, avgq) {
+    // Chữ "Ra trận: …" sinh từ chính dữ liệu. minq = phẩm THẤP NHẤT trong nhóm (0 ⇒ chưa đủ người: hiện mốc đầu).
+    text: function(fid, minq) {
         var cfg = this.cfg(), b = cfg && cfg.bonds ? cfg.bonds[fid] : null;
         if (!b || !b.effects || !b.effects.length) return "";
-        var self = this, q = avgq > 0 ? avgq : 0, parts = [];
+        var self = this, q = minq > 0 ? minq : 0, parts = [];
         function isPct(e) { return !(e.kind == "power" || e.kind == "drain"); }
         function val(e) {
             var cur = self.tierValue(e, q);
@@ -316,6 +343,7 @@ var DuyenBattle = {
             if (w == "members") return "cả nhóm";
             if (w == "others") return "đồng đội còn lại";
             if (w == "survivor" || w == "self") return "người đó";
+            if (w == "target") return "mục tiêu trúng đòn";
             return names(w);
         }
         function statStr(e) { var o = []; for (var i = 0; i < e.stats.length; i++) o.push(self.STATS[e.stats[i]]); return o.join("+"); }
@@ -326,6 +354,7 @@ var DuyenBattle = {
             else if (e.on == "death") c = "khi " + names(e.of) + " ngã xuống: ";
             else if (e.on == "ult") c = "mỗi khi " + (e.of && e.of.length ? names(e.of) : "một thành viên") + " tung tuyệt kỹ: ";
             else if (e.on == "last") c = "khi chỉ còn 1 người trong nhóm đứng vững: ";
+            else if (e.on == "hit") c = "mỗi " + (e.every > 1 ? e.every + " " : "") + (e.attack == "normal" ? "đòn đánh thường" : "đòn trúng địch") + " của " + (e.of && e.of.length ? names(e.of) : "mỗi thành viên") + ": ";
             return c;
         }
         for (var i = 0; i < b.effects.length; i++)
@@ -352,9 +381,9 @@ var DuyenBattle = {
             else if (e.kind == "power")
                 t = when(e) + whoStr(e) + " +" + val(e) + " nộ" + (e.per_alive ? " cho mỗi thành viên còn sống" : "");
             else if (e.kind == "drain")
-                t = when(e) + "mọi địch (trừ boss) mất " + val(e) + " nộ";
+                t = when(e) + (e.who == "target" ? "mục tiêu (trừ boss)" : "mọi địch (trừ boss)") + " mất " + val(e) + " nộ";
             else if (e.kind == "debuff")
-                t = when(e) + "mọi địch (trừ boss) −" + val(e) + " " + statStr(e);
+                t = when(e) + (e.who == "target" ? "mục tiêu (trừ boss)" : "mọi địch (trừ boss)") + " −" + val(e) + " " + statStr(e) + (e.who == "target" ? " (cộng dồn, tối đa " + self.pct(self.DEBUFF_CAP) + "%)" : "");
             if (t) parts.push(t + tail(e));
         }
         return parts.length ? "Ra trận: " + parts.join("; ") + "." : "";

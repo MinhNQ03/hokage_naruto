@@ -7069,7 +7069,7 @@ var BALANCE_PATCH = {
         ]
     },
     "battle_bonds": {
-        "note": "J390 duyên ra trận v2 (thay J261): mỗi nhóm một cơ chế. Cần ĐỦ nhóm cùng phía; tier=[[phẩm TB, giá trị]]. on: start|every|death|ult|last; kind: buff|ramp|power|heal|summon|drain|debuff|mod. cap_total = trần cộng % chỉ số/unit; mod/debuff có trần riêng trong DuyenBattle.",
+        "note": "J390 duyên ra trận v2 (thay J261): mỗi nhóm một cơ chế. Cần ĐỦ nhóm cùng phía; tier=[[phẩm THẤP NHẤT nhóm (J401), giá trị]]. on: start|every|death|ult|last|hit (J401: mỗi đòn thường thứ every); kind: buff|ramp|power|heal|summon|drain|debuff|mod. cap_total = trần cộng % chỉ số/unit; mod/debuff có trần riêng trong DuyenBattle.",
         "cap_total": 0.5,
         "bonds": {
             "1001": {
@@ -7164,29 +7164,30 @@ var BALANCE_PATCH = {
                 "lore": "Đội Gai: càng đánh càng hăng",
                 "effects": [
                     {
-                        "on": "every",
-                        "every_ms": 2000,
+                        "on": "hit",
+                        "every": 2,
                         "kind": "ramp",
+                        "who": "self",
                         "stats": [
                             "atk"
                         ],
-                        "max": 10,
+                        "max": 12,
                         "tier": [
                             [
                                 1,
-                                0.015
+                                0.04
                             ],
                             [
                                 7,
-                                0.02
+                                0.05
                             ],
                             [
                                 11,
-                                0.025
+                                0.06
                             ],
                             [
                                 15,
-                                0.03
+                                0.08
                             ]
                         ]
                     }
@@ -7808,27 +7809,29 @@ var BALANCE_PATCH = {
                 "lore": "Độc kỳ nhông Ibuse của Hanzo",
                 "effects": [
                     {
-                        "on": "start",
+                        "on": "hit",
+                        "every": 2,
                         "kind": "debuff",
+                        "who": "target",
                         "stats": [
                             "hp"
                         ],
                         "tier": [
                             [
                                 1,
-                                0.03
+                                0.02
                             ],
                             [
                                 7,
-                                0.04
+                                0.025
                             ],
                             [
                                 11,
-                                0.05
+                                0.03
                             ],
                             [
                                 15,
-                                0.06
+                                0.04
                             ]
                         ]
                     }
@@ -7876,29 +7879,26 @@ var BALANCE_PATCH = {
                 "lore": "Lôi giáp tăng tốc theo trận",
                 "effects": [
                     {
-                        "on": "every",
-                        "every_ms": 2000,
-                        "kind": "ramp",
-                        "stats": [
-                            "atk"
-                        ],
-                        "max": 8,
+                        "on": "hit",
+                        "every": 2,
+                        "kind": "drain",
+                        "who": "target",
                         "tier": [
                             [
                                 1,
-                                0.015
+                                10
                             ],
                             [
                                 7,
-                                0.02
+                                12
                             ],
                             [
                                 11,
-                                0.025
+                                14
                             ],
                             [
                                 15,
-                                0.03
+                                16
                             ]
                         ]
                     }
@@ -8137,27 +8137,26 @@ var BALANCE_PATCH = {
                 "lore": "Tế bào Hashirama trong người Obito và Madara",
                 "effects": [
                     {
-                        "on": "start",
-                        "kind": "mod",
-                        "mods": [
-                            "lifesteal"
-                        ],
+                        "on": "hit",
+                        "every": 2,
+                        "kind": "heal",
+                        "who": "self",
                         "tier": [
                             [
                                 1,
-                                0.06
+                                0.03
                             ],
                             [
                                 7,
-                                0.08
+                                0.04
                             ],
                             [
                                 11,
-                                0.1
+                                0.05
                             ],
                             [
                                 15,
-                                0.12
+                                0.06
                             ]
                         ]
                     }
@@ -8167,10 +8166,10 @@ var BALANCE_PATCH = {
                 "lore": "Kế hoạch Nguyệt Nhãn rút cạn chakra",
                 "effects": [
                     {
-                        "on": "every",
-                        "every_ms": 5000,
-                        "while": "all_alive",
-                        "kind": "drain",
+                        "on": "hit",
+                        "every": 1,
+                        "kind": "power",
+                        "who": "self",
                         "tier": [
                             [
                                 1,
@@ -8186,7 +8185,7 @@ var BALANCE_PATCH = {
                             ],
                             [
                                 15,
-                                7
+                                8
                             ]
                         ]
                     }
@@ -8330,27 +8329,30 @@ var BALANCE_PATCH = {
                 "lore": "Pha lê và Tenseigan phong ấn vết thương",
                 "effects": [
                     {
-                        "on": "start",
-                        "kind": "mod",
-                        "mods": [
-                            "antiheal"
+                        "on": "hit",
+                        "every": 2,
+                        "kind": "debuff",
+                        "who": "target",
+                        "stats": [
+                            "def",
+                            "mp_def"
                         ],
                         "tier": [
                             [
                                 1,
-                                0.2
+                                0.03
                             ],
                             [
                                 7,
-                                0.25
+                                0.04
                             ],
                             [
                                 11,
-                                0.3
+                                0.05
                             ],
                             [
                                 15,
-                                0.35
+                                0.06
                             ]
                         ]
                     }
@@ -8388,27 +8390,26 @@ var BALANCE_PATCH = {
                 "lore": "Sấm sét Kumo",
                 "effects": [
                     {
-                        "on": "start",
-                        "kind": "mod",
-                        "mods": [
-                            "dmg"
-                        ],
+                        "on": "hit",
+                        "every": 4,
+                        "kind": "power",
+                        "who": "members",
                         "tier": [
                             [
                                 1,
-                                0.05
+                                2
                             ],
                             [
                                 7,
-                                0.06
+                                3
                             ],
                             [
                                 11,
-                                0.08
+                                4
                             ],
                             [
                                 15,
-                                0.1
+                                5
                             ]
                         ]
                     }

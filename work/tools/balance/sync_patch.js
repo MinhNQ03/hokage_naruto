@@ -67,13 +67,17 @@ function validatePatch(patch) {
   if (bb) {
     const CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'decoded/res_vn/res/ConfigData.json'), 'utf8'));
     const fr = {}; for (const r of CFG.friendship) fr[r.id] = String(r.heros).split('/').map(Number);
-    const KINDS = ['summon', 'buff', 'heal', 'power', 'ramp', 'drain', 'debuff', 'mod'], ONS = ['start', 'every', 'death', 'ult', 'last'];   // J390
-    const MODS = ['dmg', 'red', 'lifesteal', 'crit', 'vuln', 'antiheal'], WHO = ['members', 'others', 'survivor', 'self'], STATS = ['hp', 'atk', 'mp', 'def', 'mp_def'];
+    const KINDS = ['summon', 'buff', 'heal', 'power', 'ramp', 'drain', 'debuff', 'mod'], ONS = ['start', 'every', 'death', 'ult', 'last', 'hit'];   // J390 + J401 hit
+    const MODS = ['dmg', 'red', 'lifesteal', 'crit', 'vuln', 'antiheal'], WHO = ['members', 'others', 'survivor', 'self', 'target'], STATS = ['hp', 'atk', 'mp', 'def', 'mp_def'];
     for (const id of Object.keys(bb.bonds || {})) {
       if (!fr[id]) throw new Error('battle_bonds ' + id + ': không có trong bảng friendship');
       for (const e of bb.bonds[id].effects || []) {
         if (!KINDS.includes(e.kind) || !ONS.includes(e.on)) throw new Error('battle_bonds ' + id + ': kind/on sai');
         if (e.on === 'every' && !(e.every_ms >= 1000)) throw new Error('battle_bonds ' + id + ': every_ms >= 1000');
+        if (e.attack !== undefined && e.attack !== 'normal') throw new Error('battle_bonds ' + id + ': attack chỉ nhận "normal"');
+        if (e.on === 'hit' && !(Number.isInteger(e.every) && e.every >= 1 && e.every <= 10)) throw new Error('battle_bonds ' + id + ': hit cần every 1..10');   // J401
+        if (e.who === 'target' && !(e.on === 'hit' && ['drain', 'debuff'].includes(e.kind))) throw new Error('battle_bonds ' + id + ': who target chỉ cho hit + drain/debuff');
+        if (e.who === 'self' && !['last', 'ult', 'hit'].includes(e.on)) throw new Error('battle_bonds ' + id + ': who self cần người kích hoạt (last/ult/hit)');
         if (e.on === 'death' && !(e.of || []).length) throw new Error('battle_bonds ' + id + ': death thiếu of');
         if (e.kind === 'summon' && !(e.cap >= 1)) throw new Error('battle_bonds ' + id + ': summon cần cap >= 1');
         if (e.kind === 'ramp' && !(e.max >= 1)) throw new Error('battle_bonds ' + id + ': ramp cần max >= 1');

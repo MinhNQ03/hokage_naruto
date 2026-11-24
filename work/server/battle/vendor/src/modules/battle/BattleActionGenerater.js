@@ -1503,6 +1503,7 @@ var BattleActionGenerater = cc.Class.extend({
                 {
                     target.killHp(ske.physicDmg);
                     if (typeof DuyenBattle != "undefined") DuyenBattle.afterHit(actor, target, ske.physicDmg, timepoint);   // J390 duyên: hút máu / giảm hồi máu
+                    if (typeof DuyenBattle != "undefined" && ske.physicDmg > 0) DuyenBattle.onHit(actor, target, act, timepoint);   // J401 duyên: trigger "hit" (mỗi N đòn trúng)
 
                     //检查目标是否有伤害收集，有则收集之
                     var dc = target.hasDmgCollecter();
@@ -2219,6 +2220,7 @@ var BattleActionGenerater = cc.Class.extend({
 
                     target.killHp(ske.magicDmg);
                     if (typeof DuyenBattle != "undefined") DuyenBattle.afterHit(actor, target, ske.magicDmg, timepoint);   // J390 duyên: hút máu / giảm hồi máu
+                    if (typeof DuyenBattle != "undefined" && ske.magicDmg > 0) DuyenBattle.onHit(actor, target, act, timepoint);   // J401 duyên: trigger "hit" (mỗi N đòn trúng)
                     //检查目标是否有不死
                     if (target.getHp() <= 0)
                     {
