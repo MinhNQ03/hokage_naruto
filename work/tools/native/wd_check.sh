@@ -26,6 +26,9 @@ fi
 grep -q 'date +%s) / 60' "$HERE/waydroid.sh" && grep -q 'force-stop' "$HERE/wd_login.sh" && grep -q 'SLOT=${SLOT:-39}' "$HERE/waydroid.sh" \
   || { echo "[wd_check] DỪNG: waydroid.sh/wd_login.sh thiếu bản sửa J368 (số bản phút-epoch, force-stop, SLOT 39) ⇒ sẽ kẹt Loading 0%"; exit 2; }
 APP=vn.hokagenaruto.hf2; USER_=${WD_USER:-wdtest}; PASS_=${WD_PASS:-wdpass123}; SCHEMA=n39; MOCK=33900; OUT=/tmp/j209-native
+# J398: /tmp bị xoá khi khởi động lại máy ⇒ thiếu OUT thì mock không ghi được pid/log, không chạy ⇒ signin hỏng ⇒
+# script đổi tên nhầm tài khoản wdtest. Tạo lại OUT + chép APK 1.0.7 đã phát (gói gốc để so lớp đè).
+mkdir -p "$OUT"; [ -f "$OUT/hokage-naruto-1.0.7.apk" ] || cp "$HOME/Downloads/game ninja tự làm/dist/hokage-naruto-1.0.7.apk" "$OUT/" 2>/dev/null || true
 FRESH=0; HOTFIX=0; TUNE=""; SKIN=""; TAPS=(); T0=$(date +%s)
 while [ $# -gt 0 ]; do case "$1" in
   --fresh) FRESH=1;; --hotfix) HOTFIX=1;; --tunables) TUNE="$TUNE,$2"; shift;; --skin) SKIN="$2"; shift;;
