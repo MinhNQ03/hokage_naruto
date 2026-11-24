@@ -8,7 +8,10 @@
  "main_scene_treasure/asdvsdaxcvads": "asdvsdaxcvads.png",
  "main_scene_tree/main_tree.png": "main_tree.png",
  "main_scene_union/huo": "huo.png",
+ "mainbg_boren": "mainbg_boren.png",
  "mainbg_fight": "mainbg_fight.png",
+ "mainbg_grass_1": "mainbg_grass_1.png",
+ "mainbg_grass_2": "mainbg_grass_2.png",
  "mainbg_land_1": "mainbg_land_1.png",
  "mainbg_land_2": "mainbg_land_2.png",
  "mainbg_mail": "mainbg_mail.png",
@@ -16,5 +19,6 @@
  "mainbg_school": "mainbg_school.png",
  "mainbg_shadow": "mainbg_shadow.png",
  "mainscenetails/dfgdgf": "dfgdgf_tails.png",
- "scene_mountain": "scene_mountain.png"
+ "scene_mountain": "scene_mountain.png",
+ "scene_sky": "scene_sky.jpg"
 }

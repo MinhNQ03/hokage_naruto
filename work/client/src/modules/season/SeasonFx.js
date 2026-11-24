@@ -75,6 +75,8 @@ var SeasonFx = {
         st.paused = false;
         if (overlay) this.attachOverlay(host, layer, theme);
         if (theme === 1 && overlay === 1) { this.applySnow(host, layer); this.preloadAtlas(); }
+        // J399: mùa đông ⇒ chạm/kéo làng bung tuyết (Xmas.addTapSnow — cùng hàm sự kiện Lễ Hội, gắn một lần mỗi làng)
+        if (theme === 1) { try { if (typeof Xmas !== "undefined") Xmas.addTapSnow(host, 9000); } catch (eT) { cc.log("SeasonFx tap: " + eT); } }
         return layer;
     },
 
@@ -116,7 +118,12 @@ var SeasonFx = {
             { key: "mainbg_fight", node: host.pk_area, btn: 0 },
             { key: "mainbg_land_1", node: host.scene_land_1, btn: 0 },
             { key: "mainbg_land_2", node: host.scene_land_2, btn: 0 },
-            { key: "scene_mountain", node: host._scene_sea, btn: 0 }
+            { key: "scene_mountain", node: host._scene_sea, btn: 0 },
+            // J399: lấp chỗ còn thiếu (tools/season/winter_fill.py): trời đêm cực quang, cỏ trước + tượng Boruto phủ băng
+            { key: "scene_sky", node: host._scene_sky, btn: 0 },
+            { key: "mainbg_grass_1", node: host._grass_up1, btn: 0 },
+            { key: "mainbg_grass_2", node: host._grass_up2, btn: 0 },
+            { key: "mainbg_boren", node: host.shop_bo, btn: 0 }
         ];
     },
     // ---------- J341: atlas DragonBones bản tuyết (res/season/xmas/texture_mainscene_<x>.json + .png) ----------

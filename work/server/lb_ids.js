@@ -14,6 +14,11 @@ const CFG = {
   902: { kind: "frame", name: "TOP LỰC CHIẾN" },
   903: { kind: "frame", name: "TOP NẠP" },
   904: { kind: "frame", name: "Khung Băng Vương" },
+  // J399: khung động phối màu riêng (client LbReward.CFG f905–f908, tools/dynhead/frames.py)
+  905: { kind: "frame", name: "Khung Tử Lôi" },
+  906: { kind: "frame", name: "Khung Huyết Ấn" },
+  907: { kind: "frame", name: "Khung Lam Phượng" },
+  908: { kind: "frame", name: "Khung Đêm Tuyết Trắng" },
   9001: { kind: "head", name: "Avatar Naruto" },
   9002: { kind: "head", name: "Avatar Sasuke" },
   9003: { kind: "head", name: "Avatar Itachi" },

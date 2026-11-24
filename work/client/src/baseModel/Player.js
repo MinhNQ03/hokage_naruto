@@ -30,6 +30,13 @@ var LbReward = {
         // J366: khung 904 "Khung Băng Vương" (sự kiện Lễ Hội Tuyết Trắng) — 9 khung lấp lánh, lỗ 104x102 lệch tâm (tools/xmas/frame904.py).
         f904: {kind: "frame", id: 904, prefix: "lbf_ice_", n: 9, dt: 0.16, alias: "item_904.png", hole: [104, 102], off: [-0.5, -11.5], mini: "lbm_ice_", name: "Khung Băng Vương", board: "Sự kiện", what: "khung", fit: 176,
             tip: "Phần thưởng Lễ Hội Tuyết Trắng."},
+        // J399: khung động 905–908 phối màu riêng (tools/dynhead/frames.py, nguồn chuỗi khung bản tham khảo 1.0.3.78) + vệt sáng/lấp lánh.
+        // k = hệ số ô (thay STATIC_K): khung có cánh/trang trí rộng vẫn giữ LỖ vừa avatar. sheet = plist riêng, nạp LƯỜI ở ensure (native)
+        // / nạp nền ở LogoScene (web) ⇒ không tốn bộ nhớ khi người chơi chưa có khung.
+        f905: {kind: "frame", id: 905, prefix: "lbf_tulo_", n: 20, dt: 1 / 12, alias: "item_905.png", hole: [103, 102], off: [1.0, 2.0], k: 1.4, mini: "lbm_tulo_", sheet: "res/lb_reward/lb_fx_905.plist", name: "Khung Tử Lôi", fit: 140, tip: "Khung động giới hạn — nhận qua sự kiện và quà đặc biệt."},
+        f906: {kind: "frame", id: 906, prefix: "lbf_hna_", n: 36, dt: 1 / 12, alias: "item_906.png", hole: [99, 94], off: [0.5, 1.5], k: 1.79, mini: "lbm_hna_", sheet: "res/lb_reward/lb_fx_906.plist", name: "Khung Huyết Ấn", fit: 165, tip: "Khung động giới hạn — nhận qua sự kiện và quà đặc biệt."},
+        f907: {kind: "frame", id: 907, prefix: "lbf_lhp_", n: 20, dt: 1 / 12, alias: "item_907.png", hole: [97, 96], off: [-1.5, -3.5], k: 2.337, mini: "lbm_lhp_", sheet: "res/lb_reward/lb_fx_907.plist", name: "Khung Lam Phượng", fit: 220, tip: "Khung động giới hạn — nhận qua sự kiện và quà đặc biệt."},
+        f908: {kind: "frame", id: 908, prefix: "lbf_dtt_", n: 30, dt: 1 / 12, alias: "item_908.png", hole: [110, 88], off: [0.0, -7.0], k: 1.657, mini: "lbm_dtt_", sheet: "res/lb_reward/lb_fx_908.plist", name: "Khung Đêm Tuyết Trắng", fit: 143, tip: "Khung động giới hạn — nhận qua sự kiện và quà đặc biệt."},
         h9001: {kind: "head", id: 9001, prefix: "lba_naruto_", n: 12, dt: 0.1, alias: "head_9001.jpg", name: "Avatar Naruto", board: "Lực chiến", what: "avatar"},
         // J285: avatar động TOP 1 BXH Nạp (server lb_owned.heads khi lbReward.nap).
         h9004: {kind: "head", id: 9004, prefix: "lba_kurama_", n: 9, dt: 0.14, alias: "head_9004.jpg", name: "Avatar Naruto Cửu Vĩ", board: "Nạp", what: "avatar"},
@@ -65,6 +72,7 @@ var LbReward = {
         if (!c) return false;
         if (c.ready) return true;
         var cache = cc.spriteFrameCache, frames = [], i;
+        if (c.sheet && !cache.getSpriteFrame(c.prefix + "00.png")) LbReward._loadSheet(c);   // J399: sheet riêng nạp lười
         for (i = 0; i < c.n; i++) {
             var name = c.n === 1 ? c.prefix + ".png" : c.prefix + (i < 10 ? "0" : "") + i + ".png";
             var f = cache.getSpriteFrame(name);
@@ -97,6 +105,18 @@ var LbReward = {
         if (!LbReward._hooked) LbReward._hook();
         return true;
     },
+
+    // J399: nạp plist khung riêng khi cần. Native: đọc đồng bộ nếu tệp có (gói nóng cũ thiếu ⇒ bỏ qua, ensure trả false).
+    // Web: chỉ addSpriteFrames khi cc.loader đã có sẵn (LogoScene nạp nền); chưa có ⇒ lần sau.
+    _loadSheet: function (c) {
+        try {
+            var png = c.sheet.replace(/\.plist$/, ".png");
+            if (cc.sys.isNative) { if (!(jsb.fileUtils.isFileExist(c.sheet) && jsb.fileUtils.isFileExist(png))) return; }
+            else if (!cc.loader.getRes(c.sheet)) return;
+            cc.spriteFrameCache.addSpriteFrames(c.sheet);
+        } catch (e) { LbReward._err(e); }
+    },
+    sheets: function () { var out = [], k; for (k in LbReward.CFG) if (LbReward.CFG[k].sheet) out.push(LbReward.CFG[k].sheet, LbReward.CFG[k].sheet.replace(/\.plist$/, ".png")); return out; },
 
     _hook: function () {
         LbReward._hooked = true;
@@ -427,7 +447,7 @@ var LbReward = {
             ab = LbReward._box(av); hb = LbReward._box(sp);
             // (1) KHUNG ĐỘNG CHIẾM ĐÚNG Ô KHUNG TĨNH: khung thường là ảnh 180x180 scale cùng avatar 100x100 ⇒ ô = 1.8 × cạnh avatar,
             //     tâm ô = tâm avatar. Fit ảnh khung (contain, giữ tỉ lệ) vào ô; sai số > 1.5% mới scale lại.
-            tgt = LbReward.STATIC_K * Math.max(ab.width, ab.height);
+            tgt = (c.k || LbReward.STATIC_K) * Math.max(ab.width, ab.height);   // J399: c.k riêng (khung cánh rộng)
             now = Math.max(hb.width, hb.height);
             var fk = tgt / (Math.max(sp.width, sp.height) * (hb.width / sp.width));
             if (now > 0 && Math.abs(fk - 1) > 0.015) LbReward._scaleKeep(sp, fk, hb.x + hb.width / 2, hb.y + hb.height / 2);

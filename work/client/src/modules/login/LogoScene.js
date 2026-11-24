@@ -37,6 +37,7 @@ var LogoLayer = cc.Layer.extend({
         cc.spriteFrameCache.addSpriteFrames(res.Gem_new_plist);
         try { cc.spriteFrameCache.addSpriteFrames(res.Lb_frames_plist); cc.spriteFrameCache.addSpriteFrames(res.Lb_avatars_plist); cc.spriteFrameCache.addSpriteFrames(res.Lb_srv_plist); } catch (e) { cc.log("lb_reward load error: " + e); }   // T185
         try { if (res.Lb_heroes_plist && (!cc.sys.isNative || (jsb.fileUtils.isFileExist(res.Lb_heroes_plist) && jsb.fileUtils.isFileExist(res.Lb_heroes_png)))) { cc.spriteFrameCache.addSpriteFrames(res.Lb_heroes_plist); LbReward.ensureHeroes(); } } catch (e) { cc.log("lb_heroes load error: " + e); }   // J399 đầu ninja động
+        try { if (!cc.sys.isNative) cc.loader.load(LbReward.sheets(), function () {}); } catch (e) { cc.log("lb_fx preload: " + e); }   // J399 khung 905–908: web nạp nền (native nạp lười ở LbReward.ensure)
         cc.spriteFrameCache.addSpriteFrames(res.Body_plist);
         cc.spriteFrameCache.addSpriteFrames(res.Body_1_plist);
         cc.spriteFrameCache.addSpriteFrames(res.Tactic_plist);

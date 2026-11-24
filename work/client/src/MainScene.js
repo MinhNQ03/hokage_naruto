@@ -518,6 +518,7 @@ var MainSceneLayer = cc.Layer.extend({
         // 最前的草
         var grass_up1 = NumUnit.initImage(200, 0, resPlist.mainbg_grass_1, this.scrollView, 6, 0, 0);
         var grass_up2 = NumUnit.initImage(1200, 0, resPlist.mainbg_grass_2, this.scrollView, 6, 0, 0);
+        this._grass_up1 = grass_up1; this._grass_up2 = grass_up2;   // J399: SeasonFx đổi bản phủ băng
 
         // 博人商店
         this.shop_bo = NumUnit.initImage(scene_sea.width / 2 - 30, 260, resPlist.mainbg_boren, scene_sea);
