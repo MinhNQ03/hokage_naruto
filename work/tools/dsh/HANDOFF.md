@@ -606,3 +606,10 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Lùi: `NINJA_VPS=… bash work/deploy/hotfix.sh --rollback --lang vn` + update.sh --ref 826979584 (bản trước J382/J390).
 - Đo cân bằng: work/tools/sim/j390_duyen.js (trận gương, Δ máu). Còn theo dõi: 1036 Jinchuuriki hoàn hảo dao động (−7 / +22), 1031 Senju ở phẩm 7 sát mốc trên.
 - 23/11 ~14:50 J390d ĐÃ PHÁT: server 5c57e00a + gói nóng vn 1.0.7.104 (rel70 release/1.0.7.104, 3 tệp: Config.js, BAG, BM) + web. Kiểm phủ trận thật `work/tools/sim/j390_cover.js --mirror 1`: 47/47 duyên có tác động. Sửa: ulti chính đi qua BAG:321 (trước chỉ móc BU ⇒ duyên ulti không nổ); 1012 ai tung ulti cũng tiếp nộ người kia; 1018 ai ngã trước người kia nhận buff; 1047 mỗi 4s +nộ khi cả 2 sống. wd_check: OK đặt tên đội chỉ chạm khi hộp hiện (nền tối). Waydroid PASS reports/native/1.0.7.104.md.
+
+## 24/11 ~12:30 VN — J401 Duyên (phẩm thấp nhất + trigger "đòn trúng") ĐÃ PHÁT (theo lệnh người dùng)
+- Server: update.sh master f4d6cdc0 (--ack 1; prod trước 478d646d = J400). journalctl 30': 0 lỗi.
+- Gói nóng vn 1.0.7.112 = rel70 release/1.0.7.112 (.111 + đúng 4 tệp: Config.js battle_bonds, BattleManager, BAG, FriendshipLookPopup; md5 công khai khớp). Web --web-only từ master.
+- Cổng Waydroid: reports/native/1.0.7.112.md — trận Đấu trường chạy trọn, 0 crash/JSERR. wd_check --preset arena ra rc=2 GIẢ khi thắng trước giây 9 (tài khoản wdtest mạnh hơn đối thủ).
+- Lùi: `NINJA_VPS=… bash work/deploy/hotfix.sh --rollback --lang vn` + update.sh --ref 478d646d.
+- Theo dõi: 7 nhóm "hit" (1004/1023/1025/1033/1034/1040/1042) — sim gương margin thấp vì thành viên chết sớm ít đòn; chờ phản hồi người chơi để chỉnh số trong balance_patch.json.
