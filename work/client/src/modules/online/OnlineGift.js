@@ -217,11 +217,12 @@ var OnlineGift = {
             self.startTicker();
         });
     },
-    ENTRY_DY: 104,    // nút nằm DƯỚI biểu tượng cuối bên phải của hàng sự kiện (hàng thứ hai), cách 104
+    NAP_X: 230, NAP_TOP: 115,   // vị trí nút Nạp (MainScene.js btn_shop)
+    ENTRY_DY: 104,    // nút nằm DƯỚI biểu tượng ĐẦU bên trái (Nạp) của hàng sự kiện (hàng thứ hai), cách 104
     addEntry: function (layer, host) {
         if (host._onlineEntry) return;
         // KHÔNG chen vào hàng biểu tượng trên (đã quá dài — chen thêm đẩy BXH ra ngoài màn điện thoại).
-        // Hàng thứ hai: ngay dưới biểu tượng CUỐI bên phải của hàng sự kiện (vùng sự kiện quen thuộc), cùng z
+        // Hàng thứ hai: ngay dưới biểu tượng ĐẦU (Nạp) của hàng sự kiện (vùng sự kiện quen thuộc), cùng z
         // với hàng (popup vẫn đè lên). Nhãn dưới nút = đếm ngược mốc kế / "Nhận quà!" / "Đã đủ".
         var self = this;
         var mk = function (pressed) {
@@ -257,16 +258,13 @@ var OnlineGift = {
         item.schedule(function () { OnlineGift.refreshEntry(); }, 1);
         this.refreshEntry();
     },
-    // Đặt nút ngay dưới biểu tượng cuối bên phải của hàng sự kiện. Gọi lại mỗi giây: nút Lễ Hội nạp sau sẽ
-    // dịch cả hàng sang phải ⇒ nút này đi theo.
+    // Đặt nút ngay dưới biểu tượng đầu bên trái (Nạp) của hàng sự kiện (người dùng chọn 24/11). Gọi lại mỗi giây:
+    // hàng có thể dịch khi nút sự kiện khác nạp sau ⇒ nút này đi theo.
     placeEntry: function () {
-        var e = this._entry, host = this._host;
-        if (!e || !host) return;
-        var kids = host.getChildren(), last = null, k;
-        for (k = 0; k < kids.length; k++) if (kids[k].isVisible() && (!last || kids[k].getPositionX() > last.getPositionX())) last = kids[k];
-        var ws = cc.director.getWinSize();
-        var at = last ? host.convertToWorldSpace(last.getPosition()) : cc.p(ws.width - 60, ws.height - 110);
-        var x = Math.min(at.x, ws.width - 45), y = at.y - this.ENTRY_DY;
+        var e = this._entry;
+        if (!e) return;
+        // Nút Nạp dựng cố định ở (230, cao màn − 115) — MainScene.js "// 充值" btn_shop. Nút này ngay dưới nó.
+        var ws = cc.director.getWinSize(), x = this.NAP_X, y = ws.height - this.NAP_TOP - this.ENTRY_DY;
         var p = e.item.getPosition();
         if (Math.abs(p.x - x) > 0.5 || Math.abs(p.y - y) > 0.5) e.item.setPosition(x, y);
     },
