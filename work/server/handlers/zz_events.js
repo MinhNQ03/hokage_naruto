@@ -79,6 +79,7 @@ function makeupInfo() {
 // Danh sách sự kiện + tiến độ nằm ở MỘT chỗ: server/activity_store.js (kind lấy từ
 // global_var.ACTIVITI_TITLE, tiến độ do activity_store.advance() cộng từ index.js).
 const ACT = require("../activity_store");
+const SRDEBT = require("../sr_debt");   // J400: nợ mảnh SR (Scroll Exchange trao nhầm thuật)
 // Nhiệm vụ ngày + điểm danh: bộ đếm nằm ở MỘT chỗ (server/side_effects.js, bảng TABLE) — handler này chỉ
 // ĐỌC bộ đếm để trả DailyInfo và TRAO thưởng khi người chơi bấm nhận.
 const SIDE = require("../side_effects");
@@ -299,7 +300,7 @@ function exchangeClaim(a, countArg) {
     }
   }
   for (const n of needs) takeOf(st, Object.assign({}, n, { amount: n.amount * count }));
-  grant(parseItems(a.items).map((r) => Object.assign({}, r, { amount: r.amount * count })));
+  grant(SRDEBT.applyExchange(st, parseItems(a.items), count));
   bag[a.id] = done + count;
   return { process_list: ACT.processList(), exchanged: count };
 }
@@ -357,7 +358,7 @@ module.exports = {
   },
 
   // Thời gian sự kiện: mỗi sự kiện có khoảng THẬT trong data/events.json (activity_store.windowOf).
-  GetAllEvents: () => ({ events: ACT.eventsForClient(NOW()) }),
+  GetAllEvents: () => ({ events: SRDEBT.viewEvents(S.getState(), ACT.eventsForClient(NOW())) }),
   GetAllEventsProcess: () => ({ process_list: ACT.processList() }),
   GetEventProcess: () => ({ process_list: ACT.processList() }),
   ReceivedEventAward: (params = []) => {

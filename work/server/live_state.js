@@ -216,6 +216,7 @@ const MISC_KINDS = {
   recharge: ["progress", "số lần nạp ĐÃ THANH TOÁN (admin/api/recharge.js ghi khi đơn thành 'paid'; quà nạp đầu đọc — bug #118)"],
   packBuys: ["progress", "T218 Single Recharge: {event_id: giây mua} gói $ mua bằng ví, trượt 30 ngày (zz_events.ReceivedEventAward); resetIfNewCycle KHÔNG xoá"],
   packBuysV: ["progress", "J310: phiên bản đã DỊCH id mốc packBuys (2 = đã dịch sang dải 11 mốc, 18/11) — chạy 1 lần"],
+  srDebt: ["progress", "J400: số mảnh SR còn nợ (Scroll Exchange trao nhầm thuật) — còn nợ thì đổi mảnh SR chỉ nhận 100/lượt (sr_debt.js)"],
   soulShop: ["progress", "mảnh đã mua ở shop hồn"],
   skillPts: ["progress", "điểm kỹ năng còn lại + mốc hồi"],
   dialog: ["progress", "mốc hội thoại NPC"],
