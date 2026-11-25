@@ -260,17 +260,27 @@ var OnlineGift = {
     },
     // Đặt nút ngay dưới biểu tượng đầu bên trái (Nạp) của hàng sự kiện (người dùng chọn 24/11). Gọi lại mỗi giây:
     // hàng có thể dịch khi nút sự kiện khác nạp sau ⇒ nút này đi theo.
-    placeEntry: function () {
+    // J414d: vào trận thì màn làng bị huỷ nhưng _entry vẫn giữ nút cũ ⇒ OnlineTick gọi getPosition lên đối tượng
+    // đã giải phóng ("Invalid Native Object" trên máy thật, 1.0.7.115). Nút chết ⇒ bỏ tham chiếu, màn làng mới dựng lại.
+    entryAlive: function () {
         var e = this._entry;
-        if (!e) return;
+        if (!e) return false;
+        if (cc.sys && cc.sys.isObjectValid && !cc.sys.isObjectValid(e.item)) { this._entry = null; return false; }
+        if (!e.item.getParent || !e.item.getParent()) { this._entry = null; return false; }
+        return true;
+    },
+    placeEntry: function () {
+        if (!this.entryAlive()) return;
+        var e = this._entry;
         // Nút Nạp dựng cố định ở (230, cao màn − 115) — MainScene.js "// 充值" btn_shop. Nút này ngay dưới nó.
         var ws = cc.director.getWinSize(), x = this.NAP_X, y = ws.height - this.NAP_TOP - this.ENTRY_DY;
         var p = e.item.getPosition();
         if (Math.abs(p.x - x) > 0.5 || Math.abs(p.y - y) > 0.5) e.item.setPosition(x, y);
     },
     refreshEntry: function () {
+        if (!this.entryAlive()) return;
         var e = this._entry;
-        if (!e || !this.info) return;
+        if (!this.info) return;
         try {
             this.placeEntry();
             var max = Number(this.info.max_sec) || 5400, sec = this.localSec(), key = Math.floor(sec);
