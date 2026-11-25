@@ -957,7 +957,7 @@ const DEFS = {
     warn: null,
   },
   "coboss.reward_daily_cap": {
-    def: 5, min: 0, max: 50, unit: "trận thắng/ngày",
+    def: 15, min: 0, max: 50, unit: "trận thắng/ngày",
     desc: "Huyết Nguyệt: TRẦN số trận THẮNG NHẬN THƯỞNG mỗi người mỗi ngày (cả lượt free lẫn chìa túi; trận thua không tính, vẫn tốn chìa). Hết trần vẫn vào được chế độ Trợ giúp (không quà); chìa trong túi giữ nguyên.",
     src: "J414 — log server thật 22–24/11: cày 20–32 trận thắng/ngày, 100–166 chìa vàng/ngày (gấp 5–8 lần thẻ nạp) ⇒ trần 5 trận/ngày.",
     warn: null,
