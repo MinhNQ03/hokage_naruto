@@ -1,0 +1,52 @@
+# J414: Huyết Nguyệt, kinh tế chìa và độ khó theo log server thật (25/11/2026)
+
+## Số liệu server thật (log `[coboss] tran` 22–24/11, chỉ đọc)
+- **Thắng có thưởng mỗi người mỗi ngày: 20–32 trận.** Ví dụ pid 38: 32 trận ngày 23/11, 24 trận ngày 24/11.
+- **Chìa vàng nhận mỗi ngày: 100–166.** pid 38 nhận 166 chìa ngày 24/11.
+  - Gói nạp chỉ cho: Thẻ tuần vàng 5/ngày, Thẻ tuần bạch kim 15/ngày, Thẻ tháng bạch kim 20/ngày.
+  - Chìa vàng là nguyên liệu rèn trang bị cấp cao nhất (100 chìa một món).
+  - Cày free được gấp 5–8 lần thẻ nạp, nên **mua thẻ không còn ý nghĩa**.
+- **Nguồn chìa sắt dư:**
+  - Thư hạng Boss Liên server (`cs_boss.js` IRON_KEY_BY_RANK): hạng 1 nhận 10/ngày, hạng 11–20 nhận 3. Server ~26 người nên ai cũng có hạng.
+  - 3 lượt free/ngày.
+  - Thẻ tháng.
+  - Túi đang giữ 16–33 chìa mỗi người.
+- **Độ khó mức 6 (đội hình cũ, máu ×130):** thắng 24/24 trận, mỗi trận 15–20 giây. Đội 4 mạnh + 1 người 1% sát thương vẫn thắng tuyệt đối.
+- **Độ khó mức 8 (máu ×330, công ×17):** thắng 17/19 trận, ~63 giây/trận.
+  - Sim `--boost 1.35` với đội hình cũ cho 10/10. Tức là hệ số mô phỏng vẫn khớp server thật.
+
+## Chốt (nguyên tắc: người cày giỏi vẫn có lợi, nhưng KHÔNG thay được thẻ nạp)
+1. **Trần trận nhận thưởng: tối đa 5 trận/ngày/người** (`coboss.reward_daily_cap` = 5).
+   - Đếm theo trận BẮT ĐẦU ở chế độ nhận thưởng, cả lượt free lẫn chìa trong túi.
+   - Hết trần thì vẫn vào được chế độ Trợ giúp (không quà). Chìa trong túi giữ nguyên, ngày sau dùng tiếp.
+   - Băng Tinh (3/ngày) và Điểm Tuyết (3 trận/ngày) vẫn nằm trong trần 5 này.
+2. **Chìa vàng mỗi trận thắng theo mức:**
+
+   | Mức | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+   |---|---|---|---|---|---|---|---|
+   | Cũ | 2 | 3 | 4 | 5 | 6 | 8 | 10 |
+   | **Mới** | 1 | 1 | 2 | 2 | 3 | 3 | 4 |
+
+   - Tối đa: 5 trận × 3 chìa = 15/ngày ở mức 8, bằng Thẻ tuần bạch kim.
+   - Mức 9 thắng ~30% nên kỳ vọng ~6 chìa/ngày.
+   - Người nạp thẻ + cày = gấp đôi, nên thẻ có giá trị trở lại.
+3. **Thư hạng Boss Liên server:** hạng 1 = 3 chìa sắt, hạng 2–3 = 2, hạng 4–10 = 1, hạng 11 trở đi = 0.
+4. **Mức 7 trở lên: Vĩ thú MIỄN KHỐNG CHẾ.**
+   - Bao gồm choáng / đóng băng / ngủ / hoá đá / câm / trói / đẩy lùi / kéo / hất tung.
+   - Làm theo đúng mẫu cờ `cc_guard` (J384): thêm cờ bản ghi `cc_immune`, chỉ coboss gán khi mức ≥ 7.
+   - Engine không có cờ thì hành vi giữ nguyên byte (t309 golden).
+   - Chữ nổi "MIỄN KHỐNG CHẾ" hiện 1 lần mỗi trận.
+   - Gyūki ở mức ≥ 7 thì khống chế không cắt được TỤ; chỉ giết hoặc phá khiên mới chặn được.
+5. **Cân lại mức 7–9 sau khi bật miễn khống chế:** sim `j402_cob.js --boost 1.35 --rooms real`, ≥ 40 trận mỗi mức.
+   - Mục tiêu đội top: mức 7 ~70%, mức 8 ~50%, mức 9 ~30%.
+   - Mức 6 giữ ×230 (sim 87,5%, ~69 giây).
+6. **Chữ luật** (rule_vars + CoBossHub):
+   - "Mỗi ngày tối đa 5 trận nhận thưởng; hết lượt vẫn Trợ giúp được."
+   - "Mức 7+: Vĩ thú miễn khống chế."
+   - Bảng chìa vàng theo mức đọc từ tunables, không ghi cứng.
+
+## Không đổi
+- Thắng thì quà chia đều cho mọi người có sát thương > 0, theo người dùng chốt ([[ninja-coboss-equal-reward]]). Chống lạm phát bằng trần trận + độ khó.
+
+## Nhật ký thực hiện
+- 25/11: Opus đọc log server thật và chốt. Phát hiện bản 1.0.7.116 thiếu `res/hero_head_beast.plist`, nên máy thật kẹt Loading 0% (cổng Waydroid chặn kịp). Đã thêm Vĩ thú vào danh sách đóng gói của make.js, kèm chặn bằng code: tệp nào resource.js nạp mà không có trong gói gốc lẫn gói nóng thì dừng build.

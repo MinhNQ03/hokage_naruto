@@ -108,6 +108,8 @@ const UI_RES_DIRS = ["leaderboard", "battlepass_dev", "gem_new", "lb_reward", "s
 // J239: chỉ lấy tệp Kinshiki mới; không duyệt character/ chứa symlink vào decoded dùng chung.
 const KINSHIKI_FILES = [
   "hero_head_kinshiki.plist", "hero_head_kinshiki.png",
+  "hero_head_beast.plist", "hero_head_beast.png",   // J408: chân dung Vĩ thú 16601–16901 (resource.js nạp lúc khởi động)
+  ...["16601", "16701", "16801", "16901"].flatMap((m) => ["character/skeleton_" + m + ".json", "character/texture_" + m + ".json", "character/texture_" + m + ".png"]),
   "skill_ex_kinshiki.plist", "skill_ex_kinshiki.png",
   "character/skeleton_11070.json", "character/texture_11070.json", "character/texture_11070.png",
   "character/skeleton_11071.json", "character/texture_11071.json", "character/texture_11071.png",
@@ -295,6 +297,14 @@ function main() {
       overlay.set(key, { md5: md5, size: buf.length, from: sources.get(key).from });
     }
 
+    // J414 (25/11): resource.js nạp "res/hero_head_beast.plist" lúc khởi động nhưng tệp không có trong gói gốc
+    // lẫn lớp đè ⇒ máy thật kẹt "Loading 0%". Chặn: mọi "res/<tệp>" trong resource.js phải có ở gói gốc hoặc nguồn.
+    {
+      const rsrc = fs.readFileSync(path.join(o.client, "resource.js"), "utf8");
+      const refs = [...new Set((rsrc.match(/["']res\/[^"'*]+\.[A-Za-z0-9]+["']/g) || []).map((s) => s.slice(1, -1)))];
+      const lost = refs.filter((k) => !baseTree.has(k) && !sources.has(k));
+      if (lost.length) die("resource.js nạp tệp KHÔNG có trong gói gốc lẫn gói nóng (máy thật sẽ kẹt Loading): " + lost.join(", ") + " — thêm vào KINSHIKI_FILES/UI_RES_DIRS");
+    }
     const boot = R.bootCritical(Array.from(overlay.keys()));
     let totalBytes = 0;
     for (const a of overlay.values()) totalBytes += a.size;
