@@ -350,8 +350,10 @@ function rankBox(level, rank) {
 // Chìa sắt (item 10410, cùng id Hợp Kích dùng ở tunables.js) thưởng THÊM theo hạng trong thư quà ngày.
 // Bảng mặc định; rule text đọc cùng bảng (rule_vars cs_boss_iron_keys).
 const IRON_KEY_ID = 10410;
-const IRON_KEY_BY_RANK = [   // J414: 3 / 2 / 1 / 0 (cũ 10..1) — bớt nguồn chìa sắt dư
-  { from: 1, to: 1, amount: 3 }, { from: 2, to: 3, amount: 2 }, { from: 4, to: 10, amount: 1 }, { from: 11, to: 200, amount: 0 },
+const IRON_KEY_BY_RANK = [   // J417 (người dùng 25/11): trả về bảng cũ 10..1 — trần 5 trận THẮNG/ngày của Huyết Nguyệt đã chặn spam, chìa dư để dành
+  { from: 1, to: 1, amount: 10 }, { from: 2, to: 2, amount: 8 }, { from: 3, to: 3, amount: 6 },
+  { from: 4, to: 5, amount: 5 }, { from: 6, to: 10, amount: 4 }, { from: 11, to: 20, amount: 3 },
+  { from: 21, to: 50, amount: 2 }, { from: 51, to: 200, amount: 1 },
 ];
 function ironKeys(rank) {
   const r = Number(rank);

@@ -53,8 +53,8 @@ check(bc(8) === 3 && bc(9) === 4 && bc(1) === 0, "12) baseCells thắng: Chìa v
 
 // (3) chìa sắt thư hạng
 const ik = (r) => CS.ironKeys(r);
-check([1, 2, 3, 4, 10, 11, 20, 150].map(ik).join(",") === "3,2,2,1,1,0,0,0", "13) chìa sắt hạng 1:3, 2-3:2, 4-10:1, 11+:0", [1, 2, 3, 4, 10, 11, 20, 150].map(ik).join(","));
-check(/hạng 1: 3/.test(CS.ironKeyText()) && /hạng 11 trở đi: 0/.test(CS.ironKeyText()), "14) rule text cs_boss_iron_keys khớp bảng", CS.ironKeyText());
+check([1, 2, 3, 4, 10, 11, 20, 150].map(ik).join(",") === "10,8,6,5,4,3,3,1", "13) chìa sắt hạng (bảng cũ J417): 10,8,6,5,4,3,3,1", [1, 2, 3, 4, 10, 11, 20, 150].map(ik).join(","));
+check(/10/.test(CS.ironKeyText()) && !/: 0/.test(CS.ironKeyText()), "14) rule text cs_boss_iron_keys khớp bảng", CS.ironKeyText());
 
 // (4) cc_immune
 const NOW = Math.floor(Date.now() / 1000);
