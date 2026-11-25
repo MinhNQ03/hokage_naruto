@@ -50,3 +50,10 @@
 
 ## Nhật ký thực hiện
 - 25/11: Opus đọc log server thật và chốt. Phát hiện bản 1.0.7.116 thiếu `res/hero_head_beast.plist`, nên máy thật kẹt Loading 0% (cổng Waydroid chặn kịp). Đã thêm Vĩ thú vào danh sách đóng gói của make.js, kèm chặn bằng code: tệp nào resource.js nạp mà không có trong gói gốc lẫn gói nóng thì dừng build.
+- 25/11 (sau phản hồi người dùng: "mức 6 chìa vàng bằng nhau thì đánh mức 6 làm gì"). Opus sửa:
+  - Quà chia đều theo d (mức 9 chỉ hơn mức 8 12,5% dù tỉ lệ thắng tụt từ 50% xuống 30%) khiến mức cao LỖ khi tính trung bình. Người chơi sẽ chỉ cày mức dễ.
+  - **Trần = 5 trận THẮNG nhận thưởng/ngày.** Thua thì mất chìa nhưng không tính vào trần.
+  - Chìa vàng theo mức 1..9: 0,0,1,1,1,2,3,4,5.
+  - Hệ số tiền/đá/hoa hồng theo mức 1..9: 1,2,3,4,5,6,5,8,10,12,5 (đọc là 6,5 và 12,5).
+  - Mức càng cao thì quà mỗi ngày càng nhiều. Rủi ro nằm ở chìa sắt mất khi thua.
+- 25/11: người dùng chốt chìa vàng mức 3..9 = 1,1,2,2,3,3,4 (giữ bảng cũ). Hoa hồng/đá/tiền vẫn tăng theo hệ số 5→6,5→8→10→12,5 nên mỗi mức cao hơn vẫn được nhiều hơn.
