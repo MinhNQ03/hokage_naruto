@@ -89,7 +89,7 @@ function parseArgs(argv) {
 // Tệp thương hiệu nằm trong repo, pack.sh chép vào res/ của gói (BRAND_FILES trong pack.sh).
 // KHÔNG chép cả work/client/res: đó là cây tài nguyên của bản web, không phải thứ đóng trong gói.
 // Thư mục ảnh giao diện mới trong work/client/res/ (mỗi màn mới có ảnh riêng ⇒ thêm tên vào đây).
-const UI_RES_DIRS = ["leaderboard", "battlepass_dev", "gem_new", "lb_reward", "skin_ui", "cross_choose", "huyet_nguyet", "pay_card", "season", "xmas", "skin_art", "online"];
+const UI_RES_DIRS = ["leaderboard", "battlepass_dev", "gem_new", "lb_reward", "skin_ui", "cross_choose", "huyet_nguyet", "pay_card", "season", "xmas", "skin_art", "skin_shaders", "online"];
 // T269 (16/11): skin_ui suýt phát thiếu (chỉ code, không ảnh) vì quên thêm tên ở trên ⇒ chặn bằng code:
 // thư mục THẬT (không symlink) trong work/client/res mà resource.js dùng "res/<dir>/" phải có trong UI_RES_DIRS.
 (function guardUiResDirs() {
@@ -114,7 +114,7 @@ const KINSHIKI_FILES = [
   "character/skeleton_effect_30815.json", "character/texture_effect_30815.json", "character/texture_effect_30815.png",
   "character/skeleton_effect_31071.json", "character/texture_effect_31071.json", "character/texture_effect_31071.png",
   "soundeffect/31071.mp3", "soundeffect/31072.mp3", "soundeffect/31073.mp3", "soundeffect/31074.mp3",  // J366: skin Haku "Đêm Tuyết" (mô hình 10190s1/10191s1) + hiệu ứng chiêu theo skin
-  ...["10190s1", "10191s1", "effect_1036s1", "effect_1037s1", "effect_1038s1", "effect_1048s1"].flatMap((m) =>
+  ...["10190s1", "10191s1", "10560s1", "10560s2", "10560s3", "10561s1", "10561s2", "10561s3", "10650s1", "10651s1", "10710s1", "10711s1", "10960s1", "10961s1", "11000s1", "11001s1", "effect_1036s1", "effect_1037s1", "effect_1038s1", "effect_1048s1"].flatMap((m) =>
     ["character/skeleton_" + m + ".json", "character/texture_" + m + ".json", "character/texture_" + m + ".png"]),
 ];
 const BRAND_FILES = ["hokage_naruto_logo.png", "login2_btn_blue_plain.png", "login2_btn_blue.png", "login2_btn_orange.png", "login2_divider.png", "login2_emblem.png", "login2_icon_lock.png", "login2_icon_user.png", "login2_input.png", "login2_panel.png"];
