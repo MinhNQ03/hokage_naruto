@@ -740,7 +740,16 @@ var XmasHub = BaseLayer.extend({
         var i = this._info, self = this;
         this.label('NHIỆM VỤ HÔM NAY', 606, 466, 19, cc.color(255, 236, 190), null, 600);
         this.label('làm mới lúc 5:00', 606, 444, 13, cc.color(190, 210, 240), null, 400);
-        for (var n = 0; n < i.tasks.length; n++) {
+        // J414b: chặng 2–3 + dòng Người Tuyết có tới 8 dòng ⇒ chia trang 5 dòng (không nhồi, không đè chân trang).
+        var PER = 5, pages = Math.max(1, Math.ceil(i.tasks.length / PER));
+        this._taskPage = Math.max(0, Math.min(pages - 1, this._taskPage || 0));
+        var tp = this._taskPage, shownT = i.tasks.slice(tp * PER, tp * PER + PER);
+        if (pages > 1) {
+            this.label((tp + 1) + '/' + pages, 606, 40, 15, cc.color(220, 235, 255), null, 80);
+            this.button('<', 540, 40, 60, 34, function () { this._taskPage = (tp + pages - 1) % pages; this.render(); }, 'gray');
+            this.button('>', 672, 40, 60, 34, function () { this._taskPage = (tp + 1) % pages; this.render(); }, 'gray');
+        }
+        for (var n = 0; n < shownT.length; n++) {
             (function (t, idx) {
                 var y = 410 - idx * 58;
                 self.panel(606, y, 760, 52, 2);
@@ -752,10 +761,11 @@ var XmasHub = BaseLayer.extend({
                 if (t.state === 2) self.pic('tick.png', 900, y, 40, 40, 7);
                 else if (t.state === 1) self.pulse(self.button('NHẬN', 900, y, 110, 40, function () { this.request('XmasClaimTask', [t.id]); }, 'gold'), 1.05);
                 else self.button('CHƯA XONG', 900, y, 110, 40, function () { Xmas.flash('Hoàn thành: ' + t.name); }, 'gray');
-            })(i.tasks[n], n);
+            })(shownT[n], n);
         }
-        var a = i.task_all, y2 = 60;
-        this.label('Xong cả ' + i.tasks.length + ' nhiệm vụ: ' + Xmas.rewardText(a.rewards), 500, y2, 17, cc.color(255, 220, 150), null, 520);
+        var nReal = i.tasks.filter(function (t) { return t.id !== 99; }).length;   // dòng Người Tuyết (99) không tính quà làm đủ
+        var a = i.task_all, y2 = 118;
+        this.label('Xong cả ' + nReal + ' nhiệm vụ: ' + Xmas.rewardText(a.rewards), 500, y2, 17, cc.color(255, 220, 150), null, 520);
         if (a.state === 2) this.pic('tick.png', 900, y2, 40, 40, 7);
         else this.button('NHẬN THÊM', 900, y2, 130, 40, function () { this.request('XmasClaimTask', [0]); }, a.state === 1 ? 'gold' : 'gray');
     },
@@ -1032,7 +1042,7 @@ var XmasHub = BaseLayer.extend({
         this.label('LUẬT LỄ HỘI TUYẾT TRẮNG', 512, 500, 24, cc.color(255, 230, 160), layer, 600);
         var lines = [
             '• Lịch Tuyết: mỗi NGÀY đăng nhập trong mùa mở 1 ô (14 ô). Ô 14 = Khung Tuyết Hoa.',
-            '• Nhiệm vụ ngày làm mới lúc 5:00. Xong đủ ' + i.tasks.length + ' nhiệm vụ nhận thêm Chocolate.',
+            '• Nhiệm vụ ngày làm mới lúc 5:00. Xong đủ ' + i.tasks.filter(function (t) { return t.id !== 99; }).length + ' nhiệm vụ nhận thêm Chocolate.',
             '• Tiệm Tất mở tới hết ngày Tiệm đóng; Tất/Chocolate dư vẫn nằm trong túi.',
             '• Vòng Quay: 1 Chocolate/lượt (x10 = 9). Cứ ' + i.pity.every + ' lượt chắc chắn trúng quà lớn.',
             '• Mua Chocolate bằng KC theo bậc (từ ' + i.choco_buy.price + ' KC/viên, giá tăng dần, tối đa ' + i.choco_buy.cap + ' viên/ngày) hoặc bằng vàng (tối đa ' + ((i.choco_buy_gold || {}).cap || 0) + ' viên/ngày, đếm riêng).',
