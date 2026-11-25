@@ -724,7 +724,7 @@ var ArenaLimitedHeroPopup = BaseLayer.extend({
         }
         bg.addChild(scrollView);
 
-        NumUnit.initLabel(bg.width / 2, 25, bg, 17, RuleText.fmt("Đấu tối thiểu {limited_min_fights} trận/ngày để nhận Táo qua Thư lúc 00:00 UTC+7 • {apples_per_key} Táo = {keys_per_exchange} Key Vàng"), cc.color(255, 205, 100));
+        NumUnit.initLabel(bg.width / 2, 25, bg, 17, RuleText.fmt("Chốt hạng {arena_mail_hour}:00 mỗi ngày, Táo gửi qua Thư theo hạng • {apples_per_key} Táo = {keys_per_exchange} Key Vàng"), cc.color(255, 205, 100));
     }
 });
 
@@ -748,7 +748,7 @@ var ArenaLimitedExplain = BaseLayer.extend({
             RuleText.fmt("2. ĐỘI HÌNH: Người chơi xếp đội công và đội thủ từ các tướng sở hữu nằm trong danh sách hôm nay (tối đa {limited_team} tướng)."),
             RuleText.fmt("3. LƯỢT ĐẤU: Mỗi ngày có {limited_daily} lượt đấu miễn phí. Giãn cách thời gian giữa 2 trận là {limited_cd_min} phút."),
             RuleText.fmt("4. RESET: BXH và đội hình chỉ reset khi sang kỳ mới (mỗi {limited_cycle}). Lượt đấu, lượt mua và thời gian chờ reset lúc 00:00 UTC+7 mỗi ngày."),
-            RuleText.fmt("5. PHẦN THƯỞNG TÁO: Đấu ít nhất {limited_min_fights} trận/ngày sẽ được chốt thưởng Táo qua Thư lúc 00:00 UTC+7 (Hạng càng cao nhận càng nhiều)."),
+            RuleText.fmt("5. PHẦN THƯỞNG TÁO: {arena_mail_hour}:00 mỗi ngày (cùng giờ Đấu trường) tổng kết BXH và gửi Táo qua Thư theo hạng lúc chốt — không cần đánh đủ số trận (Hạng càng cao nhận càng nhiều)."),
             RuleText.fmt("6. ĐỔI KEY VÀNG: Thu thập {apples_per_key} Táo Đỏ để đổi {keys_per_exchange} Key Vàng trong mục Sự Kiện Đổi Thưởng!")
         ];
 
@@ -924,7 +924,7 @@ var ArenaLimitedExchangePopup = BaseLayer.extend({
 
         NumUnit.initLabel(bg.width / 2, bg.height * 0.52, bg, 20, "Táo Đỏ (#10150)  ➔  Key Vàng (#10430)", cc.color(255, 220, 150));
 
-        var note = NumUnit.initLabel(bg.width / 2, bg.height * 0.32, bg, 18, RuleText.fmt("Phần thưởng Táo được phát tự động qua THƯ lúc 00:00 UTC+7\n(Yêu cầu đấu ít nhất {limited_min_fights} trận Arena Limited trong ngày).\nVui lòng vào mục SỰ KIỆN để tiến hành đổi Key Vàng!"), cc.color(200, 220, 240));
+        var note = NumUnit.initLabel(bg.width / 2, bg.height * 0.32, bg, 18, RuleText.fmt("Phần thưởng Táo được phát tự động qua THƯ lúc {arena_mail_hour}:00 mỗi ngày\n(theo hạng lúc tổng kết, không cần đánh đủ số trận).\nVui lòng vào mục SỰ KIỆN để tiến hành đổi Key Vàng!"), cc.color(200, 220, 240));
         note.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
         note.setDimensions(cc.size(540, 70));
 

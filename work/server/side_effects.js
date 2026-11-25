@@ -48,7 +48,7 @@ const ARENA_MAIL_HOUR = 20;
 // CHUNG hàm `mailDayAt` với Đấu trường, chỉ truyền giờ khác — không chép lại công thức.
 const DARK_MAIL_HOUR = 21;
 
-// Đấu trường GIỚI HẠN: chủ game 2/11 — chốt hạng + phát thư lúc **20:00** như Đấu trường thường. Chế độ
+// Đấu trường GIỚI HẠN (cấm chọn): J422 — chốt hạng + phát thư theo `arena.mail_hour` (cùng giờ Đấu trường, prod 21) trong limited_arena.dailyMail; hằng số dưới chỉ còn để tương thích. Chế độ
 // này CHƯA model (không có handler `Limited*`) nên chưa ai đọc hằng số; giữ sẵn để lúc mở chỉ nối một chỗ.
 const ARENA_LIMITED_MAIL_HOUR = 20;
 

@@ -46,6 +46,15 @@ const CFG_NAME = "limitedArenaCfg";   // server_state(name) của server_id 0 (d
 const CFG_TTL_MS = 1000;
 
 const pad = (n) => (n < 10 ? "0" + n : "" + n);
+// J422 (người dùng 25/11): quà ngày CHỐT lúc giờ tổng kết của Đấu trường thường (tunable `arena.mail_hour`,
+// prod 21) — không còn 00:00, không còn điều kiện đánh đủ 3 trận: ai có hạng lúc chốt là có quà theo hạng.
+const mailHour = () => { const h = Number(require("./tunables").get("arena.mail_hour")); return h >= 0 && h <= 23 ? h : 21; };
+// Kỳ quà = ngày của mốc chốt GẦN NHẤT đã qua (trước <giờ>:00 vẫn là kỳ hôm qua) — cùng công thức side_effects.mailDayAt.
+function periodKey(ms) {
+  const d = new Date(ms === undefined ? Date.now() : ms);
+  if (d.getHours() < mailHour()) d.setDate(d.getDate() - 1);
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
 const sidOf = (serverId) => Number(serverId === undefined ? S.server_id : serverId) || 1;
 const myPid = () => Number(S.currentPlayerId()) || 0;
 // J131: tên/cấp hiển thị trong BXH = ĐÚNG nguồn của Đấu trường thường (zz_arena.js adminRow:
@@ -166,7 +175,7 @@ function bag() {
   const rev = revision(), day = dayKey();
   // T265: quà ngày cũ chưa phát (due chưa chạy) mà người chơi đã mở màn hình sau 00:00 ⇒ lưu lại trước khi reset,
   // nếu không sang ngày mới b.day đổi + b.fights về 0 ⇒ mất thư (nhất là ngày cuối kỳ).
-  if (b.day && b.day !== day && b.mailDay === b.day && (Number(b.fights) || 0) >= MIN_FIGHTS_FOR_MAIL && !b.pend) {
+  if (!b.mailVer && b.day && b.day !== day && b.mailDay === b.day && (Number(b.fights) || 0) >= MIN_FIGHTS_FOR_MAIL && !b.pend) {
     b.pend = { day: b.day, rev: b.revision, rank: Number(b.rank) || 0 };
   }
   if (b.revision !== rev) {          // luật 4: sang kỳ mới ⇒ đội hình + lịch sử + hạng của kỳ cũ bỏ
@@ -175,7 +184,7 @@ function bag() {
   if (b.day !== day) {               // 00:00 UTC+7: lượt đấu / lượt mua / cooldown reset
     b.day = day; b.fights = 0; b.buyCount = 0; b.lastFightTime = 0; b.foes = [];
   }
-  if (!b.mailDay) b.mailDay = day;
+  if (!b.mailDay) { b.mailDay = periodKey(); b.mailVer = 2; }   // J422: kỳ quà mới chốt lúc mail_hour
   if (!Array.isArray(b.attack)) b.attack = [];
   if (!Array.isArray(b.defense)) b.defense = [];
   if (!Array.isArray(b.history)) b.history = [];
@@ -211,7 +220,7 @@ function ladder(serverId) {
   let l = store[BAG];
   if (!l || l.revision !== rev || !l.byRank) {   // luật 4: sang kỳ mới ⇒ bảng kỳ cũ bỏ; bảng dạng cũ {rows} (trước J128, không có byRank) ⇒ dựng lại
     // Giữ bảng kỳ cũ để phát thư quà ngày CUỐI kỳ (00:00 thứ Hai) đúng hạng cuối kỳ (T265).
-    if (l && l.byRank && l.revision && l.revision !== rev) store[BAG + "Prev"] = { revision: l.revision, byRank: l.byRank };
+    if (l && l.byRank && l.revision && l.revision !== rev) store[BAG + "Prev"] = { revision: l.revision, byRank: l.byRank, snap: l.snap || null };
     l = store[BAG] = { revision: rev, byRank: {}, seq: 0 };
     loadBoard(sid, l);
   }
@@ -221,6 +230,30 @@ function rankOf(l, pid) {
   const id = Number(pid) || 0;
   const book = (l && l.byRank) || {};
   for (const k of Object.keys(book)) if (Number(book[k] && book[k].pid) === id) return Number(k);
+  return 0;
+}
+// J422: chụp hạng của MỌI người trong bảng ngay khi qua mốc chốt (lệnh đầu tiên sau <giờ>:00 — nhịp phút
+// dueAll của người online, hoặc trận đầu tiên sau mốc: applyFight gọi TRƯỚC khi đổi hạng). Không ai đánh sau
+// mốc ⇒ bảng không đổi ⇒ chụp muộn vẫn đúng hạng lúc chốt. Bảng chưa nạp xong DB ⇒ chưa chụp.
+const settleMs = (day) => { const q = String(day).split("-"); return new Date(Number(q[0]), Number(q[1]) - 1, Number(q[2]), mailHour()).getTime(); };
+function ensureSnap(l, serverId, ms) {
+  if (!l || !l.byRank || (l.loading && !l.loaded)) return;
+  const day = periodKey(ms);
+  if (l.snap && l.snap.day === day) return;
+  if (l.revision !== revision(settleMs(day))) return;   // bảng kỳ MỚI (sang thứ Hai) ⇒ không chụp thay cho mốc của kỳ cũ
+  const ranks = {};
+  for (const k of Object.keys(l.byRank)) { const e = l.byRank[k]; if (e && Number(e.pid) > 0) ranks[Number(e.pid)] = Number(k); }
+  l.snap = { day, ranks };
+  saveBoard(serverId, l);
+}
+// Hạng chốt của pid ở kỳ `day`: bảng chụp (kỳ này hoặc kỳ cũ) ⇒ không có thì hạng hiện có trong bảng.
+function snapRank(serverId, pid, day) {
+  const l = ladder(serverId);
+  const prev = STORE.forServer(sidOf(serverId))[BAG + "Prev"];
+  for (const src of [l, prev]) if (src && src.snap && src.snap.day === day) return Number(src.snap.ranks[Number(pid)]) || 0;
+  const rev = revision(settleMs(day));                   // không có ảnh chụp ⇒ bảng CÙNG kỳ với mốc chốt
+  if (l && l.revision === rev) return rankOf(l, pid) || 0;
+  if (prev && prev.revision === rev) return rankOf(prev, pid) || 0;
   return 0;
 }
 // Hạng trống: ngẫu nhiên trong [START_MIN, START_MAX] như Đấu trường thường; hết chỗ mới quét rộng.
@@ -267,7 +300,7 @@ function loadBoard(sid, l) {
     .then((r) => {
       const d = r.rows[0] && r.rows[0].data;
       if (d && l.revision === revision() && l.revision === d.revision) { adoptBoard(l, d); saveBoard(sid, l); }
-      else if (d && d.revision && d.revision !== l.revision) STORE.forServer(sid)[BAG + "Prev"] = { revision: d.revision, byRank: d.byRank || {} };  // sau restart đầu kỳ mới: bảng cũ còn trong DB
+      else if (d && d.revision && d.revision !== l.revision) STORE.forServer(sid)[BAG + "Prev"] = { revision: d.revision, byRank: d.byRank || {}, snap: d.snap || null };  // sau restart đầu kỳ mới: bảng cũ còn trong DB
       l.loaded = true;                             // đọc DB xong (kể cả bảng trống) ⇒ lệnh sau khỏi chờ
       return l;
     })
@@ -289,6 +322,7 @@ function adoptBoard(l, d) {
   }
   dedupe(l);                                       // J130: DB cũ có thể có 2 dòng cùng pid ⇒ giữ 1 dòng
   l.seq = Math.max(Number(l.seq) || 0, Number(d && d.seq) || 0);
+  if (d && d.snap && !l.snap) l.snap = d.snap;     // J422: bảng chốt lúc mail_hour sống qua restart
 }
 // J130: mỗi pid CHỈ một dòng trong byRank. rankOf trả dòng ĐẦU theo số hạng tăng dần, nên hai dòng cùng
 // pid làm hạng hiển thị / Opponents / Fight đọc hai dòng khác nhau (hạng màn hình 175, hạng dùng 894).
@@ -320,7 +354,7 @@ function whenBoard(fn) {
 }
 function saveBoard(serverId, l) {
   const sid = sidOf(serverId);
-  const data = { revision: l.revision, byRank: l.byRank, seq: Number(l.seq) || 0 };
+  const data = { revision: l.revision, byRank: l.byRank, seq: Number(l.seq) || 0, snap: l.snap || null };
   const prev = CHAIN.get(sid) || Promise.resolve();
   const next = prev.then(() => dbcfg.pool.query(
     `INSERT INTO server_state (server_id, name, data, updated_at) VALUES ($1, $2, $3, now())
@@ -596,6 +630,7 @@ function applyFight(st, sim) {
   let rec = "";
   try { rec = REPLAY.validRecord(sim && sim.fightData, stt.seed, isWin) || ""; } catch (e) { rec = ""; }
   const l = ladder();
+  ensureSnap(l);                                    // J422: trận đầu sau mốc chốt ⇒ chụp hạng TRƯỚC khi đổi
   const pid = myPid();
   let myRank = rankOf(l, pid) || enter().rank;      // bảng bị dựng lại giữa chừng ⇒ cấp lại hạng, vẫn ghi lịch sử
   const foe = stt.foe || {};
@@ -751,7 +786,7 @@ function rankReward(rank) {
   return items;
 }
 // Gọi từ side_effects.due(st, nowSec) — state đã trỏ đúng nhân vật, nên dùng `st.misc` TRỰC TIẾP.
-async function dailyMail(st, whenSec) {
+async function legacyDailyMail(st, whenSec) {
   if (!st || !st.player || !st.player.id) return null;
   const m = st.misc || (st.misc = {});
   const b = m[BAG] || (m[BAG] = {});
@@ -792,10 +827,43 @@ async function dailyMail(st, whenSec) {
   return { message_type: 3, rank, kind: "limited_arena_daily_" + prevDay };
 }
 
+// J422: quà ngày chốt lúc `arena.mail_hour` (prod 21:00), KHÔNG cần đánh đủ trận: có hạng lúc chốt là có quà.
+// Nhân vật còn quà kiểu cũ (kỳ 00:00, b.mailVer chưa có) ⇒ phát nốt bằng đường cũ rồi chuyển sang kỳ mới.
+async function dailyMail(st, whenSec) {
+  if (!st || !st.player || !st.player.id) return null;
+  const m = st.misc || (st.misc = {});
+  const b = m[BAG] || (m[BAG] = {});
+  const nowMs = (Number(whenSec) || nowSec()) * 1000;
+  if (!b.mailVer) {
+    const old = b.mailDay ? await legacyDailyMail(st, whenSec) : null;
+    b.mailVer = 2; b.mailDay = periodKey(nowMs); delete b.pend;
+    return old;
+  }
+  const today = periodKey(nowMs);
+  if (!b.mailDay) { b.mailDay = today; return null; }
+  if (today <= b.mailDay) return null;                       // đã phát kỳ này / đồng hồ lùi
+  const l = ladder(st.server_id);
+  if (l.loading && !l.loaded) { try { await l.loading; } catch (e) { /* dùng bảng hiện có */ } }
+  ensureSnap(l, st.server_id, nowMs);
+  const rank = snapRank(st.server_id, st.player.id, today);
+  b.mailDay = today;
+  if (!(rank > 0)) return null;                              // không có trong bảng lúc chốt
+  const ov = require("./rank_rewards").rewardFor("limited_arena", rank);
+  const items = Array.isArray(ov) ? require("./rank_rewards").mailItems(ov) : rankReward(rank);
+  if (!items) return { rank, skipped: "rank_reward_unknown" };
+  await mailStore.sendSystem(st.player.id, {
+    message_type: 3, box_id: 0, attachments: items,
+    params: { kind: "limited_arena_daily_" + today, rank, intro: "Quà ngày Đấu Trường Cấm Chọn (chốt " + mailHour() + ":00) — hạng " + rank + "." },
+    title: "", body: "", send_name: "Hệ thống", source: "limited_arena_rank",
+  });
+  await mailStore.refresh(st);
+  return { message_type: 3, rank, kind: "limited_arena_daily_" + today };
+}
+
 module.exports = {
   BAG, CFG_NAME, DAILY_FIGHTS, CD_SEC, TEAM_SIZE, BUY_FIGHTS, OPPONENTS,
   PK_GOODS_ID, pkRows, buyMax, buyFightsStep, arenaDiamonds, rankReward,
-  cfg, cfgReady, ensureCfg, ensureReady, parseCfg, dayKey, revision, allowedIds, heroRows, checkStamp, historyInfo, startFight, applyFight, dailyMail,
+  cfg, cfgReady, ensureCfg, ensureReady, parseCfg, dayKey, revision, allowedIds, heroRows, checkStamp, historyInfo, startFight, applyFight, dailyMail, legacyDailyMail, periodKey, ensureSnap, snapRank, mailHour,
   // J130: lệnh đọc/ghi bảng hạng phải CHỜ nạp bảng từ DB trước khi cấp hạng (xem whenBoard).
   info: whenBoard(info), saveLineup: whenBoard(saveLineup), opponents: whenBoard(opponents),
   rankInfo: whenBoard(rankInfo), clearCD: whenBoard(clearCD), buyFights: whenBoard(buyFights),
