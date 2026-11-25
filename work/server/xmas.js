@@ -44,7 +44,7 @@ function bag(st, readOnly) {
   let x = st.misc.xmas;
   if (!x || x.season !== DATA.season) {
     const fresh = { season: DATA.season, days: 0, lastDay: 0, cal: [], task: { day: 0, got: [], all: 0 },
-      shop: {}, shopDay: { day: 0, n: {} }, choco: { day: 0, n: 0 }, chocoG: { day: 0, n: 0 }, spins: 0, ms: [], earned: 0, week: {}, skinPending: 0, packs: {}, packDay: { day: 0, n: {} }, packFirst: 0, rch: [], pity: 0, race: {}, raceMs: {} };
+      shop: {}, shopDay: { day: 0, n: {} }, choco: { day: 0, n: 0 }, chocoG: { day: 0, n: 0 }, spins: 0, ms: [], earned: 0, week: {}, skinPending: 0, packs: {}, packDay: { day: 0, n: {} }, packFirst: 0, rch: [], pity: 0, race: {}, raceMs: {}, calRound: 1, bossWin: { day: 0, n: 0 }, comm: { day: 0, d: 0, s: {}, got: [] } };
     if (readOnly) return fresh;
     x = st.misc.xmas = fresh;
   }
@@ -52,10 +52,17 @@ function bag(st, readOnly) {
   if (!x.race) x.race = {};
   if (!x.raceMs) x.raceMs = {};
   if (!x.chocoG) x.chocoG = { day: 0, n: 0 };
+  // J411: nhập tiến độ 3 chặng — người chơi cũ thiếu trường thì thêm (x.days/x.cal/x.task giữ nguyên, vòng lịch cũ = vòng 1).
+  if (!x.calRound || !x.bossWin || !x.comm) {
+    const add = { calRound: x.calRound || 1, bossWin: x.bossWin || { day: 0, n: 0 }, comm: x.comm || { day: 0, d: 0, s: {}, got: [] } };
+    if (readOnly) return Object.assign({}, x, add);   // XmasInfo là lệnh đọc: không ghi trường mới vào túi cũ
+    Object.assign(x, add);
+  }
   return x;
 }
 
-const toRewards = (rows) => (rows || []).map((r) => ({ type: num(r[0]), item_id: num(r[1]), amount: num(r[2]) }));
+// Id "ICE" trong dữ liệu = Băng Tinh (iceId, J410).
+const toRewards = (rows) => (rows || []).map((r) => ({ type: num(r[0]), item_id: r[1] === "ICE" ? iceId() : num(r[1]), amount: num(r[2]) }));
 // Mọi quà của mùa đi qua đây để đếm Tất ĐÃ KIẾM (điểm Đua Tuyết theo tuần) — Tất mua lại bằng Tất thì không.
 function give(rows, x, countSocks) {
   const list = toRewards(rows).filter((r) => r.amount > 0);
@@ -109,8 +116,23 @@ function dailyProgress(st) {
   const today = dayStr(gameDay());
   return sd && sd.day === today ? sd.progress || {} : {};
 }
+// Bộ đếm ngày dùng chung (state.dayCounts) chỉ đúng khi cùng ngày với sideDaily (cùng 1 lần reset ở side_effects.resetIfDue).
+function dayCountOf(st, key) {
+  const sd = st.misc && st.misc.sideDaily;
+  return sd && sd.day === dayStr(gameDay()) ? num(((st.misc || {}).dayCounts || {})[key]) : 0;
+}
+// Boss Guild: misc.guildBoss {day (YYYY-MM-DD theo NGÀY LỊCH), fights}. Chỉ tin khi day = ngày game hiện tại (00:00-05:00 ⇒ 0, tránh tính 2 lần).
+function guildFights(st) {
+  const g = (st.misc || {}).guildBoss;
+  return g && g.day === dayStr(gameDay()) ? num(g.fights) : 0;
+}
 function taskProgress(st, x, t) {
   if (t.type === "login") return x.lastDay === gameDay() || eff(x).today ? 1 : 0;
+  // J411: bộ đếm nhiệm vụ chặng ngoài daily_task: thắng Huyết Nguyệt (x.bossWin, ghi ở noteBossWin), lượt trợ giúp Huyết Nguyệt
+  // (dayCounts.coboss_help do coboss.js ghi), lượt Boss Guild (misc.guildBoss.fights).
+  if (t.type === "boss_win") return x.bossWin.day === gameDay() ? num(x.bossWin.n) : 0;
+  if (t.type === "boss_help") return dayCountOf(st, "coboss_help");
+  if (t.type === "guild_boss") return guildFights(st);
   return num(dailyProgress(st)[t.type]);
 }
 
@@ -127,8 +149,25 @@ function lvDeny(st) { const m = lvLock(st); return m ? lvMsg(m) : ""; }
 // 8 ARENA, 11 NINJA_FIGHT, 16 TREASURE; modules/honor/HonorItemRender.js case 20 Tháp vô tận = TOWER_OPEN_LV).
 // Chưa đủ cấp ⇒ nhiệm vụ ẨN và không tính vào "xong đủ nhiệm vụ" (trước đây quà đủ nhiệm vụ chỉ cấp 60+ nhận được).
 const TASK_GV = { 8: "ARENA_OPEN_LV", 11: "NINJA_FIGHT_OPEN_LV", 16: "TREASURE_OPEN_LV", 20: "TOWER_OPEN_LV" };
-const taskLv = (t) => num(S.GV && S.GV[TASK_GV[t.type]]);
-function tasksFor(st) { const lv = lvOf(st); return DATA.tasks.filter((t) => lv >= taskLv(t)); }
+const taskLv = (t) => t.lv_tune ? num(T.get(t.lv_tune)) : num(S.GV && S.GV[TASK_GV[t.type]]);
+// J411: chặng hiện tại (theo ngày game; trước chặng 1 = 1, sau chặng cuối = cuối). Dữ liệu: DATA.stages [{n,name,from,to}].
+function stageOf(ms) {
+  const d = gameDay(ms), ss = DATA.stages || [];
+  let s = ss[0] || { n: 1, name: "", from: 0, to: 0 };
+  for (const r of ss) if (d >= num(r.from)) s = r;
+  return s;
+}
+const stageEnds = (s) => (s && s.to ? dayStartSec(s.to) + 86400 : 0);
+const stageTasks = (n) => ((DATA.stage_tasks || {})[n] || []);
+const allTasks = () => DATA.tasks.concat(stageTasks(stageOf().n));
+// Nhiệm vụ cần Boss Guild chỉ hiện khi đã ở bang đủ cấp mở Boss Guild (không thì không ai nhận được quà "đủ nhiệm vụ").
+function guildOk() {
+  try { const e = require("./guild_store").myEntry(); return !!e && num(e.guild.level) >= num(T.get("guild_boss.open_guild_lv")); } catch (_) { return false; }
+}
+function tasksFor(st) { const lv = lvOf(st); return allTasks().filter((t) => lv >= taskLv(t) && (t.type !== "guild_boss" || guildOk())); }
+const x2Day = (ms) => (DATA.double_days || []).includes(gameDay(ms));
+const taskSocks = (t, ms) => num(t.socks) * (x2Day(ms) ? 2 : 1);
+const taskName = (t, ms) => t.name + (x2Day(ms) ? " (" + (DATA.double_label || "x2 Đêm Thánh") + ")" : "");
 const allDone = (got, vis) => vis.length > 0 && vis.every((t) => got.includes(t.id));
 
 function lim(o, k) { return num(o[k]); }
@@ -187,12 +226,87 @@ function goldCost(it, used, n) {
   return sum;
 }
 
+// ---- J411: lịch đăng nhập THEO VÒNG (calendar = vòng 1 như cũ; calendar_rounds[1..] = vòng 2, 3) ----
+// Ô d của vòng r mở khi x.days >= (tổng ô các vòng trước) + d. Sang vòng kế khi đã nhận HẾT ô vòng hiện tại VÀ days vượt hết vòng đó
+// (người nhận đủ 14 ô đúng ngày 14 vẫn thấy "đủ 14 ô", sáng hôm sau mới thấy vòng 2). Không khoá theo chặng.
+const calRounds = () => [DATA.calendar].concat((DATA.calendar_rounds || []).slice(1));
+function calView(x, days) {
+  const rs = calRounds();
+  let r = Math.max(1, num(x.calRound) || 1), cal = x.cal;
+  const offOf = (k) => rs.slice(0, k - 1).reduce((a, c) => a + c.length, 0);
+  while (r < rs.length && cal.length >= rs[r - 1].length && days > offOf(r) + rs[r - 1].length) { r += 1; cal = []; }
+  return { round: r, cal, off: offOf(r), rows: rs[r - 1] };
+}
+// Ghi: đưa x.calRound/x.cal về vòng đang hiển thị (chỉ gọi ở đường ghi).
+function calSync(x) {
+  const v = calView(x, num(x.days));
+  x.calRound = v.round; x.cal = v.cal;
+  return v;
+}
+
+// ---- J411: Người Tuyết Khổng Lồ — mục tiêu chung cả server (điểm từng chặng ở xmas_comm.js; mỗi người trần 15 điểm/ngày) ----
+const COMM = require("./xmas_comm");
+const ICE_ID = 10191;   // TODO(J410): Băng Tinh — id thật do J410 định (DATA.ice_id nếu đã có); Opus nối khi gộp.
+const iceId = () => num(DATA.ice_id) || ICE_ID;
+const commCfg = () => DATA.community || null;
+// Quà ô lịch: có swap + đã sở hữu swap.item (khung 760) ⇒ thay bằng swap.rewards (Băng Tinh ×10).
+const owns = (id) => num(S.items[id]) > 0 || (((S.getState().misc || {}).framesOwned) || []).includes(id);
+const calRewards = (c) => (c.swap && owns(c.swap.item)) ? c.rewards.filter((r) => num(r[1]) !== c.swap.item).concat(c.swap.rewards) : c.rewards;
+// Cộng điểm góp cho người chơi (x) tại thời điểm ms; trả số điểm thực nhận (đã kẹp trần ngày).
+function commAdd(x, n, ms) {
+  const c = commCfg();
+  if (!c || phase(ms) !== "open") return 0;
+  const d = gameDay(ms), stg = stageOf(ms).n;
+  if (x.comm.day !== d) { x.comm.day = d; x.comm.d = 0; }
+  const add = Math.max(0, Math.min(num(n), num(c.daily_cap) - num(x.comm.d)));
+  if (!add) return 0;
+  x.comm.d = num(x.comm.d) + add;
+  x.comm.s[stg] = num(x.comm.s[stg]) + add;
+  COMM.add(stg, add);
+  return add;
+}
+// Mốc kế tiếp chưa nhận của người này ở chặng hiện tại (0-based); = số mốc nếu đã nhận hết.
+function commNext(x, stg) {
+  const ms = (commCfg().stages[stg] || {}).milestones || [];
+  let i = 0; while (i < ms.length && x.comm.got.includes(stg + ":" + i)) i += 1;
+  return { i, ms };
+}
+function commRow(x) {
+  const c = commCfg(); if (!c) return null;
+  const stg = stageOf().n, nx = commNext(x, stg), done = nx.i >= nx.ms.length, m = nx.ms[Math.min(nx.i, nx.ms.length - 1)];
+  if (!m) return null;
+  const total = COMM.total(stg), mine = num(x.comm.s[stg]), ok = !done && total >= m.target && mine >= num(c.min_points);
+  const rw = toRewards(m.rewards), tat = rw.filter((r) => r.item_id === DATA.socks_id).reduce((a, r) => a + r.amount, 0);
+  return { id: num(c.id), type: "community", name: c.name + " — mốc " + Math.min(nx.i + 1, nx.ms.length) + "/" + nx.ms.length,
+    target: m.target, progress: Math.min(total, m.target), socks: tat, rewards: rw, mine, min_points: num(c.min_points),
+    state: done ? 2 : (ok ? 1 : 0) };
+}
+function claimComm() {
+  const c = commCfg(); if (!c) return fail("Nhiệm vụ không tồn tại");
+  const x = touch(bag()), stg = stageOf().n, nx = commNext(x, stg);
+  if (nx.i >= nx.ms.length) return fail("Bạn đã nhận hết quà Người Tuyết Khổng Lồ của chặng này");
+  const m = nx.ms[nx.i];
+  if (COMM.total(stg) < m.target) return fail("Cả server chưa đạt mốc (" + COMM.total(stg) + "/" + m.target + ")");
+  if (num(x.comm.s[stg]) < num(c.min_points)) return fail("Cần góp ít nhất " + c.min_points + " điểm trong chặng này (bạn mới góp " + num(x.comm.s[stg]) + ")");
+  x.comm.got.push(stg + ":" + nx.i);
+  return { got: give(m.rewards, x) };
+}
+// Gọi từ coboss.js lúc chốt trận Huyết Nguyệt THẮNG ở chế độ thưởng: `misc` = misc của người nhận (có thể offline).
+function noteBossWin(misc, atSec) {
+  const ms = num(atSec) * 1000 || Date.now();
+  if (phase(ms) !== "open") return 0;
+  const x = bag({ misc }), d = gameDay(ms);
+  if (x.bossWin.day !== d) x.bossWin = { day: d, n: 0 };
+  x.bossWin.n += 1;
+  return commAdd(x, num((commCfg() || {}).win_points), ms);
+}
+
 function info() {
   const st = S.getState(), x = bag(st, true), e = eff(x), ph = phase();
   if (ph === "off") return { phase: "off" };
   const lk = lvLock(st);
   if (lk) return { phase: "off", min_lv: lk };   // dưới cấp: như chưa có sự kiện (client ẩn biểu tượng)
-  const vis = tasksFor(st);
+  const vis = tasksFor(st), stg = stageOf(), cv = calView(x, e.days);
   const from = num(T.get("xmas.from")), to = num(T.get("xmas.to")), shopEnd = num(T.get("xmas.shop_end"));
   const w = DATA.wheel;
   return {
@@ -202,14 +316,15 @@ function info() {
     shop_end_at: shopEnd ? dayStartSec(shopEnd) : 0,
     socks: num(S.items[DATA.socks_id]), choco: num(S.items[DATA.choco_id]),
     socks_id: DATA.socks_id, choco_id: DATA.choco_id,
-    days: e.days,
-    calendar: DATA.calendar.map((c) => ({ day: c.day, big: !!c.big, rewards: toRewards(c.rewards),
-      state: x.cal.includes(c.day) ? 2 : ((ph === "open" || ph === "shop") && e.days >= c.day ? 1 : 0) })),
+    days: Math.max(0, e.days - cv.off), days_total: e.days, cal_round: cv.round, cal_rounds: calRounds().length,
+    stage: { n: stg.n, name: stg.name, ends: stageEnds(stg) },
+    calendar: cv.rows.map((c) => ({ day: c.day, big: !!c.big, rewards: toRewards(calRewards(c)),
+      state: cv.cal.includes(c.day) ? 2 : ((ph === "open" || ph === "shop") && e.days >= cv.off + c.day ? 1 : 0) })),
     tasks: vis.map((t) => {
       const p = ph === "open" ? Math.min(taskProgress(st, x, t), t.target) : 0;
-      return { id: t.id, name: t.name, target: t.target, progress: p, socks: t.socks,
+      return { id: t.id, name: taskName(t), target: t.target, progress: p, socks: taskSocks(t),
         state: e.got.includes(t.id) ? 2 : (p >= t.target ? 1 : 0) };
-    }),
+    }).concat(ph === "open" && commCfg() ? [commRow(x)].filter(Boolean) : []),
     task_all: { rewards: toRewards(DATA.task_all_bonus), state: e.all ? 2 : (allDone(e.got, vis) ? 1 : 0) },
     shop: DATA.shop.map((it) => ({ id: it.id, name: it.name, cost: sockCost(it, usedOf(x, it, e.dayN, e.weekN), 1), per: it.per, limit: num(it.limit),
       left: shopLeft(x, it, e.dayN, e.weekN), top: !!it.top, rewards: toRewards(it.rewards),
@@ -248,12 +363,12 @@ function needOpen(allowShop) {
 function claimDay(day) {
   // Pha "shop" (sau xmas.to, trước shop_end) vẫn nhận ô ĐÃ ĐỦ NGÀY — hết mùa không nuốt quà người chơi chưa bấm.
   const e = needOpen(true); if (e) return e;
-  const x = touch(bag()), c = DATA.calendar.find((r) => r.day === num(day));
+  const x = touch(bag()), v = calSync(x), c = v.rows.find((r) => r.day === num(day));
   if (!c) return fail("Ô lịch không tồn tại");
   if (x.cal.includes(c.day)) return fail("Bạn đã nhận ô này");
-  if (num(x.days) < c.day) return fail("Vào Lễ Hội đủ " + c.day + " ngày để mở ô này");
+  if (num(x.days) < v.off + c.day) return fail("Vào Lễ Hội đủ " + (v.off + c.day) + " ngày để mở ô này");
   x.cal.push(c.day);
-  return { got: give(c.rewards, x) };
+  return { got: give(calRewards(c), x) };
 }
 
 function claimTask(id) {
@@ -265,13 +380,15 @@ function claimTask(id) {
     x.task.all = 1;
     return { got: give(DATA.task_all_bonus, x) };
   }
-  const t = DATA.tasks.find((r) => r.id === num(id));
-  if (!t) return fail("Nhiệm vụ không tồn tại");
+  if (commCfg() && num(id) === num(commCfg().id)) return claimComm();
+  const t = allTasks().find((r) => r.id === num(id));
+  if (!t || (t.type === "guild_boss" && !guildOk())) return fail("Nhiệm vụ không tồn tại");
   if (lvOf(st) < taskLv(t)) return fail("Nhiệm vụ này mở ở cấp " + taskLv(t));
   if (x.task.got.includes(t.id)) return fail("Bạn đã nhận quà nhiệm vụ này");
   if (taskProgress(st, x, t) < t.target) return fail("Chưa hoàn thành nhiệm vụ");
   x.task.got.push(t.id);
-  return { got: give([[1, DATA.socks_id, t.socks]], x) };
+  commAdd(x, num((commCfg() || {}).task_points), Date.now());   // J411: 1 nhiệm vụ nhận = 1 điểm góp
+  return { got: give([[1, DATA.socks_id, taskSocks(t)]], x) };
 }
 
 function shopBuy(id, count) {
@@ -487,6 +604,6 @@ function noteLogin(st) {
 const isWheel = (id) => num(id) === DATA.wheel.id;
 const wheelLive = () => phase() === "open";   // cấp: zz_events Lucky kiểm lvDeny riêng (thông báo rõ)
 
-module.exports = { DATA, phase, gameDay, weekKey, bag, info, claimDay, claimTask, shopBuy, buyChoco, noteSpins, claimRaceMs, raceWeeks, raceWeek, raceMin, raceN, chocoCost, chocoInfo, goldCost,
+module.exports = { DATA, phase, gameDay, weekKey, bag, info, claimDay, claimTask, noteBossWin, stageOf, shopBuy, buyChoco, noteSpins, claimRaceMs, raceWeeks, raceWeek, raceMin, raceN, chocoCost, chocoInfo, goldCost,
   claimMilestone, flushSkin, noteLogin, wheelRing, minLv, lvLock, lvDeny, tasksFor, taskLv,
   packOf, packPrice, packDrops, packDeny, notePack, seasonUsd, claimRecharge, pityCell, isWheel, wheelLive };

@@ -1184,6 +1184,7 @@ function saveProgress(pid, job, row) {
     c.best[job.diff] = Math.max(Number(c.best[job.diff]) || 0, row.dmg);
     c.last = job.id;
     c.played = (Number(c.played) || 0) + 1;
+    if (job.win && row.mode === "reward" && row.reason !== "low_share") require("./xmas").noteBossWin(misc, job.at);   // J411 điểm Người Tuyết + nhiệm vụ chặng
   };
   if (S.onlineState(pid)) {
     PERSIST.editOther(pid, "coboss_result", [job.id], (o) => { apply(o.misc || (o.misc = {})); });
