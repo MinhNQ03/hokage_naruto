@@ -845,6 +845,9 @@ async function handleLogin(ws, params) {
       if (scrollConv) console.log("[login] đổi " + scrollConv + " Quyển Trục → Bí Kíp Ninja");
       const wheelConv = S.convertWheelEquipsToShards();
       if (wheelConv) console.log("[login] đổi " + wheelConv + " Nhẫn thuật vòng quay → mảnh");
+      // J421b: bù rương rỗng Tháp Mở Rộng tầng 201+ (một lần/nhân vật, qua thư hệ thống).
+      await require("./handlers/zz_modes").compensateTowerEx()
+        .catch((e) => console.log("[j421b] không bù được: " + e.message));
       // T142: dọn hộp thư tồn đọng — xoá thư KHÔNG quà ĐÃ đọc (ReadMessage cũ chỉ đặt read_at).
       await mailStore.purgeReadNoReward(id)
         .catch((e) => console.log("[mail] không dọn được thư đã đọc: " + e.message));

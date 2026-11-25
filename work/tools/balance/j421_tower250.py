@@ -45,11 +45,23 @@ def main():
     npc = collections.defaultdict(list)
     for r in rows(src, "chapter_npc"):
         npc[r["chapter_id"]].append(r)
-    add_ch, add_npc = [], []
+    add_ch, add_npc, add_cb, add_bd = [], [], [], []
+    cbox = collections.defaultdict(list)
+    for r in rows(src, "chapter_box"):
+        cbox[r["chapter_id"]].append(r)
+    bdrop = collections.defaultdict(list)
+    for r in rows(src, "box_drop"):
+        bdrop[r["box_id"]].append(r)
     for s in STARTS:
         for n in range(201, 251):
             cid = s + n
             add_ch.append(chap[cid])
+            # J421b: rương tầng (chapter_box + box_drop) chép NGUYÊN từ Shinobi — thiếu ⇒ OpenNoEndTowerBox trả rỗng.
+            assert cbox[cid], cid
+            add_cb.extend(cbox[cid])
+            for c in cbox[cid]:
+                assert bdrop[c["box_id"]], c
+                add_bd.extend(bdrop[c["box_id"]])
             seen = set()
             for r in npc[cid]:
                 r = dict(r, hero_level=lv(n))
@@ -64,12 +76,20 @@ def main():
     inr = lambda c: any(s + 200 < c <= s + 250 for s in STARTS)
     ra["chapter"] = [r for r in ra.get("chapter", []) if not inr(r["id"])] + add_ch
     ra["chapter_npc"] = [r for r in ra.get("chapter_npc", []) if not inr(r["chapter_id"])] + add_npc
+    # chapter_box 201–250 ĐÃ có sẵn trong ConfigData iOS (cùng box_id) — chỉ thiếu box_drop; không thêm lại.
+    ra.pop("chapter_box", None)
+    P.get("row_keys", {}).pop("chapter_box", None)
+    bids = {r["box_id"] for r in add_cb}
+    ra["box_drop"] = [r for r in ra.get("box_drop", []) if r["box_id"] not in bids] + add_bd
+    if "J421b" not in P["note"]:
+        P["note"] += " J421b: thêm box_drop rương tầng 201–250 (chép nguyên Shinobi)."
     if "J421" not in P["note"]:
         P["note"] += (" J421: Tháp mở rộng 11–14 lên 250 tầng (port Shinobi): chapter/chapter_npc 201–250, phẩm 15→17 theo"
                       " Shinobi, cấp tăng đều ×(339150/56525)^(1/50) ≈ +3,65%/tầng từ 56525 (tầng 200) tới 339150 (tầng 250)"
                       " — tools/balance/j421_tower250.py.")
     json.dump(P, open(p, "w"), ensure_ascii=False, indent=2)
     open(p, "a").write("\n")
+    print("chapter_box +%d box_drop +%d" % (len(add_cb), len(add_bd)))
     print("chapter +%d  chapter_npc +%d  lv201=%d lv225=%d lv250=%d" % (len(add_ch), len(add_npc), lv(201), lv(225), lv(250)))
 
 

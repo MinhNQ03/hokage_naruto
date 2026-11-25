@@ -718,6 +718,40 @@ const towerExCfg = () => ({
   fight_ms: TUNE.get("tower_ex.fight_sec") * 1000,
 });
 
+// J421b: tầng 201–250 của Tháp Mở Rộng lúc J421 phát chưa có `box_drop` ⇒ người đã qua tầng ≥201 mở rương rỗng.
+// Bù MỘT lần/nhân vật (cờ misc.j421bComp, đặt cả khi không có gì để bù) bằng 1 thư hệ thống: tổng rương các tầng
+// 201..max_layer (trừ tầng đang có rương chờ — mở bình thường sẽ có quà). Gọi từ index.js lúc Login, một đường cho mọi người.
+async function compensateTowerEx() {
+  const misc = S.misc;
+  if (misc.j421bComp) return 0;
+  const ne = misc.noEnd || {}, cfg = towerExCfg(), total = {};
+  for (const d of [11, 12, 13, 14]) {
+    const s = ne[d];
+    if (!s) continue;
+    for (let L = 201; L <= Math.min(250, Number(s.max_layer) || 0); L++) {
+      if (s.chest && Number(s.layer) === L) continue;
+      const b = S.chapterBoxId(noEndStart(d) + L);
+      for (const r of towerExRows(b ? S.boxDropRows(b) : [], cfg)) {
+        const k = r.type + ":" + (r.item_id || 0);
+        total[k] = total[k] || { type: r.type, item_id: r.item_id || 0, amount: 0 };
+        total[k].amount += Number(r.amount) || 0;
+      }
+    }
+  }
+  const att = Object.values(total).filter((r) => r.amount > 0);
+  if (att.length) {
+    const mail = require("../mail_store");
+    const pid = S.currentPlayerId();
+    await mail.sendSystem(pid, {
+      message_type: 3, box_id: 0, attachments: att, title: "Bù thưởng Tháp Mở Rộng tầng 201+", body: "",
+      params: { kind: "j421b_tower_ex_comp", intro: "Rương các tầng 201 trở lên của Tháp Mở Rộng trước đây chưa có quà. Đây là phần quà bù, nhận ngay trong thư." },
+      send_name: "Hệ thống", source: "j421b_tower_ex_comp",
+    });
+  }
+  misc.j421bComp = 1;
+  return att.length;
+}
+
 // J359: Tháp Vô Cực (độ khó 10) — rương MỖI tầng có Bí đỏ tăng mỗi `step` tầng, có trần.
 // Client có bản ES5 giống hệt (NoEndRewardBoxItem.towerVcRows) ⇒ hiển thị == nhận.
 const isTowerVc = (d) => Number(d) === 10;
@@ -1341,3 +1375,5 @@ module.exports = {
     return { items: grantAll(drops([10011], 2)) };
   },
 };
+// Không phải lệnh client: không liệt kê (rpc_handlers chỉ nạp khoá enumerable).
+Object.defineProperty(module.exports, "compensateTowerEx", { value: compensateTowerEx, enumerable: false, configurable: true });
