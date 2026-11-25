@@ -628,3 +628,9 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Phát: server update.sh master a09ce4b3 (--ack 3) · gói nóng vn 1.0.7.114 rồi 1.0.7.115 (rel70 release/1.0.7.115, cổng reports/native/1.0.7.115.md) · web --web-only từ master.
 - Theo dõi: `journalctl -u ninja-game | grep -E '"k":"(mem|ferr)"'` (bảng bộ nhớ web + lỗi vòng khung), lệnh OnlineTick/OnlineClaim.
 - Lùi: hotfix.sh --rollback --lang vn (về .113) + update.sh --ref cfa237f0.
+
+## 25/11 — J408–J414 CHỜ DUYỆT PHÁT
+- Gói nóng 1.0.7.116 đã dựng: `rel70` nhánh release/1.0.7.116, `work/hotfix-out/vn/1.0.7.116` (428 tệp), cổng `reports/native/1.0.7.116.md` PASS.
+- Server: `update.sh` từ master, `--ack` = số commit server/admin kể từ deployed_rev 5eae92c9 (đều là J408–J414).
+- Thứ tự phát: gói nóng TRƯỚC, server SAU. Sau đó đăng thông báo trong game (trần 5 trận thắng, mức 7+ miễn khống chế).
+- Sau khi phát, đọc log `[coboss] tran` mức 7–9 (sim dốc theo máu: ±8 máu đổi 70%→35%). Chỉnh bằng admin tunables, không cần phát lại.
