@@ -638,3 +638,11 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Theo dõi: log [coboss] tran mức 6–9 (mục tiêu phòng top 67/45/27/10%) + `coboss_rwin` trần 5; lệch ⇒ chỉnh tunables bằng admin.
 - ✅ J417 25/11 (người dùng duyệt): WEB --web-only từ master 2c1825f2 (gom refresh ghép bí kíp + hộp đen ClientDiag k:"bb"). Gói nóng native CHƯA phát (CompoundView/Player/Netty có lợi cho máy, cần cổng Waydroid). Kiểm: journalctl -u ninja-game | grep "\"k\":\"bb\"" ; trace UpgradeSecret push=N rồi không [login] lại ngay = hết lỗi.
 - ✅ 25/11 (người dùng duyệt): server update.sh bb32cc71 (--ack 1) = J419 CD Liên server 1v1/7v7 ngăn riêng cross1v1/crossDark (trước dùng chung arena/dark từ J114) · web --web-only J418 (chữ chạy hẹn giờ mồ côi ⇒ ferr mỗi khung ⇒ tự tải lại; lerr lúc chưa nối gửi bù). Gói nóng native cho J417/J418 CHƯA phát. Lùi server: update.sh --ref 103da48b.
+
+## 25/11 ~15:45 VN — J420 (port Shinobi/Odyssey) ✅ ĐÃ PHÁT (người dùng duyệt)
+- Nội dung: Young Tsunade 10790 / Young Orochimaru 10800 mở skill_id_10 (30795 1.41/1.41, 30805 var_2 0.81) · Kamui Shuriken+ 30755 1.41 nhốt 8s · Susanoo Sasuke: sát thương thật = đòn thường thức tỉnh 10031 (installAwakenSkill) 0.91→1.39 (Lv40 178%), 20036/30036 hiển thị 1.39 · vòng quay medal nút Skip (port Shinobi r0009).
+- Gói nóng vn 1.0.7.117 = rel70 release/1.0.7.117 (.116 + Config.js + LotteryView.js; manifest chỉ 2 khoá đổi md5). Cổng reports/native/1.0.7.117.md. ★ hotfix.sh tự đẩy web từ rel70 ⇒ đã phát lại web --web-only từ master (giữ J417/J418).
+- Server update.sh f62de763 (--ack 2; prod trước 1e516612). journalctl: 0 lỗi.
+- Thông báo game #19 (notice tới 02/12) + #20 (marquee tới 30/11). Discord: bài `update-2511b` trong ~/discord_setup/post_content.py — người dùng chạy `python3 post_content.py --ping update-2511b`.
+- Kiểm: tools/sim/j420_check.js (đếm chiêu + đọc hệ số trận thật), click scenarios/j420_lottery_skip.js 9/9.
+- Lùi: hotfix.sh --rollback --lang vn (về .116) + update.sh --ref 1e516612.
