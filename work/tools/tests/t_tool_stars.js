@@ -91,6 +91,18 @@ process.exitCode = fail ? 1 : 0;
   st.tools[110201] = 3; st.attr.gold = 1e8; st.attr.stone = 1e6; st.items[10630] = 5;
   const r = G.UpgradeNinjaTool([110201, '110201,110201']);
   const first = r && r.items && r.items[0];
-  const ok = !!first && first.type === 13 && first.item_id === 110202 && (st.tools[110202] || 0) >= 1;
+  const ok = !!first && first.type === 13 && first.item_id === 110202 && (st.tools[110202] || 0) === 1 && r.items.length === 1 && st.tools[110201] === 0;
   console.log((ok ? 'PASS' : 'FAIL') + ' UpgradeNinjaTool reply món mới type 13 + vào túi: ' + JSON.stringify(r && r.items));
   if (ok) pass++; else { fail++; process.exitCode = 1; } }
+// J420: ghép 1 phải ra ĐÚNG 1 (forge_box là thành phẩm, không phải quà thêm). Prod 25/11: Bộ đồ Ninja ra 2 món +1.
+{ const G = require(path.join(ROOT, 'server/handlers/zzz_hero_growth'));
+  const cases = [[122001, 122002, 'tools'], [120001, 120002, 'tools'], [100002, 10600, 'items']];
+  for (const [src, out, bag] of cases) {
+    const st = S.makeState(); S.setState(st);
+    st.tools[src] = 5; st.attr.gold = 1e8; st.attr.stone = 1e6;
+    const before = st[bag][out] || 0;
+    const r = G.UpgradeNinjaTool([src, src + ',' + src]);
+    const got = (st[bag][out] || 0) - before;
+    const ok = r && r.items && r.items.length === 1 && got === 1 && st.tools[src] === 2 && !(bag === 'items' && st.tools[150001]);
+    console.log((ok ? 'PASS' : 'FAIL') + ' J420 ghép ' + src + ' ra đúng 1 ' + out + ': +' + got + ' ' + JSON.stringify(r && (r.items || r)));
+    if (ok) pass++; else { fail++; process.exitCode = 1; } } }

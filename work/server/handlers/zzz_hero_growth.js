@@ -29,7 +29,7 @@ const TF_NEED = list(GV.TF_SKILL_UPGRADE_NEED_LEVEL);
 const soulOf = (heroId) => Number(heroId) + 10000;
 
 // Paid forge shared by ninja tools (forge_* on ninja_tool) and gems (forge_* on equip):
-// take the material copies + gold + diamonds + forge_item, grant target + a draw from forge_box.
+// take the material copies + gold + diamonds + forge_item, grant the forge_box draw (or target if no box).
 function forge(cfg, take, target) {
   const need = Number(cfg.forge_amount) || 0;
   if ((S.equips[take.id] || 0) < need) return E.noEquip(need);
@@ -40,13 +40,13 @@ function forge(cfg, take, target) {
   if (S.attr.stone < stone) return E.stone(stone);
   if (itemId && itemNum && (S.items[itemId] || 0) < itemNum) return E.noItem("nguyên liệu", itemNum);
   take.add(-need);
-  S.addEquip(target, 1);
   S.attr.gold -= gold;
   S.attr.stone -= stone;
   if (itemId && itemNum) S.addItem(itemId, -itemNum);
-  const items = [{ type: 1, item_id: target, amount: 1 }];
-  const bonus = cfg.forge_box ? S.drawFrom(Number(cfg.forge_box)) : null;
-  if (bonus) { S.grant(bonus); items.push(bonus); }
+  // J420: forge_box (nếu có) là thành phẩm, không cộng thêm target (xem UpgradeNinjaTool).
+  const out = cfg.forge_box ? S.drawFrom(Number(cfg.forge_box)) : null;
+  const items = [out || { type: 1, item_id: target, amount: 1 }];
+  if (out) S.grant(out); else S.addEquip(target, 1);
   return { items };
 }
 
@@ -138,10 +138,11 @@ module.exports = {
     // J357: popup PartnerNinjaToolPopup vẽ theo `type` (ConfigBoxDrop.js): 13 = BOXDROPTYPE_NINJA_TOOL đọc
     // Config.ninja_tool. Trả 1 (vật phẩm) ⇒ findItem(110202) = null ⇒ văng lỗi :48, client bỏ dở cập nhật danh
     // sách + đóng cửa sổ ⇒ người chơi tưởng "lên sao không ăn" (prod 20/11: 7 lần lerr key=UpgradeNinjaTool).
-    const items = [{ type: 13, item_id: target, amount: 1 }];
-    S.addTool(target, 1);
-    const bonus = cfg.forge_box ? S.drawFrom(Number(cfg.forge_box)) : null;
-    if (bonus) { S.grant(bonus); items.push(bonus); }
+    // J420: `forge_box` LÀ thành phẩm (box_drop 152001 = 100% món +1 122002; bậc Tinh chất forge_type=1 rơi item
+    // Tinh chất 10600…), không phải quà thêm. Trước đây cộng target RỒI mở hộp ⇒ ghép 1 ra 2 (prod 25/11).
+    const out = cfg.forge_box ? S.drawFrom(Number(cfg.forge_box)) : null;
+    const items = [out || { type: 13, item_id: target, amount: 1 }];
+    if (out) S.grant(out); else S.addTool(target, 1);
     return { items };
   },
 
