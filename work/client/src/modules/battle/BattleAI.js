@@ -259,6 +259,7 @@ var BattleAI = cc.Class.extend({
                 {
                     ntarget = unit.getEnemies(battleModel, false, false)[0];
                 }
+                if (!ntarget) { target = null; break; } // J421: phe kia đã chết hết (thua ở tầng tháp cao) ⇒ undefined.getCurPosition làm chết vòng khung
                 var groundUnit = new BattleUnit(unit.hero, 999999, 0, true);
                 groundUnit.id = -1;
                 groundUnit.setCurPosition(cc.p(ntarget.getCurPosition().x, ntarget.getCurPosition().y));
@@ -276,6 +277,7 @@ var BattleAI = cc.Class.extend({
                 {
                     ntarget = unit.getEnemies(battleModel, false, false)[0];
                 }
+                if (!ntarget) { target = null; break; } // J421: phe kia đã chết hết (thua ở tầng tháp cao) ⇒ undefined.getCurPosition làm chết vòng khung
                 var groundUnit = new BattleUnit(unit.hero, 999999, 0, true);
                 groundUnit.id = -1;
                 groundUnit.setCurPosition(cc.p(unit.getCurPosition().x + (ntarget.getCurPosition().x > unit.getCurPosition().x ? 1 : -1) * skill.config.getValByKey("target_point"), 112));
@@ -315,6 +317,7 @@ var BattleAI = cc.Class.extend({
                 {
                     ntarget = unit.getEnemies(battleModel, false, false)[0];
                 }
+                if (!ntarget) { target = null; break; } // J421: phe kia đã chết hết (thua ở tầng tháp cao) ⇒ undefined.getCurPosition làm chết vòng khung
                 var groundUnit = new BattleUnit(unit.hero, 999999, 0, true);
                 groundUnit.id = -1;
                 groundUnit.setCurPosition(cc.p(ntarget.getCurPosition().x, ntarget.getCurPosition().y));
@@ -426,6 +429,7 @@ var BattleAI = cc.Class.extend({
                 {
                     ntarget = unit.getEnemies(battleModel, false, false)[0];
                 }
+                if (!ntarget) { target = null; break; } // J421: phe kia đã chết hết (thua ở tầng tháp cao) ⇒ undefined.getCurPosition làm chết vòng khung
                 var groundUnit = new BattleUnit(unit.hero, 999999, 0, true);
 
                 groundUnit.id = -1;
@@ -442,6 +446,7 @@ var BattleAI = cc.Class.extend({
                 {
                     ntarget = unit.getEnemies(battleModel, false, false)[0];
                 }
+                if (!ntarget) { target = null; break; } // J421: phe kia đã chết hết (thua ở tầng tháp cao) ⇒ undefined.getCurPosition làm chết vòng khung
                 var groundUnit = new BattleUnit(unit.hero, 999999, 0, true);
                 var dir = (ntarget.getCurPosition().x > unit.getCurPosition().x ? 1 : -1);
                 groundUnit.id = -1;
