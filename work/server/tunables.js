@@ -1041,24 +1041,24 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_hp_7": {
-    def: 65, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
+    def: 205, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 7.",
     src: "J402 — người dùng 24/11: sv1 mức 8 thắng 17/19 (~60 s, có người ninja mới vẫn ăn 8 chìa vàng). Đo tools/sim/j402_cob.js trên phòng THẬT prod 24/11 (đội chép chỉ đọc, chỉ số ×1.35 = khớp prod + biên): mức 8 330/17 ⇒ phòng top 5 sv1 ~21%, phòng có người yếu 0%; mức 7 300/16 ⇒ ~40–50% / ~20%",
-    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%); trước: hp 250/280/305, công 14/14.5/15.
+    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%, trận 70-90 s); trước: hp 250/280/305, công 14/14.5/15.
     warn: null,
   },
   "coboss.diff_hp_8": {
-    def: 66, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
+    def: 194, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 8.",
     src: "J402 — người dùng 24/11: sv1 mức 8 thắng 17/19 (~60 s, có người ninja mới vẫn ăn 8 chìa vàng). Đo tools/sim/j402_cob.js trên phòng THẬT prod 24/11 (đội chép chỉ đọc, chỉ số ×1.35 = khớp prod + biên): mức 8 330/17 ⇒ phòng top 5 sv1 ~21%, phòng có người yếu 0%; mức 7 300/16 ⇒ ~40–50% / ~20%",
-    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%); trước: hp 250/280/305, công 14/14.5/15.
+    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%, trận 70-90 s); trước: hp 250/280/305, công 14/14.5/15.
     warn: null,
   },
   "coboss.diff_hp_9": {
-    def: 55, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
+    def: 200, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 9 (Cửu Vĩ; = mức 8 ×1.3).",
     src: "J408 — Cửu Vĩ (mức 9) = mức 8 × hệ số (máu ×1.3, công ×1.15, phòng như 8, người như 8; thưởng/BXH ×1.2 làm tròn).",
-    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%); trước: hp 250/280/305, công 14/14.5/15.
+    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%, trận 70-90 s); trước: hp 250/280/305, công 14/14.5/15.
     warn: null,
   },
   "coboss.kaguya_hp_share": {
@@ -1110,24 +1110,24 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_atk_7": {
-    def: 6, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    def: 2, min: 0.1, max: 100, unit: "×công", step: 0.1,
     desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 7.",
     src: "J402 — người dùng 24/11: sv1 mức 8 thắng 17/19 (~60 s, có người ninja mới vẫn ăn 8 chìa vàng). Đo tools/sim/j402_cob.js trên phòng THẬT prod 24/11 (đội chép chỉ đọc, chỉ số ×1.35 = khớp prod + biên): mức 8 330/17 ⇒ phòng top 5 sv1 ~21%, phòng có người yếu 0%; mức 7 300/16 ⇒ ~40–50% / ~20%",
-    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%); trước: hp 250/280/305, công 14/14.5/15.
+    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%, trận 70-90 s); trước: hp 250/280/305, công 14/14.5/15.
     warn: null,
   },
   "coboss.diff_atk_8": {
-    def: 6.5, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    def: 2.1, min: 0.1, max: 100, unit: "×công", step: 0.1,
     desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 8.",
     src: "J402 — người dùng 24/11: sv1 mức 8 thắng 17/19 (~60 s, có người ninja mới vẫn ăn 8 chìa vàng). Đo tools/sim/j402_cob.js trên phòng THẬT prod 24/11 (đội chép chỉ đọc, chỉ số ×1.35 = khớp prod + biên): mức 8 330/17 ⇒ phòng top 5 sv1 ~21%, phòng có người yếu 0%; mức 7 300/16 ⇒ ~40–50% / ~20%",
-    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%); trước: hp 250/280/305, công 14/14.5/15.
+    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%, trận 70-90 s); trước: hp 250/280/305, công 14/14.5/15.
     warn: null,
   },
   "coboss.diff_atk_9": {
-    def: 7, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    def: 2.2, min: 0.1, max: 100, unit: "×công", step: 0.1,
     desc: "Hợp Kích: hệ số công boss độ khó 9 (= mức 8 ×1.15).",
     src: "J408 — Cửu Vĩ (mức 9) = mức 8 × hệ số (máu ×1.3, công ×1.15, phòng như 8, người như 8; thưởng/BXH ×1.2 làm tròn).",
-    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%); trước: hp 250/280/305, công 14/14.5/15.
+    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%, trận 70-90 s); trước: hp 250/280/305, công 14/14.5/15.
     warn: null,
   },
   "coboss.diff_def_1": {
