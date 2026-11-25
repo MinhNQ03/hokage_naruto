@@ -269,6 +269,10 @@ var Netty = cc.Class.extend({
                 EventDispatcher.reportListenerError(nettycommand, e);
             }
             Game.lastHeartBeat = Cache.getServerTime();
+            if (nettycommand === "PlayerInfo" && EventDispatcher._pendingDiag && EventDispatcher._pendingDiag.length) {
+                var pd = EventDispatcher._pendingDiag; EventDispatcher._pendingDiag = [];   // J418: gửi bù lerr lúc chưa nối
+                for (var q = 0; q < pd.length; q++) { try { Netty.shared().sendPackage("ClientDiag", pd[q]); } catch (eq) {} }
+            }
 
             if (nettycommand == SVRCMD.Time && pkg.data)
             {

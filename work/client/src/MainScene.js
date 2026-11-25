@@ -1603,8 +1603,9 @@ var MainSceneLayer = cc.Layer.extend({
                 // Tag có thể không còn (thông báo GM đẩy bằng gói `Lantern` không tạo node, hoặc node
                 // đã bị xoá): phải kiểm tra, trước đây `null.removeFromParent` ném lỗi làm cả listener
                 // hỏng -> người chơi thấy toast "Có lỗi khi hiển thị dữ liệu" và thao tác vừa bấm bị bỏ.
-                var item = this.getChildByTag(j);
-                if (item)
+                // J418: node trùng tag (LanternInfo + gói Lantern cùng id) ⇒ gỡ HẾT, sót 1 node là hẹn giờ mồ côi.
+                var item;
+                while ((item = this.getChildByTag(+j)))
                     item.removeFromParent(true);
                 item = null;
             }
@@ -1635,11 +1636,13 @@ var MainSceneLayer = cc.Layer.extend({
                         var node = cc.Node.create();
                         node.tag = lanterns[i].id;
                         node.scheduleOnce(function() {
+                            if (!_this._lanternSys[this.tag]) { this.removeFromParent(true); return; }   // J418: thông báo đã bị gỡ
                             _this._lanterns.unshift(_this._lanternSys[this.tag]);
                             _this.onLantern();
 
                             // 等待走马灯开始后 正常计算间隔
                             this.schedule(function() {
+                                if (!_this._lanternSys[this.tag]) { this.unscheduleAllCallbacks(); this.removeFromParent(true); return; }   // J418
                                 if (Cache.getServerTime() > _this._lanternSys[this.tag]["to"] * 1000 || Cache.getServerTime() < _this._lanternSys[this.tag]["from"] * 1000)
                                     return;
                                 _this._lanterns.unshift(_this._lanternSys[this.tag]);
@@ -1659,11 +1662,13 @@ var MainSceneLayer = cc.Layer.extend({
                         var time = Math.abs(Cache.getServerTime() - LANTERN.sysTimes[node.tag]) % (60 * lanterns[i]["interval"]);
 
                         node.scheduleOnce(function() {
+                            if (!_this._lanternSys[this.tag]) { this.removeFromParent(true); return; }   // J418: thông báo đã bị gỡ
                             _this._lanterns.unshift(_this._lanternSys[this.tag]);
                             _this.onLantern();
 
                             // 等待走马灯开始后 正常计算间隔
                             this.schedule(function() {
+                                if (!_this._lanternSys[this.tag]) { this.unscheduleAllCallbacks(); this.removeFromParent(true); return; }   // J418
                                 if (Cache.getServerTime() > _this._lanternSys[this.tag]["to"] * 1000 || Cache.getServerTime() < _this._lanternSys[this.tag]["from"] * 1000)
                                     return;
                                 _this._lanterns.unshift(_this._lanternSys[this.tag]);
@@ -1683,7 +1688,8 @@ var MainSceneLayer = cc.Layer.extend({
                         var node = cc.Node.create();
                         node.tag = lanterns[i].id;
                         node.schedule(function() {
-                            if (Cache.getServerTime() > _this._lanternSys[this.tag]["to"] * 1000 || Cache.getServerTime() < _this._lanternSys[this.tag]["from"] * 1000)
+                            if (!_this._lanternSys[this.tag]) { this.unscheduleAllCallbacks(); this.removeFromParent(true); return; }   // J418
+                                if (Cache.getServerTime() > _this._lanternSys[this.tag]["to"] * 1000 || Cache.getServerTime() < _this._lanternSys[this.tag]["from"] * 1000)
                                 return;
                             _this._lanterns.unshift(_this._lanternSys[this.tag]);
                             _this.onLantern();
@@ -1726,11 +1732,13 @@ var MainSceneLayer = cc.Layer.extend({
                         var node = cc.Node.create();
                         node.tag = lantern.id;
                         node.scheduleOnce(function() {
+                            if (!_this._lanternSys[this.tag]) { this.removeFromParent(true); return; }   // J418: thông báo đã bị gỡ
                             _this._lanterns.unshift(_this._lanternSys[this.tag]);
                             _this.onLantern();
 
                             // 等待走马灯开始后 正常计算间隔
                             this.schedule(function() {
+                                if (!_this._lanternSys[this.tag]) { this.unscheduleAllCallbacks(); this.removeFromParent(true); return; }   // J418
                                 if (Cache.getServerTime() > _this._lanternSys[this.tag]["to"] * 1000 || Cache.getServerTime() < _this._lanternSys[this.tag]["from"] * 1000)
                                     return;
                                 _this._lanterns.unshift(_this._lanternSys[this.tag]);
@@ -1748,7 +1756,8 @@ var MainSceneLayer = cc.Layer.extend({
                         var node = cc.Node.create();
                         node.tag = lantern.id;
                         node.schedule(function() {
-                            if (Cache.getServerTime() > _this._lanternSys[this.tag]["to"] * 1000 || Cache.getServerTime() < _this._lanternSys[this.tag]["from"] * 1000)
+                            if (!_this._lanternSys[this.tag]) { this.unscheduleAllCallbacks(); this.removeFromParent(true); return; }   // J418
+                                if (Cache.getServerTime() > _this._lanternSys[this.tag]["to"] * 1000 || Cache.getServerTime() < _this._lanternSys[this.tag]["from"] * 1000)
                                 return;
                             _this._lanterns.unshift(_this._lanternSys[this.tag]);
                             _this.onLantern();
@@ -1774,6 +1783,7 @@ var MainSceneLayer = cc.Layer.extend({
 
     // 跑马灯播放中
     onLantern: function() {
+        while (this._lanterns.length > 0 && !this._lanterns[0]) this._lanterns.shift();   // J418: thông báo đã bị gỡ
         if (this._isLanterning || this._lanterns.length <= 0)
             return;
 

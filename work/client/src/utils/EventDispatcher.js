@@ -310,7 +310,10 @@ EventDispatcher.reportListenerError = function (key, e) {
             EventDispatcher._diagAt[key] = dn;
             var st = String((e && (e.stack || e.message)) || e).split("\n").slice(0, 3);
             st.unshift("key=" + key);
-            Netty.shared().sendPackage("ClientDiag", {k: "lerr", errs: st.slice(0, 3), ver: (cc.sys && cc.sys.os) + " " + (cc.sys && cc.sys.osVersion)});
+            var pk = {k: "lerr", errs: st.slice(0, 3), ver: (cc.sys && cc.sys.os) + " " + (cc.sys && cc.sys.osVersion)};
+            // J418: lỗi ở màn đăng nhập/lúc mất mạng ⇒ socket chưa nối, sendPackage bỏ im lặng ⇒ xếp hàng, gửi bù sau PlayerInfo.
+            if (Netty.shared().isConnected() && typeof Cache !== "undefined" && Cache.currentPlayerId) Netty.shared().sendPackage("ClientDiag", pk);
+            else { pk.late = 1; (EventDispatcher._pendingDiag = EventDispatcher._pendingDiag || []).length < 5 && EventDispatcher._pendingDiag.push(pk); }
         }
     } catch (err3) {}
     var now = Date.now();
