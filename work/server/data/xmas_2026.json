@@ -494,6 +494,14 @@
           [1, 10430, 5]
         ]
       }
+    ],
+    "pt_from_week": 20261207,
+    "pt_per_win": 5,
+    "_doc_pt": "J412 v4c: từ tuần pt_from_week mốc tính Điểm Tuyết = lượt + pt_per_win × trận Huyết Nguyệt thắng (≤3/ngày). Người chăm ~8 lượt + 105 = ~113 điểm: chạm 40, 80, không chạm 140.",
+    "milestones_pt": [
+      { "spins": 40, "rewards": [[1, 10160, 2]] },
+      { "spins": 80, "rewards": [[1, 10190, 80]] },
+      { "spins": 140, "rewards": [[1, 10430, 5]] }
     ]
   },
   "choco_gold_ladder": [

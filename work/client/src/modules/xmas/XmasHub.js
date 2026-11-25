@@ -911,13 +911,14 @@ var XmasHub = BaseLayer.extend({
         var wk = this.raceWeek();
         if (!wk) return;
         var ms = wk.ms || [];
+        if (wk.unit === 'pt') this.label('Điểm Tuyết = lượt quay + 5 × trận Huyết Nguyệt thắng (tối đa 3/ngày)', 606, 36, 12, cc.color(190, 214, 250), null, 700);
         for (var k = 0; k < ms.length; k++) {
             (function (m, x) {
                 var y = 62;
-                self.label(m.spins + ' lượt: ' + Xmas.rewardText(m.rewards), x, y + 14, 12, cc.color(255, 230, 170), null, 250);
+                self.label(m.spins + (wk.unit === 'pt' ? ' điểm: ' : ' lượt: ') + Xmas.rewardText(m.rewards), x, y + 14, 12, cc.color(255, 230, 170), null, 250);
                 if (m.state === 2) self.pic('tick.png', x, y - 14, 30, 30, 7);
                 else if (m.state === 1) self.pulse(self.button('NHẬN', x, y - 14, 90, 28, function () { this.request('XmasRaceClaim', [wk.idx, m.spins]); }, 'gold'), 1.06);
-                else self.label(Xmas.num(wk.spins) + '/' + m.spins, x, y - 14, 13, cc.color(190, 214, 250), null, 100);
+                else self.label(Xmas.num(wk.unit === 'pt' ? wk.pts : wk.spins) + '/' + m.spins, x, y - 14, 13, cc.color(190, 214, 250), null, 100);
             })(ms[k], 340 + k * 262);
         }
     },

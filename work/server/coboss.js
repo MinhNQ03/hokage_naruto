@@ -1144,7 +1144,7 @@ function finish(job, res, err) {
     r.pct = o.share; r.share = o.share; r.reason = o.reason; r.contrib = o.contrib; r.points = o.points;
     r.unlock = !!o.unlock; r.first_win = !!o.first_win; r.mvp = !!o.mvp; r.bonus = o.bonus; r.as_help = !!o.as_help;
     rewards[r.pid] = o.cells;
-    if (job.win && o.unlock && r.mode === "reward") o.cells.push(...require("./xmas").bossIceCells(bag(sid).ice || (bag(sid).ice = {}), r.pid, job.diff, job.at));   // J410 Băng Tinh (xmas), hiện trong thư/kết quả
+    if (job.win && o.unlock && r.mode === "reward") { const ic = require("./xmas").bossIceCells(bag(sid).ice || (bag(sid).ice = {}), r.pid, job.diff, job.at); o.cells.push(...ic); r.racePt = !!ic.race; }   // J410 Băng Tinh (xmas), hiện trong thư/kết quả
   });
   job.rows = rows;
   job.rewards = rewards;
@@ -1202,7 +1202,7 @@ function saveProgress(pid, job, row) {
     c.best[job.diff] = Math.max(Number(c.best[job.diff]) || 0, row.dmg);
     c.last = job.id;
     c.played = (Number(c.played) || 0) + 1;
-    if (job.win && row.mode === "reward" && row.reason !== "low_share") require("./xmas").noteBossWin(misc, job.at);   // J411 điểm Người Tuyết + nhiệm vụ chặng
+    if (job.win && row.mode === "reward" && row.reason !== "low_share") { require("./xmas").noteBossWin(misc, job.at); if (row.racePt) require("./xmas").noteRaceBoss(misc, job.at); }   // J411 điểm Người Tuyết + nhiệm vụ chặng
   };
   if (S.onlineState(pid)) {
     PERSIST.editOther(pid, "coboss_result", [job.id], (o) => { apply(o.misc || (o.misc = {})); });

@@ -287,6 +287,7 @@ const ON = { "xmas.enabled": 1 };
     at(2026, 11, 22, 10);
     X.noteSpins(5, []);
     check(Object.keys(S.misc.xmas.race).length === 0, "22/11 (trước tuần 1) quay không tính điểm Đua Tuyết");
+    const PT0 = X.DATA.race.pt_from_week; X.DATA.race.pt_from_week = 0;   // J412: mốc lượt cũ kiểm ở đây; Điểm Tuyết kiểm ở t412
     at(2026, 12, 29, 10);
     const wk = X.raceWeek();
     X.noteSpins(10, []); X.noteSpins(25, []);
@@ -308,6 +309,7 @@ const ON = { "xmas.enabled": 1 };
     check(!isErr(handlers.XmasRaceClaim([wk.idx, 60])) && bag(SOCK) - s60 === 80, "mốc 60 ⇒ Tất ×80");
     check(!isErr(handlers.XmasRaceClaim([wk.idx, 100])) && bag(10430) - k100 === 5 && isErr(handlers.XmasRaceClaim([wk.idx, 100])), "mốc 100 ⇒ Chìa vàng ×5, một lần");
     check(handlers.XmasInfo().race_me.weeks.find((w) => w.idx === wk.idx).ms.every((m) => m.state === 2), "info: 3 mốc đã nhận");
+    X.DATA.race.pt_from_week = PT0;
     // Xếp hạng: lượt giảm dần; hòa ⇒ ai đạt trước; dưới 30 lượt không có hạng
     const rk = RC.rankRows([{ id: 1, n: 50, at: 100 }, { id: 2, n: 50, at: 90 }, { id: 3, n: 29, at: 1 }, { id: 4, n: 80, at: 500 }, { id: 5, n: 30, at: 7 }]);
     check(rk.map((x) => x.id).join() === "4,2,1,5" && rk.map((x) => x.rank).join() === "1,2,3,4", "xếp hạng 4,2,1,5; hòa 50 lượt: id2 đạt trước; 29 lượt không hạng");

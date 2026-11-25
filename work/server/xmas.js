@@ -429,10 +429,12 @@ function bossIceCells(store, pid, diff, atSec) {
   if (phase(ms) !== "open" || num(diff) < num(c.min_diff)) return [];
   const on = S.onlineState(pid); if (on && lvLock(on)) return [];
   const d = gameDay(ms), r = store[pid] && store[pid].day === d ? store[pid] : (store[pid] = { day: d, n: 0 });
+  const rp = num(r.w) < 3; if (rp) r.w = num(r.w) + 1;   // J412: cùng bộ đếm ngày — tối đa 3 trận/ngày tính Điểm Tuyết (đua)
   const n = Math.min(num((c.by_diff || {})[diff]) || num(c.per_win), num(c.per_day) - r.n);
-  if (n <= 0) return [];
-  r.n += n;
-  return [{ type: 1, item_id: num(DATA.ice_id), amount: n }];
+  const out = n > 0 ? [{ type: 1, item_id: num(DATA.ice_id), amount: n }] : [];
+  if (n > 0) r.n += n;
+  out.race = rp;
+  return out;
 }
 
 function buyChoco(count, gold) {
@@ -482,22 +484,35 @@ function raceWeeks() {
 }
 const raceMin = () => num((DATA.race || {}).min_spins) || 30;
 const raceN = (x, idx) => num((x.race[idx] || {}).n);
+// J412 v4c: từ tuần race.pt_from_week mốc tính "Điểm Tuyết" = lượt quay + 5 × trận Huyết Nguyệt thắng (r.p = số trận đã tính, ≤3/ngày). BXH/khung vẫn chỉ theo lượt (raceN).
+const racePtWeek = (w) => !!(DATA.race && DATA.race.pt_from_week && num(w.key) >= num(DATA.race.pt_from_week));
+const racePt = (x, idx) => raceN(x, idx) + (num((DATA.race || {}).pt_per_win) || 5) * num((x.race[idx] || {}).p);
+const raceMsList = (w) => (racePtWeek(w) && (DATA.race.milestones_pt || [])) || (DATA.race || {}).milestones || [];
+// Gọi từ coboss.saveProgress (đúng một lần/trận thắng đã được bossIceCells tính vào trần ngày). Tuần ngoài danh sách ⇒ bỏ.
+function noteRaceBoss(misc, atSec) {
+  const ms = num(atSec) * 1000 || Date.now(), w = raceWeek(ms);
+  if (!w || !racePtWeek(w) || phase(ms) !== "open") return 0;
+  const r = bag({ misc }).race[w.idx] = bag({ misc }).race[w.idx] || { n: 0, at: 0 };
+  r.p = num(r.p) + 1;
+  return 1;
+}
 function raceMine(x) {
   const ws = raceWeeks(), cur = raceWeek();
   return { min: raceMin(), now: nowSec(), cur: cur ? cur.idx : 0,
-    weeks: ws.map((w) => ({ idx: w.idx, key: w.key, start: w.start, end: w.end, spins: raceN(x, w.idx),
-      ms: ((DATA.race || {}).milestones || []).map((m) => ({ spins: m.spins, rewards: toRewards(m.rewards),
-        state: (x.raceMs[w.idx] || []).includes(m.spins) ? 2 : (raceN(x, w.idx) >= m.spins ? 1 : 0) })) })) };
+    weeks: ws.map((w) => { const pt = racePtWeek(w), v = pt ? racePt(x, w.idx) : raceN(x, w.idx);
+      return Object.assign({ idx: w.idx, key: w.key, start: w.start, end: w.end, spins: raceN(x, w.idx) }, pt ? { unit: "pt", pts: v } : {},
+        { ms: raceMsList(w).map((m) => ({ spins: m.spins, rewards: toRewards(m.rewards),
+          state: (x.raceMs[w.idx] || []).includes(m.spins) ? 2 : (v >= m.spins ? 1 : 0) })) }); }) };
 }
 function claimRaceMs(idx, spins) {
   const e = needOpen(true); if (e) return e;
   touch(bag());
   const x = bag(), w = raceWeeks().find((r) => r.idx === num(idx));
-  const m = ((DATA.race || {}).milestones || []).find((r) => r.spins === num(spins));
+  const m = w && raceMsList(w).find((r) => r.spins === num(spins));
   if (!w || !m) return fail("Mốc Đua Tuyết không tồn tại");
   const got = x.raceMs[w.idx] = x.raceMs[w.idx] || [];
   if (got.includes(m.spins)) return fail("Bạn đã nhận mốc này");
-  if (raceN(x, w.idx) < m.spins) return fail("Quay đủ " + m.spins + " lượt trong tuần để nhận");
+  if (racePtWeek(w) ? racePt(x, w.idx) < m.spins : raceN(x, w.idx) < m.spins) return fail(racePtWeek(w) ? "Đủ " + m.spins + " điểm Tuyết trong tuần để nhận" : "Quay đủ " + m.spins + " lượt trong tuần để nhận");
   got.push(m.spins);
   return { got: give(m.rewards, x) };
 }
@@ -623,6 +638,6 @@ function noteLogin(st) {
 const isWheel = (id) => num(id) === DATA.wheel.id;
 const wheelLive = () => phase() === "open";   // cấp: zz_events Lucky kiểm lvDeny riêng (thông báo rõ)
 
-module.exports = { bossIceCells, DATA, phase, gameDay, weekKey, bag, info, claimDay, claimTask, noteBossWin, stageOf, shopBuy, buyChoco, noteSpins, claimRaceMs, raceWeeks, raceWeek, raceMin, raceN, chocoCost, chocoInfo, goldCost,
+module.exports = { bossIceCells, DATA, phase, gameDay, weekKey, bag, info, claimDay, claimTask, noteBossWin, stageOf, shopBuy, buyChoco, noteSpins, noteRaceBoss, racePt, claimRaceMs, raceWeeks, raceWeek, raceMin, raceN, chocoCost, chocoInfo, goldCost,
   claimMilestone, flushSkin, noteLogin, wheelRing, minLv, lvLock, lvDeny, tasksFor, taskLv,
   packOf, packPrice, packDrops, packDeny, notePack, seasonUsd, claimRecharge, pityCell, isWheel, wheelLive };

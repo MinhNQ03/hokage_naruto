@@ -34,3 +34,4 @@
 ## Nhật ký thực hiện
 - 25/11: Opus chốt thiết kế. Làm sau khi J411 xong, vì cùng sửa `xmas.js`.
 - 25/11: J411 đã gộp vào master. Bắt đầu làm v4c.
+- 25/11: J412 xong server+client. `xmas.js`: `noteRaceBoss`, `racePt`, mốc theo tuần (`milestones_pt` từ `pt_from_week` 20261207); `bossIceCells` thêm đếm `w` (≤3 trận/ngày, cùng bộ đếm Băng Tinh) và cờ `.race`; `coboss.js` 2 dòng (gán `row.racePt`, gọi `noteRaceBoss` ở saveProgress, một lần/trận). Mốc mới 40/80/140 điểm (người chăm ~113 chạm 2 mốc đầu, không chạm mốc cuối). `race_me.weeks[]` thêm `unit:"pt"` + `pts` cho tuần mới. BXH/khung/min_spins vẫn theo lượt. Test `tools/tests/t412_race_points.js` 20 PASS; t366_xmas_core có đóng băng `pt_from_week` quanh khối mốc cũ. Chưa phát.
