@@ -10,6 +10,18 @@ const act = require("../act");
     (function w(n){ if (!n || m) return; if (n.goPkArea) { m = n; return; } var ch = n.getChildren(); for (var i = 0; i < ch.length; i++) w(ch[i]); })(sc);
     if (!m) return { ok: false, why: 'no main' }; m.addChild(new ArenaLimitedView(m), 100); return { ok: true };
   } catch (e) { return { ok: false, why: String(e) }; } })()`;
+  // J422b: thẻ "ĐẤU TRƯỜNG GIỚI HẠN" ở màn chọn chế độ (goPkArea) — không còn "Tối thiểu 3 trận"
+  const pick = `(function(){ var sc = cc.director.getRunningScene(), m = null;
+    (function w(n){ if (!n || m) return; if (n.goPkArea) { m = n; return; } var ch = n.getChildren(); for (var i = 0; i < ch.length; i++) w(ch[i]); })(sc);
+    if (!m) return { ok: false }; m.goPkArea(); return { ok: true }; })()`;
+  await lib.getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent(pick));
+  await lib.sleep(2500);
+  await lib.shot(c, path.join(shots, "limited_card.png"));
+  const card = (await common.labels(c)) || [];
+  result.check("thẻ chọn chế độ: 'HH:00 chốt hạng, nhận Táo' và không còn 'Tối thiểu N trận'",
+    card.some((t) => /\d{1,2}:00 chốt hạng, nhận Táo/.test(t)) && !card.some((t) => /Tối thiểu \d+ trận/.test(t)),
+    card.filter((t) => /Táo|trận/.test(t)).join(" | ").slice(0, 200));
+  await lib.getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent("(function(){ var sc=cc.director.getRunningScene(); var a=sc.getChildren(); for (var i=a.length-1;i>0;i--){ if (a[i].getLocalZOrder && a[i].getLocalZOrder()>=10 && !a[i].goPkArea){ a[i].removeFromParent(); } } return 1; })()"));
   const r = await lib.getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent(js));
   await lib.sleep(2500);
   await lib.shot(c, path.join(shots, "limited_rule.png"));

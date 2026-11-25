@@ -76,7 +76,7 @@ var ArenaModeView = BaseLayer.extend({
             lines: [
                 "• Đội hình theo Tướng Cho Phép hôm nay",
                 "• Cấm tuyệt đối toàn bộ tướng ngoài danh sách",
-                RuleText.fmt("• Tối thiểu {limited_min_fights} trận nhận Táo đổi Chìa Khóa Vàng")
+                RuleText.fmt("• {arena_mail_hour}:00 chốt hạng, nhận Táo đổi Chìa Khóa Vàng")   // J422b: bỏ điều kiện 3 trận
             ],
             btnText: "VÀO THỬ THÁCH",
             isLimited: true
