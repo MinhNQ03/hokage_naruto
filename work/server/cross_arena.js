@@ -67,7 +67,7 @@ const KINDS = {
     openLv: () => Number(GV.CS_ARENA_OPEN_LV) || 70,
     cdCost: () => Number(GV.CS_ARENA_CD_COST_STONE) || 50,
     lineupKey: "cross_lineups", lineupBag: (st) => st.arena.cross_lineups,
-    miscKey: "crossArena", foesKey: "crossFoes", dayKey: "cross_fight", liveKind: "arena",
+    miscKey: "crossArena", foesKey: "crossFoes", dayKey: "cross_fight", liveKind: "cross1v1",
     hist: "cross_history", mailType: 18, boxTable: "cs_arena_rank_box",
     matchKey: "cross", lastKey: "crossArenaLast", mailHour: MAIL_HOUR,
     label: "Đấu Trường liên server",
@@ -77,7 +77,7 @@ const KINDS = {
     openLv: () => Number(GV.CS_DARK_ARENA_OPEN_LV) || 70,
     cdCost: () => Number(GV.CS_DARK_ARENA_CD_COST_STONE) || 100,
     lineupKey: "cross_dark_lineups", lineupBag: (st) => st.arena.cross_dark_lineups,
-    miscKey: "crossDarkArena", foesKey: "crossDarkFoes", dayKey: "cross_dark_fight", liveKind: "dark",
+    miscKey: "crossDarkArena", foesKey: "crossDarkFoes", dayKey: "cross_dark_fight", liveKind: "crossDark",
     hist: "cross_dark_history", mailType: 16, boxTable: "cs_arenateam_rank_box",
     matchKey: "crossDark", lastKey: "crossDarkArenaLast", mailHour: MAIL_HOUR_7V7,
     label: "Bóng Tối liên server",
@@ -437,7 +437,10 @@ function buyKind(st, goodsId) {
 function fightCount(st, kind) { return S.dayCount(kindOf(kind).dayKey); }
 // J365: mua lượt mới = bỏ thời gian chờ 10 phút của trận cuối (người dùng 21/11)
 function clearBuyCd(st, kind) { return LIVE.setCd(st, kindOf(kind).liveKind, 0); }
-// T12j [A3]: mốc chờ của Liên server là CÙNG nguồn với Đấu trường/Lôi Đài — `misc.chargesCd` do
+// J419 (25/11): MỖI chế độ Liên server một ngăn chờ RIÊNG (cross1v1 / crossDark / cross3v3) — trước đó 1v1 dùng
+// ngăn "arena", 7v7 dùng ngăn "dark" ⇒ đánh Đấu trường xong vào 1vs1 Liên server cũng bị đếm ngược 10 phút dù
+// chưa đánh trận nào. Client gốc tách hẳn: reply riêng (ArenaInfo/CrossArenaInfo), lệnh xoá chờ riêng, giá riêng.
+// T12j [A3]: mốc chờ của Liên server cùng KHO `misc.chargesCd` (ngăn riêng, xem J419) do
 // live_state.setCd ghi (zz_arena lúc vào trận, zzz_charges lúc xoá chờ). Trước đây cross_arena giữ mốc
 // riêng ở misc.crossArena.lastFight nên CrossClearArenaFightCD trả 43003 "không có thời gian chờ" dù
 // người chơi đang chờ. Luật "còn chờ bao lâu" vẫn MỘT chỗ: live_state.cdLeft (PkView.TIME_COLD = 600 s).

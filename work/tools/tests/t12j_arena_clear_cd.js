@@ -110,22 +110,32 @@ function freshState(stone) {
   // thứ hai để mất. Đối chứng âm: mốc đã hết hạn thì cả hai vẫn đọc 0.
   const crossCd = (st, k) => LIVE.cdLeft(st, CROSS.KINDS[k].liveKind);   // đúng hàm cross_arena.cdLeft
   const stCross = freshState();
-  LIVE.setCd(stCross, "arena", t0);
-  LIVE.setCd(stCross, "dark", t0);
+  LIVE.setCd(stCross, "cross1v1", t0);
+  LIVE.setCd(stCross, "crossDark", t0);
   const crossLeft = [crossCd(stCross, "1v1"), crossCd(stCross, "7v7")];
   LIVE.clearFor(stCross);
   const crossAfter = [crossCd(stCross, "1v1"), crossCd(stCross, "7v7")];
-  check(CROSS.KINDS["1v1"].liveKind === "arena" && CROSS.KINDS["7v7"].liveKind === "dark" &&
+  check(CROSS.KINDS["1v1"].liveKind === "cross1v1" && CROSS.KINDS["7v7"].liveKind === "crossDark" &&
     crossLeft[0] === TIME_COLD && crossLeft[1] === TIME_COLD && crossAfter[0] === TIME_COLD && crossAfter[1] === TIME_COLD,
-    "[A2] CD Liên server (1v1 + 7v7) đọc CHUNG chargesCd.{arena,dark} ⇒ sống qua đường thoát như Đấu trường/Lôi Đài",
+    "[A2] CD Liên server (1v1 + 7v7) ở ngăn RIÊNG chargesCd.{cross1v1,crossDark} (J419) ⇒ sống qua đường thoát như Đấu trường/Lôi Đài",
     "liveKind=" + CROSS.KINDS["1v1"].liveKind + "/" + CROSS.KINDS["7v7"].liveKind +
     " trước=" + crossLeft.join("/") + " sau clearFor=" + crossAfter.join("/"));
   const stCrossOld = freshState();
-  LIVE.setCd(stCrossOld, "arena", t0 - TIME_COLD - 5);
-  LIVE.setCd(stCrossOld, "dark", t0 - TIME_COLD - 5);
+  LIVE.setCd(stCrossOld, "cross1v1", t0 - TIME_COLD - 5);
+  LIVE.setCd(stCrossOld, "crossDark", t0 - TIME_COLD - 5);
   LIVE.clearFor(stCrossOld);
   check(crossCd(stCrossOld, "1v1") === 0 && crossCd(stCrossOld, "7v7") === 0,
     "[A2] đối chứng âm: mốc Liên server ĐÃ hết hạn bị dọn (không đọc thành 'còn chờ')");
+  // J419 (25/11 người dùng): đánh Đấu trường/Lôi Đài xong vào 1vs1/7v7 Liên server KHÔNG bị đếm ngược, và ngược lại.
+  const stLeak = freshState();
+  LIVE.setCd(stLeak, "arena", t0); LIVE.setCd(stLeak, "dark", t0);
+  const leak1 = [crossCd(stLeak, "1v1"), crossCd(stLeak, "7v7"), crossCd(stLeak, "3v3")];
+  const stLeak2 = freshState();
+  LIVE.setCd(stLeak2, "cross1v1", t0); LIVE.setCd(stLeak2, "crossDark", t0);
+  const leak2 = [LIVE.cdLeft(stLeak2, "arena"), LIVE.cdLeft(stLeak2, "dark")];
+  check(leak1.every((x) => x === 0) && leak2.every((x) => x === 0),
+    "[J419] CD Đấu trường/Lôi Đài KHÔNG lan sang Liên server (1v1/7v7/3v3) và ngược lại",
+    "arena→cross=" + leak1.join("/") + " cross→arena=" + leak2.join("/"));
 }
 
 // ---- A3. CẢ BỐN lệnh xoá chờ dùng CÙNG nguồn mốc (misc.chargesCd) và đúng giá ----
@@ -133,8 +143,8 @@ function freshState(stone) {
 // đọc cùng một mốc thời gian, nếu không thì màn này xoá được, màn kia báo "không có chờ".
 {
   const cases = [
-    ["ClearArenaFightCD", "arena"], ["CrossClearArenaFightCD", "arena"],
-    ["ClearDarkArenaFightCD", "dark"], ["CrossClearDarkArenaFightCD", "dark"],
+    ["ClearArenaFightCD", "arena"], ["CrossClearArenaFightCD", "cross1v1"],
+    ["ClearDarkArenaFightCD", "dark"], ["CrossClearDarkArenaFightCD", "crossDark"],
   ];
   for (const [cmd, kind] of cases) {
     const t0 = nowSec();

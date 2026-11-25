@@ -49,7 +49,7 @@ function dropFinishedCd(st, at) {
   if (!cd) return false;
   const now = at === undefined ? NOW() : Number(at);
   let changed = false;
-  for (const k of ["arena", "dark"]) {
+  for (const k of CD_KINDS) {
     const start = Number(cd[k]) || 0;
     if (!start) continue;
     const startMs = start * 1000;
@@ -269,9 +269,12 @@ const MISC_KINDS = {
 // mốc đã qua là hết chờ, còn một mốc vừa đặt lại bị coi là "hết" ngay.
 // T31 #176: MẶC ĐỊNH của tunable `arena.cd_seconds` / `dark_arena.cd_seconds`; chỗ dùng gọi `cdSec()`
 // để đổi ở console có tác dụng ngay, không phải restart.
-const FIGHT_CD_SEC = { arena: 600, dark: 600, cross3v3: 600 };
+const FIGHT_CD_SEC = { arena: 600, dark: 600, cross3v3: 600, cross1v1: 600, crossDark: 600 };
+// J419: mọi ngăn chờ (Đấu trường, Lôi Đài, 3 chế độ Liên server) — mỗi chế độ MỘT ngăn, không dùng chung.
+const CD_KINDS = Object.keys(FIGHT_CD_SEC);
 // J274: 3v3 liên server có tunable riêng (mặc định 600 s = PkView.TIME_COLD, CS_3v3Explain_rule điều 6).
-const cdSec = (kind) => TUNE.get(kind === "dark" ? "dark_arena.cd_seconds" : kind === "cross3v3" ? "cross3v3.cd_seconds" : "arena.cd_seconds");
+// J419: crossDark (7v7) theo thời gian chờ Lôi Đài, cross1v1 theo Đấu trường (cùng PkView.TIME_COLD), như trước khi tách ngăn.
+const cdSec = (kind) => TUNE.get(kind === "dark" || kind === "crossDark" ? "dark_arena.cd_seconds" : kind === "cross3v3" ? "cross3v3.cd_seconds" : "arena.cd_seconds");
 
 function cdAt(st, kind) {
   const m = st && st.misc;
