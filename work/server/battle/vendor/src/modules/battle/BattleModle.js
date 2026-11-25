@@ -322,6 +322,20 @@ BattleModle.getDataString = function(bm){
         pw.appendByte(stail.length);
         for(var sk=0;sk<stail.length;sk++){ pw.appendByte(stail[sk][0]); pw.appendByte(stail[sk][1]); pw.appendByte(stail[sk][2]); }
     }
+    // J408: khối đuôi beastRule (Vĩ thú làm boss) — CHỈ ghi khi có ≥1 đơn vị mang beastRule ⇒ chuỗi cũ giữ nguyên từng byte.
+    // [dấu 408408 (int)][N (byte)] rồi N mục [nhóm 0/1 (byte)][chỉ số trong nhóm (byte)][beastRule (int)]
+    var btail = [];
+    for(var bi=0;bi<2;bi++){
+        for(var bj=0;bj<gl[bi].length && bj<255;bj++){
+            var bh = gl[bi][bj].hero;
+            if(bh && bh.beastRule) btail.push([bi, bj, bh.beastRule]);
+        }
+    }
+    if(btail.length > 0){
+        pw.appendInt(408408);
+        pw.appendByte(btail.length);
+        for(var bk=0;bk<btail.length;bk++){ pw.appendByte(btail[bk][0]); pw.appendByte(btail[bk][1]); pw.appendInt(btail[bk][2]); }
+    }
     return pw.getPackage();
 }
 
@@ -437,6 +451,13 @@ BattleModle.getModleFromString = function(arr){
                     var gg = pr.readByte(), gu = pr.readByte(), gcc = pr.readByte(), gen = pr.readByte();
                     var gunit = (gg == 0 ? bm.attackGroup : bm.defenceGroup)[gu];
                     if(gunit && gunit.hero){ gunit.hero.ccGuard = gcc; gunit.hero.energyGuard = gen; }
+                }
+            } else if(tag == 408408){
+                var bn = pr.readByte();
+                for(var bi=0;bi<bn;bi++){
+                    var bg = pr.readByte(), bu = pr.readByte(), br = pr.readInt();
+                    var bunit = (bg == 0 ? bm.attackGroup : bm.defenceGroup)[bu];
+                    if(bunit && bunit.hero){ bunit.hero.beastRule = br; BeastRules.onCreate(bunit); }
                 }
             } else if(tag == 386386){
                 var sn = pr.readByte();

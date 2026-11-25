@@ -47,10 +47,13 @@ const nowSec = () => Math.floor(Date.now() / 1000);
 const serverId = () => Number(S.getState().server_id) || Number(global.__server_id) || 1;
 
 // Boss tuần: 5 Vĩ thú CÓ SẴN trong ConfigData (guild_boss.js HERO_BASE), xoay theo tuần.
-const BOSS_NAMES = ["Shukaku", "Matatabi", "Isobu", "Son Goku", "Kokuo"];
-const BOSS_IDS = [16101, 16201, 16301, 16401, 16501];
-const MAX_DIFF = 8;   // J371: 1..6; J394: thêm 7/8
-const DIFFS_ALL = [1, 2, 3, 4, 5, 6, 7, 8];
+const BOSS_NAMES = ["Shukaku", "Matatabi", "Isobu", "Son Goku", "Kokuo", "Saiken", "Chōmei", "Gyūki", "Kurama"];
+const BOSS_IDS = [16101, 16201, 16301, 16401, 16501, 16601, 16701, 16801, 16901];
+const MAX_DIFF = 9;   // J371: 1..6; J394: thêm 7/8; J408: thêm 9 (Cửu Vĩ)
+const DIFFS_ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+// J408: Vĩ thú có luật riêng (engine đọc rec.beast_rule). Nhất–Tứ Vĩ KHÔNG gắn.
+const WEEK_BOSS_N = 5;
+const BEAST_RULE_IDS = [16501, 16601, 16701, 16801, 16901];
 const DIFFS = DIFFS_ALL;   // danh sách độ khó theo tunable `diff_count`: xem diffList()
 const diffList = () => DIFFS_ALL.slice(0, Math.max(1, Math.min(MAX_DIFF, Math.round(T("diff_count")))));
 const capOf = () => Math.max(1, Math.min(5, Math.floor(T("slots")) || 5, Math.round(T("room_size")) || 5));
@@ -81,7 +84,7 @@ const periodKey = (t) => "p" + closeAt(t);
 function weekInfo(t) {
   const now = Number(t) || nowSec();
   const wi = weekIdx(now);
-  const bi = wi % BOSS_NAMES.length;
+  const bi = wi % WEEK_BOSS_N;   // J408: xoay boss TUẦN chỉ trong 5 Vĩ thú cũ (Lục–Cửu Vĩ chỉ vào đội theo mức)
   // 6 ninja buff mỗi tuần: cửa sổ trượt 6 trong danh sách 7 id có thật, xoay theo tuần.
   const heroes = [];
   const nh = Math.max(0, Math.min(WEEK_HEROES.length, Math.round(T("week_heroes_count"))));
@@ -117,12 +120,20 @@ function kaguyaRec(like) {
 // J371 — ĐỘI BOSS THEO MỨC (bảng dữ liệu). Mức KHÔNG có trong bảng = Vĩ thú của TUẦN (weekInfo) + Kaguya.
 // Người dùng 22/11: mức 5 = Ngũ Vĩ + Kaguya; mức 6 = Lục Vĩ + Kaguya nhưng game CHƯA có mô hình chiến đấu Lục Vĩ
 // (chỉ 5 skeleton client/res/character/skeleton_161x1..16501; Lục Vĩ chỉ là icon thú nuôi beast img 30006) ⇒ tạm
-// Ngũ Vĩ + Tứ Vĩ + Kaguya. Thêm mức 7/8/9 (Lục/Thất/Bát Vĩ…) = thêm 1 dòng ở đây + id vào BOSS_IDS/BOSS_NAMES khi có
+// Ngũ Vĩ + Tứ Vĩ + Kaguya. Thêm mức mới = thêm 1 dòng ở đây + id vào BOSS_IDS/BOSS_NAMES khi có
 // hero trong ConfigData + skeleton/texture; rồi MAX_DIFF + tunables diff_*_N. KHÔNG dùng Tam Vĩ 16301 trong đội cố
 // định: engine chỉ nhận 1 sát thương/đòn với nó (guild_boss.js J305).
 // J394 (người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s): mức 7 = Ngũ+Tứ+Nhị Vĩ+Kaguya,
 // mức 8 = Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya (đủ 5 ô engine; chưa có mô hình Lục/Thất Vĩ, vẫn bỏ Tam Vĩ).
-const DIFF_LINEUP = { 5: [16501], 6: [16501, 16401], 7: [16501, 16401, 16201], 8: [16501, 16401, 16201, 16101] };
+// J408 (Lục–Cửu Vĩ có mô hình): mức 6 = Lục+Ngũ, 7 = Thất+Lục+Ngũ, 8 = Bát+Thất+Lục+Ngũ, 9 = Cửu+Bát+Thất+Lục
+// (Kaguya vẫn thêm sau). Mức 6–9 KHÔNG còn Tứ/Nhị/Nhất Vĩ.
+const DIFF_LINEUP = {
+  5: [16501],
+  6: [16601, 16501],
+  7: [16701, 16601, 16501],
+  8: [16801, 16701, 16601, 16501],
+  9: [16901, 16801, 16701, 16601],
+};
 const beastName = (id) => BOSS_NAMES[BOSS_IDS.indexOf(Number(id))] || ("#" + id);
 function lineupOf(diff, t) {
   const fixed = DIFF_LINEUP[Math.floor(Number(diff) || 1)];
@@ -138,7 +149,13 @@ const lineupName = (diff, t) => lineupView(diff, t).map((u) => u.name).join(" + 
 
 function bossTeam(diff, t) {
   const pool = Math.max(1, Math.floor(T("boss_hp_base") * diffHp(diff)));   // TỔNG máu cả đội boss
-  const bases = lineupOf(diff, t).map((id) => GB.teamFor(BOSS_IDS.indexOf(id) + 1, pool)[0]).filter(Boolean);
+  // J408: Nhất–Ngũ Vĩ đi qua GB.teamFor (giữ nguyên); Lục–Cửu Vĩ đi qua GB.teamForBeast với statTier 5 (ngang Ngũ Vĩ).
+  const bases = lineupOf(diff, t).map((id) => {
+    const idx = BOSS_IDS.indexOf(Number(id));
+    const rec = idx < 5 ? GB.teamFor(idx + 1, pool)[0] : GB.teamForBeast(id, 5, pool)[0];
+    if (rec && BEAST_RULE_IDS.includes(Number(id))) rec.beast_rule = Number(id);
+    return rec;
+  }).filter(Boolean);
   const base = bases[0];
   if (!base) return [];
   const a = diffAtk(diff);

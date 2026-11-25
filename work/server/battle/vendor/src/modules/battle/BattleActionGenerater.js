@@ -630,7 +630,16 @@ var BattleActionGenerater = cc.Class.extend({
         return monster;
     },
 
+    // J408: bọc — đơn vị không có beastRule đi thẳng vào hàm gốc (không đổi kết quả)
     countSkillEffectByAction: function(act, effindex, bm, timepoint) {
+        var bt = act.target, ba = act.actor;
+        if ((bt && bt.hero && bt.hero.beastRule) || (ba && ba.hero && ba.hero.beastRule) || BeastRules.current) {
+            return BeastRules.count(this, this._countSkillEffectByActionBase, arguments);
+        }
+        return this._countSkillEffectByActionBase(act, effindex, bm, timepoint);
+    },
+
+    _countSkillEffectByActionBase: function(act, effindex, bm, timepoint) {
         var actor = act.actor;
         var sk = act.skill;
         var cfg = sk.config;

@@ -143,6 +143,7 @@ var BattleUnit = cc.Class.extend({
         }
         this.id = hero.id;
         this.hero = hero;
+        if (hero.beastRule) BeastRules.onCreate(this);   // J408
 
         this.setMaxHp(hero.maxhp);
         this.setCurPosition(cc.p(0, 0));
@@ -1448,6 +1449,7 @@ var BattleUnit = cc.Class.extend({
             this.attackSpeed = 1.0;
         }
         this.roundCoolDown = (4000 - this.attackSpeed * 150);
+        if (this.__br || this.hero.beastRule) BeastRules.onRound(this);   // J408
     },
 
 
@@ -1971,6 +1973,7 @@ var BattleUnit = cc.Class.extend({
      * @return rtn
      */
     hasImmunity: function() {
+        if (BeastRules.current && BeastRules.immune(this)) return true;   // J408
         var rtn = null;
         var acts = this.actions;
         if (acts.length == 0)
@@ -2356,7 +2359,13 @@ var BattleUnit = cc.Class.extend({
      * 是否有 闪避 buff
      * @returns {null}
      */
+    // J408: bọc hasShanbi — né theo ngữ cảnh đòn của Vĩ thú (BeastRules.current = null ngoài trận Vĩ thú ⇒ trả nguyên)
     hasShanbi: function() {
+        var own = this._hasShanbiBase();
+        return BeastRules.current ? BeastRules.shanbi(this, own) : own;
+    },
+
+    _hasShanbiBase: function() {
         var rtn = null, gemEffect = null, gemChance = 0;
         var acts = this.actions;
         if (acts.length == 0)
@@ -3124,6 +3133,7 @@ var BattleUnit = cc.Class.extend({
      * 移除所有不益buff
      */
     removeAllDebuff: function() {
+        if (this.__br) BeastRules.onCleanse(this);   // J408
         var acts = this.actions;
         if (acts.length == 0)
         {

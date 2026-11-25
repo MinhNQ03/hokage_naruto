@@ -1,5 +1,5 @@
 // J371e — LEO THANG THẬT qua server, 5 người chơi, độ khó 1 → 6 (mỗi mức 1 trận thật: engine + chốt + thư):
-//   · phòng đúng đội boss (boss_units: 1–4 = boss tuần + Kaguya; 5 = Kokuo + Kaguya; 6 = Kokuo + Son Goku + Kaguya)
+//   · phòng đúng đội boss (boss_units: 1–4 = boss tuần + Kaguya; 5 = Kokuo + Kaguya; 6 = Saiken + Kokuo + Kaguya; J408)
 //   · trận chạy, CẢ 5 nhận CoBossBattle; fightData có đúng các đơn vị boss (mức 6 = 3 đơn vị)
 //   · THẮNG ⇒ 5 người nhận quà Y HỆT nhau; Chìa vàng 0/0/2/3/4/5; thư quà ghi cho cả 5
 //   · thắng mức d ⇒ mở mức d+1 cho cả 5; mức 6 cần đủ 5 người (4 người bị chặn)
@@ -105,10 +105,10 @@ const keyOf = (cells) => ((cells || []).find((c) => c.item_id === KEY_ITEM) || {
 
   const i0 = await info(A);
   const wk = (i0.week || {}).boss || {};
-  check((i0.diffs || []).length === 8, "Hub: 8 độ khó (J394)", (i0.diffs || []).length);
+  check((i0.diffs || []).length === 9, "Hub: 9 độ khó (J408)", (i0.diffs || []).length);
   const units = (i0.diffs || []).map((x) => (x.boss || []).map((u) => u.id).join("+"));
-  check(units[4] === "16501+17001" && units[5] === "16501+16401+17001" && units[0] === wk.id + "+17001",
-    "Hub: đội boss theo mức (1–4 boss tuần + Kaguya, 5 Kokuo + Kaguya, 6 Kokuo + Son Goku + Kaguya)", JSON.stringify(units));
+  check(units[4] === "16501+17001" && units[5] === "16601+16501+17001" && units[0] === wk.id + "+17001",
+    "Hub: đội boss theo mức (1–4 boss tuần + Kaguya, 5 Kokuo + Kaguya, 6 Saiken + Kokuo + Kaguya, J408)", JSON.stringify(units));
   check(i0.diffs[2].reward.key === 2 && i0.diffs[5].reward.key === 5 && i0.diffs[0].reward.key === 0, "Hub: thẻ hiện Chìa vàng 0/…/2/…/5",
     i0.diffs.map((x) => x.reward.key).join("/"));
 
@@ -126,7 +126,7 @@ const keyOf = (cells) => ((cells || []).find((c) => c.item_id === KEY_ITEM) || {
       check(!errOf(sd), "đổi sang mức " + d, errText(sd).slice(0, 120));
     }
     const room = (await info(A)).room || {};
-    const want = d <= 4 ? wk.id + "+17001" : (d === 5 ? "16501+17001" : "16501+16401+17001");
+    const want = d <= 4 ? wk.id + "+17001" : (d === 5 ? "16501+17001" : "16601+16501+17001");
     check(room.diff === d && (room.boss_units || []).map((u) => u.id).join("+") === want,
       "mức " + d + ": phòng đúng đội boss", JSON.stringify({ diff: room.diff, units: (room.boss_units || []).map((u) => u.name).join(" + ") }));
     if (d === 6) {
@@ -159,7 +159,7 @@ const keyOf = (cells) => ((cells || []).find((c) => c.item_id === KEY_ITEM) || {
     const rowsTxt = JSON.stringify(((res[0] || {}).rows || []).map((r) => [r.pid, r.dmg, r.mode, r.reason || "", (((res[0] || {}).rewards || {})[r.pid] || []).length]));
     const r0 = res[0] || {};
     check(r0.win === true, "mức " + d + ": THẮNG", JSON.stringify({ win: r0.win, hp: r0.bossHpPct, boss: r0.bossName }));
-    check(new RegExp(d === 6 ? "Kokuo \\+ Son Goku \\+ Kaguya" : d === 5 ? "^Kokuo \\+ Kaguya" : "Kaguya").test(String(r0.bossName || "")),
+    check(new RegExp(d === 6 ? "Saiken \\+ Kokuo \\+ Kaguya" : d === 5 ? "^Kokuo \\+ Kaguya" : "Kaguya").test(String(r0.bossName || "")),
       "mức " + d + ": tên boss trận = đội boss", r0.bossName);
     const mine = P.map((p) => canon(((res[0] || {}).rewards || {})[p.characterId]));
     check(mine.every((x) => x === mine[0]) && mine[0] !== "[]", "mức " + d + ": 5 người nhận quà Y HỆT nhau", mine[0].slice(0, 120) + " rows=" + rowsTxt + " keys=" + Object.keys(res[0] || {}).join(",") + " self=" + JSON.stringify((res[0] || {}).self || null).slice(0, 160));

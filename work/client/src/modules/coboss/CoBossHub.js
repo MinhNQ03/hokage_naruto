@@ -1510,6 +1510,12 @@ CoBoss.RULE_TEXT =
     "• Hạng 3: {cb_rank3_text}\n" +
     "• Hạng {cb_rank_range4}: {cb_rank4_text}\n" +
     "• Hạng {cb_rank_range5}: {cb_rank5_text}\n\n" +
+    "★ ĐẶC TÍNH VĨ THÚ\n" +
+    "• Ngũ Vĩ Kokuo: chạy nhanh, hồi chiêu nhanh, né 40% đòn vật lý thường khi chưa bị khống chế; bị khống chế thì chịu thêm 20% sát thương. ⇒ Khống chế rồi dồn sát thương / dùng chakra.\n" +
+    "• Lục Vĩ Saiken: kẻ đánh trúng nó dính Axit (tối đa 5 tầng; mỗi tầng mỗi lượt mất 2% máu tối đa, chậm 8%); giải trừ bất lợi xoá Axit. ⇒ Mang ninja giải trừ/hồi máu.\n" +
+    "• Thất Vĩ Chōmei: né 45% đòn đơn mục tiêu (đòn diện rộng không né được); đòn của nó làm mục tiêu Mù 2 lượt (đánh trượt thêm 30%). ⇒ Dùng chiêu diện rộng.\n" +
+    "• Bát Vĩ Gyūki: hồi 4% máu mỗi lượt (giảm 70% nếu dính giảm hồi máu); trên 50% máu thì đòn mạnh hơn 15% và có 25% làm mục tiêu khựng. Dưới 50% máu: cứ 3 lượt tụ Vĩ Thú Ngọc rồi nổ 10% máu tối đa cả đội — khống chế nó lúc đang tụ sẽ huỷ đòn nổ. ⇒ Giữ khống chế cho lúc nó tụ.\n" +
+    "• Cửu Vĩ Kurama: hồi chiêu nhanh 20%, đòn xuyên khiên mạnh hơn 25% vào mục tiêu không có khiên; cứ 2 lượt nổ 12% máu tối đa cả đội (có khiên/miễn thương chỉ chịu một nửa). ⇒ Mang khiên/giảm sát thương.\n\n" +
     "★ CHI TIẾT KHÁC\n" +
     "• Mở từ cấp {cb_open_lv}. Phòng tối đa {cb_room_size} người; {cb_slots_text} (tổng tối đa {cb_slots} ninja cả phòng).\n" +
     "• Boss theo độ khó ({cb_diff_list}); máu gốc {cb_boss_hp}; hệ số công boss {cb_diff_atk_text}, hệ số thủ boss {cb_diff_def_text}. Thắng độ khó nào thì mở độ khó đó; vào phòng người khác được đánh độ khó cao hơn mức mình đã mở.\n" +

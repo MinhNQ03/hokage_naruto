@@ -992,6 +992,12 @@ const DEFS = {
     src: "J402 — người dùng 24/11: sv1 mức 8 thắng 17/19 (~60 s, có người ninja mới vẫn ăn 8 chìa vàng). Đo tools/sim/j402_cob.js trên phòng THẬT prod 24/11 (đội chép chỉ đọc, chỉ số ×1.35 = khớp prod + biên): mức 8 330/17 ⇒ phòng top 5 sv1 ~21%, phòng có người yếu 0%; mức 7 300/16 ⇒ ~40–50% / ~20%",
     warn: null,
   },
+  "coboss.diff_hp_9": {
+    def: 429, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
+    desc: "Hợp Kích: hệ số máu boss độ khó 9 (Cửu Vĩ; = mức 8 ×1.3).",
+    src: "J408 — Cửu Vĩ (mức 9) = mức 8 × hệ số (máu ×1.3, công ×1.15, phòng như 8, người như 8; thưởng/BXH ×1.2 làm tròn).",
+    warn: null,
+  },
   "coboss.kaguya_hp_share": {
     def: 0.25, min: 0, max: 0.9, unit: "phần máu", step: 0.05,
     desc: "Hợp Kích: phần TỔNG máu boss chia cho KAGUYA (đơn vị boss thứ 2); phần còn lại cho Vĩ thú của tuần. Đổi số này KHÔNG đổi tổng máu boss, chỉ đổi độ dày từng đơn vị.",
@@ -1052,6 +1058,12 @@ const DEFS = {
     src: "J402 — người dùng 24/11: sv1 mức 8 thắng 17/19 (~60 s, có người ninja mới vẫn ăn 8 chìa vàng). Đo tools/sim/j402_cob.js trên phòng THẬT prod 24/11 (đội chép chỉ đọc, chỉ số ×1.35 = khớp prod + biên): mức 8 330/17 ⇒ phòng top 5 sv1 ~21%, phòng có người yếu 0%; mức 7 300/16 ⇒ ~40–50% / ~20%",
     warn: null,
   },
+  "coboss.diff_atk_9": {
+    def: 19.55, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    desc: "Hợp Kích: hệ số công boss độ khó 9 (= mức 8 ×1.15).",
+    src: "J408 — Cửu Vĩ (mức 9) = mức 8 × hệ số (máu ×1.3, công ×1.15, phòng như 8, người như 8; thưởng/BXH ×1.2 làm tròn).",
+    warn: null,
+  },
   "coboss.diff_def_1": {
     def: 1, min: 0.1, max: 100, unit: "×thủ", step: 0.1,
     desc: "Hợp Kích: hệ số thủ (def/mp_def) của boss độ khó 1.",
@@ -1100,6 +1112,12 @@ const DEFS = {
     src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
     warn: null,
   },
+  "coboss.diff_def_9": {
+    def: 3.2, min: 0.1, max: 100, unit: "×thủ", step: 0.1,
+    desc: "Hợp Kích: hệ số phòng boss độ khó 9 (= mức 8).",
+    src: "J408 — Cửu Vĩ (mức 9) = mức 8 × hệ số (máu ×1.3, công ×1.15, phòng như 8, người như 8; thưởng/BXH ×1.2 làm tròn).",
+    warn: null,
+  },
   "coboss.min_members_1": {
     def: 2, min: 1, max: 5, unit: "người", step: 1,
     desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 1 (Raid gốc: bắt đầu cần ≥2 người).",
@@ -1146,6 +1164,12 @@ const DEFS = {
     def: 5, min: 1, max: 5, unit: "người", step: 1,
     desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 8.",
     src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
+    warn: null,
+  },
+  "coboss.min_members_9": {
+    def: 5, min: 1, max: 5, unit: "người", step: 1,
+    desc: "Hợp Kích: số người TỐI THIỂU trong phòng để bắt đầu trận độ khó 9 (= mức 8).",
+    src: "J408 — Cửu Vĩ (mức 9) = mức 8 × hệ số (máu ×1.3, công ×1.15, phòng như 8, người như 8; thưởng/BXH ×1.2 làm tròn).",
     warn: null,
   },
   "coboss.boss_hp_base": {
@@ -1233,6 +1257,12 @@ const DEFS = {
     src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
     warn: null,
   },
+  "coboss.reward_silver_key_9": {
+    def: 18, min: 0, max: 100, unit: "Chìa bạc",
+    desc: "Hợp Kích: Chìa bạc (10420) mỗi trận THẮNG độ khó 9 (= mức 8 ×1.2, làm tròn).",
+    src: "J408 — Cửu Vĩ (mức 9) = mức 8 × hệ số (máu ×1.3, công ×1.15, phòng như 8, người như 8; thưởng/BXH ×1.2 làm tròn).",
+    warn: null,
+  },
   "coboss.first_win_silver_mul": {
     def: 1, min: 0, max: 100, unit: "×độ khó",
     desc: "Hợp Kích: thắng lần đầu mỗi độ khó thêm (số này × độ khó) Chìa bạc.",
@@ -1291,6 +1321,12 @@ const DEFS = {
     def: 8, min: 0, max: 100, unit: "Chìa vàng",
     desc: "Huyết Nguyệt: số Chìa khóa vàng (10430) MỖI NGƯỜI nhận khi THẮNG độ khó 8 — số CỐ ĐỊNH, không nhân thưởng phòng/lần đầu.",
     src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
+    warn: null,
+  },
+  "coboss.reward_gold_key_9": {
+    def: 10, min: 0, max: 100, unit: "Chìa vàng",
+    desc: "Hợp Kích: Chìa vàng (10430) mỗi trận THẮNG độ khó 9 (= mức 8 ×1.2, làm tròn).",
+    src: "J408 — Cửu Vĩ (mức 9) = mức 8 × hệ số (máu ×1.3, công ×1.15, phòng như 8, người như 8; thưởng/BXH ×1.2 làm tròn).",
     warn: null,
   },
   "coboss.reward_key_min_diff": {
@@ -1515,6 +1551,12 @@ const DEFS = {
     src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
     warn: null,
   },
+  "coboss.diff_points_9": {
+    def: 504, min: 0, max: 100000, unit: "điểm",
+    desc: "Hợp Kích: điểm BXH của một trận thắng độ khó 9 (= mức 8 ×1.2, làm tròn; nhân hệ số cống hiến).",
+    src: "J408 — Cửu Vĩ (mức 9) = mức 8 × hệ số (máu ×1.3, công ×1.15, phòng như 8, người như 8; thưởng/BXH ×1.2 làm tròn).",
+    warn: null,
+  },
   "coboss.rank_key_1": {
     def: 5, min: 0, max: 100, unit: "chìa sắt",
     desc: "Hợp Kích: chìa sắt thưởng BXH tuần cho dải hạng 1.",
@@ -1660,7 +1702,7 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_count": {
-    def: 8, min: 1, max: 8, unit: "độ khó",
+    def: 9, min: 1, max: 9, unit: "độ khó",
     desc: "Hợp Kích: số độ khó mở (1..6; bảng máu/công boss có 6 mức).",
     src: "J318 (quyết định người dùng 19/11)",
     warn: null,

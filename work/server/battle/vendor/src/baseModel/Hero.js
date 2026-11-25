@@ -28,6 +28,7 @@ var Hero = cc.Class.extend({
     maxhp: 0,
     physicDmg: 0,
     ccGuard: 0,       // J384: Boss Guild miễn đẩy lùi/kéo (data.cc_guard), mặc định 0 = hành vi cũ
+    beastRule: 0,     // J408: Vĩ thú làm boss (data.beast_rule = hero id Vĩ thú), 0 = không có cơ chế (hành vi cũ)
     energyGuard: 0,   // J384: Boss Guild miễn bị hút/giảm năng lượng (data.energy_guard), mặc định 0
     physicDef: 0,
     maxPower: 100,
@@ -107,6 +108,7 @@ var Hero = cc.Class.extend({
         rtn.physicDmg = this.physicDmg;
         rtn.ccGuard = this.ccGuard;           // J384
         rtn.energyGuard = this.energyGuard;   // J384
+        rtn.beastRule = this.beastRule;       // J408
         rtn.physicDef = this.physicDef;
         rtn.maxExp = this.maxExp;
         rtn.maxPower = this.maxPower;
@@ -853,6 +855,7 @@ var Hero = cc.Class.extend({
         // J384: hai cờ riêng của Boss Guild (guild_boss.js teamFor); không có cờ ⇒ giữ nguyên hành vi cũ
         if (data.cc_guard !== undefined) this.ccGuard = data.cc_guard ? 1 : 0;
         if (data.energy_guard !== undefined) this.energyGuard = data.energy_guard ? 1 : 0;
+        if (data.beast_rule !== undefined) this.beastRule = Number(data.beast_rule) || 0;   // J408
         if (data.def !== undefined)
         {
             this.physicDef = data.def;

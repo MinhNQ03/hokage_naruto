@@ -88,7 +88,38 @@ var FightDataManager = cc.Class.extend({
             case 6:
                 this.flyStatus(character, "#text_shanbi.png");
                 break;
+            default:
+                // J408: chữ nổi cơ chế Vĩ thú (BeastRules: 7 tụ, 8 bị cắt, 9 nổ, 11..15 axit xN, 20 mù) — chỉ hiển thị
+                this.flyBeastText(character, type);
+                break;
         }
+    },
+
+    flyBeastText: function(character, type) {
+        var txt = null, col = null;
+        if (type == 7) { txt = "Tụ Vĩ Thú Ngọc!"; col = cc.color(255, 110, 30); }
+        else if (type == 8) { txt = "Bị cắt!"; col = cc.color(255, 255, 255); }
+        else if (type == 9) { txt = "Vĩ Thú Ngọc!"; col = cc.color(255, 60, 40); }
+        else if (type > 10 && type <= 15) { txt = "Axit x" + (type - 10); col = cc.color(110, 230, 80); }
+        else if (type == 20) { txt = "Mù"; col = cc.color(190, 110, 255); }
+        if (!txt || typeof cc.LabelTTF == "undefined" || !cc.director || !cc.director.getRunningScene) return;
+        var curScene = cc.director.getRunningScene();
+        if (!curScene || !curScene.layer) return;
+        var l = cc.LabelTTF.create(txt, "Arial", 30);
+        l.setColor(col);
+        l.setAnchorPoint(.5, .5);
+        l.setPosition(cc.pAdd(character.getPosition(), cc.p(0, 140)));
+        l.setOpacity(0);
+        curScene.layer.addAnimation(l);
+        juggler.delayCall(
+            function() {
+                juggler.tween(l, 0.4, { opacity: 255, y: l.getPosition().y + 35 }, function() {
+                    juggler.tween(this.target(), .6, { opacity: 0, y: this.target().y + 40 }, function() {
+                        curScene.layer.removeAnimation(this.target());
+                    }).transition = EASE_IN;
+                }).transition = EASE_IN;
+            }, .1
+        );
     },
 
 

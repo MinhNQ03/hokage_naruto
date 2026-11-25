@@ -139,6 +139,26 @@ function teamFor(tier, hpPool, over) {   // over: chỉ cho sim cân bằng (atk
   if (Number.isFinite(pool) && pool > 0) { rec.hp = pool; rec.maxhp = pool; }
   return [rec];
 }
+// J408: đội Vĩ thú theo ID tuỳ chọn (Lục–Cửu Vĩ, không nằm trong TIER_BEAST). Logic như teamFor, nhưng
+// id truyền vào và chỉ số (def/atk/cấp) lấy theo statTier. teamFor cũ giữ nguyên hành vi.
+function teamForBeast(id, statTier, hpPool) {
+  const k = tierOfInt(statTier);
+  const lv = LV_STEP[Math.min(k - 1, LV_STEP.length - 1)];
+  const qs = (S.heroQualities && S.heroQualities[id]) || [];
+  if (!qs.length) return [];
+  const rec = S.npcHeroQ(id, lv, Math.max(...qs));
+  if (!rec) return [];
+  const d = defAt(k, undefined);
+  rec.def = d;
+  rec.mp_def = d;
+  rec.atk = atkAt(k, undefined);
+  rec.mp = rec.atk;
+  rec.cc_guard = 1;
+  rec.energy_guard = 1;
+  const pool = Math.floor(Number(hpPool));
+  if (Number.isFinite(pool) && pool > 0) { rec.hp = pool; rec.maxhp = pool; }
+  return [rec];
+}
 
 // ---------------------------------------------------------------------------------------------
 // Boss của bang (g.boss) — tạo lười, đồng bộ ngày/tuần mỗi lần chạm
@@ -584,6 +604,6 @@ async function dueMail(state, nowSecArg) {
 module.exports = {
   onKill, scaleCells,
   info, rally, startFight, applyFight, rank, rewardsView, dueMail,
-  nameOf, TIER_BEAST, BEAST_CYCLE, tierBeast, beastRun, atkAt, teamFor, weekKey, dayKey, rules, bossOf, sync, mergeCells, TIERS_NAMED, killMsOf, cmpRank,
+  nameOf, TIER_BEAST, BEAST_CYCLE, tierBeast, beastRun, atkAt, teamFor, teamForBeast, weekKey, dayKey, rules, bossOf, sync, mergeCells, TIERS_NAMED, killMsOf, cmpRank,
   hpParams, defAt, rawUnit,
 };

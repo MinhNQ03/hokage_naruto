@@ -72,6 +72,7 @@ const FILES = [
   [SRC, 'modules/battle/BattleActionGenerater.js'],
   [SRC, 'modules/battle/BattleAI.js'],
   [SRC, 'modules/battle/BattleIdea.js'],
+  [SRC, 'modules/battle/BeastRules.js'],
   [SRC, 'modules/battle/BattleUnit.js'],
   [SRC, 'modules/battle/BattleManager.js'],
   [SRC, 'modules/battle/BattleModle.js'],

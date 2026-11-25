@@ -373,7 +373,7 @@ function build() {
       const t = (k) => num(tune["coboss." + k], 0);
       const cap = Math.max(1, Math.min(Math.floor(t("room_size")) || 5, Math.floor(t("slots")) || 5));
       let soloD = 1, teamD = 1;
-      for (let d = 1; d <= 6; d += 1) { if (t("min_members_" + d) <= 1) soloD = d; if (t("min_members_" + d) <= cap) teamD = d; }
+      for (let d = 1; d <= 9; d += 1) { if (t("min_members_" + d) <= 1) soloD = d; if (t("min_members_" + d) <= cap) teamD = d; }
       const ex = (d, n) => {
         const k = 1 + (t("team_bonus_pct") * (n - 1) + (n >= cap && n > 1 ? t("full_room_bonus_pct") : 0)) / 100;
         const parts = [thousands(t("reward_gold_base") * d * k) + " vàng", Math.round(t("reward_stone_base") * d * k) + " KC",
@@ -384,7 +384,7 @@ function build() {
       // J356b: độ khó 1 cần ≥ min_members_1 người ⇒ ví dụ "nhỏ" là phòng ÍT NGƯỜI NHẤT được phép, không phải "đánh 1 mình".
       const n0 = Math.max(1, Math.min(cap, Math.round(t("min_members_" + soloD)) || 1));
       const s = ex(soloD, n0), f = ex(teamD, cap);
-      const per = (fn) => [1, 2, 3, 4, 5, 6].map((d) => "độ khó " + d + ": " + String(fn(d)).replace(/(\d)\.(\d)/g, "$1,$2")).join(" · ");
+      const per = (fn) => [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => "độ khó " + d + ": " + String(fn(d)).replace(/(\d)\.(\d)/g, "$1,$2")).join(" · ");
       return {
         cb_ex_solo: (n0 > 1 ? "Phòng " + n0 + " người" : "Đánh 1 mình") + " (độ khó " + s.d + (n0 > 1 ? ", quà ×" + String(Math.round(s.k * 100) / 100).replace(".", ",") : "") + "): " + s.text,
         cb_ex_full: "Phòng " + cap + " người (độ khó " + f.d + ", quà ×" + String(Math.round(f.k * 100) / 100).replace(".", ",") + "): " + f.text,
@@ -394,7 +394,7 @@ function build() {
         cb_reward_silver_list: per((d) => t("reward_silver_key_" + d)),
         cb_reward_gold_key_list: per((d) => t("reward_gold_key_" + d)),
         cb_rank_point_list: per((d) => t("diff_points_" + d)),
-        cb_diff_list: per((d) => "máu ×" + t("diff_hp_" + d) + ", công ×" + t("diff_atk_" + d)),
+        cb_diff_list: per((d) => "máu ×" + t("diff_hp_" + d) + ", công ×" + t("diff_atk_" + d) + ", phòng ×" + t("diff_def_" + d)),
       };
     })(),
     cb_rank_point_per_diff: tune["coboss.diff_points_1"] + " / " + tune["coboss.diff_points_2"] + " / " + tune["coboss.diff_points_3"] + " / " + tune["coboss.diff_points_4"],

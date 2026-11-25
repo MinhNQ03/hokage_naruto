@@ -16,7 +16,7 @@ const silver = (o) => sum(o.cells, 1, 10420);
 const cellKey = (o) => JSON.stringify(o.cells);
 
 // (1) độ khó 1..6
-check(CB.diffList().length === 8 && CB.diffList().join("") === "12345678", "1) diffList() = 1..8 (diff_count mặc định 8, J394)", CB.diffList().join(","));
+check(CB.diffList().length === 9 && CB.diffList().join("") === "123456789", "1) diffList() = 1..9 (diff_count mặc định 9, J408)", CB.diffList().join(","));
 
 // (2) THẮNG 5 người, diff 5, tất cả đã thắng độ khó: quà y hệt nhau
 const win5 = CB.rulesOf({ win: true, diff: 5, bossHpPct: 100, rows: rowsOf(DMG, () => true) });
@@ -52,7 +52,7 @@ check(zero.reason === "low_share" && zero.as_help === true, "9) thắng, dmg 0: 
 // J371 — đội boss theo mức: 5 = Ngũ Vĩ + Kaguya, 6 = Ngũ + Tứ Vĩ + Kaguya, 1–4 = Vĩ thú của tuần + Kaguya.
 const NOW = Math.floor(Date.now() / 1000);
 check(JSON.stringify(CB.lineupOf(5, NOW)) === "[16501]", "10) mức 5 = Ngũ Vĩ", CB.lineupOf(5, NOW));
-check(JSON.stringify(CB.lineupOf(6, NOW)) === "[16501,16401]", "11) mức 6 = Ngũ Vĩ + Tứ Vĩ", CB.lineupOf(6, NOW));
+check(JSON.stringify(CB.lineupOf(6, NOW)) === "[16601,16501]", "11) mức 6 = Lục Vĩ + Ngũ Vĩ (J408)", CB.lineupOf(6, NOW));
 check(CB.lineupOf(2, NOW).length === 1 && CB.lineupOf(2, NOW)[0] === CB.weekInfo(NOW).boss.id, "12) mức 1–4 = boss tuần", CB.lineupOf(2, NOW));
 for (const d of [4, 5, 6]) {
   const bt = CB.bossTeam(d, NOW);
@@ -61,7 +61,7 @@ for (const d of [4, 5, 6]) {
   check(bt.length === CB.lineupView(d, NOW).length && sum === pool, "13) mức " + d + ": " + bt.length + " đơn vị, tổng máu = pool", sum + " vs " + pool);
   check(bt[bt.length - 1].hero_id === 17001 || bt[bt.length - 1].id === 17001, "14) mức " + d + ": Kaguya đứng cuối", bt.map((r) => r.hero_id || r.id));
 }
-check(/Kokuo \+ Son Goku \+ Kaguya/.test(CB.lineupName(6, NOW)), "15) tên đội mức 6", CB.lineupName(6, NOW));
+check(/Saiken \+ Kokuo \+ Kaguya/.test(CB.lineupName(6, NOW)), "15) tên đội mức 6", CB.lineupName(6, NOW));
 
 // J371 — Chìa vàng (10430) cố định theo mức 0/0/2/3/4/5, như nhau cho mọi người, không nhân hệ số; thua = 0.
 const gk = (c) => ((c || []).find((x) => x.item_id === 10430) || {}).amount || 0;

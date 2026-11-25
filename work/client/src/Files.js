@@ -522,6 +522,7 @@ var jsFiles = [
     "src/modules/battle/BattleActionGenerater.js",
     "src/modules/battle/BattleAI.js",
     "src/modules/battle/BattleIdea.js",
+    "src/modules/battle/BeastRules.js",
     "src/modules/battle/BattleUnit.js",
     "src/modules/battle/BattleManager.js",
     "src/modules/battle/BattleModle.js",
