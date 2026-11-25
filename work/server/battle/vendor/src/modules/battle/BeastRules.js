@@ -6,6 +6,7 @@ var BEAST_RULES = {
     KOKUO: 16501, SAIKEN: 16601, CHOMEI: 16701, GYUKI: 16801, KURAMA: 16901,
     kokuoMove: 1.5, kokuoCooldown: 0.7, kokuoDodge: 40, kokuoLockedDmg: 1.2,
     acidMax: 5, acidHp: 0.02, acidCooldown: 0.1, acidMove: 0.08,
+    gyukiCutCc: 2,
     chomeiDodge: 45, blindMiss: 30, blindRounds: 2, maxDodge: 80,
     gyukiRegen: 0.04, gyukiRegenCut: 0.3, gyukiDmg: 1.15, gyukiStagger: 25, gyukiStaggerMs: 1500,
     gyukiChargeEvery: 3, gyukiBombHp: 0.1, gyukiHalf: 0.5,
@@ -90,7 +91,7 @@ var BeastRules = {
             if (regen > 0 && unit.getHp() < unit.getMaxHp()) { unit.healHp(Math.min(Math.floor(regen), unit.getMaxHp() - unit.getHp())); BeastRules.note('gyuki_regen', unit, 1); }
             if (BeastRules.hpRate(unit) <= R.gyukiHalf) {
                 if (s.charging) { s.charging = false; BeastRules.note('gyuki_charge_done', unit, 1); BeastRules.bomb(unit, R.gyukiBombHp, false); }
-                else if (unit.getRound() % R.gyukiChargeEvery == 0) { s.charging = true; BeastRules.note('gyuki_charge', unit, 1); BeastRules.fx(unit, BEAST_FX.CHARGE); }
+                else if (unit.getRound() % R.gyukiChargeEvery == 0) { s.charging = true; s.chargeCc = 0; s.chargeCcKey = null; BeastRules.note('gyuki_charge', unit, 1); BeastRules.fx(unit, BEAST_FX.CHARGE); }
             }
         }
         if (s.blind > 0) s.blind--;
@@ -140,7 +141,7 @@ var BeastRules = {
         }
         if (hostile && tb == R.CHOMEI && damaging && !area) c.dodge += R.chomeiDodge;
         c.base = c.dodge;
-        if (hostile && blind && damaging && tb) c.dodge += R.blindMiss;
+        if (hostile && blind && damaging && tb && !area) c.dodge += R.blindMiss;
         c.dodge = Math.min(R.maxDodge, c.dodge);
         if (hostile && damaging && ab == R.GYUKI && BeastRules.hpRate(actor) > R.gyukiHalf) c.dmgRate *= R.gyukiDmg;
         if (hostile && damaging && ab == R.KURAMA && !BeastRules.isGuarded(target)) c.dmgRate *= R.kuramaPierce;
@@ -166,9 +167,13 @@ var BeastRules = {
             if (hostile && hit) BeastRules.afterHit(act, ab, tb);
             // Gyūki đang tụ mà dính khống chế ⇒ mất đòn nổ
             if (hostile && tb == R.GYUKI && BeastRules.isControl(effect) && target.__br && target.__br.charging && BeastRules.isLocked(target)) {
-                target.__br.charging = false;
-                BeastRules.note('gyuki_charge_cut', target, 1);
-                BeastRules.fx(target, BEAST_FX.CUT, timepoint);
+                var CUTN = (BEAST_RULES.gyukiCutCc || 2); var ccKey = actor.id + ':' + actor.getRound();
+                if (target.__br.chargeCcKey !== ccKey) { target.__br.chargeCcKey = ccKey; target.__br.chargeCc = (target.__br.chargeCc || 0) + 1; }   // một đòn khống chế (nhiều hiệu ứng/tick) chỉ tính một lần
+                if (target.__br.chargeCc >= CUTN) {
+                    target.__br.charging = false;
+                    BeastRules.note('gyuki_charge_cut', target, 1);
+                    BeastRules.fx(target, BEAST_FX.CUT, timepoint);
+                }
             }
             if (c.slowImmune && effect == SKILLEFFECT_ATTACKSPEEDUP) BeastRules.note('kokuo_slow_ctx', target, 1);
             return result;
