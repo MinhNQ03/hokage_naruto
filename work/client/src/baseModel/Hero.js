@@ -1040,7 +1040,7 @@ Hero.getHeroAwakenIconId = function(hero) {
 
 // J366: mã MÔ HÌNH trong trận = mã thức tỉnh + hậu tố skin nếu có bộ hình skin (res/character/*_<id>s<skin>).
 // KHÔNG gộp vào getHeroAwakenIconId: hàm đó còn làm tên icon đầu (#head_<id>.jpg) ở >80 chỗ.
-Hero.SKIN_MODELS = { "10190s1": 1, "10191s1": 1 };
+Hero.SKIN_MODELS = { "10190s1": 1, "10191s1": 1, "10560s1": 1, "10560s2": 1, "10560s3": 1, "10561s1": 1, "10561s2": 1, "10561s3": 1, "10650s1": 1, "10651s1": 1, "10710s1": 1, "10711s1": 1, "10960s1": 1, "10961s1": 1, "11000s1": 1, "11001s1": 1 };   // J409: + Black Zetsu s1-3, Rin, Toneri, Naruto Hokage, Boruto (Tsunade 10790 chưa bật: skin thiếu attack6 của 10791)
 Hero.getModelId = function(hero) {
     var id = Hero.getHeroAwakenIconId(hero);
     var w = hero && Number(hero.skinWear);
@@ -1048,8 +1048,49 @@ Hero.getModelId = function(hero) {
 };
 
 // J366: hiệu ứng chiêu của skin (res/character/*_effect_<id>s<skin>): chỉ id có trong bảng này mới đổi; thiếu ⇒ giữ id gốc.
-Hero.SKIN_HIT_SNOW = { "10190s1": 1, "10191s1": 1 };   // J366: skin có tuyết rơi khi đòn trúng (SkinHitSnow)
+Hero.SKIN_HIT_SNOW = { "10190s1": 1, "10191s1": 1, "10710s1": 1, "10711s1": 1, "11000s1": 1, "11001s1": 1 };   // J366: skin có tuyết rơi khi đòn trúng (SkinHitSnow)
 Hero.SKIN_FX = { "1036s1": 1, "1037s1": 1, "1038s1": 1, "1048s1": 1 };
+// J409: skin băng (Boruto Băng Tuyết): shader res/skin_shaders/ice_skin.* trên mọi mảnh thân; không có GLProgram/shaderCache
+// (canvas, native thiếu API) hoặc compile lỗi ⇒ tint cc.color fallback. Bỏ slot "shadow" và slot tên "x_*".
+Hero.SKIN_ICE = { "11000s1": [180, 225, 255], "11001s1": [180, 225, 255] };
+Hero.getSkinIceProgram = function() {
+    if (Hero._skinIceProgram !== undefined) return Hero._skinIceProgram;
+    Hero._skinIceProgram = null;
+    try {
+        if (!cc.GLProgram || !cc.shaderCache || (cc._renderType !== undefined && cc._renderType !== cc.game.RENDER_TYPE_WEBGL && !cc.sys.isNative)) return null;
+        var pr = new cc.GLProgram("res/skin_shaders/ice_skin.vsh", "res/skin_shaders/ice_skin.fsh");
+        pr.addAttribute(cc.ATTRIBUTE_NAME_POSITION, cc.VERTEX_ATTRIB_POSITION);
+        pr.addAttribute(cc.ATTRIBUTE_NAME_COLOR, cc.VERTEX_ATTRIB_COLOR);
+        pr.addAttribute(cc.ATTRIBUTE_NAME_TEX_COORD, cc.VERTEX_ATTRIB_TEX_COORDS);
+        if (pr.link() === false) return null;
+        pr.updateUniforms();
+        cc.shaderCache.addProgram(pr, "skin_ice_j409");
+        Hero._skinIceProgram = pr;
+    } catch (e) { Hero._skinIceProgram = null; }
+    return Hero._skinIceProgram;
+};
+// model: "11000s1". Gọi từ DragonBonesNode.create (mọi nơi dựng mô hình: trận, phát lại, màn ninja, xem trước skin).
+Hero.applySkinIce = function(node, model) {
+    var rgb = Hero.SKIN_ICE[model];
+    if (!rgb || !node || node._skinIceModel === model || !node.getArmature) return node;
+    try {
+        var arm = node.getArmature(), pr = Hero.getSkinIceProgram();
+        if (!arm || !arm.getSlots) return node;
+        arm.getSlots().forEach(function(slot) {
+            var nm = String(slot.name || "");
+            if (nm === "shadow" || nm.indexOf("x_") === 0 || !slot.getDisplayList) return;
+            slot.getDisplayList().forEach(function(d) {
+                if (!d) return;
+                try {
+                    if (pr && d.setShaderProgram) { d.setShaderProgram(pr); if (d.setColor) d.setColor(cc.color(255, 255, 255)); }
+                    else if (d.setColor) d.setColor(cc.color(rgb[0], rgb[1], rgb[2]));
+                } catch (e1) { try { if (d.setColor) d.setColor(cc.color(rgb[0], rgb[1], rgb[2])); } catch (e2) { } }
+            });
+        });
+        node._skinIceModel = model;
+    } catch (e) { }
+    return node;
+};
 Hero.getSkinFxId = function(hero, fxId) {
     try {
         var w = hero && Number(hero.skinWear);

@@ -157,6 +157,16 @@ DragonBonesNode.create = function(skeletonFile, textureFile, dragonBonesName, ar
     return null;
 };
 
+// J409: skin băng (Hero.SKIN_ICE) — áp shader/tint ngay khi dựng mô hình ("character_<id>s<n>"), dùng chung cho trận/phát lại/màn ninja.
+(function() {
+    var raw = DragonBonesNode.create;
+    DragonBonesNode.create = function(skeletonFile, textureFile, dragonBonesName) {
+        var n = raw.apply(this, arguments);
+        try { if (n && typeof Hero !== "undefined" && /^character_\d+s\d+$/.test(dragonBonesName)) Hero.applySkinIce(n, String(dragonBonesName).slice(10)); } catch (e) { }
+        return n;
+    };
+})();
+
 
 // J405: [WEB] Dọn ảnh model nhân vật. Mỗi model (res/character/texture_*.png, ~2048² ⇒ ~16 MB khi giải nén) nạp qua
 // cc.textureCache.addImage và engine web GIỮ MÃI (cả ảnh giải nén lẫn texture GPU) ⇒ chơi ~20 phút nhiều trận
