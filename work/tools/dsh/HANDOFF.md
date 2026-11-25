@@ -646,3 +646,11 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Thông báo game #19 (notice tới 02/12) + #20 (marquee tới 30/11). Discord: bài `update-2511b` trong ~/discord_setup/post_content.py — người dùng chạy `python3 post_content.py --ping update-2511b`.
 - Kiểm: tools/sim/j420_check.js (đếm chiêu + đọc hệ số trận thật), click scenarios/j420_lottery_skip.js 9/9.
 - Lùi: hotfix.sh --rollback --lang vn (về .116) + update.sh --ref 1e516612.
+
+## 25/11 ~16:35 VN — J421 + J422 ✅ ĐÃ PHÁT (người dùng duyệt)
+- J421 Tháp mở rộng 11–14 lên 250 tầng (port Shinobi): rows_add chapter/chapter_npc 201–250 (tools/balance/j421_tower250.py), phẩm 15→17, cấp ×(339150/56525)^(1/50) ≈ +3,65%/tầng. BattleAI (client+server): chiêu khoá vùng khi phe kia chết hết ⇒ target null (trước: undefined.getCurPosition chết vòng khung, web tải lại — có cả ở tầng 200 cũ).
+- J422 Đấu trường cấm chọn: quà ngày chốt theo tunable `arena.mail_hour` (prod 21) thay 00:00, bỏ điều kiện ≥3 trận; ảnh chụp bảng hạng lúc chốt lưu trong server_state limitedArenaBoard.snap (offline nhận đúng hạng 21:00; sang kỳ thứ Hai không chụp nhầm bảng mới); nhân vật kiểu cũ (không mailVer) phát nốt quà 00:00 rồi chuyển v2. Lượt đấu vẫn reset 00:00. Chữ Thể lệ mục 5 + chân màn đổi theo.
+- Gói nóng vn 1.0.7.118 (rel70 release/1.0.7.118: Config.js, BattleAI.js, ArenaLimitedView.js) · web --web-only từ master · server update.sh 2c683c8b (--ack 2). journalctl 0 lỗi.
+- Kiểm: click j421_tower250 15/15, j422_limited_rule 4/4, t422 16/16, t68/t179/t265 xanh; cổng reports/native/1.0.7.118.md. Đỏ có sẵn (cũng đỏ ở master): t15e, t29b, t3q2, t3q4, t159, t18_hide, t_stat_paths.
+- Theo dõi: 21:00 tối nay — thư "Quà ngày Đấu Trường Cấm Chọn (chốt 21:00)" (mail source limited_arena_rank); server_state limitedArenaBoard có snap.day = hôm nay.
+- Lùi: hotfix.sh --rollback --lang vn (về .117) + update.sh --ref f62de763.
