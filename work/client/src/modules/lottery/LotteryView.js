@@ -91,7 +91,7 @@ var LotteryView = BaseLayer.extend({
         var turnTable = NumUnit.initImage(WINSIZE.width / 2, WINSIZE.height / 2, LotteryConst.res_turntable, this);
 
         // x10
-        NumUnit.initImage(WINSIZE.width / 2+75, 25, resPlist.lottery_turntable_x10, turnTable);
+        NumUnit.initImage(WINSIZE.width / 2+35, 25, resPlist.lottery_turntable_x10, turnTable);
 
         //圆点
         this._circleCenter = cc.p(turnTable.x - 110, turnTable.y - 13);
@@ -243,34 +243,30 @@ var LotteryView = BaseLayer.extend({
         NumUnit.initLabel(btn.width/2, btn.height/2, btn, 26, (100 - this._disCount) + "%off",  cc.color.BLACK)
         turnTable.addChild(btn);
 
-        // J420: bỏ qua hoạt ảnh vòng quay (port Shinobi), nhớ theo máy
-        this._skipAnim = cc.sys.localStorage.getItem("lottery_skip_anim") == "1";
-        var skipLabel = NumUnit.initLabel(0, 0, null, 22, "", cc.color.WHITE);
-        var refreshSkipLabel = function() {
-            skipLabel.setString((self._skipAnim ? "[x] " : "[  ] ") + "Bỏ qua hoạt ảnh");
-            skipLabel.setColor(self._skipAnim ? gameColor.gold : cc.color.WHITE);
-        };
-        refreshSkipLabel();
-        var skipItem = new cc.MenuItemLabel(skipLabel, function() {
-            if (self._isRollStarted) return;
-            self._skipAnim = !self._skipAnim;
-            cc.sys.localStorage.setItem("lottery_skip_anim", self._skipAnim ? "1" : "0");
-            refreshSkipLabel();
-        }, this);
-        var skipMenu = new cc.Menu([skipItem]);
-        skipMenu.setPosition(WINSIZE.width / 2 - 150, 25);
-        turnTable.addChild(skipMenu);
+        // J420: nút Skip vòng quay (port Shinobi r0009) — xanh = bật, đỏ = tắt, chỉ trong phiên
+        this._skipAnimation = false;
+        this._skipButton = NumUnit.initButtonUI(UiRes.button_blue_up, UiRes.button_blue_down, this.toggleSkip, this);
+        var skip = this._skipButton;
+        skip.setScale(0.9);
+        var skipWidth = skip.width * 0.9, discountWidth = btn.width * 0.9;
+        var skipX = turnTable.width - 12 - skipWidth / 2;
+        skip.setPosition(skipX, 25);
+        btn.setPosition(skipX - skipWidth / 2 - 16 - discountWidth / 2, 25);
+        this._skipLabel = NumUnit.initLabel(skip.width / 2, skip.height / 2, skip, 26, "Skip", cc.color.BLACK);
+        turnTable.addChild(skip);
+        this.updateSkipColor();
 
         this.commitData();
     },
 
-    // Jump straight to the result instead of spinning (used when "skip animation" is on).
-    finishRollNow: function(isX10) {
-        this._mCurrentIndex = this._rollTimes;
-        this._selectedIndex = this._endIndex;
-        this.updateSelectedGrid();
-        if (isX10) this.onDrawx10End();
-        else this.onRollEnd();
+    updateSkipColor: function() {
+        this._skipButton.setColor(this._skipAnimation ? cc.color(75, 230, 75) : cc.color(245, 65, 65));
+    },
+
+    toggleSkip: function() {
+        if (this._isRollStarted) return;
+        this._skipAnimation = !this._skipAnimation;
+        this.updateSkipColor();
     },
 
     commitData: function() {
@@ -665,8 +661,11 @@ var LotteryView = BaseLayer.extend({
             this._btnStartDownImg.visible = true;
             this._touchDisableLayer.visible = true;
             this._rollTimes = LotteryConst.gridMaxIndex - this._endIndex + 1 + this._selectedIndex + LotteryConst.gridSum * 3;
-            if (this._skipAnim) this.finishRollNow(false);
-            else this.schedule(this.updateGrid);
+            if (this._skipAnimation) {
+                this._selectedIndex = this._endIndex;
+                this.updateSelectedGrid();
+                this.onRollEnd();
+            } else this.schedule(this.updateGrid);
 
             Netty.shared().sendPackage(SVRCMD.PlayerLuckyInfo, [this._curLotteryData.id]);
 
@@ -745,8 +744,11 @@ var LotteryView = BaseLayer.extend({
                 this._btnStartDownImg.visible = true;
                 this._touchDisableLayer.visible = true;
                 this._rollTimes = LotteryConst.gridMaxIndex - this._endIndex + 1 + this._selectedIndex + LotteryConst.gridSum * 3;
-                if (this._skipAnim) this.finishRollNow(true);
-                else this.schedule(this.updateGridX10);
+                if (this._skipAnimation) {
+                    this._selectedIndex = this._endIndex;
+                    this.updateSelectedGrid();
+                    this.onDrawx10End();
+                } else this.schedule(this.updateGridX10);
             }
 
 
@@ -851,8 +853,8 @@ var LotteryView = BaseLayer.extend({
         this._btnStartDownImg.visible = false;
         this._touchDisableLayer.visible = false;
         this.unschedule(this.updateGrid);
-        Loading.add();
-        this.scheduleOnce(function() {
+        if (!this._skipAnimation) Loading.add();
+        var showReward = function() {
             Loading.remove();
             var target = cc.director.getRunningScene();
             var rewardData = this.getRewardItem(this._endRewardLog.seq);
@@ -861,7 +863,9 @@ var LotteryView = BaseLayer.extend({
             var intro = this.getRewardIntro(rewardData, this._endRewardLog.item)
             var rewardView = new LotteryRewardView(rewardIcon, intro);
             target.addChild(rewardView, NumUnit.topZ());
-        }, this._skipAnim ? 0.1 : 0.8);
+        };
+        if (this._skipAnimation) showReward.call(this);
+        else this.scheduleOnce(showReward, 0.8);
 
         var logSprite = this.createLogItem(this._endRewardLog);
         this._awardRecordList.pushBackCustomItem(logSprite);
@@ -878,8 +882,8 @@ var LotteryView = BaseLayer.extend({
         this._btnStartDownImg.visible = false;
         this._touchDisableLayer.visible = false;
         this.unschedule(this.updateGridX10);
-        Loading.add();
-        this.scheduleOnce(function() {
+        if (!this._skipAnimation) Loading.add();
+        var showReward = function() {
             Loading.remove();
 
             var rewardList = [];
@@ -899,7 +903,9 @@ var LotteryView = BaseLayer.extend({
             var target = cc.director.getRunningScene();
             var rewardView = new LotteryRewardViewX10(rewardList);
             target.addChild(rewardView, NumUnit.topZ());
-        }, 0.2);
+        };
+        if (this._skipAnimation) showReward.call(this);
+        else this.scheduleOnce(showReward, 0.2);
 
         // var logSprite = this.createLogItem(this._endRewardLog);
         // this._awardRecordList.pushBackCustomItem(logSprite);
