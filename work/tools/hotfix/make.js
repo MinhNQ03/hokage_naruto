@@ -302,7 +302,10 @@ function main() {
     {
       const rsrc = fs.readFileSync(path.join(o.client, "resource.js"), "utf8");
       const refs = [...new Set((rsrc.match(/["']res\/[^"'*]+\.[A-Za-z0-9]+["']/g) || []).map((s) => s.slice(1, -1)))];
-      const lost = refs.filter((k) => !baseTree.has(k) && !sources.has(k));
+      // Mục cũ của bản gốc: có tên trong resource.js nhưng chưa từng nằm trong gói và không bị nạp (đã kiểm 25/11).
+      const LEGACY_ABSENT = new Set(["res/main_scene.pvr.ccz", "res/exp_bottom.png", "res/exp_top.png", "res/biantai.plist", "res/biantai.png",
+        "res/spine/spineboy.atlas", "res/spine/spineboy.json", "res/spine/spineboy.png", "res/spine/liandaokui.atlas", "res/spine/liandaokui.json", "res/spine/liandaokui.png"]);
+      const lost = refs.filter((k) => !baseTree.has(k) && !sources.has(k) && !LEGACY_ABSENT.has(k));
       if (lost.length) die("resource.js nạp tệp KHÔNG có trong gói gốc lẫn gói nóng (máy thật sẽ kẹt Loading): " + lost.join(", ") + " — thêm vào KINSHIKI_FILES/UI_RES_DIRS");
     }
     const boot = R.bootCritical(Array.from(overlay.keys()));
