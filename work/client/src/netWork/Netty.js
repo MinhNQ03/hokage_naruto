@@ -121,6 +121,7 @@ var Netty = cc.Class.extend({
             buff.push("}");
 
             var zippedstr = buff.join("");
+            self._lastSent = cmd;   // J417: hộp đen web
             //cc.log(buff.join(""));
             //var zippedstr = encryptByDES(buff.join(""));
             cc.log("发送数据:\n" + buff.join(""));
@@ -246,6 +247,8 @@ var Netty = cc.Class.extend({
                 return;
             }
             var nettycommand = pkg[NETTYCMD];
+            Netty.shared()._lastRecv = nettycommand;   // J417: hộp đen web (WebMem.bbBeat)
+            if (!cc.sys.isNative && typeof WebMem !== "undefined" && !WebMem._started) WebMem.start();
             // T3q1: một gói hỏng/thiếu field không được làm dừng cả hàng đợi gói tin (gói sau bị bỏ,
             // Loading còn treo). Listener đã được bọc lỗi trong EventDispatcher; ở đây bọc phần còn
             // lại của vòng xử lý để gói kế tiếp vẫn chạy.

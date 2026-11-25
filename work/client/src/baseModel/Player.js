@@ -715,7 +715,7 @@ var Player = cc.Class.extend({
                 return;
             }
             this.updateTactics(data.data.secret);
-            EventDispatcher.shared().dispatchEvent(EventConst.redMarkNinja);
+            Player.redMarkNinjaSoon();
         }, this);
 
         // 删除秘籍信息
@@ -725,7 +725,7 @@ var Player = cc.Class.extend({
                 return;
             }
             this.updateTactics(data.data.secret, true);
-            EventDispatcher.shared().dispatchEvent(EventConst.redMarkNinja);
+            Player.redMarkNinjaSoon();   // J417: ghép 283 bí kíp = 283 gói ⇒ quét chấm đỏ MỘT lần
         }, this);
 
         // 更新忍者道具信息
@@ -1355,4 +1355,14 @@ Player.create = function() {
     return player;
 };
 
+// J417: gộp nhiều lần báo chấm đỏ ninja liền nhau (chuỗi push Secret/DeleteSecret) thành một lần ở lượt kế tiếp.
+Player.redMarkNinjaSoon = function() {
+    if (typeof setTimeout !== "function") { EventDispatcher.shared().dispatchEvent(EventConst.redMarkNinja); return; }
+    if (Player._redMarkQueued) return;
+    Player._redMarkQueued = true;
+    setTimeout(function() {
+        Player._redMarkQueued = false;
+        EventDispatcher.shared().dispatchEvent(EventConst.redMarkNinja);
+    }, 0);
+};
 var gamePlayer = Player.create();

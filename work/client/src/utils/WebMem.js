@@ -19,6 +19,42 @@ var WebMem = {
         this._started = true;
         var self = this;
         setInterval(function () { try { self.tick(); } catch (e) { cc.log("WebMem: " + e); } }, 30000);
+        this.bbStart();
+    },
+    // J417: HỘP ĐEN web. 25/11 pid 21 (Brave) trắng màn sau khi ghép 283 bí kíp mà server không nhận được lerr/ferr nào:
+    // tab sập (Out of Memory) hoặc luồng chính treo thì không còn JS để báo. Mỗi 2 s ghi một dòng vào localStorage
+    // (lệnh nhận/gửi cuối, heap, ảnh, scene, số khung); thoát bình thường (F5/đóng tab) ⇒ ghi end. Lần tải sau mà dòng
+    // cũ KHÔNG có end ⇒ lần trước chết bất thường ⇒ gửi ClientDiag k:"bb" kèm dòng đó (đọc: grep '"k":"bb"').
+    BB_KEY: "ninja_bb",
+    _bbPrev: null,
+    bbStart: function () {
+        if (this._bbOn || cc.sys.isNative || typeof localStorage === "undefined") return;
+        this._bbOn = true;
+        var self = this;
+        try {
+            var prev = JSON.parse(localStorage.getItem(this.BB_KEY) || "null");
+            if (prev && !prev.end) { prev.gap = Math.round((Date.now() - prev.t) / 1000); this._bbPrev = prev; }
+        } catch (e) { /* */ }
+        this.bbBeat();
+        setInterval(function () { try { self.bbBeat(); } catch (e) { /* */ } }, 2000);
+        var bye = function () { try { var b = JSON.parse(localStorage.getItem(self.BB_KEY) || "{}"); b.end = 1; localStorage.setItem(self.BB_KEY, JSON.stringify(b)); } catch (e) { /* */ } };
+        window.addEventListener("pagehide", bye);
+        window.addEventListener("beforeunload", bye);
+    },
+    bbBeat: function () {
+        var m = typeof performance !== "undefined" && performance.memory, n = Netty && Netty.shared ? Netty.shared() : null;
+        var scene = cc.director.getRunningScene(), tex = 0, T = cc.textureCache && cc.textureCache._textures, k;
+        for (k in T) { if (T.hasOwnProperty(k) && T[k] && T[k].getPixelsWide) tex += T[k].getPixelsWide() * T[k].getPixelsHigh() * 4; }
+        var b = { t: Date.now(), pid: (typeof Cache !== "undefined" && Cache.currentPlayerId) || 0,
+            up: Math.round((Date.now() - (WebMem._t0 || Date.now())) / 1000), fr: cc.director.getTotalFrames(),
+            heap: m ? Math.round(m.usedJSHeapSize / 1048576) : 0, tex: Math.round(tex / 1048576),
+            scene: (scene && scene.__className) || "", rx: (n && n._lastRecv) || "", tx: (n && n._lastSent) || "",
+            vis: document.visibilityState === "visible" ? 1 : 0 };
+        localStorage.setItem(this.BB_KEY, JSON.stringify(b));
+        if (this._bbPrev && n && n.isConnected() && b.pid) {
+            var prev = this._bbPrev; this._bbPrev = null;
+            Netty.shared().sendPackage("ClientDiag", { k: "bb", prev: prev, ver: (cc.sys && cc.sys.os) + " " + (cc.sys && cc.sys.browserType) });
+        }
     },
     // gọi từ SoundManager.playEffect
     touchFx: function (path) {

@@ -205,8 +205,11 @@ var CompoundView = cc.Layer.extend({
         }, this);
 
         // Inventory pushes arrive after Player has updated its instance cache.
-        EventDispatcher.shared().addListener(SVRCMD.Secret, this.refreshInventoryMaterials, this);
-        EventDispatcher.shared().addListener(SVRCMD.DeleteSecret, this.refreshInventoryMaterials, this);
+        // J417: ghép N bí kíp ⇒ server đẩy N gói DeleteSecret + 1 Secret LIỀN NHAU (25/11 pid 21: 283 gói). Trước đây
+        // MỖI gói sắp xếp lại cả kho + dựng lại 21 ô ⇒ ~18 ms/gói, máy yếu 10–25 s đứng hình dưới Loading rồi trắng màn.
+        // Nay gói chỉ đánh dấu bẩn; làm mới MỘT lần sau khi chuỗi gói dừng 0.12 s (hoặc ngay khi reply UpgradeSecret tới).
+        EventDispatcher.shared().addListener(SVRCMD.Secret, this.queueInventoryRefresh, this);
+        EventDispatcher.shared().addListener(SVRCMD.DeleteSecret, this.queueInventoryRefresh, this);
         // 穿上或卸下秘籍后，更新材料滚动条
         EventDispatcher.shared().addListener(EventConst.TacticRefresh, function () {
             //CompoundView.use_tactics = [];
@@ -616,6 +619,7 @@ var CompoundView = cc.Layer.extend({
         EventDispatcher.shared().addListener(SVRCMD.UpgradeSecret, function (cmd, data) {
             EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.UpgradeSecret);
             Loading.remove();
+            this.flushInventoryRefresh();   // J417: các push của lệnh này đã tới trước reply
             CompoundView.use_tactics = [];
             var errorcode = pkgReader.getPkgError(data);
             if (errorcode) {
@@ -643,8 +647,22 @@ var CompoundView = cc.Layer.extend({
         Netty.shared().sendPackage(SVRCMD.UpgradeSecret, [this._select_tactic.id, tactic_id]);
     },
 
+    // J417: gom push Secret/DeleteSecret — xem chú thích ở ctor.
+    queueInventoryRefresh: function(cmd, data) {
+        if(data && pkgReader.getPkgError(data)) return;
+        // Debounce đuôi 0.12 s: gói tới rải rác mỗi khung một gói vẫn chỉ làm mới 1 lần; reply UpgradeSecret xả ngay.
+        this._refreshQueued = true;
+        this.unschedule(this.flushInventoryRefresh);
+        this.scheduleOnce(this.flushInventoryRefresh, 0.12);
+    },
+    flushInventoryRefresh: function() {
+        if(!this._refreshQueued) return;
+        this._refreshQueued = false;
+        this.unschedule(this.flushInventoryRefresh);
+        this.refreshInventoryMaterials();
+    },
     refreshInventoryMaterials: function(cmd, data) {
-        if(pkgReader.getPkgError(data)) return;
+        if(data && pkgReader.getPkgError(data)) return;
         var tactics = Tactic.getAllTactics();
         var selected = null;
         var first = null;
