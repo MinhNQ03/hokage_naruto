@@ -5617,6 +5617,21 @@ var BALANCE_PATCH = {
                 "quality": 2,
                 "id": 91071,
                 "desc": "0"
+            },
+            {
+                "id": 10191,
+                "name": "Băng Tinh",
+                "desc": "Tinh thể băng của Lễ Hội Tuyết Trắng. Thắng Huyết Nguyệt mức 5+ để nhận; đổi tại Tiệm Tất.",
+                "function": "Đổi ở Tiệm Tất (Lễ Hội Tuyết Trắng).",
+                "icon_id": "1060",
+                "item_type": 5,
+                "quality": 4,
+                "merge_id": 0,
+                "sell_price": 0,
+                "item_com_coin": 0,
+                "add_exp": 0,
+                "add_weishou_exp": 0,
+                "drop_chapters": "0"
             }
         ],
         "player_head": [

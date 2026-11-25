@@ -1127,6 +1127,7 @@ function finish(job, res, err) {
     r.pct = o.share; r.share = o.share; r.reason = o.reason; r.contrib = o.contrib; r.points = o.points;
     r.unlock = !!o.unlock; r.first_win = !!o.first_win; r.mvp = !!o.mvp; r.bonus = o.bonus; r.as_help = !!o.as_help;
     rewards[r.pid] = o.cells;
+    if (job.win && o.unlock && r.mode === "reward") o.cells.push(...require("./xmas").bossIceCells(bag(sid).ice || (bag(sid).ice = {}), r.pid, job.diff, job.at));   // J410 Băng Tinh (xmas), hiện trong thư/kết quả
   });
   job.rows = rows;
   job.rewards = rewards;
