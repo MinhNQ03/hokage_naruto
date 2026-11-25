@@ -654,3 +654,9 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Kiểm: click j421_tower250 15/15, j422_limited_rule 4/4, t422 16/16, t68/t179/t265 xanh; cổng reports/native/1.0.7.118.md. Đỏ có sẵn (cũng đỏ ở master): t15e, t29b, t3q2, t3q4, t159, t18_hide, t_stat_paths.
 - Theo dõi: 21:00 tối nay — thư "Quà ngày Đấu Trường Cấm Chọn (chốt 21:00)" (mail source limited_arena_rank); server_state limitedArenaBoard có snap.day = hôm nay.
 - Lùi: hotfix.sh --rollback --lang vn (về .117) + update.sh --ref f62de763.
+- Discord: bài `update-2511c` (Tháp 250 + Đấu trường cấm chọn 21:00, 1.0.7.119) trong ~/discord_setup/post_content.py — người dùng chạy `python3 post_content.py --ping update-2511c`.
+
+## 25/11 ~19:00 VN — J421b (CHƯA PHÁT, chờ người dùng)
+- Tầng 201–250 Tháp mở rộng rương rỗng (J421 thiếu box_drop). Commit 9092929c: rows_add.box_drop +800 (Shinobi), bù 1 lần lúc Login (zz_modes.compensateTowerEx, thư "Bù thưởng Tháp Mở Rộng tầng 201+", cờ misc.j421bComp). t421b 14/14.
+- Phát: server update.sh 9092929c + gói nóng vn 1.0.7.120 (rel70 release/1.0.7.120, chỉ Config.js). Theo dõi journalctl "[j421b]".
+- t265 đỏ: test còn kiểm luật cũ (00:00, <3 trận) — cập nhật test theo J422 (việc riêng).

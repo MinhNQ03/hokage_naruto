@@ -389,3 +389,4 @@ J338: làm mới Tháp Vô Cực/Tháp Mở rộng 1 lượt/THÁNG theo `reset_
 - J420 (25/11) ĐÃ PHÁT: port Shinobi/Odyssey (Young Tsunade/Orochimaru ô 10, Kamui 1.41/8s, Susanoo 10031 1.39 = 178%) + nút Skip vòng quay; gói nóng 1.0.7.117, server f62de763, thông báo #19/#20.
 - J421+J422 (25/11) ĐÃ PHÁT: tháp mở rộng 250 tầng + vá BattleAI khoá vùng; Đấu trường cấm chọn chốt quà 21:00 (arena.mail_hour), không cần 3 trận; gói nóng 1.0.7.118, server 2c683c8b.
 - J422b (25/11) ĐÃ PHÁT: thẻ chọn chế độ Đấu trường giới hạn bỏ 'Tối thiểu 3 trận' ⇒ '{arena_mail_hour}:00 chốt hạng'; gói nóng 1.0.7.119 (1 tệp) + web từ master.
+- J421b (25/11): Tháp mở rộng tầng 201–250 thiếu box_drop ⇒ rương rỗng; thêm 800 dòng chép Shinobi + bù 1 lần lúc Login (thư, cờ misc.j421bComp). Commit 9092929c; t421b 14/14. Gói nóng 1.0.7.120 (rel70 release/1.0.7.120 = .119 + Config.js). t265 đỏ có sẵn: test còn luật cũ 00:00/<3 trận (J422 đổi) ⇒ cần cập nhật test.
