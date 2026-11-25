@@ -108,7 +108,7 @@ def main():
       ('%.1f' % st.mean(ok)) if ok else '-', st.mean(r['spins'] for r in rs), 100 * len(sk) / runs,
       st.mean(r['left'] for r in rs), st.mean(r['kc'] for r in rs), st.mean(r['gold'] for r in rs) / 1000, st.mean(r['haku'] for r in rs), st.mean(r['mq'] for r in rs), st.mean(r['usd'] for r in rs)) + '  ≈%dk đ' % (st.mean(r['usd'] for r in rs) * 250 / 1000))
     if sk: print('%-19s   skin ngày tb %.1f (sớm nhất %d)' % ('', st.mean(r['skin'] for r in sk), min(r['skin'] for r in sk)))
-main()
+if '--v4' not in sys.argv: main()
 
 # ---- Soát kẽ hở (vòng lặp đổi qua lại có lời ⇒ cày vô hạn) ----
 def audit():
@@ -126,4 +126,49 @@ def audit():
     usd = pk['price_cents'] / 100; kcv = sum(n for t, i, n in pk['drops'] if t == 5)
     print('  %-22s %6.0f$ ≈ %7sđ  KC %6d = %.0f KC/$ (gói KC thường 100)  + quà sự kiện' % (pk['name'], usd, '{:,}'.format(int(usd * 250)), kcv, kcv / usd))
   print('  Mật Quyển: ô quay %.2f%%/lượt; mốc Tích Nạp tổng %d; BXH Nạp top1 40/kỳ (đối chiếu)' % (100 * ev(10040), sum(n for tr in D['recharge_tiers'] for t, i, n in tr['rewards'] if i == 10040)))
-audit()
+if '--v4' not in sys.argv: audit()
+
+# ---- J410 v4: Băng Tinh + 2 skin mới (Toneri 1.600 Tất, Boruto 80 Băng Tinh). Chạy: python3 -I sim_economy.py --v4
+# Ngày 1 = 26/11, 38 ngày tới 03/01. Mô hình theo kỳ vọng (không ngẫu nhiên): người chơi đã đăng nhập từ 23/11 (lịch đã mở 3 ô).
+# Hàng '+khung' = mua khung 1.200 Tất trước rồi mới gom Toneri; hàng còn lại: không mua khung. Bỏ qua Tất tiêu ở các món tuần; Chocolate nhận được đem quay hết, Tất từ ô quay tính theo kỳ vọng.
+def v4():
+  ICE = D['ice_id']; BI = D['boss_ice']; DAYS4 = 38
+  ev_tat = sum(c[2] * c[3] for c in CELLS if c[1] == SOCK) / TOTW
+  sk_tat = next(s for s in D['shop'] if s.get('skin') and not s.get('cost_item'))
+  sk_ice = next(s for s in D['shop'] if s.get('skin') and s.get('cost_item'))
+  tier = next((t for t in D['recharge_tiers'] if t.get('skin') and t['usd'] == 1000), None)
+  PK = {pk['goods_id']: pk for pk in D['packs']}
+  prof = {   # tasks: tỉ lệ nhiệm vụ làm; boss: số trận thắng có tiêu chìa/ngày (mức 5-8); buys: gói -> 'daily' | danh sách ngày
+    'khong_nap_cham': dict(tasks=1.0, boss=3, buys={}),
+    'khong_nap_luoi': dict(tasks=0.5, boss=1, buys={}),
+    'goi_ngay': dict(tasks=1.0, boss=3, buys={3301: 'daily'}),
+    'ca_voi': dict(tasks=1.0, boss=3, buys={3301: 'daily', 3302: [1, 2, 3], 3304: [1]}),
+  }
+  print('\nJ410 v4 - ngày đạt skin (ngày 1 = 26/11; "-" = không kịp trong %d ngày, tới 03/01)' % DAYS4)
+  print('%-16s %14s %14s %10s %10s' % ('hồ sơ', 'Toneri (Tất)', 'Boruto (Băng)', 'Tất dư', 'Băng dư'))
+  for name, p in [(n + ('+khung' if fr else ''), dict(q, frame=fr)) for fr in (0, 1) for n, q in prof.items()]:
+    socks = ice = 0.0; cal = 3; usd = 0; got_t = got_b = None; choco = 0.0; fr_done = False
+    for day in range(1, DAYS4 + 1):
+      if cal < len(D['calendar']):
+        for t, i, n in D['calendar'][cal]['rewards']:
+          if i == SOCK: socks += n
+          if i == CHOCO: choco += n
+        cal += 1
+      tk = sum(t['socks'] for t in D['tasks']) * p['tasks'] + (D['tasks'][0]['socks'] * (1 - p['tasks']))
+      socks += tk; choco += p['tasks'] * sum(n for t, i, n in D['task_all_bonus'] if i == CHOCO)
+      ice += min(BI['per_day'], p['boss'] * BI['per_win'])
+      for gid, when in p['buys'].items():
+        if when == 'daily' or day in when:
+          for t, i, n in PK[gid]['drops']:
+            if i == SOCK: socks += n
+            if i == CHOCO: choco += n
+            if i == ICE: ice += n
+          usd += PK[gid]['price_cents'] / 100
+          if tier and usd >= tier['usd'] and got_t is None: got_t = day
+      spins = int(choco); choco -= spins; socks += spins * ev_tat
+      if p['frame'] and not fr_done and socks >= SHOP[1]['cost']: socks -= SHOP[1]['cost']; fr_done = True      # quay hết Chocolate nhận được
+      if got_t is None and (fr_done or not p['frame']) and socks >= sk_tat['cost']: socks -= sk_tat['cost']; got_t = day
+      if got_b is None and ice >= sk_ice['cost']: ice -= sk_ice['cost']; got_b = day
+    print('%-16s %14s %14s %10.0f %10.0f' % (name, got_t or '-', got_b or '-', socks, ice))
+  print('Mục tiêu thiết kế: chăm Toneri ~30 / Boruto ~27; lười -/-; gói ngày ~15 / ~20; cá voi 1 / ~2-3')
+if '--v4' in sys.argv: v4()

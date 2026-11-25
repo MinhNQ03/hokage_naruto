@@ -200,7 +200,7 @@ function info() {
     open_at: from ? dayStartSec(from) : 0,
     end_at: to ? dayStartSec(to) + 86400 : 0,
     shop_end_at: shopEnd ? dayStartSec(shopEnd) : 0,
-    socks: num(S.items[DATA.socks_id]), choco: num(S.items[DATA.choco_id]),
+    socks: num(S.items[DATA.socks_id]), ice: num(S.items[DATA.ice_id]), ice_id: num(DATA.ice_id), ice_rule: DATA.boss_ice ? "Băng Tinh: thắng Huyết Nguyệt mức " + num(DATA.boss_ice.min_diff) + "+ (tối đa " + num(DATA.boss_ice.per_day) + "/ngày)" : "", choco: num(S.items[DATA.choco_id]),
     socks_id: DATA.socks_id, choco_id: DATA.choco_id,
     days: e.days,
     calendar: DATA.calendar.map((c) => ({ day: c.day, big: !!c.big, rewards: toRewards(c.rewards),
@@ -212,7 +212,8 @@ function info() {
     }),
     task_all: { rewards: toRewards(DATA.task_all_bonus), state: e.all ? 2 : (allDone(e.got, vis) ? 1 : 0) },
     shop: DATA.shop.map((it) => ({ id: it.id, name: it.name, cost: sockCost(it, usedOf(x, it, e.dayN, e.weekN), 1), per: it.per, limit: num(it.limit),
-      left: shopLeft(x, it, e.dayN, e.weekN), top: !!it.top, rewards: toRewards(it.rewards),
+      left: it.skin && skinOwned(it.skin) ? 0 : shopLeft(x, it, e.dayN, e.weekN), top: !!it.top, rewards: toRewards(it.rewards),
+      cost_item: num(it.cost_item) || 0, skin: it.skin || null, skin_card: it.skin ? skinCard(it.skin) : "", owned: it.skin ? skinOwned(it.skin) : false,
       cost_gold: Array.isArray(it.cost_gold) ? it.cost_gold.map(num) : [],
       gold_price: Array.isArray(it.cost_gold) ? goldCost(it, usedOf(x, it, e.dayN, e.weekN), 1) : 0 })),
     choco_buy: chocoInfo(e.choco), choco_buy_gold: chocoInfo(e.chocoG, true),
@@ -274,11 +275,16 @@ function claimTask(id) {
   return { got: give([[1, DATA.socks_id, t.socks]], x) };
 }
 
+// J410: skin trong Tiệm (it.skin = [hero, skin]) — đã sở hữu ⇒ chặn ở server. cost_item = trả bằng vật phẩm khác Tất (Băng Tinh).
+const skinOwned = (sk) => { const o = S.getState(); const h = o.heroes && o.heroes[sk[0]]; return !!h && require("./skin_store").record(o, sk[0]).owned.includes(Number(sk[1])); };
+const skinCard = (sk) => { const r = require("./data/hero_skins.json").find((q) => Number(q.hero_id) === Number(sk[0]) && Number(q.skin_id) === Number(sk[1])); return (r && r.card) || ""; };
+const costItemOf = (it) => num(it.cost_item) || DATA.socks_id;
 function shopBuy(id, count) {
   const e = needOpen(true); if (e) return e;
   const x = touch(bag()), it = DATA.shop.find((r) => r.id === num(id));
   if (!it) return fail("Món hàng không tồn tại");
   const n = Math.max(1, Math.min(99, Math.floor(num(count)) || 1));
+  if (it.skin && skinOwned(it.skin)) return fail("Bạn đã sở hữu skin này");
   const left = shopLeft(x, it);
   if (left === 0) return fail(it.per === "day" ? "Hôm nay đã đổi hết lượt món này" : it.per === "week" ? "Tuần này đã đổi hết lượt món này, thứ Hai làm mới" : "Đã đổi hết lượt món này");
   if (left > 0 && n > left) return fail("Chỉ còn đổi được " + left + " lần");
@@ -287,16 +293,29 @@ function shopBuy(id, count) {
     if (num(S.attr.gold) < gp) return { err: "Không đủ vàng (cần " + gp + ")", gold: gp };
     S.attr.gold -= gp;
   } else {
-    const price = sockCost(it, usedOf(x, it), n);
-    if (num(S.items[DATA.socks_id]) < price) return fail("Không đủ Tất Giáng Sinh (cần " + price + ")");
-    S.addItem(DATA.socks_id, -price);
+    const price = sockCost(it, usedOf(x, it), n), cid = costItemOf(it);
+    if (num(S.items[cid]) < price) return fail(cid === DATA.socks_id ? "Không đủ Tất Giáng Sinh (cần " + price + ")" : "Không đủ Băng Tinh (cần " + price + ")");
+    if (it.skin && !require("./skin_store").giveSkin(it.skin[0], it.skin[1])) return fail("Skin chưa mở, thử lại sau");   // cấp TRƯỚC khi trừ: hỏng ⇒ không mất gì
+    S.addItem(cid, -price);
   }
   if (it.per === "day") x.shopDay.n[it.id] = lim(x.shopDay.n, it.id) + n;
   else if (it.per === "week") x.shopWeek.n[it.id] = lim(x.shopWeek.n, it.id) + n;
   else x.shop[it.id] = lim(x.shop, it.id) + n;
   const rows = [];
-  for (let i = 0; i < n; i++) rows.push(...it.rewards);
-  return { got: give(rows, x, false) };
+  for (let i = 0; i < n; i++) rows.push(...(it.rewards || []));
+  return { got: give(rows, x, false), skin: it.skin ? 1 : 0 };
+}
+// J410: Băng Tinh từ Huyết Nguyệt. Gọi ở coboss.js lúc chốt trận THẮNG có tiêu chìa; `store` = bộ đếm bền {pid:{day,n}} của coboss
+// (người chơi có thể đang offline ⇒ không dùng misc.xmas). Trả mảng ô quà ({type,item_id,amount}) để nhập vào thư/kết quả trận.
+function bossIceCells(store, pid, diff, atSec) {
+  const c = DATA.boss_ice || {}, ms = num(atSec) * 1000 || Date.now();
+  if (phase(ms) !== "open" || num(diff) < num(c.min_diff)) return [];
+  const on = S.onlineState(pid); if (on && lvLock(on)) return [];
+  const d = gameDay(ms), r = store[pid] && store[pid].day === d ? store[pid] : (store[pid] = { day: d, n: 0 });
+  const n = Math.min(num((c.by_diff || {})[diff]) || num(c.per_win), num(c.per_day) - r.n);
+  if (n <= 0) return [];
+  r.n += n;
+  return [{ type: 1, item_id: num(DATA.ice_id), amount: n }];
 }
 
 function buyChoco(count, gold) {
@@ -487,6 +506,6 @@ function noteLogin(st) {
 const isWheel = (id) => num(id) === DATA.wheel.id;
 const wheelLive = () => phase() === "open";   // cấp: zz_events Lucky kiểm lvDeny riêng (thông báo rõ)
 
-module.exports = { DATA, phase, gameDay, weekKey, bag, info, claimDay, claimTask, shopBuy, buyChoco, noteSpins, claimRaceMs, raceWeeks, raceWeek, raceMin, raceN, chocoCost, chocoInfo, goldCost,
+module.exports = { bossIceCells, DATA, phase, gameDay, weekKey, bag, info, claimDay, claimTask, shopBuy, buyChoco, noteSpins, claimRaceMs, raceWeeks, raceWeek, raceMin, raceN, chocoCost, chocoInfo, goldCost,
   claimMilestone, flushSkin, noteLogin, wheelRing, minLv, lvLock, lvDeny, tasksFor, taskLv,
   packOf, packPrice, packDrops, packDeny, notePack, seasonUsd, claimRecharge, pityCell, isWheel, wheelLive };

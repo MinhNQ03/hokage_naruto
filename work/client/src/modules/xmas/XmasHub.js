@@ -705,6 +705,10 @@ var XmasHub = BaseLayer.extend({
         };
         put(this, 'cur_sock.png', i.socks, 40);
         put(this, 'cur_choco.png', i.choco, 160);
+        if (i.ice_id && this._tab === 'shop') {   // J410: Băng Tinh (chỉ ở tab Tiệm — hết chỗ ở các tab khác)
+            this.reward({ type: 1, item_id: i.ice_id, amount: 1 }, 262, 532, 0.42, c);
+            this.label(Xmas.num(i.ice), 322, 548, 18, cc.color(190, 235, 255), c, 70);
+        }
     },
 
     // --- LỊCH TUYẾT: 14 ô, ô n mở khi đã đăng nhập n ngày trong mùa ---
@@ -761,30 +765,49 @@ var XmasHub = BaseLayer.extend({
         var i = this._info, self = this, top = null, rest = [];
         for (var k = 0; k < i.shop.length; k++) { if (i.shop[k].top && !top) top = i.shop[k]; else rest.push(i.shop[k]); }
         if (i.phase === 'shop') this.label('Lễ Hội đã kết thúc — tiêu nốt Tất trước khi tiệm đóng', 606, 466, 16, cc.color(255, 200, 120), null, 700);
+        var have = function (it) { return it.cost_item ? Number(i.ice) || 0 : i.socks; };
+        var unit = function (it) { return it.cost_item ? ' Băng Tinh' : ' Tất'; };
         var buy = function (it) {
+            if (it.owned) { Xmas.flash('Bạn đã sở hữu skin này'); return; }
             if (it.left === 0) { Xmas.flash('Đã đổi hết lượt'); return; }
             if (it.cost_gold && it.cost_gold.length) { self.request('XmasShopBuy', [it.id, 1]); return; }   // vàng: server kiểm + báo thiếu
-            if (i.socks < it.cost) { Xmas.flash('Không đủ Tất Giáng Sinh (cần ' + Xmas.num(it.cost) + ')'); return; }
+            if (have(it) < it.cost) { Xmas.flash('Không đủ' + (it.cost_item ? ' Băng Tinh' : ' Tất Giáng Sinh') + ' (cần ' + Xmas.num(it.cost) + ')'); return; }
             self.request('XmasShopBuy', [it.id, 1]);
         };
-        var can = function (it) { return it.left !== 0 && (it.cost_gold && it.cost_gold.length ? true : i.socks >= it.cost) && (i.phase === 'open' || i.phase === 'shop'); };
+        var can = function (it) { return it.left !== 0 && !it.owned && (it.cost_gold && it.cost_gold.length ? true : have(it) >= it.cost) && (i.phase === 'open' || i.phase === 'shop'); };
+        if (i.ice_rule) this.label(i.ice_rule, 606, 440, 12, cc.color(190, 235, 255), null, 700);
+        // Phân trang: 6 ô/trang (giữ cỡ ô gốc)
+        var PER = 6, pages = Math.max(1, Math.ceil(rest.length / PER));
+        this._shopPage = Math.max(0, Math.min(pages - 1, this._shopPage || 0));
+        var page = this._shopPage, shown = rest.slice(page * PER, page * PER + PER);
+        if (pages > 1) {
+            this.label((page + 1) + '/' + pages, 606, 40, 15, cc.color(220, 235, 255), null, 80);
+            this.button('<', 540, 40, 60, 34, function () { this._shopPage = (page + pages - 1) % pages; this.render(); }, 'gray');
+            this.button('>', 672, 40, 60, 34, function () { this._shopPage = (page + 1) % pages; this.render(); }, 'gray');
+        }
         if (top) {
             this.showcase(322, 250, 'QUÀ ĐỈNH', { reward: top.rewards[0] }, top.name);
-            var bt = this.button(Xmas.num(top.cost) + ' Tất', 322, 120, 170, 46, function () { buy(top); }, top.left === 0 ? 'gray' : (can(top) ? 'gold' : 'red'));
+            var bt = this.button(Xmas.num(top.cost) + unit(top), 322, 120, 170, 46, function () { buy(top); }, top.left === 0 ? 'gray' : (can(top) ? 'gold' : 'red'));
             if (can(top)) this.pulse(bt, 1.05);
             this.label(top.left === 0 ? 'Đã đổi' : ('Còn ' + top.left + '/' + top.limit), 322, 86, 13, cc.color(190, 214, 250), null, 180);
         }
-        for (var n = 0; n < rest.length; n++) {
+        for (var n = 0; n < shown.length; n++) {
             (function (it, idx) {
                 var col = idx % 3, row = Math.floor(idx / 3);
                 var x = 540 + col * 180, y = 344 - row * 196;
                 self.panel(x, y, 168, 184, 2);
                 self.label(it.name, x, y + 70, 15, cc.color(255, 244, 220), null, 154);
-                if (it.rewards[0]) self.reward(it.rewards[0], x, y + 18, 0.78);
-                var left = it.limit ? ('Còn ' + it.left + '/' + it.limit + (it.per === 'day' ? ' hôm nay' : '')) : 'Không giới hạn';
+                if (it.skin) {
+                    var cf = it.skin_card ? String(it.skin_card).replace(/^#/, '') : '', card = null;
+                    try { if (cf && (/^res\//.test(cf) || cc.spriteFrameCache.getSpriteFrame(cf))) { card = /^res\//.test(cf) ? cc.Sprite.create(cf) : cc.Sprite.create('#' + cf); } } catch (e) { card = null; }
+                    if (card) { card.setScale(96 / Math.max(card.width || 96, card.height || 96)); card.setPosition(x, y + 22); self._content.addChild(card, 8); }
+                    else if (!self.heroHead(it.skin[0], x, y + 22, 80)) self.label('SKIN', x, y + 22, 22, cc.color(255, 220, 140));
+                    self.label('Skin', x - 54, y + 56, 12, cc.color(255, 214, 110));
+                } else if (it.rewards[0]) self.reward(it.rewards[0], x, y + 18, 0.78);
+                var left = it.owned ? 'Đã sở hữu' : it.limit ? ('Còn ' + it.left + '/' + it.limit + (it.per === 'day' ? ' hôm nay' : '')) : 'Không giới hạn';
                 self.label(left, x, y - 34, 12, cc.color(190, 214, 250), null, 156);
-                self.button(it.cost_gold && it.cost_gold.length ? (Xmas.gold(it.gold_price) + ' vàng') : (Xmas.num(it.cost) + ' Tất'), x, y - 64, 132, 38, function () { buy(it); }, can(it) ? 'gold' : 'gray');
-            })(rest[n], n);
+                self.button(it.cost_gold && it.cost_gold.length ? (Xmas.gold(it.gold_price) + ' vàng') : (it.owned ? 'Đã sở hữu' : Xmas.num(it.cost) + unit(it)), x, y - 64, 132, 38, function () { buy(it); }, can(it) ? 'gold' : 'gray');
+            })(shown[n], n);
         }
     },
 
@@ -1013,6 +1036,8 @@ var XmasHub = BaseLayer.extend({
             '• Vòng Quay: 1 Chocolate/lượt (x10 = 9). Cứ ' + i.pity.every + ' lượt chắc chắn trúng quà lớn.',
             '• Mua Chocolate bằng KC theo bậc (từ ' + i.choco_buy.price + ' KC/viên, giá tăng dần, tối đa ' + i.choco_buy.cap + ' viên/ngày) hoặc bằng vàng (tối đa ' + ((i.choco_buy_gold || {}).cap || 0) + ' viên/ngày, đếm riêng).',
             '• Đua Tuyết: điểm = số lượt quay trong tuần (T2–CN); từ ' + ((i.race_me || {}).min || 30) + ' lượt có hạng, top 10 nhận quà thư cuối tuần, mốc nhận cho mọi người.',
+            '• 3 skin mùa: Haku Đêm Tuyết (quay 150 lượt hoặc Tích Nạp $2.000) · Toneri Tuyết Rơi (1.600 Tất ở Tiệm hoặc Tích Nạp $1.000) · Boruto Băng Tuyết (80 Băng Tinh ở Tiệm).',
+            '• Băng Tinh: thắng Huyết Nguyệt mức 5+ (có tiêu chìa; mức 9 được 2), tối đa 3/ngày; cũng có trong gói Lễ Hội.',
             '• Gói Lễ Hội mua bằng ví; tính vào Tích Nạp Lễ Hội, EXP VIP và BXH Nạp.',
             '• Tỉ lệ ô vòng quay:'
         ];
