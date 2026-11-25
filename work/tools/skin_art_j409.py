@@ -34,7 +34,8 @@ def fit(im, box_w, box_h):
     return im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
 def put(canvas, im, cx, bottom):
     canvas.alpha_composite(im, (round(cx - im.width / 2), round(bottom - im.height)))
-for key, (m, rgb) in SETS.items():
+HEADS = len(sys.argv) > 2 and sys.argv[2] == '--heads'
+for key, (m, rgb) in ([] if HEADS else SETS.items()):
     ch = fg(m)
     # full 243x560
     cv = Image.new('RGBA', (243, 560)); cv.alpha_composite(glow((243, 560), rgb, 400, 130, 190, 0.6))
@@ -50,3 +51,19 @@ for key, (m, rgb) in SETS.items():
     cv = Image.new('RGBA', (112, 128)); cv.alpha_composite(glow((112, 128), rgb, 70, 60, 60, 0.5))
     p = fit(hd, 104, 120); put(cv, p, 56, 124); cv.save(OUT + key + '_head.png', optimize=True)
     print('OK', key, ch.size)
+
+# J415: chân dung 100x100 (head_<id>s<n>.png) cùng khuôn head_<id>.jpg gốc: nền trong suốt, mặt giữa, đầu + vai.
+def portrait(m, frac=0.50):
+    ch = fg(m); a = np.asarray(ch.getchannel('A')) > 40
+    top = a[:max(8, int(ch.height * 0.3))]
+    cx = np.where(top)[1].mean()
+    side = int(ch.height * frac)
+    x0 = int(cx - side / 2)
+    cv = Image.new('RGBA', (side, side)); cv.alpha_composite(ch.crop((x0, 0, x0 + side, side)).convert('RGBA') if x0 >= 0 else ch.crop((0, 0, side, side)))
+    bg = Image.new('RGBA', (side, side), (0, 0, 0, 255)); bg.alpha_composite(cv)  # nền đen đặc như head_<id>.jpg gốc
+    return bg.resize((100, 100), Image.LANCZOS).convert('RGB')
+if HEADS:
+    import os
+    os.makedirs(OUT + 'heads', exist_ok=True)
+    for m in ['10190s1', '10191s1', '10710s1', '10711s1', '11000s1', '11001s1']:
+        portrait(m, float(os.environ.get('HEAD_FRAC', '0.6'))).save(OUT + 'heads/head_%s.png' % m, optimize=True); print('head', m)

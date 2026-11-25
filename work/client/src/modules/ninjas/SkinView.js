@@ -196,7 +196,7 @@ var SkinView = BaseLayer.extend({
     },
     // J386d: mô hình của THẺ index (0 = mặc định; thẻ skin = <id>s<skin> nếu có mô hình skin).
     modelFor: function(index) {
-        var base = Hero.getHeroAwakenIconId(this._hero), s = index ? this.slot(index) : null;
+        var base = Hero.getBaseAwakenIconId(this._hero), s = index ? this.slot(index) : null;
         var key = s ? base + "s" + Number(s.skin_id) : "";
         return (key && Hero.SKIN_MODELS && Hero.SKIN_MODELS[key]) ? key : base;
     },

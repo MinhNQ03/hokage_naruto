@@ -1035,7 +1035,7 @@ var Hero = cc.Class.extend({
 Hero.NO_AWAKEN_MODEL = {"10381":1,"10541":1,"10621":1,"10961":1,"15201":1,"15211":1,"15231":1,"15241":1,"15251":1,"15261":1,"15271":1,"15281":1,"15313":1,"16101":1,"16201":1,"16301":1,"16401":1,"16501":1,"17020":1,"17030":1,"17070":1,"17080":1,"18005":1};
 
 // 获取英雄觉醒icon_id(传hero)
-Hero.getHeroAwakenIconId = function(hero) {
+Hero.getBaseAwakenIconId = function(hero) {
     var icon_id = hero.config.icon;
     if (hero.quality.quality >= Hero.QUALITY_JUEXING && !Hero.NO_AWAKEN_MODEL[String(hero.config.icon)])
     {
@@ -1044,11 +1044,30 @@ Hero.getHeroAwakenIconId = function(hero) {
     return icon_id;
 };
 
+// J415: chân dung theo skin đang mặc. Trả "<id>s<skin>" nếu skin có ảnh đầu (Hero.SKIN_HEADS) và frame "head_<id>s<skin>.jpg"
+// dựng được từ res/skin_art/heads/head_<id>s<skin>.png (nạp lười, 100x100); mọi lỗi ⇒ id gốc. Chỉ dùng cho tên "#head_<id>.jpg" —
+// mô hình/skeleton dùng getBaseAwakenIconId (getModelId) để khỏi thành "10710s1s1".
+Hero.SKIN_HEADS = { "10190s1": 1, "10191s1": 1, "10710s1": 1, "10711s1": 1, "11000s1": 1, "11001s1": 1 };
+Hero.getHeroAwakenIconId = function(hero) {
+    var base = Hero.getBaseAwakenIconId(hero);
+    try {
+        var w = Number(hero && hero.skinWear), key = base + "s" + w;
+        if (!w || !Hero.SKIN_HEADS[key]) return base;
+        var frame = "head_" + key + ".jpg";
+        if (!cc.spriteFrameCache.getSpriteFrame(frame)) {
+            var tex = cc.textureCache.addImage("res/skin_art/heads/head_" + key + ".png");
+            if (!tex) return base;
+            cc.spriteFrameCache.addSpriteFrame(new cc.SpriteFrame(tex, cc.rect(0, 0, 100, 100)), frame);
+        }
+        return cc.spriteFrameCache.getSpriteFrame(frame) ? key : base;
+    } catch (e) { return base; }
+};
+
 // J366: mã MÔ HÌNH trong trận = mã thức tỉnh + hậu tố skin nếu có bộ hình skin (res/character/*_<id>s<skin>).
 // KHÔNG gộp vào getHeroAwakenIconId: hàm đó còn làm tên icon đầu (#head_<id>.jpg) ở >80 chỗ.
 Hero.SKIN_MODELS = { "10190s1": 1, "10191s1": 1, "10560s1": 1, "10560s2": 1, "10560s3": 1, "10561s1": 1, "10561s2": 1, "10561s3": 1, "10650s1": 1, "10651s1": 1, "10710s1": 1, "10711s1": 1, "10960s1": 1, "10961s1": 1, "11000s1": 1, "11001s1": 1 };   // J409: + Black Zetsu s1-3, Rin, Toneri, Naruto Hokage, Boruto (Tsunade 10790 chưa bật: skin thiếu attack6 của 10791)
 Hero.getModelId = function(hero) {
-    var id = Hero.getHeroAwakenIconId(hero);
+    var id = Hero.getBaseAwakenIconId(hero);
     var w = hero && Number(hero.skinWear);
     return (w && Hero.SKIN_MODELS[id + "s" + w]) ? id + "s" + w : id;
 };
