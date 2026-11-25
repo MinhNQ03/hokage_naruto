@@ -67,8 +67,8 @@ const ON = { "xmas.enabled": 1 };
   sd.day = p.getFullYear() + "-" + String(p.getMonth() + 1).padStart(2, "0") + "-" + String(p.getDate()).padStart(2, "0");
   sd.progress = { 8: 5, 3: 12, 20: 3, 11: 1, 16: 1 };
   const s1 = bag(SOCK);
-  for (const t of [1, 2, 3, 4, 5, 6]) handlers.XmasClaimTask([t]);
-  check(bag(SOCK) - s1 === 65, "6 nhiệm vụ ⇒ +65 Tất (nhận " + (bag(SOCK) - s1) + ")");
+  for (const t of [1, 2, 3, 4, 21, 22]) handlers.XmasClaimTask([t]);   // J411: 29/12 = chặng 3 (Tranh bá/cứ điểm = id 21/22; Boss Guild ẩn khi chưa có bang)
+  check(bag(SOCK) - s1 === 59, "6 nhiệm vụ (chặng 3, không bang) ⇒ +59 Tất (nhận " + (bag(SOCK) - s1) + ")");
   check(isErr(handlers.XmasClaimTask([2])), "nhận lại nhiệm vụ ⇒ lỗi");
   const c1 = bag(CHOCO);
   r = handlers.XmasClaimTask([0]);
@@ -373,8 +373,8 @@ const ON = { "xmas.enabled": 1 };
     check(handlers.XmasInfo().phase === "open", "xmas.min_lv=0 ⇒ cấp 1 vẫn tham gia (công tắc tắt giới hạn)");
     await setTune(ON);
     // Nhiệm vụ theo cấp: 10 ⇒ vào/Đấu trường/ải; 30 ⇒ +Tranh Bá +Cứ điểm; 60 ⇒ +Tháp vô tận
-    const ids = (lv) => { S.attr.team_lv = lv; return handlers.XmasInfo().tasks.map((t) => t.id).join(","); };
-    check(ids(10) === "1,2,3" && ids(29) === "1,2,3" && ids(30) === "1,2,3,5,6" && ids(59) === "1,2,3,5,6" && ids(60) === "1,2,3,4,5,6",
+    const ids = (lv) => { S.attr.team_lv = lv; return handlers.XmasInfo().tasks.filter((t) => t.id !== 99).map((t) => t.id).join(","); };
+    check(ids(10) === "1,2,3" && ids(29) === "1,2,3" && ids(30) === "1,2,3,21,22" && ids(59) === "1,2,3,21,22" && ids(60) === "1,2,3,4,21,22",
       "nhiệm vụ hiện theo cấp mở: 10→1,2,3 · 30→+5,6 · 60→+4 (" + ids(10) + " | " + ids(30) + " | " + ids(60) + ")");
     at(2026, 12, 31, 10);
     const q = new Date(Date.now() - 5 * 3600e3);

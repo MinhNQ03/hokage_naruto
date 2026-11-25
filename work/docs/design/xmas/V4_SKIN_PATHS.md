@@ -51,3 +51,8 @@
 - 25/11: client XmasHub tab Tiệm: thẻ skin + nhãn "Skin", giá Băng Tinh + số đang có, phân trang 6 ô, dòng "Băng Tinh: thắng Huyết Nguyệt mức 5+ (tối đa 3/ngày)", luật cập nhật 3 con đường skin.
 - 25/11: sim `python3 -I tools/xmas/sim_economy.py --v4` (ngày 1 = 26/11, kỳ vọng, bỏ qua Tất tiêu ở món tuần). Ngày đạt Toneri/Boruto: chăm 12 (27 nếu mua khung 1.200 trước) / 27; lười 21 (không kịp nếu mua khung) / không kịp; gói ngày 7 (11 có khung) / 20; cá voi 1 / 11.
   Lệch > ±4 ngày so mục tiêu: Boruto cá voi 11 vs ~2-3 (gói chỉ cho 40 Băng Tinh ngày 1) ⇒ ĐỀ XUẤT Hộp Quà +10 và Rương +30 (≈ ngày 3-4), cần người dùng chốt; Toneri gói ngày 7-11 vs ~15 và lười 21 vs "không kịp" (mô hình sim chưa trừ Tất món tuần; số thiết kế 1.600 có thể nâng ~2.000 nếu muốn lười không kịp). KHÔNG tự đổi số.
+- 25/11 (Opus, gộp master):
+  - Đã gộp J408, J409, J410.
+  - Tắt các skin chưa tới mùa: Zetsu ×3, Rin, Naruto Lễ Cưới.
+  - Băng Tinh trong gói: Hộp 8→10, Rương 15→30. Mô phỏng: cá voi có Boruto ngày 11→5.
+  - **Toneri 1.600→2.200 Tất.** Mô phỏng cũ cho người không nạp nhưng chăm có Toneri ngày 12, quá sớm so với mục tiêu ~30. Với giá mới, người chăm phải chọn giữa khung 760 và Toneri; muốn có cả hai thì phải chăm tới gần cuối mùa.
