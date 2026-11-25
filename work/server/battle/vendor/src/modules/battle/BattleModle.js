@@ -336,6 +336,20 @@ BattleModle.getDataString = function(bm){
         pw.appendByte(btail.length);
         for(var bk=0;bk<btail.length;bk++){ pw.appendByte(btail[bk][0]); pw.appendByte(btail[bk][1]); pw.appendInt(btail[bk][2]); }
     }
+    // J414: khối đuôi cc_immune (Vĩ thú Huyết Nguyệt mức 7+) — CHỈ ghi khi có ≥1 đơn vị mang cờ ⇒ chuỗi cũ giữ nguyên từng byte.
+    // [dấu 414414 (int)][N (byte)] rồi N mục [nhóm 0/1 (byte)][chỉ số trong nhóm (byte)]
+    var ctail = [];
+    for(var ci=0;ci<2;ci++){
+        for(var cj=0;cj<gl[ci].length && cj<255;cj++){
+            var ch = gl[ci][cj].hero;
+            if(ch && ch.ccImmune) ctail.push([ci, cj]);
+        }
+    }
+    if(ctail.length > 0){
+        pw.appendInt(414414);
+        pw.appendByte(ctail.length);
+        for(var ck=0;ck<ctail.length;ck++){ pw.appendByte(ctail[ck][0]); pw.appendByte(ctail[ck][1]); }
+    }
     return pw.getPackage();
 }
 
@@ -443,7 +457,7 @@ BattleModle.getModleFromString = function(arr){
     // J384/J386: các khối đuôi (xem getDataString): 384384 = cờ Boss Guild, 386386 = skin đang mặc. Đọc lần lượt;
     // gặp dấu lạ ⇒ trả vị trí đọc về rồi dừng. Chuỗi cũ/lạ không có đuôi ⇒ bỏ qua, không ném lỗi.
     try {
-        for(var guardLoop=0; guardLoop<4 && pr._index + 5 <= pr._package.length; guardLoop++){
+        for(var guardLoop=0; guardLoop<5 && pr._index + 5 <= pr._package.length; guardLoop++){
             var mark = pr._index, tag = pr.readInt();
             if(tag == 384384){
                 var gn = pr.readByte();
@@ -458,6 +472,13 @@ BattleModle.getModleFromString = function(arr){
                     var bg = pr.readByte(), bu = pr.readByte(), br = pr.readInt();
                     var bunit = (bg == 0 ? bm.attackGroup : bm.defenceGroup)[bu];
                     if(bunit && bunit.hero){ bunit.hero.beastRule = br; BeastRules.onCreate(bunit); }
+                }
+            } else if(tag == 414414){
+                var cn = pr.readByte();
+                for(var ci2=0;ci2<cn;ci2++){
+                    var cg = pr.readByte(), cu = pr.readByte();
+                    var cunit = (cg == 0 ? bm.attackGroup : bm.defenceGroup)[cu];
+                    if(cunit && cunit.hero) cunit.hero.ccImmune = 1;
                 }
             } else if(tag == 386386){
                 var sn = pr.readByte();

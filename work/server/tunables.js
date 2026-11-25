@@ -902,6 +902,66 @@ const DEFS = {
     src: "work/tools/reports/T279_coboss_design.md §3 (daily_reward) + J279d mô hình Odyssey/Shinobi",
     warn: null,
   },
+  "coboss.reward_factor_1": {
+    def: 1, min: 0.1, max: 100, unit: "×", step: 0.1,
+    desc: "Huyết Nguyệt: hệ số quà gốc (vàng, KC, Hoa Hồng) khi thắng độ khó 1 = quà gốc × hệ số này (thay cho × độ khó tuyến tính).",
+    src: "J414 — người dùng 25/11: quà tăng theo mức, mức 9 gấp ~12 lần mức 1; chìa vàng 1/1/2/2/3/3/4 từ mức 3.",
+    warn: null,
+  },
+  "coboss.reward_factor_2": {
+    def: 2, min: 0.1, max: 100, unit: "×", step: 0.1,
+    desc: "Huyết Nguyệt: hệ số quà gốc (vàng, KC, Hoa Hồng) khi thắng độ khó 2 = quà gốc × hệ số này (thay cho × độ khó tuyến tính).",
+    src: "J414 — người dùng 25/11: quà tăng theo mức, mức 9 gấp ~12 lần mức 1; chìa vàng 1/1/2/2/3/3/4 từ mức 3.",
+    warn: null,
+  },
+  "coboss.reward_factor_3": {
+    def: 3, min: 0.1, max: 100, unit: "×", step: 0.1,
+    desc: "Huyết Nguyệt: hệ số quà gốc (vàng, KC, Hoa Hồng) khi thắng độ khó 3 = quà gốc × hệ số này (thay cho × độ khó tuyến tính).",
+    src: "J414 — người dùng 25/11: quà tăng theo mức, mức 9 gấp ~12 lần mức 1; chìa vàng 1/1/2/2/3/3/4 từ mức 3.",
+    warn: null,
+  },
+  "coboss.reward_factor_4": {
+    def: 4, min: 0.1, max: 100, unit: "×", step: 0.1,
+    desc: "Huyết Nguyệt: hệ số quà gốc (vàng, KC, Hoa Hồng) khi thắng độ khó 4 = quà gốc × hệ số này (thay cho × độ khó tuyến tính).",
+    src: "J414 — người dùng 25/11: quà tăng theo mức, mức 9 gấp ~12 lần mức 1; chìa vàng 1/1/2/2/3/3/4 từ mức 3.",
+    warn: null,
+  },
+  "coboss.reward_factor_5": {
+    def: 5, min: 0.1, max: 100, unit: "×", step: 0.1,
+    desc: "Huyết Nguyệt: hệ số quà gốc (vàng, KC, Hoa Hồng) khi thắng độ khó 5 = quà gốc × hệ số này (thay cho × độ khó tuyến tính).",
+    src: "J414 — người dùng 25/11: quà tăng theo mức, mức 9 gấp ~12 lần mức 1; chìa vàng 1/1/2/2/3/3/4 từ mức 3.",
+    warn: null,
+  },
+  "coboss.reward_factor_6": {
+    def: 6.5, min: 0.1, max: 100, unit: "×", step: 0.1,
+    desc: "Huyết Nguyệt: hệ số quà gốc (vàng, KC, Hoa Hồng) khi thắng độ khó 6 = quà gốc × hệ số này (thay cho × độ khó tuyến tính).",
+    src: "J414 — người dùng 25/11: quà tăng theo mức, mức 9 gấp ~12 lần mức 1; chìa vàng 1/1/2/2/3/3/4 từ mức 3.",
+    warn: null,
+  },
+  "coboss.reward_factor_7": {
+    def: 8, min: 0.1, max: 100, unit: "×", step: 0.1,
+    desc: "Huyết Nguyệt: hệ số quà gốc (vàng, KC, Hoa Hồng) khi thắng độ khó 7 = quà gốc × hệ số này (thay cho × độ khó tuyến tính).",
+    src: "J414 — người dùng 25/11: quà tăng theo mức, mức 9 gấp ~12 lần mức 1; chìa vàng 1/1/2/2/3/3/4 từ mức 3.",
+    warn: null,
+  },
+  "coboss.reward_factor_8": {
+    def: 10, min: 0.1, max: 100, unit: "×", step: 0.1,
+    desc: "Huyết Nguyệt: hệ số quà gốc (vàng, KC, Hoa Hồng) khi thắng độ khó 8 = quà gốc × hệ số này (thay cho × độ khó tuyến tính).",
+    src: "J414 — người dùng 25/11: quà tăng theo mức, mức 9 gấp ~12 lần mức 1; chìa vàng 1/1/2/2/3/3/4 từ mức 3.",
+    warn: null,
+  },
+  "coboss.reward_factor_9": {
+    def: 12.5, min: 0.1, max: 100, unit: "×", step: 0.1,
+    desc: "Huyết Nguyệt: hệ số quà gốc (vàng, KC, Hoa Hồng) khi thắng độ khó 9 = quà gốc × hệ số này (thay cho × độ khó tuyến tính).",
+    src: "J414 — người dùng 25/11: quà tăng theo mức, mức 9 gấp ~12 lần mức 1; chìa vàng 1/1/2/2/3/3/4 từ mức 3.",
+    warn: null,
+  },
+  "coboss.reward_daily_cap": {
+    def: 5, min: 0, max: 50, unit: "trận thắng/ngày",
+    desc: "Huyết Nguyệt: TRẦN số trận THẮNG NHẬN THƯỞNG mỗi người mỗi ngày (cả lượt free lẫn chìa túi; trận thua không tính, vẫn tốn chìa). Hết trần vẫn vào được chế độ Trợ giúp (không quà); chìa trong túi giữ nguyên.",
+    src: "J414 — log server thật 22–24/11: cày 20–32 trận thắng/ngày, 100–166 chìa vàng/ngày (gấp 5–8 lần thẻ nạp) ⇒ trần 5 trận/ngày.",
+    warn: null,
+  },
   "coboss.key_cost": {
     def: 1, min: 1, max: 5000, unit: "chìa sắt/lượt",
     desc: "Hợp Kích: số Chìa sắt (item 10410) tiêu mỗi lượt NHẬN THƯỞNG. Hết chìa ⇒ vẫn vào được chế độ Trợ giúp (miễn phí).",
@@ -981,21 +1041,24 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_hp_7": {
-    def: 250, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
+    def: 65, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 7.",
     src: "J402 — người dùng 24/11: sv1 mức 8 thắng 17/19 (~60 s, có người ninja mới vẫn ăn 8 chìa vàng). Đo tools/sim/j402_cob.js trên phòng THẬT prod 24/11 (đội chép chỉ đọc, chỉ số ×1.35 = khớp prod + biên): mức 8 330/17 ⇒ phòng top 5 sv1 ~21%, phòng có người yếu 0%; mức 7 300/16 ⇒ ~40–50% / ~20%",
+    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%); trước: hp 250/280/305, công 14/14.5/15.
     warn: null,
   },
   "coboss.diff_hp_8": {
-    def: 280, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
+    def: 66, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 8.",
     src: "J402 — người dùng 24/11: sv1 mức 8 thắng 17/19 (~60 s, có người ninja mới vẫn ăn 8 chìa vàng). Đo tools/sim/j402_cob.js trên phòng THẬT prod 24/11 (đội chép chỉ đọc, chỉ số ×1.35 = khớp prod + biên): mức 8 330/17 ⇒ phòng top 5 sv1 ~21%, phòng có người yếu 0%; mức 7 300/16 ⇒ ~40–50% / ~20%",
+    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%); trước: hp 250/280/305, công 14/14.5/15.
     warn: null,
   },
   "coboss.diff_hp_9": {
-    def: 305, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
+    def: 55, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 9 (Cửu Vĩ; = mức 8 ×1.3).",
     src: "J408 — Cửu Vĩ (mức 9) = mức 8 × hệ số (máu ×1.3, công ×1.15, phòng như 8, người như 8; thưởng/BXH ×1.2 làm tròn).",
+    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%); trước: hp 250/280/305, công 14/14.5/15.
     warn: null,
   },
   "coboss.kaguya_hp_share": {
@@ -1047,21 +1110,24 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_atk_7": {
-    def: 14, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    def: 6, min: 0.1, max: 100, unit: "×công", step: 0.1,
     desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 7.",
     src: "J402 — người dùng 24/11: sv1 mức 8 thắng 17/19 (~60 s, có người ninja mới vẫn ăn 8 chìa vàng). Đo tools/sim/j402_cob.js trên phòng THẬT prod 24/11 (đội chép chỉ đọc, chỉ số ×1.35 = khớp prod + biên): mức 8 330/17 ⇒ phòng top 5 sv1 ~21%, phòng có người yếu 0%; mức 7 300/16 ⇒ ~40–50% / ~20%",
+    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%); trước: hp 250/280/305, công 14/14.5/15.
     warn: null,
   },
   "coboss.diff_atk_8": {
-    def: 14.5, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    def: 6.5, min: 0.1, max: 100, unit: "×công", step: 0.1,
     desc: "Hợp Kích: hệ số công (atk/mp) của boss độ khó 8.",
     src: "J402 — người dùng 24/11: sv1 mức 8 thắng 17/19 (~60 s, có người ninja mới vẫn ăn 8 chìa vàng). Đo tools/sim/j402_cob.js trên phòng THẬT prod 24/11 (đội chép chỉ đọc, chỉ số ×1.35 = khớp prod + biên): mức 8 330/17 ⇒ phòng top 5 sv1 ~21%, phòng có người yếu 0%; mức 7 300/16 ⇒ ~40–50% / ~20%",
+    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%); trước: hp 250/280/305, công 14/14.5/15.
     warn: null,
   },
   "coboss.diff_atk_9": {
-    def: 15, min: 0.1, max: 100, unit: "×công", step: 0.1,
+    def: 7, min: 0.1, max: 100, unit: "×công", step: 0.1,
     desc: "Hợp Kích: hệ số công boss độ khó 9 (= mức 8 ×1.15).",
     src: "J408 — Cửu Vĩ (mức 9) = mức 8 × hệ số (máu ×1.3, công ×1.15, phòng như 8, người như 8; thưởng/BXH ×1.2 làm tròn).",
+    // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%); trước: hp 250/280/305, công 14/14.5/15.
     warn: null,
   },
   "coboss.diff_def_1": {
@@ -1288,45 +1354,52 @@ const DEFS = {
     warn: null,
   },
   "coboss.reward_gold_key_3": {
-    def: 2, min: 0, max: 100, unit: "Chìa vàng",
+    def: 1, min: 0, max: 100, unit: "Chìa vàng",
     desc: "Huyết Nguyệt: số Chìa khóa vàng (10430) MỖI NGƯỜI nhận khi THẮNG độ khó 3 — số CỐ ĐỊNH, không nhân thưởng phòng/lần đầu.",
     src: "J371 — người dùng 22/11: chìa vàng 0/0/2/3/4/5 theo mức 1–6",
+    // J414: 25/11 kinh tế kho — bảng mới theo mức 1..9 = 0/0/1/1/2/2/3/3/4 (cũ 0/0/2/3/4/5/6/8/10).
     warn: null,
   },
   "coboss.reward_gold_key_4": {
-    def: 3, min: 0, max: 100, unit: "Chìa vàng",
+    def: 1, min: 0, max: 100, unit: "Chìa vàng",
     desc: "Huyết Nguyệt: số Chìa khóa vàng (10430) MỖI NGƯỜI nhận khi THẮNG độ khó 4 — số CỐ ĐỊNH, không nhân thưởng phòng/lần đầu.",
     src: "J371 — người dùng 22/11: chìa vàng 0/0/2/3/4/5 theo mức 1–6",
+    // J414: 25/11 kinh tế kho — bảng mới theo mức 1..9 = 0/0/1/1/2/2/3/3/4 (cũ 0/0/2/3/4/5/6/8/10).
     warn: null,
   },
   "coboss.reward_gold_key_5": {
-    def: 4, min: 0, max: 100, unit: "Chìa vàng",
+    def: 2, min: 0, max: 100, unit: "Chìa vàng",
     desc: "Huyết Nguyệt: số Chìa khóa vàng (10430) MỖI NGƯỜI nhận khi THẮNG độ khó 5 — số CỐ ĐỊNH, không nhân thưởng phòng/lần đầu.",
     src: "J371 — người dùng 22/11: chìa vàng 0/0/2/3/4/5 theo mức 1–6",
+    // J414: 25/11 kinh tế kho — bảng mới theo mức 1..9 = 0/0/1/1/2/2/3/3/4 (cũ 0/0/2/3/4/5/6/8/10).
     warn: null,
   },
   "coboss.reward_gold_key_6": {
-    def: 5, min: 0, max: 100, unit: "Chìa vàng",
+    def: 2, min: 0, max: 100, unit: "Chìa vàng",
     desc: "Huyết Nguyệt: số Chìa khóa vàng (10430) MỖI NGƯỜI nhận khi THẮNG độ khó 6 — số CỐ ĐỊNH, không nhân thưởng phòng/lần đầu.",
     src: "J371 — người dùng 22/11: chìa vàng 0/0/2/3/4/5 theo mức 1–6",
+    // J414: 25/11 kinh tế kho — bảng mới theo mức 1..9 = 0/0/1/1/2/2/3/3/4 (cũ 0/0/2/3/4/5/6/8/10).
     warn: null,
   },
   "coboss.reward_gold_key_7": {
-    def: 6, min: 0, max: 100, unit: "Chìa vàng",
+    def: 3, min: 0, max: 100, unit: "Chìa vàng",
     desc: "Huyết Nguyệt: số Chìa khóa vàng (10430) MỖI NGƯỜI nhận khi THẮNG độ khó 7 — số CỐ ĐỊNH, không nhân thưởng phòng/lần đầu.",
     src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
+    // J414: 25/11 kinh tế kho — bảng mới theo mức 1..9 = 0/0/1/1/2/2/3/3/4 (cũ 0/0/2/3/4/5/6/8/10).
     warn: null,
   },
   "coboss.reward_gold_key_8": {
-    def: 8, min: 0, max: 100, unit: "Chìa vàng",
+    def: 3, min: 0, max: 100, unit: "Chìa vàng",
     desc: "Huyết Nguyệt: số Chìa khóa vàng (10430) MỖI NGƯỜI nhận khi THẮNG độ khó 8 — số CỐ ĐỊNH, không nhân thưởng phòng/lần đầu.",
     src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
+    // J414: 25/11 kinh tế kho — bảng mới theo mức 1..9 = 0/0/1/1/2/2/3/3/4 (cũ 0/0/2/3/4/5/6/8/10).
     warn: null,
   },
   "coboss.reward_gold_key_9": {
-    def: 10, min: 0, max: 100, unit: "Chìa vàng",
+    def: 4, min: 0, max: 100, unit: "Chìa vàng",
     desc: "Hợp Kích: Chìa vàng (10430) mỗi trận THẮNG độ khó 9 (= mức 8 ×1.2, làm tròn).",
     src: "J408 — Cửu Vĩ (mức 9) = mức 8 × hệ số (máu ×1.3, công ×1.15, phòng như 8, người như 8; thưởng/BXH ×1.2 làm tròn).",
+    // J414: 25/11 kinh tế kho — bảng mới theo mức 1..9 = 0/0/1/1/2/2/3/3/4 (cũ 0/0/2/3/4/5/6/8/10).
     warn: null,
   },
   "coboss.reward_key_min_diff": {
@@ -1498,7 +1571,7 @@ const DEFS = {
     warn: null,
   },
   "coboss.rank_daily_count": {
-    def: 3, min: 1, max: 50, unit: "trận/ngày",
+    def: 3, min: 1, max: 50, unit: "trận thắng/ngày",
     desc: "Hợp Kích: mỗi ngày chỉ tính N trận thắng điểm cao nhất vào BXH tuần.",
     src: "J318 (quyết định người dùng 19/11)",
     warn: null,

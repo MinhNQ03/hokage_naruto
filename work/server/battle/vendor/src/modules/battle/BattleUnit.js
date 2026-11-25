@@ -2955,8 +2955,14 @@ var BattleUnit = cc.Class.extend({
         return !!(this.hero && this.hero.ccGuard);
     },
 
+    // J414: cờ cc_immune (Huyết Nguyệt mức 7+) ⇒ miễn MỌI khống chế cứng; không cờ ⇒ false (hành vi cũ)
+    hasCcImmune: function() {
+        return !!(this.hero && this.hero.ccImmune);
+    },
+
     hasPushImmune: function() {
         if (this.hasCcGuard()) return true;   // J384
+        if (this.hasCcImmune()) return true;  // J414
         var rtn = null;
         var acts = this.actions;
         if (acts.length == 0)

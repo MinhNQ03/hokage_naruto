@@ -182,6 +182,8 @@ function bossTeam(diff, t) {
     return scale(Object.assign({}, b), Math.max(1, hp));
   });
   if (kg) out.push(scale(kg, kaguyaHp));
+  // J414: mức >= 7 ⇒ MỌI đơn vị boss miễn khống chế (engine Hero.ccImmune); mức thấp không gắn cờ ⇒ y nguyên.
+  if (diff >= 7) for (const r of out) r.cc_immune = 1;
   return out;
 }
 
@@ -333,7 +335,8 @@ const unlockedOf = (st, diff) => {
 }
 // J371: Chìa vàng (10430) mỗi người khi thắng = reward_gold_key_<mức> (mặc định 0/0/0/3/4/5), KHÔNG nhân hệ số.
 const goldKeys = (d) => Math.max(0, Math.round(T("reward_gold_key_" + Math.min(MAX_DIFF, Math.max(1, Math.floor(Number(d) || 1))))));
-function rewardView(d) { return { gold: Math.round(T("reward_gold_base") * d), stone: Math.round(T("reward_stone_base") * d), rose: Math.round(T("reward_rose_base") * d), silver: Math.round(T("reward_silver_key_" + d)), key: goldKeys(d) }; }
+const rewardFactor = (d) => { const f = Number(T("reward_factor_" + Math.min(MAX_DIFF, Math.max(1, Math.floor(Number(d) || 1))))); return f > 0 ? f : d; };   // J414: hệ số thưởng theo mức (thay cho d tuyến tính)
+function rewardView(d) { return { gold: Math.round(T("reward_gold_base") * rewardFactor(d)), stone: Math.round(T("reward_stone_base") * rewardFactor(d)), rose: Math.round(T("reward_rose_base") * rewardFactor(d)), silver: Math.round(T("reward_silver_key_" + d)), key: goldKeys(d) }; }
 
 // ---------------------------------------------------------------------------------------------
 // Phòng
@@ -369,6 +372,7 @@ function snap(room) {
       pid: m.pid, name: m.name, lv: m.lv, ready: !!m.ready, quota: q[i] || 0,
       online: !!S.onlineState(m.pid), icon: Number(m.icon) || 0,
       keys: S.onlineState(m.pid) ? turnsOfState(S.onlineState(m.pid)).left : 0,
+      reward_left: S.onlineState(m.pid) ? turnsOfState(S.onlineState(m.pid)).rewardLeft : 0,   // J414
       heroes: (m.heroInfo || []).slice(),
     })),
   };
@@ -429,7 +433,10 @@ function turnsOfState(st) {
   const usedH = Number(((st.misc || {}).dayCounts || {}).coboss_help) || 0;
   const usedFree = Number(((st.misc || {}).dayCounts || {}).coboss_reward) || 0;
   const free = Math.max(0, Math.round(T("daily_reward")) - usedFree);
-  return { left: keyCount(st) + free, bag: keyCount(st), free: free, help: Math.max(0, Math.round(T("help_daily")) - usedH) };
+  // J414: trần trận THẮNG NHẬN THƯỞNG/ngày (đếm trận thắng chế độ thưởng, cả lượt free lẫn chìa túi; thua không tính); Trợ giúp không bị trần này.
+  const rcap = Math.max(0, Math.round(T("reward_daily_cap")));
+  const rleft = Math.max(0, rcap - (Number(((st.misc || {}).dayCounts || {}).coboss_rwin) || 0));
+  return { left: keyCount(st) + free, bag: keyCount(st), free: free, rewardCap: rcap, rewardLeft: rleft, help: Math.max(0, Math.round(T("help_daily")) - usedH) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -457,7 +464,7 @@ function info() {
   const lb = c.last ? b.battles[Number(c.last)] || null : null;
   return {
     now: t, lv, open_lv: Math.round(T("open_lv")), turns,
-    keys: turns.left, keys_bag: turns.bag, keys_free: turns.free,
+    keys: turns.left, keys_bag: turns.bag, keys_free: turns.free, reward_left: turns.rewardLeft, reward_cap: turns.rewardCap,
     key_item: KEY_SAT_ITEM, key_cost: Math.max(1, Math.round(T("key_cost"))), key_daily: Math.round(T("daily_reward")),
     week: { boss: wk.boss, heroes: wk.heroes, bonus_pct: wk.bonus_pct, endsAt: wk.endsAt, key: wk.key },
     diffs: diffList().map((d) => ({ id: d, unlocked: unlockedOf(st, d), min_members: minMembers(d), boss: lineupView(d, nowSec()), fixed: !!DIFF_LINEUP[d], hp_mul: diffHp(d), atk_mul: diffAtk(d), reward: rewardView(d) })),
@@ -520,7 +527,7 @@ function create(params) {
   if (!unlockedOf(st, diff)) return { fail: E.invalidMsg("Độ khó " + diff + " chưa mở — phải thắng độ khó " + (diff - 1) + " trước") };
   const turns = turnsOfState(st);
   const keyCost = Math.max(1, Math.round(T("key_cost")));
-  if (turns.left < keyCost && turns.help <= 0) return { fail: E.invalidMsg("Bạn đã hết Chìa sắt và lượt trợ giúp hôm nay (" + Math.round(T("daily_reward")) + " chìa miễn phí/ngày + " + Math.round(T("help_daily")) + " lượt trợ giúp)") };
+  if ((turns.left < keyCost || turns.rewardLeft <= 0) && turns.help <= 0) return { fail: E.invalidMsg("Bạn đã hết Chìa sắt và lượt trợ giúp hôm nay (" + Math.round(T("daily_reward")) + " chìa miễn phí/ngày + " + Math.round(T("help_daily")) + " lượt trợ giúp)") };
   const old = roomOf(sid, st.player.id);
   if (old) return { fail: E.invalidMsg("Bạn đang ở phòng " + old.code + " — rời phòng trước khi lập phòng mới") };
   const room = {
@@ -866,7 +873,8 @@ function prepare(room, reqId) {
     const stx = S.onlineState(m.pid);
     const tt = turnsOfState(stx);
     const keyCost = Math.max(1, Math.round(T("key_cost")));
-    const mode = tt.left >= keyCost ? "reward" : (tt.help > 0 ? "help" : "");
+    const mode = (tt.left >= keyCost && tt.rewardLeft > 0) ? "reward" : (tt.help > 0 ? "help" : "");
+    if (!mode && tt.left >= keyCost && tt.rewardLeft <= 0) return { fail: E.invalidMsg("Hôm nay đã đủ " + tt.rewardCap + " trận thắng nhận thưởng — vẫn có thể Trợ giúp (" + m.name + ")") };
     if (!mode) return { fail: E.invalidMsg("Hết chìa sắt và lượt trợ giúp: " + m.name + " hãy nhận chìa ngày mai hoặc nhờ đồng đội") };
     const helpNo = (Number((((stx || {}).misc || {}).dayCounts || {}).coboss_help) || 0) + (mode === "help" ? 1 : 0);
     let winBefore = null;
@@ -935,9 +943,9 @@ function unitsOf(job, res) {
 function baseCells(diff, win) {
   const d = Math.max(1, Math.min(MAX_DIFF, Math.floor(Number(diff) || 1)));
   const cells = [
-    { type: 3, item_id: 0, amount: Math.round(T("reward_gold_base") * d) },
-    { type: 4, item_id: 0, amount: Math.round(T("reward_stone_base") * d) },
-    { type: 1, item_id: ROSE, amount: Math.round(T("reward_rose_base") * d) },
+    { type: 3, item_id: 0, amount: Math.round(T("reward_gold_base") * rewardFactor(d)) },
+    { type: 4, item_id: 0, amount: Math.round(T("reward_stone_base") * rewardFactor(d)) },
+    { type: 1, item_id: ROSE, amount: Math.round(T("reward_rose_base") * rewardFactor(d)) },
   ];
   if (win && goldKeys(d) > 0) cells.push({ type: 1, item_id: KEY_ITEM, amount: goldKeys(d) });   // J371: cố định theo mức, mulCells không nhân
   if (win) cells.push({ type: 1, item_id: SILVER_ITEM, amount: Math.round(T("reward_silver_key_" + d)) });   // J335: nhân k rồi làm tròn xuống ở rulesOf
@@ -1080,7 +1088,9 @@ function shiftTurn(pid, field, delta, code, kind) {
     } finally { c.release(); }
   })();
 }
-function refundTurn(pid, field, code) { return shiftTurn(pid, field, -1, code, "coboss_turn_refund"); }
+function refundTurn(pid, field, code) {
+  return shiftTurn(pid, field, -1, code, "coboss_turn_refund");
+}
 function bumpHelpTurn(pid, code) { return shiftTurn(pid, "coboss_help", 1, code, "coboss_help_as"); }
 // Hoàn Chìa sắt đã trừ (pay 'bag') bằng THƯ hệ thống — cùng đường với refundStale, nên online/offline đều nhận đúng 1 lần.
 function refundKeyMail(pid, id, cost) {
@@ -1163,6 +1173,8 @@ function finish(job, res, err) {
       if (r.as_help) bumpHelpTurn(r.pid, job.code);
     }
   }
+  // J414: trận THẮNG chế độ thưởng (có nhận quà, không low_share) tính vào trần trận thắng/ngày; thua/hoàn lượt thì không.
+  if (job.win) for (const r of rows) if (r.mode === "reward" && r.reason !== "low_share" && (rewards[r.pid] || []).length) shiftTurn(r.pid, "coboss_rwin", 1, job.code, "coboss_rwin");
   job.claimed = {};
   job.mailDone = {};
   job.mailP = {};
@@ -1522,5 +1534,6 @@ module.exports = {
   ensureLoaded, initAll, idle, dirty, rulesOf, addPoints, rankDay, finish, capOf, diffList, dueAll, sweep, settle, socketClosed, bossTeam, weekInfo, closeAt, periodKey, quotasOf,
   TURN_KEYS: { reward: "coboss_reward", help: "coboss_help" },
   BOSS_NAMES, WEEK_HEROES, DIFFS,
+  turnsOfState, goldKeys, rewardView, baseCells,
   _bag: bag, rankCells, _prepare: prepare, minMembers,
 };

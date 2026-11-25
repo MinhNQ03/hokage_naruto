@@ -317,6 +317,7 @@ function build() {
     })(),
     cb_daily_reward: tune["coboss.daily_reward"] + " chìa sắt",
     cb_key_cost: tune["coboss.key_cost"],
+    cb_reward_daily_cap: tune["coboss.reward_daily_cap"],   // J414
     cb_key_help_every: tune["coboss.key_help_every"],
     cb_help_daily: tune["coboss.help_daily"],
     cb_help_reward: thousands(tune["coboss.help_reward_gold"]) + " vàng + " + tune["coboss.help_reward_stone"] + " kim cương + " + tune["coboss.help_reward_rose"] + " Hoa Hồng mỗi lượt trợ giúp",
@@ -374,10 +375,11 @@ function build() {
       const cap = Math.max(1, Math.min(Math.floor(t("room_size")) || 5, Math.floor(t("slots")) || 5));
       let soloD = 1, teamD = 1;
       for (let d = 1; d <= 9; d += 1) { if (t("min_members_" + d) <= 1) soloD = d; if (t("min_members_" + d) <= cap) teamD = d; }
+      const rf = (d) => { const f = t("reward_factor_" + d); return f > 0 ? f : d; };   // J414
       const ex = (d, n) => {
         const k = 1 + (t("team_bonus_pct") * (n - 1) + (n >= cap && n > 1 ? t("full_room_bonus_pct") : 0)) / 100;
-        const parts = [thousands(t("reward_gold_base") * d * k) + " vàng", Math.round(t("reward_stone_base") * d * k) + " KC",
-          Math.round(t("reward_rose_base") * d * k) + " Hoa Hồng", Math.max(1, Math.floor(t("reward_silver_key_" + d) * k)) + " Chìa bạc"];
+        const parts = [thousands(t("reward_gold_base") * rf(d) * k) + " vàng", Math.round(t("reward_stone_base") * rf(d) * k) + " KC",
+          Math.round(t("reward_rose_base") * rf(d) * k) + " Hoa Hồng", Math.max(1, Math.floor(t("reward_silver_key_" + d) * k)) + " Chìa bạc"];
         if (t("reward_gold_key_" + d) > 0) parts.push(Math.round(t("reward_gold_key_" + d)) + " Chìa vàng");   // J371: cố định, không × k
         return { d, k, text: parts.join(" · ") + " · " + Math.round(t("diff_points_" + d)) + " điểm BXH" };
       };
@@ -392,7 +394,16 @@ function build() {
         // Dạng "độ khó 1: X · độ khó 2: Y …" — kiểu "1 / 2 / 3 / 4: 1 / 2 / 3 / 3" người đọc lẫn 2 dãy (20/11).
         cb_min_members_list: per((d) => t("min_members_" + d) + " người"),
         cb_reward_silver_list: per((d) => t("reward_silver_key_" + d)),
-        cb_reward_gold_key_list: per((d) => t("reward_gold_key_" + d)),
+        cb_reward_tier_list: (() => {   // J414: quà gốc mỗi trận thắng theo mức (vàng / KC / Hoa Hồng / Chìa vàng), đọc tunables
+      const num = (v) => Number(v) || 0;
+      const rows = [];
+      for (let d = 1; d <= 9; d += 1) {
+        const f = num(tune["coboss.reward_factor_" + d]) || d;
+        rows.push("Mức " + d + ": " + thousands(Math.round(num(tune["coboss.reward_gold_base"]) * f)) + " vàng, " + Math.round(num(tune["coboss.reward_stone_base"]) * f) + " KC, " + Math.round(num(tune["coboss.reward_rose_base"]) * f) + " Hoa Hồng" + (num(tune["coboss.reward_gold_key_" + d]) > 0 ? ", " + Math.round(num(tune["coboss.reward_gold_key_" + d])) + " Chìa vàng" : ""));
+      }
+      return rows.join("; ");
+    })(),
+    cb_reward_gold_key_list: per((d) => t("reward_gold_key_" + d)),
         cb_rank_point_list: per((d) => t("diff_points_" + d)),
         cb_diff_list: per((d) => "máu ×" + t("diff_hp_" + d) + ", công ×" + t("diff_atk_" + d) + ", phòng ×" + t("diff_def_" + d)),
       };

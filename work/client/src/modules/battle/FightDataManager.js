@@ -88,6 +88,8 @@ var FightDataManager = cc.Class.extend({
             case 6:
                 this.flyStatus(character, "#text_shanbi.png");
                 break;
+            case 22:
+                break;   // J414: miễn khống chế — đã báo 1 lần, các lần sau im lặng
             default:
                 // J408: chữ nổi cơ chế Vĩ thú (BeastRules: 7 tụ, 8 bị cắt, 9 nổ, 11..15 axit xN, 20 mù) — chỉ hiển thị
                 this.flyBeastText(character, type);
@@ -102,6 +104,7 @@ var FightDataManager = cc.Class.extend({
         else if (type == 9) { txt = "Vĩ Thú Ngọc!"; col = cc.color(255, 60, 40); }
         else if (type > 10 && type <= 15) { txt = "Axit x" + (type - 10); col = cc.color(110, 230, 80); }
         else if (type == 20) { txt = "Mù"; col = cc.color(190, 110, 255); }
+        else if (type == 21) { txt = "MIỄN KHỐNG CHẾ"; col = cc.color(255, 215, 60); }   // J414
         if (!txt || typeof cc.LabelTTF == "undefined" || !cc.director || !cc.director.getRunningScene) return;
         var curScene = cc.director.getRunningScene();
         if (!curScene || !curScene.layer) return;

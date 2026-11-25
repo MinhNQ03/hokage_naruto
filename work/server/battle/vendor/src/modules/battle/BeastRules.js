@@ -166,7 +166,7 @@ var BeastRules = {
             }
             if (hostile && hit) BeastRules.afterHit(act, ab, tb);
             // Gyūki đang tụ mà dính khống chế ⇒ mất đòn nổ
-            if (hostile && tb == R.GYUKI && BeastRules.isControl(effect) && target.__br && target.__br.charging && BeastRules.isLocked(target)) {
+            if (hostile && tb == R.GYUKI && !(target.hero && target.hero.ccImmune) && BeastRules.isControl(effect) && target.__br && target.__br.charging && BeastRules.isLocked(target)) {
                 var CUTN = (BEAST_RULES.gyukiCutCc || 2); var ccKey = actor.id + ':' + actor.getRound();
                 if (target.__br.chargeCcKey !== ccKey) { target.__br.chargeCcKey = ccKey; target.__br.chargeCc = (target.__br.chargeCc || 0) + 1; }   // một đòn khống chế (nhiều hiệu ứng/tick) chỉ tính một lần
                 if (target.__br.chargeCc >= CUTN) {

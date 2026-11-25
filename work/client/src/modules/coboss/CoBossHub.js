@@ -566,7 +566,7 @@ var CoBossHub = BaseLayer.extend({
         var heroes = wk.heroes || [];
         for (var i = 0; i < heroes.length; i++) this.head(heroes[i], 1, 122 + i * 32, 82, 22);
         this.pic('key_sat.png', 430, 104, 20, 20, 4);
-        this.label('Chìa sắt: ' + (d.keys || 0) + '  (túi ' + (d.keys_bag || 0) + ' + ' + (d.keys_free || 0) + ' miễn phí hôm nay)',
+        this.label('Chìa sắt: ' + (d.keys || 0) + '  (túi ' + (d.keys_bag || 0) + ' + ' + (d.keys_free || 0) + ' miễn phí hôm nay)  ·  Trận thắng thưởng còn ' + (d.turns && d.turns.rewardLeft !== undefined ? d.turns.rewardLeft : (d.reward_left !== undefined ? d.reward_left : '?')) + '/' + (d.reward_cap !== undefined ? d.reward_cap : CoBoss.rv('cb_reward_daily_cap', 5)),
             448, 104, 12, cc.color(255, 226, 160)).setAnchorPoint(0, 0.5);
 
         // Cột phải: thẻ độ khó 2×2 CỠ GỐC 180×108, LẬT TRANG ngang khi > 4 mức (J371, người dùng 22/11: "bấm qua
@@ -821,7 +821,12 @@ var CoBossHub = BaseLayer.extend({
         var inf = this._info || {};
         var kc = Number(inf.key_cost) || 1, hMax = Number((inf.rules || {}).help_daily) || Number(CoBoss.rv('cb_help_daily', 10)) || 10;
         var hLeft = Number((inf.turns || {}).help) || 0;
-        if (inf.keys !== undefined && Number(inf.keys) < kc) {
+        var rLeft = (inf.turns && inf.turns.rewardLeft !== undefined) ? Number(inf.turns.rewardLeft) : (inf.reward_left !== undefined ? Number(inf.reward_left) : 99);
+        if (inf.keys !== undefined && Number(inf.keys) >= kc && rLeft <= 0) {   // J414: hết trần trận thưởng/ngày
+            this.label(hLeft > 0
+                ? 'Hôm nay đã đủ ' + CoBoss.rv('cb_reward_daily_cap', 5) + ' trận thắng nhận thưởng — vẫn có thể Trợ giúp (còn ' + hLeft + '/' + hMax + ' lượt)'
+                : 'Hôm nay đã đủ ' + CoBoss.rv('cb_reward_daily_cap', 5) + ' trận thắng nhận thưởng và hết lượt trợ giúp', 512, 142, 15, cc.color(255, 176, 120));
+        } else if (inf.keys !== undefined && Number(inf.keys) < kc) {
             this.label(hLeft > 0
                 ? 'Hết chìa: trận này là TRỢ GIÚP (còn ' + hLeft + '/' + hMax + ' lượt) — quà nhỏ, cần góp ≥' + CoBoss.rv('cb_min_share_pct', '5%')
                 : 'Hết chìa và hết lượt trợ giúp hôm nay (0/' + hMax + ') — không thể đánh', 512, 142, 15, cc.color(255, 176, 120));
@@ -1491,6 +1496,8 @@ CoBoss.showNextInvite = function () {
 CoBoss.RULE_TEXT =
     "★ HIỂU NHANH\n" +
     "• Chìa sắt = VÉ vào trận có thưởng: mỗi trận tốn {cb_key_cost} chìa. Mỗi ngày tặng {cb_daily_reward} miễn phí (làm mới lúc {cb_day_reset_text}).\n" +
+    "• Mỗi ngày tối đa {cb_reward_daily_cap} trận THẮNG nhận thưởng (cả lượt miễn phí lẫn chìa túi; thua vẫn tốn chìa nhưng không tính vào trần); đủ rồi vẫn Trợ giúp được, chìa còn nguyên cho ngày sau.\n• Quà gốc mỗi trận thắng: {cb_reward_tier_list}.\n" +
+    "• Mức 7+: Vĩ thú miễn khống chế (choáng, băng, ngủ, hoá đá, câm, trói, đẩy lùi, kéo); phải dồn sát thương.\n" +
     "• Hết chìa vẫn đánh được kiểu TRỢ GIÚP ({cb_help_daily} lượt/ngày): {cb_help_reward}; cứ {cb_key_help_every} lượt trợ giúp được +1 Chìa sắt. Trợ giúp không có điểm BXH.\n" +
     "• Mỗi người mang {cb_per_member_slots} ninja (tối đa {cb_room_size} người/phòng). Số người tối thiểu: {cb_min_members_list}.\n" +
     "• Độ khó càng cao, phòng càng đông thì quà càng nhiều ⇒ LỢI NHẤT là lập phòng đủ người đánh độ khó cao.\n\n" +

@@ -350,10 +350,8 @@ function rankBox(level, rank) {
 // Chìa sắt (item 10410, cùng id Hợp Kích dùng ở tunables.js) thưởng THÊM theo hạng trong thư quà ngày.
 // Bảng mặc định; rule text đọc cùng bảng (rule_vars cs_boss_iron_keys).
 const IRON_KEY_ID = 10410;
-const IRON_KEY_BY_RANK = [
-  { from: 1, to: 1, amount: 10 }, { from: 2, to: 2, amount: 8 }, { from: 3, to: 3, amount: 6 },
-  { from: 4, to: 5, amount: 5 }, { from: 6, to: 10, amount: 4 }, { from: 11, to: 20, amount: 3 },
-  { from: 21, to: 50, amount: 2 }, { from: 51, to: 200, amount: 1 },
+const IRON_KEY_BY_RANK = [   // J414: 3 / 2 / 1 / 0 (cũ 10..1) — bớt nguồn chìa sắt dư
+  { from: 1, to: 1, amount: 3 }, { from: 2, to: 3, amount: 2 }, { from: 4, to: 10, amount: 1 }, { from: 11, to: 200, amount: 0 },
 ];
 function ironKeys(rank) {
   const r = Number(rank);
@@ -405,7 +403,7 @@ function defaultRows() {
   return out;
 }
 function ironKeyText() {
-  return IRON_KEY_BY_RANK.map((x) => (x.from === x.to ? "hạng " + x.from : "hạng " + x.from + "-" + x.to) + ": " + x.amount).join(", ");
+  return IRON_KEY_BY_RANK.map((x) => (x.amount <= 0 ? "hạng " + x.from + " trở đi" : (x.from === x.to ? "hạng " + x.from : "hạng " + x.from + "-" + x.to)) + ": " + x.amount).join(", ");
 }
 
 async function dailyMail(state, whenSecArg) {

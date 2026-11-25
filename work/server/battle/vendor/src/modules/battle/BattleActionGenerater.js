@@ -2465,16 +2465,16 @@ var BattleActionGenerater = cc.Class.extend({
             //检查魔免buff
             var mc = (this.magicBuffCounter(actor, target, bm, timepoint, ske.magicDmg)).v;
 
-            if (mc == -1 || mc == -2)
+            if (mc == -1 || mc == -2 || target.hasCcImmune())   // J414
             {
                 ske.buffStatus = 0;
                 ske.isactive = false;
-                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, 2);
+                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, this.ccFx(target, timepoint));
 
                 var bmg = BattleManager.shared();
                 if (bmg.replaydata)
                 {
-                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, 2]);
+                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, this.ccFx(target, timepoint)]);
                 }
 
             } else
@@ -2885,16 +2885,16 @@ var BattleActionGenerater = cc.Class.extend({
             //检查魔免buff
             var mc = (this.magicBuffCounter(actor, target, bm, timepoint, ske.magicDmg)).v;
 
-            if (mc == -1 || mc == -2)
+            if (mc == -1 || mc == -2 || target.hasCcImmune())   // J414
             {
                 ske.buffStatus = 0;
                 ske.isactive = false;
-                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, 2);
+                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, this.ccFx(target, timepoint));
 
                 var bmg = BattleManager.shared();
                 if (bmg.replaydata)
                 {
-                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, 2]);
+                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, this.ccFx(target, timepoint)]);
                 }
 
             } else
@@ -2922,16 +2922,16 @@ var BattleActionGenerater = cc.Class.extend({
             //检查魔免buff
             var mc = (this.magicBuffCounter(actor, target, bm, timepoint, ske.magicDmg)).v;
 
-            if (mc == -1 || mc == -2)
+            if (mc == -1 || mc == -2 || target.hasCcImmune())   // J414
             {
                 ske.buffStatus = 0;
                 ske.isactive = false;
-                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, 2);
+                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, this.ccFx(target, timepoint));
 
                 var bmg = BattleManager.shared();
                 if (bmg.replaydata)
                 {
-                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, 2]);
+                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, this.ccFx(target, timepoint)]);
                 }
 
             } else
@@ -3153,16 +3153,16 @@ var BattleActionGenerater = cc.Class.extend({
             //检查魔免buff
             var mc = (this.magicBuffCounter(actor, target, bm, timepoint, ske.magicDmg)).v;
 
-            if (mc == -1 || mc == -2)
+            if (mc == -1 || mc == -2 || target.hasCcImmune())   // J414
             {
                 ske.buffStatus = 0;
                 ske.isactive = false;
-                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, 2);
+                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, this.ccFx(target, timepoint));
 
                 var bmg = BattleManager.shared();
                 if (bmg.replaydata)
                 {
-                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, 2]);
+                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, this.ccFx(target, timepoint)]);
                 }
 
             } else
@@ -3213,15 +3213,15 @@ var BattleActionGenerater = cc.Class.extend({
             //检查魔免buff
             var mc = (this.magicBuffCounter(actor, target, bm, timepoint, ske.magicDmg)).v;
 
-            if (mc == -1 || mc == -2)
+            if (mc == -1 || mc == -2 || target.hasCcImmune())   // J414
             {
                 ske.buffStatus = 0;
                 ske.isactive = false;
-                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, 2);
+                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, this.ccFx(target, timepoint));
                 var bmg = BattleManager.shared();
                 if (bmg.replaydata)
                 {
-                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, 2]);
+                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, this.ccFx(target, timepoint)]);
                 }
             } else
             {
@@ -3246,15 +3246,15 @@ var BattleActionGenerater = cc.Class.extend({
             //检查魔免buff
             var mc = (this.magicBuffCounter(actor, target, bm, timepoint, ske.magicDmg)).v;
 
-            if (mc == -1 || mc == -2 || target.hasCcGuard())   // J384: Boss Guild miễn kéo
+            if (mc == -1 || mc == -2 || target.hasCcGuard() || target.hasCcImmune())   // J384/J414: miễn kéo
             {
                 ske.buffStatus = 0;
                 ske.isactive = false;
-                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, 2);
+                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, this.ccFx(target, timepoint));
                 var bmg = BattleManager.shared();
                 if (bmg.replaydata)
                 {
-                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, 2]);
+                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, this.ccFx(target, timepoint)]);
                 }
             } else
             {
@@ -3361,15 +3361,15 @@ var BattleActionGenerater = cc.Class.extend({
             //检查魔免buff
             var mc = (this.magicBuffCounter(actor, target, bm, timepoint, ske.magicDmg)).v;
 
-            if (mc == -1 || mc == -2)
+            if (mc == -1 || mc == -2 || target.hasCcImmune())   // J414
             {
                 ske.buffStatus = 0;
                 ske.isactive = false;
-                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, 2);
+                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, this.ccFx(target, timepoint));
                 var bmg = BattleManager.shared();
                 if (bmg.replaydata)
                 {
-                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, 2]);
+                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, this.ccFx(target, timepoint)]);
                 }
             } else
             {
@@ -3479,15 +3479,15 @@ var BattleActionGenerater = cc.Class.extend({
             //检查魔免buff
             var mc = (this.magicBuffCounter(actor, target, bm, timepoint, ske.magicDmg)).v;
 
-            if (mc == -1 || mc == -2)
+            if (mc == -1 || mc == -2 || target.hasCcImmune())   // J414
             {
                 ske.buffStatus = 0;
                 ske.isactive = false;
-                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, 2);
+                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, this.ccFx(target, timepoint));
                 var bmg = BattleManager.shared();
                 if (bmg.replaydata)
                 {
-                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, 2]);
+                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, this.ccFx(target, timepoint)]);
                 }
             } else
             {
@@ -4034,15 +4034,15 @@ var BattleActionGenerater = cc.Class.extend({
             //检查魔免buff
             var mc = (this.magicBuffCounter(actor, target, bm, timepoint, ske.magicDmg)).v;
 
-            if (mc == -1 || mc == -2 || target.hasCcGuard())   // J384: Boss Guild miễn kéo
+            if (mc == -1 || mc == -2 || target.hasCcGuard() || target.hasCcImmune())   // J384/J414: miễn kéo
             {
                 ske.buffStatus = 0;
                 ske.isactive = false;
-                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, 2);
+                EventDispatcher.shared().dispatchEvent(BattleEvent.onImmunityEvent, timepoint, target, this.ccFx(target, timepoint));
                 var bmg = BattleManager.shared();
                 if (bmg.replaydata)
                 {
-                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, 2]);
+                    bmg.replaydata.pushAction(timepoint, BattleEvent.onImmunityEvent, [timepoint, target, this.ccFx(target, timepoint)]);
                 }
             } else
             {
@@ -4882,6 +4882,16 @@ var BattleActionGenerater = cc.Class.extend({
      * @param damage
      * @return -1 魔法免疫 0无相关buff  >0 魔法免伤或魔防增长
      */
+    // J414: mã chữ nổi khi đòn khống chế bị chặn. Không cờ cc_immune ⇒ 2 (cũ). Có cờ ⇒ 21 (MIỄN KHỐNG CHẾ) đúng 1 lần/trận, sau đó 22 (không hiện).
+    ccFx: function(target, timepoint) {
+        if (!target.hasCcImmune()) return 2;
+        if (target.__ccFxT === timepoint) return target.__ccFxV;
+        target.__ccFxT = timepoint;
+        target.__ccFxV = target.__ccTele ? 22 : 21;
+        target.__ccTele = true;
+        return target.__ccFxV;
+    },
+
     magicBuffCounter: function(actor, target, bm, timepoint, damage) {
         if (target.actions.length == 0)
         {

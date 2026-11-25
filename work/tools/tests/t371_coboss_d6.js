@@ -37,7 +37,7 @@ check(first[0].first_win === true && silver(first[0]) > silver(first[1]) && gold
 
 // (6) diff 6 đơn: chìa bạc 10, vàng = reward_gold_base × 6 (k = 1)
 const d6 = CB.rulesOf({ win: true, diff: 6, bossHpPct: 100, rows: rowsOf([500000], () => true) })[0];
-check(silver(d6) === 10 && gold(d6) === Math.round(T("reward_gold_base") * 6), "6) baseCells diff 6 thắng: chìa bạc = 10, vàng = reward_gold_base×6", silver(d6) + "/" + gold(d6));
+check(silver(d6) === 10 && gold(d6) === Math.round(T("reward_gold_base") * T("reward_factor_6")), "6) baseCells diff 6 thắng: chìa bạc = 10, vàng = reward_gold_base×reward_factor_6 (J414)", silver(d6) + "/" + gold(d6));
 
 // (7) BXH: điểm vẫn theo sát thương khi thắng
 check(win5[0].points > win5[1].points && win5[1].points > win5[2].points && win5[2].points > 0, "7) điểm BXH vẫn tăng theo sát thương", win5.slice(0, 3).map((o) => o.points).join("/"));
@@ -63,9 +63,9 @@ for (const d of [4, 5, 6]) {
 }
 check(/Saiken \+ Kokuo \+ Kaguya/.test(CB.lineupName(6, NOW)), "15) tên đội mức 6", CB.lineupName(6, NOW));
 
-// J371 — Chìa vàng (10430) cố định theo mức 0/0/2/3/4/5, như nhau cho mọi người, không nhân hệ số; thua = 0.
+// J371 — Chìa vàng (10430) cố định theo mức 0/0/1/1/2/2 (J414, bảng mới 0/0/1/1/2/2/3/3/4), như nhau cho mọi người, không nhân hệ số; thua = 0.
 const gk = (c) => ((c || []).find((x) => x.item_id === 10430) || {}).amount || 0;
-[0, 0, 2, 3, 4, 5].forEach((want, i) => {
+[0, 0, 1, 1, 2, 2].forEach((want, i) => {
   const o = CB.rulesOf({ win: true, diff: i + 1, bossHpPct: 100, rows: [1, 2, 3, 4, 5].map((p) => ({ pid: p, dmg: 1e5 * p, mode: "reward", winBefore: p > 1, helpNo: 0 })) });
   check(o.every((r) => gk(r.cells) === want), "16) mức " + (i + 1) + ": mỗi người " + want + " chìa vàng (kể cả người thắng lần đầu)", o.map((r) => gk(r.cells)));
 });
