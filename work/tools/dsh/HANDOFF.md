@@ -634,3 +634,5 @@ Chưa gộp: J309 (engine nhanh 24-27%, golden 168/168, chưa review), J305 (b�
 - Server: `update.sh` từ master, `--ack` = số commit server/admin kể từ deployed_rev 5eae92c9 (đều là J408–J414).
 - Thứ tự phát: gói nóng TRƯỚC, server SAU. Sau đó đăng thông báo trong game (trần 5 trận thắng, mức 7+ miễn khống chế).
 - Sau khi phát, đọc log `[coboss] tran` mức 7–9 (sim dốc theo máu: ±8 máu đổi 70%→35%). Chỉnh bằng admin tunables, không cần phát lại.
+- ✅ ĐÃ PHÁT 25/11 (người dùng duyệt): gói nóng vn 1.0.7.116 (434 tệp, rel70 release/1.0.7.116) · server update.sh d9b87126 (--ack 15) · web --web-only từ master · thông báo game #17 (notice tới 02/12) + #18 (marquee tới 28/11). Discord: bài update-2511 + build-ninja (J416) chờ người dùng chạy post_content.py bằng token.
+- Theo dõi: log [coboss] tran mức 6–9 (mục tiêu phòng top 67/45/27/10%) + `coboss_rwin` trần 5; lệch ⇒ chỉnh tunables bằng admin.
