@@ -692,18 +692,22 @@ var PartnerMain = BaseLayer.extend({
 
         var _this = this;
         EventDispatcher.shared().addListener(EventConst.updateHero, function() {
+            // J426: màn Ninja cũ (đã bị engine giải phóng mà listener chưa gỡ) ⇒ bỏ qua, không đụng node chết.
+            if (!NumUnit.nodeAlive(_this.bg)) return;
             if (_this._hero.link)
                  _this._hero = _this._hero.link.getUnzipObj();
             else
                 _this._hero = _this._hero.getUnzipObj();
             //_this._hero = _this._hero.link.getUnzipObj();
-            quality_name.removeFromParent();
+            NumUnit.safeRemove(quality_name);
             quality_name = NumUnit.initImage(quality_floor.x, quality_floor.y, "#ninja_level_" + _this._hero.quality.quality + ".png", _this.bg, 1);
             txt_power.setString(_this._hero.getPower());
             _this.updateExp();
 
-        if(_this.bamenImage != null) _this.bamenImage.removeFromParent()
-        if(_this._hero.bagate_level > 0)
+        // J426: icon Bát Môn cũ có thể đã bị native giải phóng (iOS/Android "Invalid Native Object" ở đây) ⇒
+        // xoá an toàn + luôn gán null, không bao giờ xoá lại object đã chết.
+        NumUnit.safeRemove(_this.bamenImage); _this.bamenImage = null;
+        if(_this._hero.bagate_level > 0 && NumUnit.nodeAlive(_this._friendBtn))
             _this.bamenImage = NumUnit.initImage(_this._friendBtn.width/2, 10, NumUnit.getBamenSprite(_this._hero.bagate_level), _this._friendBtn);
         }, Delgate.delgate_PartnerMain);
     },

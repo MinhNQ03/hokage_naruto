@@ -1719,6 +1719,20 @@ NumUnit.getLevelPartStr = function(lv)
         return level + "~" + (level + 9)
 };
 
+// J426: node native còn sống? (web/không có isObjectValid ⇒ chỉ cần khác null). Dùng trước khi đụng node giữ lâu.
+NumUnit.nodeAlive = function (node) {
+    if (!node) return false;
+    if (cc.sys && cc.sys.isNative && cc.sys.isObjectValid) {
+        try { return !!cc.sys.isObjectValid(node); } catch (e) { return false; }
+    }
+    return true;
+};
+// J426: xoá node an toàn — node đã bị giải phóng/đã gỡ thì bỏ qua, không ném lỗi.
+NumUnit.safeRemove = function (node, cleanup) {
+    if (!NumUnit.nodeAlive(node)) return false;
+    try { node.removeFromParent(cleanup !== false); return true; } catch (e) { return false; }
+};
+
 NumUnit.getBamenSprite = function(lv){
     var index = Math.ceil(lv/25)
     var sprite = "#bamen_icon_"+index+".png"

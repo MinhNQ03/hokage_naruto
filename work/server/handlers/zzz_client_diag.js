@@ -30,8 +30,13 @@ module.exports = {
         let p = params;
         if (Array.isArray(p)) p = (p.length === 1 && p[0] && typeof p[0] === "object") ? p[0] : {};
         if (!p || typeof p !== "object") p = {};
-        if (Array.isArray(p.errs)) p.errs = p.errs.slice(0, 3).map((s) => String(s).slice(0, 120));
-        console.log("[diag] " + JSON.stringify(Object.assign({ pid: pid }, p)).slice(0, 800));
+        // J426: bỏ tiền tố đường dẫn máy (iOS ~110 ký tự) TRƯỚC khi cắt — trước đây cắt 120 ký tự làm mất
+        // luôn "File.js:dòng:cột", không biết lỗi ở đâu. Áp cho cả client cũ.
+        const strip = (s) => String(s).replace(/\/var\/mobile\/Containers\/Data\/Application\/[^/]+\/Documents\//g, "")
+          .replace(/\/data\/user\/0\/[^/]+\/files\//g, "").replace(/https?:\/\/[^/\s]+\//g, "");
+        if (Array.isArray(p.errs)) p.errs = p.errs.slice(0, 8).map((s) => strip(s).slice(0, 240));
+        if (p.msg != null) p.msg = strip(p.msg).slice(0, 300);
+        console.log("[diag] " + JSON.stringify(Object.assign({ pid: pid }, p)).slice(0, 2400));
       }
     } catch (e) { /* chẩn đoán không bao giờ được làm hỏng lệnh của người chơi */ }
     return {};
