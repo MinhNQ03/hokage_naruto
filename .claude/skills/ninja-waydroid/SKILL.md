@@ -57,6 +57,7 @@ chạy mock bằng server master + PUBLIC_HOST mặc định 192.168.240.1 và i
    (23/11: trận thoát sớm vẫn ok — nay wd_check báo TRẬN_THOÁT_SỚM). Báo cáo cổng ghi HEAD = commit build; commit
    báo cáo SAU khi make.js build xong (commit trước ⇒ HEAD lệch ⇒ cổng từ chối).
 9. Cổng phát gói nóng: `make.js --version X` đòi `work/tools/reports/native/X.md` (HEAD đúng, PASS, không FAIL).
+10. "adb không thấy máy Waydroid" ⇒ KHÔNG chạy lại mù: `adb devices` + `waydroid status`. Thấy `offline`/trống mà Container RUNNING ⇒ `adb disconnect IP:5555; adb connect IP:5555`. (28/11: wd_check chỉ connect 1 lần lúc Android còn boot, `wait-for-device` không nối lại TCP ⇒ hụt 3 lần liền; đã vá vòng nối lại J426b.)
 
 ## Khi giao agent
 Prompt phải có: worktree + HEAD, đúng các bước bấm + toạ độ ở trên, trạng thái DB cần ghi, "chỉ dùng wd_check/

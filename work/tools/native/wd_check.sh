@@ -56,9 +56,20 @@ if ! waydroid status 2>/dev/null | grep -q "Session:.*RUNNING"; then
   for _i in $(seq 1 30); do waydroid status 2>/dev/null | grep -q "Session:.*RUNNING" && break; sleep 3; done
 fi
 waydroid status 2>/dev/null | grep -q "Session:.*RUNNING" || { say "KHÔNG bật được session Waydroid"; exit 2; }
-_wip=$(waydroid status 2>/dev/null | sed -n 's/^IP address:[[:space:]]*\([0-9.]*\).*/\1/p')
-$ADB devices 2>/dev/null | grep -q "device$" || { [ -n "$_wip" ] && timeout 20 $ADB connect "$_wip:5555" >/dev/null 2>&1; }
-timeout 90 $ADB wait-for-device 2>/dev/null || { say "adb không thấy máy Waydroid sau 90s"; exit 2; }
+# J426b: adb qua TCP KHÔNG tự nối lại — `wait-for-device` chờ suông nếu lần connect đầu (Android còn đang boot) hụt,
+# hoặc còn bám kết nối "offline" cũ (container từng FROZEN). Lặp: đọc lại IP, ngắt kết nối offline, connect lại, ≤150 s.
+_ok=0
+for _i in $(seq 1 50); do
+  $ADB devices 2>/dev/null | grep -q "[[:space:]]device$" && { _ok=1; break; }
+  _wip=$(waydroid status 2>/dev/null | sed -n 's/^IP address:[[:space:]]*\([0-9.]*\).*/\1/p')
+  if [ -n "$_wip" ]; then
+    $ADB devices 2>/dev/null | grep -q "^$_wip:5555[[:space:]]*\(offline\|unauthorized\)" && $ADB disconnect "$_wip:5555" >/dev/null 2>&1
+    timeout 5 $ADB connect "$_wip:5555" >/dev/null 2>&1
+  fi
+  sleep 3
+done
+[ "$_ok" = 1 ] || { say "adb không thấy máy Waydroid sau 150s (IP=${_wip:-?}; xem /tmp/claude-1001/wd_session.log)"; exit 2; }
+say "adb nối máy Waydroid sau ~$((_i*3))s"
 export PGDATABASE=ninja_test PGOPTIONS="-c search_path=$SCHEMA,public" GAME_TEST_SCHEMA=$SCHEMA
 nodedb(){ ( cd "$W/server" && node -e "const cfg=require('./db/config.js');const q=(s,a)=>cfg.pool.query(s,a).then(r=>r.rows);(async()=>{$1;process.exit(0)})().catch(e=>{console.error(e.message);process.exit(9)})" ); }
 
