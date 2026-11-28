@@ -408,3 +408,7 @@ J338: làm mới Tháp Vô Cực/Tháp Mở rộng 1 lượt/THÁNG theo `reset_
 - J430 (28/11) Huyết Nguyệt: trạng thái "result" không còn chặn cả phòng (wake: sẵn sàng/đổi đội/vào phòng mở phòng; prod 27/11 pid 32 bị chặn sẵn sàng); khoá xem chỉ khi còn người watching, hết hạn ⇒ sweep mở; mời bang mở quyền vào phòng đóng (guildLink) + lời mời riêng; nút "TỰ SẴN SÀNG" (CoBossAutoReady, misc.coboss.autoReady). t430 21/21.
 - J429b/J430 ĐÃ PHÁT 28/11 22:50: hotfix 1.0.7.123 (CoBossHub nút Tự sẵn sàng + Game.js điền 6 chuỗi vn.json rỗng — nút 'Xem' Tiệm Boruto/Đá) + server ab08957b (J429 Tiệm Boruto, J430). Waydroid: tạo phòng, tự sẵn sàng, đổi rương Boruto PASS.
 - J425b/c (28/11) Cây Thông chốt lần 2 + tưới giúp cùng bang + Cây Làng + khung 909/910 + tự nhận cuối mùa + quà BXH thư; t425 82/82. CHƯA PHÁT, chờ ảnh Gemini (GEMINI_CAY_THONG.md).
+- J425d (29/11) Cây Thông — GIAO DIỆN + SỬA LỖI KINH TẾ, CHƯA PHÁT. Sửa bể quà tưới ra KC (type 4/10 → 3/5 theo grantActive; t425 chặn bằng grant thật).
+  Ảnh: tree_slice.py (gỡ ✦ Gemini, 91 ảnh res/xmas/tree), khung động 909/910 (frame909.py, lb_fx nạp lười). Màn XmasTree.js (tab thứ 7 Hub, tree_red chấm đỏ,
+  ẩn Hub + trả texture khi đóng, nhãn Vé "+N quà chờ"). Test: t425 86/86, t286 31, t287 33, t366/t410/t411/t412 xanh; Chrome j425d_tree 37/37;
+  Waydroid wd_check --hotfix --preset tree rc=0 (ảnh tools/reports/wd/261129_003031, đã soát 15 bước). Phát: server (update.sh) TRƯỚC rồi gói nóng; bật bằng tunable xmas_tree.enabled=1.
