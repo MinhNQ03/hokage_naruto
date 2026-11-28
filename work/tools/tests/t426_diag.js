@@ -56,4 +56,23 @@ ok(cw.NumUnit.nodeAlive(live) === true, "web: node khác null coi là sống");
 const pm = fs.readFileSync(W + "/client/src/modules/ninjas/PartnerMain.js", "utf8");
 ok(!/bamenImage\.removeFromParent/.test(pm) && /NumUnit\.safeRemove\(_this\.bamenImage\); _this\.bamenImage = null;/.test(pm), "PartnerMain bamen xoá an toàn + gán null");
 ok(/if \(!NumUnit\.nodeAlive\(_this\.bg\)\) return;/.test(pm), "PartnerMain bỏ qua màn cũ đã chết");
+// 5) J427: lỗi lúc đăng nhập (LoginHeal.fail có err) ⇒ gói gửi lên có key=login-pre + câu lỗi + File.js:dòng.
+{
+  const am = fs.readFileSync(W + "/client/src/AssetsManager.js", "utf8");
+  const a = am.indexOf("var LoginHeal = {"), b = am.indexOf("\n};\n", a) + 3;
+  const ctx = mkCtx(true, () => true); const store = {}; const sent = [];
+  ctx.cc.sys.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+  ctx.Netty = { shared: () => ({ isConnected: () => true, sendPackage: (c, p) => sent.push([c, p]) }) };
+  vm.runInContext(am.slice(a, b), ctx);
+  const err = new TypeError("Cannot read properties of undefined (reading 'quality')");
+  err.stack = "LoginLogic/<@" + IOS + "src/modules/login/LoginLogic.js:470:21\nEventDispatcher<.dispatchEvent@" + IOS + "src/utils/EventDispatcher.js:184:21";
+  vm.runInContext("LoginHeal.fail('GetHeros-rest x', false, ERR)", Object.assign(ctx, { ERR: err }));
+  const pk = sent.length && sent[0][1];
+  ok(sent.length === 1 && sent[0][0] === "ClientDiag", "LoginHeal gửi ClientDiag ngay khi đang nối");
+  ok(pk && pk.errs[0] === "key=login-pre" && /GetHeros-rest/.test(pk.errs[1]), "gói có key=login-pre + tên bước");
+  ok(pk && /reading 'quality'/.test(pk.msg) && pk.errs.some((l) => /LoginLogic\.js:470:21/.test(l)) && !pk.errs.some((l) => /var\/mobile/.test(l)), "gói có câu lỗi + LoginLogic.js:dòng:cột, bỏ đường dẫn máy");
+  ok(pk && pk.hf === "1.0.7.122", "gói có phiên bản gói nóng");
+  const ll = fs.readFileSync(W + "/client/src/modules/login/LoginLogic.js", "utf8");
+  ok((ll.match(/LoginHeal\.fail\("GetHeros-[a-z]+ [^;]*, false, (eh|eu|et|eb|badHerosErr)\)/g) || []).length === 4, "4 chỗ bắt lỗi GetHeros đều truyền đối tượng lỗi (có stack)");
+}
 console.log(`t426: ${pass} PASS / ${fail} FAIL`); process.exit(fail ? 1 : 0);

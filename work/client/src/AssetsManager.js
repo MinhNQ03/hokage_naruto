@@ -269,11 +269,19 @@ var LoginHeal = {
     },
     count: function() { var n = parseInt(LoginHeal.get(LoginHeal.KEY_N), 10); return isNaN(n) ? 0 : n; },
     // Lỗi trong lượt đăng nhập. req=true ⇒ bằng chứng code trên máy cũ (ninja thiếu config) ⇒ chữa ngay lần mở sau.
-    fail: function(msg, req) {
-        try { cc.log("[LoginHeal] " + msg); } catch (e0) {}
+    // J427: err (đối tượng lỗi, tuỳ chọn) ⇒ gửi kèm câu lỗi + 5 dòng stack đã bỏ đường dẫn máy (biết File.js:dòng).
+    fail: function(msg, req, err) {
+        try { cc.log("[LoginHeal] " + msg + (err && err.stack ? "\n" + err.stack : "")); } catch (e0) {}
         var pk = { k: "lerr", errs: ["key=login" + (LoginHeal.inGame ? "" : "-pre"), String(msg).slice(0, 200)], late: 1,
             ver: (cc.sys && cc.sys.os) + " " + (cc.sys && cc.sys.osVersion) };
         try { var st = HotfixFS.readJson(hotfixWritableRoot() + "hf_vn/project.manifest"); if (st && st.version) pk.hf = st.version; } catch (e1) {}
+        try {
+            if (err && typeof EventDispatcher !== "undefined" && EventDispatcher.diagPack) {
+                var d = EventDispatcher.diagPack("login", err);
+                pk.msg = d.msg; pk.errs = pk.errs.concat(d.errs.slice(1, 6));
+                if (d.sc) pk.sc = d.sc; if (d.uid) pk.uid = d.uid;
+            }
+        } catch (e2) {}
         LoginHeal.set(LoginHeal.KEY_D, JSON.stringify(pk));
         if (req || /nocfg/.test(String(msg))) LoginHeal.set(LoginHeal.KEY_REQ, 1);
         if (!LoginHeal.inGame && !LoginHeal._counted) { LoginHeal._counted = 1; LoginHeal.set(LoginHeal.KEY_N, LoginHeal.count() + 1); }

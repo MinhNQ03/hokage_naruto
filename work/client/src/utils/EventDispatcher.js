@@ -305,7 +305,7 @@ EventDispatcher.reportListenerError = function (key, e) {
     // J425: lỗi TRONG lượt đăng nhập (chưa vào làng) ⇒ lưu chẩn đoán vào máy + đếm cho tự chữa gói nóng.
     try {
         if (typeof LoginHeal !== "undefined" && !LoginHeal.inGame)
-            LoginHeal.fail(key + " " + String((e && (e.stack || e.message)) || e).split("\n").slice(0, 3).join(" | "));
+            LoginHeal.fail(key + " " + String((e && e.message) || e).slice(0, 150), false, e);
     } catch (errH) {}
     // Gửi stack lên server (ClientDiag, 1 lần/30 s/khoá) để đọc trên VPS: máy thật lỗi mà log máy không đọc được.
     try {

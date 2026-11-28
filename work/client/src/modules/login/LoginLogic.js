@@ -423,7 +423,7 @@ LoginLogic.initPlayerStart = function() {
         // J425: MỘT ninja lỗi (máy thiếu config ninja mới / gói nóng trên máy hỏng) KHÔNG được chặn cả lượt
         // đăng nhập (28/11 apk01test iOS kẹt "Có lỗi khi hiển thị dữ liệu" sau GetHeros, phải gỡ app).
         // Bỏ qua ninja đó, ghi lại để gửi chẩn đoán + kích hoạt tự chữa gói nóng (LoginHeal).
-        var badHeros = [];
+        var badHeros = [], badHerosErr = null;
         for (var id in data.data.heros)
         {
             try {
@@ -435,10 +435,11 @@ LoginLogic.initPlayerStart = function() {
                 hero.idle = data.data.heros[id].status;
                 gamePlayer.getHeros.push(hero);
             } catch (eh) {
+                if (!badHerosErr) badHerosErr = eh;
                 badHeros.push(id + ":" + String((eh && eh.message) || eh).slice(0, 60));
             }
         }
-        if (badHeros.length && typeof LoginHeal !== "undefined") LoginHeal.fail("GetHeros-skip " + badHeros.slice(0, 6).join(","));
+        if (badHeros.length && typeof LoginHeal !== "undefined") LoginHeal.fail("GetHeros-skip " + badHeros.slice(0, 6).join(","), false, badHerosErr);
         // J427: phần còn lại (ninja chưa có + sắp xếp) cũng không được chặn đăng nhập — lỗi thì ghi + vẫn đi tiếp.
         try {
         // 未得hero
@@ -480,10 +481,10 @@ LoginLogic.initPlayerStart = function() {
                 }
             }
         });
-        } catch (eu) { if (typeof LoginHeal !== "undefined") LoginHeal.fail("GetHeros-rest " + ((eu && eu.message) || eu)); }
+        } catch (eu) { if (typeof LoginHeal !== "undefined") LoginHeal.fail("GetHeros-rest " + ((eu && eu.message) || eu), false, eu); }
 
-        try { gamePlayer.updatePlayerHeroTactics(); } catch (et) { if (typeof LoginHeal !== "undefined") LoginHeal.fail("GetHeros-tactics " + ((et && et.message) || et)); } //初始化英雄秘籍技能
-        try { gamePlayer.init_bu_getHeros(); } catch (eb) { if (typeof LoginHeal !== "undefined") LoginHeal.fail("GetHeros-bu " + ((eb && eb.message) || eb)); }
+        try { gamePlayer.updatePlayerHeroTactics(); } catch (et) { if (typeof LoginHeal !== "undefined") LoginHeal.fail("GetHeros-tactics " + ((et && et.message) || et), false, et); } //初始化英雄秘籍技能
+        try { gamePlayer.init_bu_getHeros(); } catch (eb) { if (typeof LoginHeal !== "undefined") LoginHeal.fail("GetHeros-bu " + ((eb && eb.message) || eb), false, eb); }
 
         Netty.shared().sendPackage(SVRCMD.BeastInfo, []);
     }, this);
