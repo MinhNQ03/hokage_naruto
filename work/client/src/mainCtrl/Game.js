@@ -357,6 +357,65 @@ Game.onLoopError = function(e, streak) {
     setTimeout(function() { window.location.reload(); }, 1500);   // chờ ClientDiag kịp gửi
 };
 if (!cc.sys.isNative && cc.game) cc.game.onLoopError = Game.onLoopError;
+
+// J424b: [NATIVE+WEB] HỘP ĐEN HIỆU NĂNG — người chơi báo "lag/giật/đơ" ở nhiều chỗ (đổi hero, cướp cứ điểm,
+// ghép) mà không có số liệu máy thật. Đo khoảng cách khung bằng Date.now() (không cần performance, chạy cả JSB).
+// Khi có chuỗi khung giật, gửi ClientDiag {k:"slow", scene, cmd (thao tác gần nhất), n, worst, ms, native, ver}
+// — server [diag] ghi log, đọc trên VPS. Cực nhẹ (1 Date.now + vài so sánh/khung), tiết lưu 1 lần/30 s, không
+// bao giờ ném lỗi ⇒ không ảnh hưởng game. Đọc log: grep '"k":"slow"'.
+Game.perf = {
+    last: 0, winStart: 0, sentAt: 0, slowN: 0, slowMs: 0, worst: 0,
+    lastCmd: "", lastCmdAt: 0, wrapped: 0,
+    SLOW: 80,        // ms — khung > 80 ms coi là giật (bình thường ~16 ms @60fps)
+    REPORT_N: 3,     // >= 3 khung giật trong cửa sổ WIN ⇒ đáng báo
+    WIN: 2000,       // ms cửa sổ gộp
+    _wrap: function() {
+        var P = Game.perf;
+        try {
+            var n = (typeof Netty !== "undefined" && Netty && Netty.shared) ? Netty.shared() : null;
+            if (!n || !n.sendPackage) return;            // Netty chưa sẵn ⇒ thử lại khung sau
+            P.wrapped = 1;
+            var raw = n.sendPackage;
+            n.sendPackage = function(name) {
+                try { if (name && name !== "ClientDiag") { P.lastCmd = String(name).slice(0, 32); P.lastCmdAt = Date.now(); } } catch (e) {}
+                return raw.apply(this, arguments);
+            };
+        } catch (e) { P.wrapped = 1; }                   // lỗi ⇒ thôi, không thử lại vô tận
+    },
+    tick: function() {
+        var P = Game.perf, now = Date.now();
+        if (!P.wrapped) P._wrap();
+        if (!P.last) { P.last = now; P.winStart = now; return; }
+        var d = now - P.last; P.last = now;
+        if (d > P.SLOW) { P.slowN++; P.slowMs += d; if (d > P.worst) P.worst = d; }
+        if (now - P.winStart >= P.WIN) {
+            if (P.slowN >= P.REPORT_N && now - P.sentAt > 30000) { P.sentAt = now; P._send(); }
+            P.slowN = 0; P.slowMs = 0; P.worst = 0; P.winStart = now;
+        }
+    },
+    _send: function() {
+        try {
+            if (typeof Netty === "undefined" || !Netty || !Netty.shared) return;
+            var P = Game.perf, scene = cc.director.getRunningScene();
+            Netty.shared().sendPackage("ClientDiag", {
+                k: "slow",
+                scene: (scene && scene.__className) || "",
+                cmd: P.lastCmd, cmdAgo: Date.now() - (P.lastCmdAt || Date.now()),
+                n: P.slowN, worst: P.worst | 0, ms: P.slowMs | 0,
+                native: cc.sys.isNative ? 1 : 0,
+                ver: (cc.sys && cc.sys.os) + " " + ((cc.game && cc.game.config && cc.game.config.version) || (cc.sys && cc.sys.browserType))
+            });
+        } catch (e) {}
+    },
+    start: function() {
+        try {
+            if (Game.perf._on) return; Game.perf._on = 1;
+            cc.director.getScheduler().schedule(Game.perf.tick, Game.perf, 0, cc.REPEAT_FOREVER, 0, false);
+        } catch (e) { try { cc.log("J424b perf start lỗi: " + e); } catch (e1) {} }
+    }
+};
+try { Game.perf.start(); } catch (e) {}
+
 Game.bgTickStart = function() {
     if (cc.sys.isNative) return; // J367: chỉ web
     if (Game._bgActive) return;

@@ -205,6 +205,12 @@ Loading.loadingScene = cc.Scene.extend({
         cc.loader.load(self.resources, function(result, count) {
             self._count = count;
         }, function() {
+            // J424: còn ở màn Loading ⇒ tạo lại atlas model lớn ở RGBA4444 trước khi vào trận (chỉ native)
+            if (cc.sys.isNative && typeof DragonBonesNode !== "undefined" && DragonBonesNode.lowMem) {
+                for (var i = 0; i < res.length; i++) {
+                    if (typeof res[i] === "string" && /res\/character\/texture_[^\/]*\.png$/.test(res[i])) DragonBonesNode.lowMem(res[i]);
+                }
+            }
             self.cb();
         });
         self.schedule(self._updatePercent);

@@ -131,6 +131,7 @@ DragonBonesNode.create = function(skeletonFile, textureFile, dragonBonesName, ar
     try { if (typeof SeasonFx !== "undefined") textureFile = SeasonFx.atlasFor(textureFile); } catch (e0) { /* giữ gốc */ }
     if (cc.sys.isNative)
     {
+        DragonBonesNode.lowMem(textureFile.replace(/\.json$/, ".png"));   // J424: atlas ≥2048 ⇒ RGBA4444 trước khi factory dùng
         var factory = dgb.Cocos2dxFactory.getInstance();
         var node = factory.buildArmature(skeletonFile, textureFile, dragonBonesName, "", dragonBonesName);
         if (node)
@@ -167,6 +168,36 @@ DragonBonesNode.create = function(skeletonFile, textureFile, dragonBonesName, ar
     };
 })();
 
+
+// J424: [NATIVE] Atlas model lớn (≥2048 px, vd 5 model quái tháp mở rộng 2050² = 16 MB RGBA8888 mỗi con) làm
+// trận nạp ~93 MB texture ⇒ iOS giật (đo J424b: draw call bằng nhau, chỉ khác bộ nhớ texture). Tạo lại đúng các
+// atlas đó ở RGBA4444 (8 MB): giữ nguyên kích thước, toạ độ, model, đội quái — chỉ giảm bộ nhớ.
+// An toàn: chỉ native; chỉ thay khi chưa ai dùng texture (vừa tạo, hoặc cache giữ 1 ref); thiếu API ⇒ bỏ qua.
+DragonBonesNode.lowMem = function (png) {
+    if (!cc.sys.isNative || !png) return;
+    var L = DragonBonesNode._lowMem || (DragonBonesNode._lowMem = { done: {}, n: 0 });
+    if (L.done[png]) return;
+    try {
+        var T = cc.Texture2D, F = T.PIXEL_FORMAT_RGBA4444;
+        if (typeof T.setDefaultAlphaPixelFormat !== "function" || typeof T.getDefaultAlphaPixelFormat !== "function" || F === undefined) {
+            if (!L.warned) { L.warned = 1; cc.log("J424 lowMem: không có API pixel format ⇒ bỏ qua"); }
+            L.done[png] = 1;
+            return;
+        }
+        var tc = cc.textureCache, t = tc.getTextureForKey(png), fresh = !t;
+        if (!t) t = tc.addImage(png);
+        if (!t) return;
+        L.done[png] = 1;
+        var w = t.getPixelsWide(), h = t.getPixelsHigh();
+        if (w < 2048 && h < 2048) return;
+        if (!fresh && !(t.getReferenceCount && t.getReferenceCount() <= 1)) return;   // đang có sprite dùng ⇒ không tạo bản thứ 2
+        var old = T.getDefaultAlphaPixelFormat();
+        T.setDefaultAlphaPixelFormat(F);
+        try { tc.removeTextureForKey(png); tc.addImage(png); } finally { T.setDefaultAlphaPixelFormat(old); }
+        L.n++;
+        cc.log("J424 lowMem: " + png + " " + w + "x" + h + " -> RGBA4444 (#" + L.n + ")");
+    } catch (e) { cc.log("J424 lowMem lỗi: " + e); }
+};
 
 // J405: [WEB] Dọn ảnh model nhân vật. Mỗi model (res/character/texture_*.png, ~2048² ⇒ ~16 MB khi giải nén) nạp qua
 // cc.textureCache.addImage và engine web GIỮ MÃI (cả ảnh giải nén lẫn texture GPU) ⇒ chơi ~20 phút nhiều trận
