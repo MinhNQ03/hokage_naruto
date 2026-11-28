@@ -20,7 +20,11 @@ const st = () => S.getState();
 const tree = () => st().misc.xmasTree;
 const itemOf = (id) => Number(S.items[id]) || 0;
 
+const COMM = require(path.join(__dirname, "../../server/xmas_comm"));
+const commDB = {};   // kho server_state giả trong RAM (không DB)
+COMM._reset({ async load(sid) { return commDB[sid] || {}; }, async save(sid, d) { commDB[sid] = JSON.parse(JSON.stringify(d)); } });
 (async () => {
+  await COMM.ensureLoaded(1);
   S.attr.gold = 1e6; S.attr.stone = 1e5; S.attr.team_lv = 60;
   delete S.misc.xmasTree;
   await setTune({});
@@ -164,11 +168,77 @@ const itemOf = (id) => Number(S.items[id]) || 0;
   const D = require(path.join(__dirname, "../../server/data/xmas_tree_2026.json"));
   check(!Object.values(D.gift_pool).some((pl) => pl.some((e) => e.type === 3)), "bể quà không còn type 3 (vàng = type 4)");
   check(!Object.values(D.gift_pool).some((pl) => pl.some((e) => e.todo)), "bể quà hết ô TODO");
+  // side_effects.advance: tiêu Thể lực (spSpent do index.js tính) ⇒ cộng dayCounts.sp_spent (nguồn stamina của cây)
+  const SIDE = require(path.join(__dirname, "../../server/side_effects"));
+  const spB = Number((st().misc.dayCounts || {}).sp_spent) || 0;
+  SIDE.advance({ cmd: "XmasTreeInfo", params: [], spSpent: 12 });
+  const spA = Number((st().misc.dayCounts || {}).sp_spent) || 0;
+  check(spA === 12 || spA - spB === 12, "side_effects: tiêu 12 Thể lực ⇒ dayCounts.sp_spent +12", spB + "→" + spA);
+  // ---- Tưới giúp cùng bang ----
+  const G = require(path.join(__dirname, "../../server/guild_store"));
+  const meId = st().player.id;
+  const realEntry = G.entryOf;
+  const fakeGuild = { id: 77, members: { [meId]: { name: "Tôi", level: 60 }, 5001: { name: "Bạn A", level: 50 }, 5002: { name: "Acc phụ", level: 12 } } };
+  G.entryOf = (pid) => (fakeGuild.members[pid] ? { guild: fakeGuild, member: fakeGuild.members[pid] } : null);
+  const d0 = require(path.join(__dirname, "../../server/xmas")).gameDay();
+  const hv = TREE.helpView(st());
+  check(hv.guild === 77 && hv.list.length === 2 && hv.list.find((q) => q.pid === 5002).ok === false, "danh sách tưới giúp = thành viên cùng bang trừ mình; cấp <30 đánh dấu không giúp được");
+  TREE.sync(st());   // Thể lực 12 SP vừa ghi ⇒ +2 (stamina) trước, để đo riêng phần tưới giúp
+  const wH = x0.water, aH = x0.active;
+  r = TREE.help(st(), 5001);
+  check(!r.err && x0.water === wH + 1 && x0.active === aH + 1 && COMM.total("help:5001:" + d0) === 1, "tưới giúp Bạn A: mình +1 (vào BXH), Bạn A được ghi +1 ở kho chung (offline vẫn nhận)", JSON.stringify({ r, w: x0.water - wH, a: x0.active - aH, c: COMM.total("help:5001:" + d0) }));
+  check(/đã tưới giúp/.test(TREE.help(st(), 5001).err || ""), "cùng người lần 2 trong ngày ⇒ lỗi");
+  check(/cấp 30/.test(TREE.help(st(), 5002).err || ""), "thành viên cấp 12 ⇒ không tưới giúp được");
+  check(/CÙNG bang/.test(TREE.help(st(), 9999).err || ""), "người ngoài bang ⇒ lỗi");
+  check(/khác/.test(TREE.help(st(), meId).err || ""), "tự tưới giúp mình ⇒ lỗi");
+  // mình được tưới giúp 2 lượt (người khác ghi vào kho chung) ⇒ sync cộng 'helped'
+  COMM.add("help:" + meId + ":" + d0, 2);
+  const wR = x0.water; TREE.sync(st());
+  check(x0.water === wR + 2 && x0.earnedDay.n.helped === 2, "được tưới giúp 2 lượt ⇒ +2 khi mở cây (helped)");
+  TREE.sync(st());
+  check(x0.water === wR + 2, "được tưới giúp: sync lại không cộng đôi");
+  G.entryOf = realEntry;
+  check(/bang/.test(TREE.help(st(), 5001).err || ""), "không có bang ⇒ báo vào bang để tưới giúp");
+  // ---- Cây Làng ----
+  const VD = D.village.milestones;
+  check(!!TREE.claimMilestone(st(), 1, null, "village").err === (COMM.total("tree") < VD[0].target), "Cây Làng mốc 1: chặn khi server chưa đủ");
+  COMM.add("tree", VD[1].target);
+  x0.active = 100;
+  check(/ít nhất 200/.test(TREE.claimMilestone(st(), 1, null, "village").err || ""), "server đủ nhưng mình góp <200 Nước hoạt động ⇒ chặn (chống ăn theo)");
+  x0.active = 250; const tat0 = itemOf(10190);
+  r = TREE.claimMilestone(st(), 1, null, "village");
+  check(!r.err && itemOf(10190) - tat0 === 60, "góp đủ 250 ⇒ nhận Cây Làng mốc 1 (Tất x60)");
+  check(!!TREE.claimMilestone(st(), 1, null, "village").err, "Cây Làng mốc 1 nhận lại ⇒ lỗi");
+  COMM.add("tree", VD[2].target);
+  check(/600/.test(TREE.claimMilestone(st(), 3, null, "village").err || ""), "server đủ mốc 3 nhưng mình mới 250 ⇒ cần 600 Nước hoạt động");
+  check(!!TREE.claimMilestone(st(), 9, null, "village").err, "mốc Cây Làng không tồn tại ⇒ lỗi");
+  const iv = TREE.info(st()).village;
+  check(iv.milestones.length === 5 && iv.milestones[0].claimed && iv.milestones[1].can, "info.village: mốc 1 đã nhận, mốc 2 nhận được");
+  // ---- Khung động mốc 30 ----
+  x0.xp = TREE.cum(30); delete x0.claimed.ms[30]; st().misc.framesOwned = [];
+  r = TREE.claimMilestone(st(), 30);
+  check(!r.err && r.frame === 909 && st().misc.framesOwned.includes(909), "mốc 30 ⇒ Tất x60 + khung động 909 Đèn Thông (framesOwned)");
+  // 909/910 đăng ký lb_ids CÙNG LÚC với client LbReward.CFG khi có ảnh (t286 đòi 2 bảng khớp) — giờ chỉ cấp quyền sở hữu.
   // Cuối mùa: tự tưới Nước tồn
   x0.water = 35; x0.flushed = 0;
+  x0.xp = TREE.cum(60) - 30;                 // tưới 3 lượt cuối ⇒ chạm cấp 60
+  x0.claimed.ms = { 5: 1 }; x0.claimed.pass = {}; x0.pass = 1; x0.active = 700;
+  COMM.add("tree", 30000);
+  st().misc.framesOwned = [];
+  const mailed = [], framed = [];
+  TREE.deps.topActive = async () => [{ pid: 7001, name: "A", active: 900 }, { pid: meId, name: "Tôi", active: 700 }, { pid: 7003, name: "C", active: 650 }];
+  TREE.deps.mail = async (pid, intro, rows) => { mailed.push({ pid, intro, rows }); };
+  TREE.deps.frame = async (pid, id) => { framed.push([pid, id]); };
   at(2027, 1, 4, 12);
   TREE.info(st());
   check(x0.water === 5 && x0.flushed === 1, "hết mùa: tự tưới 3 lượt, còn 5 Nước lẻ, flushed=1");
+  check(TREE.level(x0.xp) === 60 && x0.claimed.ms[60] && x0.claimed.ms[25] && x0.claimed.pass[60] && x0.claimed.village[5], "hết mùa: tự nhận mốc thường (cả mốc chọn quà), nhánh Vé, Cây Làng chưa bấm");
+  check(st().misc.framesOwned.includes(909) && st().misc.framesOwned.includes(910), "hết mùa: tự nhận cả khung 909 + 910");
+  await TREE.settling.get(1);
+  check(mailed.length === 3 && mailed[0].pid === 7001 && /TOP 1/.test(mailed[0].intro) && mailed[0].rows.length === 3, "BXH cuối mùa: thư cho top (TOP 1 kèm 3 món)");
+  check(framed.some((f) => f[0] === 7001 && f[1] === 910) && framed.some((f) => f[0] === meId && f[1] === 909), "BXH: TOP 1 khung 910, TOP 2–3 khung 909");
+  await TREE.settleRank(1);
+  check(mailed.length === 3, "trả quà BXH chỉ 1 lần/server (sổ rankpaid)");
   TREE.info(st());
   check(x0.water === 5, "tự tưới chỉ 1 lần");
   check(!(X.info().packs || []).some((pk) => pk.goods_id === 3310), "cây đóng ⇒ XmasInfo ẩn gói Vé");

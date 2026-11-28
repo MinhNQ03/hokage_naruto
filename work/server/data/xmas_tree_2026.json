@@ -345,7 +345,8 @@
      60
     ]
    ],
-   "cosmetic": "Khung Đèn Thông"
+   "cosmetic": "Khung động Đèn Thông (909)",
+   "frame": 909
   },
   {
    "lv": 35,
@@ -429,7 +430,7 @@
   },
   {
    "lv": 60,
-   "name": "Điều Ước Lớn: Chìa khóa vàng x5 + Mật Quyển x3",
+   "name": "Điều Ước Lớn: Chìa khóa vàng x5 + Mật Quyển x3 + Tất x200",
    "rewards": [
     [
      1,
@@ -440,9 +441,15 @@
      1,
      10040,
      3
+    ],
+    [
+     1,
+     10190,
+     200
     ]
    ],
-   "cosmetic": "Danh hiệu + Khung động Sao Ước Nguyện + mảnh skin Noel"
+   "cosmetic": "Khung động Sao Ước Nguyện (910)",
+   "frame": 910
   }
  ],
  "pass_goods_id": 3310,
@@ -565,8 +572,7 @@
      10190,
      150
     ]
-   ],
-   "cosmetic": "mảnh skin Noel bản màu hiếm"
+   ]
   }
  ],
  "_doc_buy": "Mua Nước bằng KC/vàng: phần tử thứ i = giá lượt thứ i trong NGÀY (1 lượt = 10 Nước). Thang tăng dần vì kho prod 28/11: người nạp 1–6 triệu KC, 1–12 tỷ vàng. Nước mua KHÔNG vào BXH/ngưỡng cộng đồng.",
@@ -674,5 +680,143 @@
     ]
    ]
   }
- ]
+ ],
+ "_doc_cosmetic": "Danh hiệu: game CHƯA có hệ danh hiệu (28/11) ⇒ thay bằng khung động 910. Skin Noel: dùng Tất (tiền đổi skin ở Tiệm Lễ Hội — Toneri 2200 Tất), không tạo skin/mảnh mới ngoài kinh tế mùa.",
+ "_doc_village": "Cây Làng: tổng Nước HOẠT ĐỘNG cả server (COMM 'tree'). Mốc tính theo prod 28/11: ~19 người/ngày, F2P chăm ~90 Nước hoạt động/ngày ⇒ ~15 người × 70 × 23 ≈ 24k cả mùa. min_active = Nước hoạt động tự góp (200 ≈ 3 ngày chăm, 600 ≈ 1 tuần).",
+ "village": {
+  "milestones": [
+   {
+    "target": 4000,
+    "min_active": 200,
+    "rewards": [
+     [
+      1,
+      10190,
+      60
+     ]
+    ]
+   },
+   {
+    "target": 9000,
+    "min_active": 200,
+    "rewards": [
+     [
+      1,
+      10430,
+      2
+     ]
+    ]
+   },
+   {
+    "target": 14000,
+    "min_active": 600,
+    "rewards": [
+     [
+      1,
+      10040,
+      2
+     ]
+    ]
+   },
+   {
+    "target": 19000,
+    "min_active": 600,
+    "rewards": [
+     [
+      1,
+      20190,
+      10
+     ]
+    ]
+   },
+   {
+    "target": 24000,
+    "min_active": 600,
+    "rewards": [
+     [
+      1,
+      10430,
+      3
+     ],
+     [
+      1,
+      10190,
+      100
+     ]
+    ]
+   }
+  ]
+ },
+ "_doc_rank": "BXH 'Người Ước Nguyện' theo Nước HOẠT ĐỘNG cả mùa (Nước mua không tính). Thư 1 lần khi cây đóng. Quà vật phẩm mùa + khung động, KHÔNG chỉ số.",
+ "rank": {
+  "top_n": 10,
+  "min_active": 600,
+  "rewards": [
+   {
+    "from": 1,
+    "to": 1,
+    "frame": 910,
+    "rows": [
+     [
+      1,
+      10430,
+      15
+     ],
+     [
+      1,
+      10040,
+      5
+     ],
+     [
+      1,
+      10190,
+      300
+     ]
+    ]
+   },
+   {
+    "from": 2,
+    "to": 3,
+    "frame": 909,
+    "rows": [
+     [
+      1,
+      10430,
+      10
+     ],
+     [
+      1,
+      10040,
+      3
+     ],
+     [
+      1,
+      10190,
+      200
+     ]
+    ]
+   },
+   {
+    "from": 4,
+    "to": 10,
+    "rows": [
+     [
+      1,
+      10430,
+      5
+     ],
+     [
+      1,
+      10040,
+      2
+     ],
+     [
+      1,
+      10190,
+      100
+     ]
+    ]
+   }
+  ]
+ }
 }

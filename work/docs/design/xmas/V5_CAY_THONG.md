@@ -180,3 +180,12 @@ Xếp theo **tổng Nước góp mùa** — mà Nước đã bị **trần mỗi
    hậu-max Điểm Ước + Hái Sao (trần tuần), BXH (Nước hoạt động), cổng cấp 30, tự tưới cuối mùa. Test t425 mở rộng + sim 5 hồ sơ.
 2. Id vật phẩm có sẵn điền ngay; khung/danh hiệu/mảnh skin Noel chưa có ⇒ để trống, KHÔNG tự bịa id (hỏi/tạo nội dung riêng).
 3. Client tab Cây Thông trong XmasHub khi có ảnh Gemini. Phát: server trước (client cũ không có tab ⇒ an toàn), gói nóng sau.
+
+### 7.4 Nhật ký làm (28/11 đêm, J425c)
+- Tưới giúp: CÙNG BANG (game chưa có hệ bạn bè), cấp ≥30, mỗi cặp 1 lần/ngày; mình +1 (help) + người kia +1 (helped, qua kho chung xmas_comm ⇒ offline vẫn nhận khi mở cây). Mỗi chiều trần 5/ngày.
+- Cây Làng: COMM "tree" = tổng Nước hoạt động server; 5 mốc 4k/9k/14k/19k/24k, cần tự góp ≥200 (mốc 1–2) / ≥600 (3–5).
+- Khung: 909 Đèn Thông (mốc 30, top 2–3 BXH), 910 Sao Ước Nguyện (mốc 60, top 1). Cấp vào misc.framesOwned ngay; đăng ký lb_ids + client LbReward.CFG
+  CÙNG LÚC khi có ảnh Gemini (t286 đòi 2 bảng khớp; client chỉ vẽ khung có CFG ⇒ chưa có ảnh thì chưa hiện, không lỗi).
+- Danh hiệu: game KHÔNG có hệ danh hiệu ⇒ bỏ, thay bằng khung 910. Skin Noel: không tạo skin/mảnh mới — thưởng Tất (tiền đổi skin ở Tiệm Lễ Hội).
+- Cuối mùa: tự tưới Nước tồn + tự nhận mọi mốc/nhánh Vé/Cây Làng đã đạt (mốc chọn quà ⇒ phương án 1) + thư quà BXH top 10 một lần/server (sổ rankpaid).
+- Test t425 82/82. Câu lệnh ảnh: GEMINI_CAY_THONG.md (lưu ~/Pictures/xmas_gemini/tree/).

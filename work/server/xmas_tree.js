@@ -12,10 +12,11 @@ const S = require("./state");
 const T = require("./tunables");
 const X = require("./xmas");
 const DATA = require("./data/xmas_tree_2026.json");
+const COMM = require("./xmas_comm");   // kho điểm chung server (server_state "xmas_comm"): khoá "tree" = Cây Làng, "help:<pid>:<ngày>" = lượt được tưới giúp
 
 const num = (v) => Number(v) || 0;
 const SEASON = DATA.season;
-const ACTIVE = ["login", "quest", "stamina", "battle", "help"];
+const ACTIVE = ["login", "quest", "stamina", "battle", "help", "helped"];   // help = mình tưới giúp, helped = được tưới giúp
 const SOURCES = ACTIVE.concat(["pass"]);
 const WATER_PER_TURN = 10;   // 1 lượt tưới = 10 Nước
 const EXP_PER_TURN = 10;     // 1 lượt tưới = 10 EXP cây (trước cấp max)
@@ -57,7 +58,7 @@ function denyOf(st) {
 }
 
 const fresh = () => ({ season: SEASON, xp: 0, water: 0, wishPts: 0, active: 0, bought: 0, earnedDay: { d: 0, n: {} },
-  buyDay: { d: 0, kc: 0, gold: 0 }, pass: 0, pity: 0, claimed: { ms: {}, pass: {} }, star: { w: "", n: {} }, flushed: 0, _lastReq: null });
+  buyDay: { d: 0, kc: 0, gold: 0 }, pass: 0, pity: 0, claimed: { ms: {}, pass: {}, village: {} }, helped: { d: 0, list: [] }, star: { w: "", n: {} }, flushed: 0, _lastReq: null });
 function view(st) {
   const x = st && st.misc && st.misc.xmasTree;
   return x && x.season === SEASON ? x : fresh();
@@ -76,8 +77,10 @@ function bag(st) {
 
 const toRows = (rows) => (rows || []).map((r) => ({ type: num(r[0]), item_id: num(r[1]), amount: num(r[2]) }));
 const isTodo = (rows) => (rows || []).some((r) => num(r[0]) === 1 && num(r[1]) === 0);
-const capOf = (k) => (k === "pass" ? num(T.get("xmas_tree.pass_daily")) : num(T.get("xmas_tree.cap_" + k)));
-const wOf = (k) => (k === "pass" ? 1 : num(T.get("xmas_tree.w_" + k)));
+const tk = (k) => (k === "helped" ? "help" : k);   // được tưới giúp dùng chung hệ số/trần với tưới giúp (mỗi chiều trần riêng)
+const capOf = (k) => (k === "pass" ? num(T.get("xmas_tree.pass_daily")) : num(T.get("xmas_tree.cap_" + tk(k))));
+const wOf = (k) => (k === "pass" ? 1 : num(T.get("xmas_tree.w_" + tk(k))));
+const sidOf = (st) => num((st && st.server_id) || ((st || {}).player || {}).server_id || global.__server_id) || 1;
 function today(x) {
   const d = X.gameDay();
   if (x.earnedDay.d !== d) x.earnedDay = { d, n: {} };
@@ -100,7 +103,7 @@ function addWater(st, source, n) {
   const add = units * w;
   x.water += add;
   got[source] = used + add;
-  if (ACTIVE.includes(source)) x.active += add;
+  if (ACTIVE.includes(source)) { x.active += add; COMM.add("tree", add); }   // Cây Làng chỉ tính Nước hoạt động
   return add;
 }
 
@@ -124,7 +127,8 @@ function derivedUnits(st) {
   const guild = g && g.day === ds ? num(g.fights) : 0;
   const battle = dailyProg(st, "8") + dailyProg(st, "20") + dailyProg(st, "11") + dailyProg(st, "16") + bossWin + dayCount(st, "coboss_help") + guild;
   const spPer = Math.max(1, num(T.get("xmas_tree.sp_per_water")) || 6);
-  return { login: 1, quest, stamina: Math.floor(dayCount(st, "sp_spent") / spPer), battle };
+  const helped = COMM.total("help:" + num((st.player || {}).id) + ":" + d);
+  return { login: 1, quest, stamina: Math.floor(dayCount(st, "sp_spent") / spPer), battle, helped };
 }
 // Đồng bộ Nước suy ra + Nước Vé ngày + tự tưới cuối mùa. Gọi ở MỌI lệnh cây (kể cả Info). Idempotent trong ngày:
 // mỗi nguồn chỉ cộng phần CHÊNH so với đã cộng (got[nguồn]) ⇒ gọi lại không cộng đôi.
@@ -143,14 +147,98 @@ function sync(st) {
   }
   if (x.pass && num(got.pass) < capOf("pass")) addWater(st, "pass", capOf("pass") - num(got.pass));
 }
-// Hết mùa: Nước tồn tự tưới hết (§7.2 mục 8) — một lần, có log.
+// Hết mùa (§7.2 mục 8 + §6.4 mục 7): một lần/người — tự tưới hết Nước tồn, rồi tự nhận MỌI mốc đã đạt mà chưa bấm
+// (mốc thường, nhánh Vé, Cây Làng; mốc chọn quà ⇒ phương án đầu). Không để người chơi mất quà vì quên bấm.
 function flushEnd(st) {
   const x = st && st.misc && st.misc.xmasTree;
-  if (!x || x.season !== SEASON || x.flushed || num(x.water) < WATER_PER_TURN) return;
-  const turns = Math.floor(x.water / WATER_PER_TURN);
-  const r = doWater(st, x, turns);
+  if (!x || x.season !== SEASON || x.flushed) return;
+  const pid = (st.player || {}).id, out = [];
+  if (num(x.water) >= WATER_PER_TURN) {
+    const turns = Math.floor(x.water / WATER_PER_TURN);
+    const r = doWater(st, x, turns);
+    out.push("tưới " + turns + " lượt");
+    out.push(JSON.stringify(r.got).slice(0, 160));
+  }
+  const lv = level(x.xp), auto = [];
+  const take = (list, book, isPass) => {
+    if (isPass && !x.pass) return;
+    for (const m of list) {
+      if (lv < num(m.lv) || book[m.lv]) continue;
+      const rows = m.choose ? m.choose[0].rows : (m.rewards || []);
+      if (isTodo(rows)) continue;
+      book[m.lv] = 1;
+      S.grantActive(toRows(rows).filter((r) => r.amount > 0));
+      grantFrame(st, m.frame);
+      auto.push((isPass ? "vé" : "mốc") + m.lv);
+    }
+  };
+  if (!x.claimed.pass) x.claimed.pass = {};
+  take(DATA.milestones || [], x.claimed.ms, false);
+  take(DATA.pass_track || [], x.claimed.pass, true);
+  const total = COMM.total("tree");
+  if (!x.claimed.village) x.claimed.village = {};
+  villageList().forEach((m, i) => {
+    if (x.claimed.village[i + 1] || total < num(m.target) || num(x.active) < num(m.min_active)) return;
+    x.claimed.village[i + 1] = 1;
+    S.grantActive(toRows(m.rewards).filter((r) => r.amount > 0));
+    auto.push("làng" + (i + 1));
+  });
   x.flushed = 1;
-  console.log("[xmastree] cuối mùa tự tưới pid=" + ((st.player || {}).id) + " lượt=" + turns + " quà=" + JSON.stringify(r.got).slice(0, 200));
+  console.log("[xmastree] cuối mùa pid=" + pid + " " + out.join(" ") + " tự nhận: " + (auto.join(",") || "-"));
+  settleRank(sidOf(st));
+}
+
+// Quà BXH cuối mùa (top theo Nước HOẠT ĐỘNG) gửi THƯ một lần/server. Sổ "rankpaid" (COMM) ghi TRƯỚC khi gửi.
+const settling = new Map();
+function rankReward(rank) {
+  const row = ((DATA.rank || {}).rewards || []).find((r) => rank >= num(r.from) && rank <= num(r.to));
+  return row || null;
+}
+async function topActive(sid) {
+  const { pool } = require("./db/config");
+  const r = await pool.query(
+    "SELECT id, name, COALESCE((data->'misc'->'xmasTree'->>'active')::int,0) AS a FROM characters " +
+    "WHERE server_id = $1 AND data->'misc'->'xmasTree'->>'season' = $2 ORDER BY a DESC, id ASC LIMIT 100", [sid, SEASON]);
+  const rows = r.rows.map((q) => ({ pid: num(q.id), name: q.name, active: num(q.a) }));
+  for (const q of rows) { const on = S.onlineState && S.onlineState(q.pid); if (on) q.active = view(on).active; }
+  return rows.filter((q) => q.active >= num((DATA.rank || {}).min_active)).sort((a, b) => b.active - a.active || a.pid - b.pid);
+}
+const deps = { topActive, async mail(pid, intro, rows) {
+  const MAIL = require("./mail_store"), RANKR = require("./rank_rewards");
+  await MAIL.sendSystem(pid, { message_type: 1, box_id: 0, attachments: RANKR.mailItems(rows.map((r) => ({ type: r[0], item_id: r[1], amount: r[2] }))),
+    params: { kind: "xmas_tree_rank", intro }, title: "", body: "", send_name: "Hệ thống", source: "xmas_tree" });
+  const on = S.onlineState && S.onlineState(pid);
+  if (on) await MAIL.refresh(on).catch(() => {});
+}, async frame(pid, id) {
+  return require("./lb_reward").mutateChar(pid, (o) => {
+    o.misc = o.misc || {};
+    if (!Array.isArray(o.misc.framesOwned)) o.misc.framesOwned = [];
+    if (o.misc.framesOwned.indexOf(id) >= 0) return false;
+    o.misc.framesOwned.push(id); return true;
+  });
+} };
+function settleRank(sid) {
+  if (phase() !== "closed" || settling.has(sid)) return settling.get(sid) || null;
+  const p = (async () => {
+    await COMM.ensureLoaded(sid);
+    if (COMM.total("rankpaid") > 0) return [];
+    COMM.add("rankpaid", 1);
+    await COMM.idle();
+    const top = (await deps.topActive(sid)).slice(0, num((DATA.rank || {}).top_n) || 10);
+    const paid = [];
+    for (let i = 0; i < top.length; i++) {
+      const rk = i + 1, rw = rankReward(rk);
+      if (!rw) continue;
+      if (rw.frame) await deps.frame(top[i].pid, num(rw.frame)).catch((e) => console.log("[xmastree] khung BXH lỗi " + e.message));
+      await deps.mail(top[i].pid, "Chúc mừng! Bạn đạt TOP " + rk + " Người Ước Nguyện (Cây Thông, " + top[i].active + " Nước góp)" +
+        (rw.frame ? " — kèm khung động vĩnh viễn." : "."), rw.rows || []);
+      paid.push(top[i].pid);
+    }
+    console.log("[xmastree] trả quà BXH server " + sid + ": " + paid.join(","));
+    return paid;
+  })().catch((e) => { console.log("[xmastree] trả quà BXH lỗi: " + (e && e.message)); return []; }).finally(() => settling.delete(sid));
+  settling.set(sid, p);
+  return p;
 }
 
 // Quay một lượt bể quà. forced = bảo hiểm.
@@ -253,6 +341,7 @@ function claimMilestone(st, lv, choice, kind) {
   if (deny) return { err: deny };
   sync(st);
   const x = bag(st), isPass = kind === "pass";
+  if (kind === "village") return claimVillage(st, x, lv);
   const list = isPass ? DATA.pass_track || [] : DATA.milestones || [];
   const m = list.find((q) => num(q.lv) === num(lv));
   if (!m) return { err: "Không có mốc " + num(lv) };
@@ -270,8 +359,88 @@ function claimMilestone(st, lv, choice, kind) {
   book[m.lv] = 1;
   const got = toRows(rows).filter((r) => r.amount > 0);
   S.grantActive(got);
-  console.log("[xmastree] nhận " + (isPass ? "vé" : "mốc") + " " + m.lv + " pid=" + ((st.player || {}).id));
+  const fr = grantFrame(st, m.frame);
+  console.log("[xmastree] nhận " + (isPass ? "vé" : "mốc") + " " + m.lv + " pid=" + ((st.player || {}).id) + (fr ? " khung " + fr : ""));
+  return { got, frame: fr };
+}
+// Khung động vĩnh viễn (misc.framesOwned, cùng kho lb_reward/xmas_race). Client chỉ vẽ khung có trong LbReward.CFG ⇒
+// cấp trước khi có ảnh là an toàn (chưa hiện, không lỗi). Trả id nếu vừa cấp.
+function grantFrame(st, id) {
+  id = num(id);
+  if (!id) return 0;
+  st.misc = st.misc || {};
+  if (!Array.isArray(st.misc.framesOwned)) st.misc.framesOwned = [];
+  if (st.misc.framesOwned.indexOf(id) >= 0) return 0;
+  st.misc.framesOwned.push(id);
+  if (S.syncFrameIds) S.syncFrameIds(st);
+  return id;
+}
+
+// ---------------- Cây Làng (cộng đồng theo server) ----------------
+// Tổng Nước HOẠT ĐỘNG cả server (COMM "tree") ⇒ mốc; nhận mốc cần chính mình đã góp ≥ min_active (chống ăn theo).
+const villageList = () => ((DATA.village || {}).milestones || []);
+function villageRow(x, i, total) {
+  const m = villageList()[i];
+  const mine = num(x.active), ok = total >= num(m.target) && mine >= num(m.min_active);
+  return { idx: i + 1, target: num(m.target), min_active: num(m.min_active), rewards: toRows(m.rewards),
+    claimed: !!(x.claimed.village || {})[i + 1], reached: total >= num(m.target), can: ok && !(x.claimed.village || {})[i + 1] };
+}
+function claimVillage(st, x, idx) {
+  const i = Math.floor(num(idx)) - 1, list = villageList();
+  if (i < 0 || i >= list.length) return { err: "Không có mốc Cây Làng " + num(idx) };
+  if (!x.claimed.village) x.claimed.village = {};
+  if (x.claimed.village[i + 1]) return { err: "Mốc Cây Làng " + (i + 1) + " đã nhận" };
+  const total = COMM.total("tree"), m = list[i];
+  if (total < num(m.target)) return { err: "Cả server chưa đạt mốc (" + total + "/" + m.target + " Nước)" };
+  if (num(x.active) < num(m.min_active)) return { err: "Cần tự góp ít nhất " + m.min_active + " Nước hoạt động (bạn mới góp " + num(x.active) + ")" };
+  x.claimed.village[i + 1] = 1;
+  const got = toRows(m.rewards).filter((r) => r.amount > 0);
+  S.grantActive(got);
+  console.log("[xmastree] Cây Làng mốc " + (i + 1) + " pid=" + ((st.player || {}).id) + " tổng=" + total);
   return { got };
+}
+
+// ---------------- Tưới giúp (cùng bang; game CHƯA có hệ bạn bè) ----------------
+// Mình +1 (help, trần cap_help) và người kia +1 (helped, cộng qua COMM ⇒ offline vẫn nhận khi mở cây). Mỗi cặp 1 lần/ngày.
+function guildMates(st) {
+  let G = null; try { G = require("./guild_store"); } catch (e) { return null; }
+  const me = num((st.player || {}).id), ent = G.entryOf(me);
+  if (!ent || !ent.guild) return null;
+  return { G, guild: ent.guild, me };
+}
+function helpView(st) {
+  const gm = guildMates(st);
+  if (!gm) return { guild: 0, list: [] };
+  const x = view(st), d = X.gameDay(), done = x.helped && x.helped.d === d ? x.helped.list : [];
+  const list = Object.keys(gm.guild.members || {}).map(Number).filter((id) => id !== gm.me).map((id) => {
+    const m = gm.guild.members[id] || {};
+    return { pid: id, name: m.name || ("#" + id), lv: num(m.level), helped: done.indexOf(id) >= 0, ok: num(m.level) >= minLv() };
+  });
+  return { guild: num(gm.guild.id), list };
+}
+function help(st, target) {
+  st = st || S.getState();
+  const deny = denyOf(st);
+  if (deny) return { err: deny };
+  sync(st);
+  const t = num(target), gm = guildMates(st);
+  if (!gm) return { err: "Vào bang hội để tưới giúp thành viên cùng bang" };
+  if (!t || t === gm.me) return { err: "Chọn một thành viên khác để tưới giúp" };
+  const mem = (gm.guild.members || {})[t];
+  if (!mem) return { err: "Chỉ tưới giúp được thành viên CÙNG bang" };
+  const on = S.onlineState && S.onlineState(t);
+  const tLv = on ? lvOf(on) : num(mem.level);
+  if (minLv() && tLv < minLv()) return { err: "Thành viên này chưa đạt cấp " + minLv() };
+  const x = bag(st), d = X.gameDay();
+  if (!x.helped || x.helped.d !== d) x.helped = { d, list: [] };
+  if (x.helped.list.indexOf(t) >= 0) return { err: "Hôm nay bạn đã tưới giúp " + (mem.name || "người này") + " rồi" };
+  const got = addWater(st, "help", 1);
+  if (got <= 0) return { err: "Hôm nay đã tưới giúp đủ " + capOf("help") + " lượt" };
+  x.helped.list.push(t);
+  COMM.add("help:" + t + ":" + d, 1);
+  if (on && on !== st) { try { sync(on); } catch (e) { /* người kia nhận ở lần mở cây kế */ } }
+  console.log("[xmastree] tưới giúp " + gm.me + " → " + t + " ngày " + d);
+  return { got: [], helpedName: mem.name || "" };
 }
 
 // Hái Sao Ước: đổi Điểm Ước, trần mỗi món theo TUẦN game (X.weekKey).
@@ -326,6 +495,9 @@ function info(st) {
     giftPool: giftPool(lv).map((e) => ({ type: num(e.type), item_id: num(e.id), amount: num(e.amount), w: num(e.w), rare: !!e.rare, name: e.name || "" })),
     sources: SOURCES.map((k) => ({ key: k, w: wOf(k), cap: capOf(k), got: num(got[k]), active: ACTIVE.includes(k) })),
     buy: { enabled: !!num(T.get("xmas_tree.buy_enabled")), kc: buyView("kc"), gold: buyView("gold") },
+    village: { total: COMM.total("tree"), mine: x.active, milestones: villageList().map((m, i) => villageRow(x, i, COMM.total("tree"))) },
+    help: Object.assign({ cap: capOf("help"), given: num(got.help), received: num(got.helped) }, helpView(st)),
+    rankRewards: ((DATA.rank || {}).rewards || []).map((r) => ({ from: num(r.from), to: num(r.to), rewards: toRows(r.rows), frame: num(r.frame) })),
     starShop: (DATA.star_shop || []).map((it) => ({ id: it.id, name: it.name, cost: num(it.cost), week: num(it.week), left: starLeft(x, it), rewards: toRows(it.rows) })),
   };
 }
@@ -356,5 +528,5 @@ function rank(st) {
 }
 
 module.exports = { SEASON, phase, info, bag, view, level, cum, stageOf, giftPool, addWater, sync, water, buyWater, buyCost, ladderOf,
-  grantPass, passDeny, claimMilestone, exchange, rank, drawGift, lvLock, flushEnd, derivedUnits,
+  grantPass, passDeny, claimMilestone, exchange, rank, help, helpView, settleRank, grantFrame, deps, settling, drawGift, lvLock, flushEnd, derivedUnits,
   MAX_LV, PITY, WATER_PER_TURN, EXP_PER_TURN, SOURCES, ACTIVE };

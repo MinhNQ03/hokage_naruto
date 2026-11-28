@@ -407,3 +407,4 @@ J338: làm mới Tháp Vô Cực/Tháp Mở rộng 1 lượt/THÁNG theo `reset_
 - J429 (28/11) Tiệm Boruto (ShopBoRen) không làm mới: zzz_soul_shop.js làm mới 00:00 VN, chỉ mảnh ninja Lục Đạo của mình, 3 ô. t429 11/11.
 - J430 (28/11) Huyết Nguyệt: trạng thái "result" không còn chặn cả phòng (wake: sẵn sàng/đổi đội/vào phòng mở phòng; prod 27/11 pid 32 bị chặn sẵn sàng); khoá xem chỉ khi còn người watching, hết hạn ⇒ sweep mở; mời bang mở quyền vào phòng đóng (guildLink) + lời mời riêng; nút "TỰ SẴN SÀNG" (CoBossAutoReady, misc.coboss.autoReady). t430 21/21.
 - J429b/J430 ĐÃ PHÁT 28/11 22:50: hotfix 1.0.7.123 (CoBossHub nút Tự sẵn sàng + Game.js điền 6 chuỗi vn.json rỗng — nút 'Xem' Tiệm Boruto/Đá) + server ab08957b (J429 Tiệm Boruto, J430). Waydroid: tạo phòng, tự sẵn sàng, đổi rương Boruto PASS.
+- J425b/c (28/11) Cây Thông chốt lần 2 + tưới giúp cùng bang + Cây Làng + khung 909/910 + tự nhận cuối mùa + quà BXH thư; t425 82/82. CHƯA PHÁT, chờ ảnh Gemini (GEMINI_CAY_THONG.md).

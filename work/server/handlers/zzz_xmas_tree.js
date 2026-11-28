@@ -13,11 +13,13 @@ module.exports = {
   XmasTreeWater: (p) => { const st = S.getState(); return wrap(TREE.water(st, arg(p, 0), arg(p, 1)), st); },   // [số lượt | "max", reqId]
   XmasTreeClaim: (p) => {
     const st = S.getState(), kind = arg(p, 0);
-    if (kind !== "ms" && kind !== "pass") return E.invalidMsg("Loại nhận quà không hợp lệ");
-    return wrap(TREE.claimMilestone(st, arg(p, 1), arg(p, 2), kind), st);   // [kind "ms"|"pass", mốc lv, lựa chọn]
+    if (kind !== "ms" && kind !== "pass" && kind !== "village") return E.invalidMsg("Loại nhận quà không hợp lệ");
+    return wrap(TREE.claimMilestone(st, arg(p, 1), arg(p, 2), kind), st);   // [kind "ms"|"pass"|"village", mốc lv (village: 1..5), lựa chọn]
   },
   // J425b: mua Nước bằng KC/vàng theo thang giá ngày. [kind "kc"|"gold", số lượt]
   XmasTreeBuy: (p) => { const st = S.getState(); return wrap(TREE.buyWater(st, arg(p, 0), arg(p, 1)), st); },
+  // J425b: tưới giúp thành viên CÙNG bang (cả 2 +1 Nước, mỗi cặp 1 lần/ngày). [playerId]
+  XmasTreeHelp: (p) => { const st = S.getState(); return wrap(TREE.help(st, arg(p, 0)), st); },
   // J425b: Hái Sao Ước (đổi Điểm Ước sau cấp 60, trần tuần). [id món, số lượng]
   XmasTreeExchange: (p) => { const st = S.getState(); return wrap(TREE.exchange(st, arg(p, 0), arg(p, 1)), st); },
   // J425b: BXH Nước hoạt động trong server (đọc DB) — khuôn {__async, done} như XmasRace.
