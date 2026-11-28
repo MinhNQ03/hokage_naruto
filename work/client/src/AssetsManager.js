@@ -870,7 +870,8 @@ var AssetsManagerLoaderScene = cc.Sprite.extend({
         this._super();
         // Bản web không có jsb: vào game luôn, không kiểm tra cập nhật.
         if (cc.sys.isNative && typeof jsb !== "undefined" && jsb.fileUtils) {
-            try { HotfixBoot.updaterReached();   // J427: xem chú thích ở HotfixBoot.updaterReached } catch (eB) { cc.log("HotfixBoot.updaterReached: " + eB); }
+            // J427: xem chú thích ở HotfixBoot.updaterReached
+            try { HotfixBoot.updaterReached(); } catch (eB) { cc.log("HotfixBoot.updaterReached: " + eB); }
             languageWritablePath = hotfixWritableRoot() + "hf_" + (languagePack || "vn") + "/";
             this.startUpdater();
             return;
