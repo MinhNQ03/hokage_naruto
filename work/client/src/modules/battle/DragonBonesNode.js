@@ -176,21 +176,28 @@ DragonBonesNode.create = function(skeletonFile, textureFile, dragonBonesName, ar
 DragonBonesNode.lowMem = function (png) {
     if (!cc.sys.isNative || !png) return;
     var L = DragonBonesNode._lowMem || (DragonBonesNode._lowMem = { done: {}, n: 0 });
+    var dbg = function (m) { try { cc.log("[J424dbg] " + m); } catch (e) {} };   // chẩn: in MỌI nhánh để hết test mù
     if (L.done[png]) return;
     try {
         var T = cc.Texture2D, F = T.PIXEL_FORMAT_RGBA4444;
         if (typeof T.setDefaultAlphaPixelFormat !== "function" || typeof T.getDefaultAlphaPixelFormat !== "function" || F === undefined) {
             if (!L.warned) { L.warned = 1; cc.log("J424 lowMem: không có API pixel format ⇒ bỏ qua"); }
+            dbg("THIẾU API ⇒ bỏ (cần đường build/ảnh)");
             L.done[png] = 1;
             return;
         }
         var tc = cc.textureCache, t = tc.getTextureForKey(png), fresh = !t;
         if (!t) t = tc.addImage(png);
-        if (!t) return;
+        if (!t) { dbg("addImage null ⇒ sai path?"); return; }
         L.done[png] = 1;
         var w = t.getPixelsWide(), h = t.getPixelsHigh();
+        var rc = (t.getReferenceCount ? t.getReferenceCount() : -1);
         if (w < 2048 && h < 2048) return;
-        if (!fresh && !(t.getReferenceCount && t.getReferenceCount() <= 1)) return;   // đang có sprite dùng ⇒ không tạo bản thứ 2
+        if (!fresh && !(t.getReferenceCount && rc <= 1)) {
+            // J424b: đã preload và ĐANG có sprite dùng. Vẫn ép 4444 (tải lại cùng key): sprite cũ giữ ref ảnh 8888
+            // tới khi dựng lại, sprite MỚI lấy 4444 ⇒ trận tháp (model dựng mới mỗi trận) vẫn hưởng. Log rõ.
+            dbg("preload ref>1 ⇒ VẪN ép 4444 (sprite mới hưởng)");
+        }
         var old = T.getDefaultAlphaPixelFormat();
         T.setDefaultAlphaPixelFormat(F);
         try { tc.removeTextureForKey(png); tc.addImage(png); } finally { T.setDefaultAlphaPixelFormat(old); }
