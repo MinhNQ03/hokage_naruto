@@ -2985,8 +2985,11 @@ var BattleActionGenerater = cc.Class.extend({
                 etar = actor.getEnemies(bm, false, false)[0];
             }
 
+            // J424: phe địch vừa chết hết (trận sắp kết thúc) ⇒ etar undefined từng ném lỗi giữa vòng khung
+            // (tháp mở rộng 13 đứng hình, không gửi AfterNoEndTowerFight). Không có địch thì đặt về phía trước.
+            var etarX = etar ? etar.getCurPosition().x : actor.getCurPosition().x + 1;
             monster.setCurPosition(cc.p(actor.getCurPosition().x + (
-                actor.getCurPosition().x < etar.getCurPosition().x ?
+                actor.getCurPosition().x < etarX ?
                     60 : -60
             )
                 , actor.getCurPosition().y));
