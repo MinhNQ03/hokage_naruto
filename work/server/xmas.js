@@ -338,7 +338,7 @@ function info() {
         pct: Math.round(c[3] * 10000 / w.cells.reduce((a, r) => a + r[3], 0)) / 100 })),
       milestones: w.milestones.map((m) => ({ spins: m.spins, rewards: toRewards(m.rewards), skin: m.skin || null,
         state: x.ms.includes(m.spins) ? 2 : (num(x.spins) >= m.spins ? 1 : 0) })) },
-    packs: (DATA.packs || []).map((pk) => ({ goods_id: pk.goods_id, name: pk.name, usd: num(pk.price_cents) / 100,
+    packs: (DATA.packs || []).filter((pk) => !pk.tree_pass || require("./xmas_tree").phase() === "open").map((pk) => ({ goods_id: pk.goods_id, name: pk.name, usd: num(pk.price_cents) / 100,
       tag: pk.tag || "", per: pk.per, limit: num(pk.limit), left: packLeft(x, pk, e.packDayN),
       on_sale: !packDenyMsg(x, pk, e.packDayN), first_double: !num(x.packFirst), first_cap: num(DATA.first_double_cap) || 0,
       drops: packDropsOf(pk) })),
@@ -564,6 +564,8 @@ function packLeft(x, pk, dayN) {
 }
 // Lý do KHÔNG bán (chuỗi) hoặc "" — kiểm TRƯỚC khi trừ ví.
 function packDenyMsg(x, pk, dayN) {
+  // J425b: Vé Cây Thông chỉ bán khi cây đang mở (client cũ không có tab cây ⇒ không bán vé "mù").
+  if (pk.tree_pass) { const TR = require("./xmas_tree"); const m = TR.phase() === "open" ? TR.passDeny(S.getState()) : "Vé Cây Thông chỉ bán khi Cây Thông Ước Nguyện mở"; if (m) return m; }
   if (phase() !== "open") return "Gói Lễ Hội chỉ bán trong thời gian Lễ Hội Tuyết Trắng";
   const d = gameDay();
   if (pk.from && d < pk.from) return pk.name + " mở bán từ " + dayStr(pk.from).split("-").reverse().slice(0, 2).join("/");
@@ -596,6 +598,7 @@ function notePack(st, id) {
   if (pk.per === "day") x.packDay.n[pk.goods_id] = lim(x.packDay.n, pk.goods_id) + 1;
   else x.packs[pk.goods_id] = lim(x.packs, pk.goods_id) + 1;
   x.packFirst = 1;
+  if (pk.tree_pass) require("./xmas_tree").grantPass(st);   // J425b: Vé Cây Thông (đơn đã trừ ví ở wallet.js)
   const socks = packDropsOf(pk).filter((r) => r.type === 1 && r.item_id === DATA.socks_id).reduce((a, r) => a + r.amount, 0);
   if (socks) addEarned(x, socks);
 }

@@ -315,6 +315,9 @@ function advance(ctx = {}) {
   // Tài nguyên bang: thành viên tiêu hao 1 thể lực ⇒ +1 tài nguyên bang (DeclareWarRuleView_03) — đây
   // là nguồn DUY NHẤT của con số HUD tài nguyên bang, nên nó phải nằm ở chỗ này chứ không ở handler.
   if (Number(ctx.spSpent) > 0) {
+    // J425b: bộ đếm Thể lực đã tiêu trong ngày (Cây Thông: 6 SP = 1 Nước). dayCounts reset cùng sideDaily (resetIfDue ở trên).
+    const dc = S.miscGet("dayCounts", () => ({}));
+    dc.sp_spent = (Number(dc.sp_spent) || 0) + Number(ctx.spSpent);
     const entry = GUILD.myEntry();
     if (entry) {
       GUILD.addResource(entry.guild, ctx.spSpent);

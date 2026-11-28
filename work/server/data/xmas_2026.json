@@ -406,6 +406,19 @@
         [1, 10191, 30],
         [5, 0, 80000]
       ]
+    },
+    {
+      "goods_id": 3310,
+      "name": "Vé Cây Thông",
+      "price_cents": 20000,
+      "limit": 1,
+      "per": "season",
+      "tag": "+20 Nước/ngày",
+      "tree_pass": true,
+      "_doc": "J425b Vé Cây Thông 50.000đ: KC = giá (100 KC/$, luật gói Noel) + mở nhánh Vé (truy lĩnh) + 20 Nước/ngày. Chỉ bán khi xmas_tree mở (xmas.packDenyMsg).",
+      "drops": [
+        [5, 0, 20000]
+      ]
     }
   ],
   "recharge_tiers": [
