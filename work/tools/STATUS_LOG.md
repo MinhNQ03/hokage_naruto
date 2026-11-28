@@ -398,3 +398,5 @@ J338: làm mới Tháp Vô Cực/Tháp Mở rộng 1 lượt/THÁNG theo `reset_
 - Lỗi khung etar undefined (địch chết hết) đã vá + commit (4344fb8e). Báo đa-scene "lag hôm nay" (đổi hero/cướp cứ điểm/ghép) nghi SERVER chậm ⇒ đọc [trace]/[slow] prod.
 
 - J424c (28/11): lowMem native fix c8733478 — JSB thiếu getReferenceCount làm guard bỏ qua texture preload; Waydroid tháp 13 tầng 139: 5 model quái 2050² + effect đổi RGBA4444, trận chạy hết, 0 văng. Chờ duyệt phát gói nóng (cùng k:slow + etar).
+- J425 (28/11): apk01test (pid 17 sv1, iOS 1.0.7.120) kẹt "Có lỗi khi hiển thị dữ liệu" sau GetHeros, phải gỡ app. Dữ liệu prod chép về (rep_player.js) vào làng bình thường ⇒ trạng thái trên máy. Sửa: GetHeros bỏ qua ninja lỗi/thiếu config, LoginHeal tự xoá lớp gói nóng + tải lại sạch khi đăng nhập lỗi ≥2 lần/ninja thiếu config (1 lần/bản), lỗi đăng nhập lưu máy + gửi bù lerr key=login-pre. t14 246/0.
+- ĐÃ PHÁT 28/11 ~16:10: gói nóng 1.0.7.121 (J424 texture 4444 + k:slow + etar, J425, kèm J417/J418 vốn chỉ có ở web) native+web e7c1b2c1; server update.sh e7c1b2c1 (vá etar vendor). Discord update-2811 + ping.
