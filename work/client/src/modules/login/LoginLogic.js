@@ -439,6 +439,8 @@ LoginLogic.initPlayerStart = function() {
             }
         }
         if (badHeros.length && typeof LoginHeal !== "undefined") LoginHeal.fail("GetHeros-skip " + badHeros.slice(0, 6).join(","));
+        // J427: phần còn lại (ninja chưa có + sắp xếp) cũng không được chặn đăng nhập — lỗi thì ghi + vẫn đi tiếp.
+        try {
         // 未得hero
         for (var id in Config.hero)
         {
@@ -478,6 +480,7 @@ LoginLogic.initPlayerStart = function() {
                 }
             }
         });
+        } catch (eu) { if (typeof LoginHeal !== "undefined") LoginHeal.fail("GetHeros-rest " + ((eu && eu.message) || eu)); }
 
         try { gamePlayer.updatePlayerHeroTactics(); } catch (et) { if (typeof LoginHeal !== "undefined") LoginHeal.fail("GetHeros-tactics " + ((et && et.message) || et)); } //初始化英雄秘籍技能
         try { gamePlayer.init_bu_getHeros(); } catch (eb) { if (typeof LoginHeal !== "undefined") LoginHeal.fail("GetHeros-bu " + ((eb && eb.message) || eb)); }

@@ -1254,6 +1254,27 @@ async function main() {
   fs.unlinkSync(path.join(devSafe.writable, "hotfix_boot.json"));   // = HotfixBoot.done() ở LogoScene
   const boot3 = runBoot(devSafe);
   check("J vào được LogoScene (bộ đếm bị xoá) ⇒ lần mở sau nạp writable bình thường", boot3.skipWritable === false && boot3.count === 1);
+  // J427: iOS giết app SAU khi code gói nóng đã chạy tới màn cập nhật (tải/nạp nặng sau mỗi lần phát), 2 lần liền.
+  // Trước đây ⇒ safe mode VĨNH VIỄN cho bản mới nhất ⇒ code gốc cũ + dữ liệu mới ⇒ kẹt đăng nhập tới khi gỡ app.
+  {
+    const counterP = path.join(devSafe.writable, "hotfix_boot.json");
+    const reach = (boot) => { const w = UPD.loadClient({ writableDir: devSafe.writable, bundleDir: devSafe.bundle });
+      w.ctx.window = w.ctx; w.ctx.hotfixBoot = boot; w.ctx.HotfixBoot.updaterReached(); };
+    try { fs.unlinkSync(counterP); } catch (e) {}
+    const k1 = runBoot(devSafe); reach(k1);             // mở, tới màn cập nhật, bị giết
+    const k2 = runBoot(devSafe); reach(k2);             // mở lại, tới màn cập nhật, lại bị giết
+    const k3 = runBoot(devSafe);
+    check("J427 tới màn cập nhật rồi bị giết 2 lần ⇒ KHÔNG safe mode (vẫn chạy bản gói nóng)",
+      k1.skipWritable === false && k2.skipWritable === false && k3.skipWritable === false && k3.count === 1, JSON.stringify([k1, k2, k3]));
+    try { fs.unlinkSync(counterP); } catch (e) {}
+    const n1 = runBoot(devSafe); const n2 = runBoot(devSafe);   // luật cũ: không xoá ở màn cập nhật
+    check("J427 ĐỐI CHỨNG ÂM: không gọi updaterReached ⇒ lần 2 rơi safe mode (đúng lỗi 28/11)",
+      n1.skipWritable === false && n2.skipWritable === true && n2.reason === "safe-mode", JSON.stringify([n1, n2]));
+    reach(n2);                                            // đang safe mode: KHÔNG được xoá mốc (J56)
+    const n3 = runBoot(devSafe);
+    check("J427 đang safe mode thì updaterReached KHÔNG xoá mốc bản hỏng (giữ J56)", n3.skipWritable === true && n3.reason === "safe-mode", JSON.stringify(n3));
+    try { fs.unlinkSync(counterP); } catch (e) {}
+  }
   fs.writeFileSync(path.join(devSafe.writable, "hotfix_boot.json"), JSON.stringify({ version: "1.0.5.2", count: 2 }));
   const stPath = path.join(devSafe.writable, "hf_vn/project.manifest");
   const stNew = readJson(stPath);

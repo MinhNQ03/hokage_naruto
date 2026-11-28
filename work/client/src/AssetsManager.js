@@ -831,6 +831,13 @@ var HotfixBoot = {
         } catch (e) { /* không có */ }
         return null;
     },
+    // J427: gọi ở màn cập nhật (AssetsManagerLoaderScene.onEnter). Đang chạy code writable ⇒ xoá bộ đếm như
+    // LogoScene; ở safe mode thì KHÔNG đụng (giữ luật J56). Ghi log để đọc logcat khi cần.
+    updaterReached: function() {
+        var b = HotfixBoot.bootInfo();
+        cc.log("Hotfix: boot " + (b ? (b.reason + " v=" + b.version + " count=" + b.count) : "không có hotfixBoot"));
+        if (HotfixBoot.runningWritable()) HotfixBoot.done();
+    },
     runningWritable: function() {
         var b = HotfixBoot.bootInfo();
         return !!(b && b.skipWritable === false);
@@ -860,6 +867,11 @@ var AssetsManagerLoaderScene = cc.Sprite.extend({
         this._super();
         // Bản web không có jsb: vào game luôn, không kiểm tra cập nhật.
         if (cc.sys.isNative && typeof jsb !== "undefined" && jsb.fileUtils) {
+            // J427: code gói nóng đã chạy tới màn cập nhật ⇒ lớp gói nóng KHÔNG hỏng lúc khởi động. Xoá bộ đếm
+            // NGAY ở đây (không chờ LogoScene): iOS hay giết app lúc tải/nạp nặng sau mỗi lần phát ⇒ 2 lần bị giết
+            // = main.js (trong gói, không sửa nóng được) đánh dấu bản MỚI NHẤT "hỏng" VĨNH VIỄN ⇒ chạy code gốc
+            // cũ với dữ liệu server mới ⇒ kẹt "Có lỗi khi hiển thị dữ liệu" đến khi gỡ app (28/11 id 32, 17).
+            try { HotfixBoot.updaterReached(); } catch (eB) { cc.log("HotfixBoot.updaterReached: " + eB); }
             languageWritablePath = hotfixWritableRoot() + "hf_" + (languagePack || "vn") + "/";
             this.startUpdater();
             return;
