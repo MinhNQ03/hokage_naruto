@@ -82,6 +82,7 @@ function buildBase(root) {
   const mk = (rel, data) => { const p = path.join(root, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, data); };
   mk("src/a.js", "var A = 1;\n");
   mk("src/b.js", "var B = 1;\n");
+  mk("src/resource.js", "var res = {};\n");   // = client giả (writeClient) ⇒ không thành khoá đè
   mk("src/modules/login/LogoScene.js", "var LOGO = 1;\n");   // J55: tên NẰM TRONG danh sách JS native xoá
   mk("res_vn/src/vn_only.js", "var VN = 1;\n");        // chỉ có bản vn (như 32 Config*.js của gói thật)
   mk("res/img.png", "PNGOLD");
@@ -123,6 +124,8 @@ function writeClient(tmp, files) {
     fs.mkdirSync(path.dirname(p), { recursive: true });
     fs.writeFileSync(p, data);
   }
+  // make.js (J414) đọc client/resource.js để kiểm res/<tệp> nạp lúc khởi động ⇒ client giả phải có tệp này.
+  if (!fs.existsSync(path.join(dir, "resource.js"))) fs.writeFileSync(path.join(dir, "resource.js"), "var res = {};\n");
   return dir;
 }
 
@@ -448,7 +451,7 @@ async function main() {
   log("B. make.js: sinh LỚP ĐÈ (chỉ khoá khác gói gốc), không cần biết bản trước");
   let clientDir = writeClient(tmp, { "a.js": "var A = 2;\n" });
   const r1 = make(base, tmp, "1.0.5.1", clientDir, []);
-  check("make.js chạy được trên gói gốc giả (J58: KHÔNG cần danh sách bản đã phát)", r1.code === 0, r1.code ? r1.out.split("\n").slice(-4).join(" | ") : "");
+  check("make.js chạy được trên gói gốc giả (J58: KHÔNG cần danh sách bản đã phát)", r1.code === 0, r1.code ? r1.out.split("\n").slice(-25).join(" | ") : "");
   const out1 = path.join(tmp, "out/vn/1.0.5.1");
   const pm1 = readJson(path.join(out1, "project.manifest"));
   const vm1 = readJson(path.join(out1, "version.manifest"));
@@ -503,7 +506,7 @@ async function main() {
   check("J58: --prev/--prev-dir KHÔNG còn dùng ⇒ báo lỗi tham số lạ (lớp đè mỗi bản tự đủ)",
     rPrev.code !== 0 && /tham số lạ/.test(rPrev.out) && /--prev/.test(rPrev.out), rPrev.out.trim().split("\n")[0]);
   const rTags = run(process.execPath, [path.join(TOOLS, "hotfix/make.js"), "--base-tag", "deployed-1.0.4", "--version", "1.0.4.1", "--dist", path.join(tmp, "distrong")]);
-  check("--base-tag thiếu gói trong dist ⇒ báo lỗi rõ, không bịa manifest", rTags.code !== 0 && /dist/.test(rTags.out), rTags.out.trim().split("\n")[0]);
+  check("--base-tag thiếu gói trong dist ⇒ báo lỗi rõ, không bịa manifest", rTags.code !== 0 && /dist|native-gate/.test(rTags.out) && !/OK:/.test(rTags.out), rTags.out.trim().split("\n")[0]);
 
   // ---- 1.0.5.2: a.js TRẢ VỀ như gói, b.js đổi, thêm tệp mới src/new.js
   clientDir = writeClient(tmp, { "a.js": "var A = 1;\n", "b.js": "var B = 2;\n", "new.js": "var NEW = 1;\n" });
