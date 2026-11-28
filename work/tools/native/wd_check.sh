@@ -58,6 +58,11 @@ fi
 waydroid status 2>/dev/null | grep -q "Session:.*RUNNING" || { say "KHÔNG bật được session Waydroid"; exit 2; }
 # J426b: adb qua TCP KHÔNG tự nối lại — `wait-for-device` chờ suông nếu lần connect đầu (Android còn đang boot) hụt,
 # hoặc còn bám kết nối "offline" cũ (container từng FROZEN). Lặp: đọc lại IP, ngắt kết nối offline, connect lại, ≤150 s.
+# J427b: container FROZEN (cửa sổ Waydroid ẩn/không có) ⇒ adb/logcat treo. show-full-ui gỡ băng, không cần root.
+if waydroid status 2>/dev/null | grep -q "Container:.*FROZEN"; then
+  say "container FROZEN ⇒ show-full-ui"; nohup setsid waydroid show-full-ui >/dev/null 2>&1 </dev/null & disown
+  for _j in $(seq 1 15); do waydroid status 2>/dev/null | grep -q "Container:.*RUNNING" && break; sleep 1; done
+fi
 _ok=0
 for _i in $(seq 1 50); do
   $ADB devices 2>/dev/null | grep -q "[[:space:]]device$" && { _ok=1; break; }
