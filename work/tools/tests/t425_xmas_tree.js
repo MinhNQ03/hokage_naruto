@@ -6,6 +6,8 @@ const TUNE = require(path.join(__dirname, "../../server/tunables"));
 const TREE = require(path.join(__dirname, "../../server/xmas_tree"));
 const handlers = require(path.join(__dirname, "../../server/rpc_handlers")).loadHandlers();
 let fails = 0, total = 0;
+const DATA_MS = () => require(path.join(__dirname, "../../server/data/xmas_tree_2026.json")).milestones;
+const DATA_PT = () => require(path.join(__dirname, "../../server/data/xmas_tree_2026.json")).pass_track;
 const check = (ok, msg, d) => { total += 1; console.log((ok ? "PASS  " : "FAIL  ") + msg + (d === undefined ? "" : " — " + d)); if (!ok) fails += 1; };
 global.__player = S.attr;
 const setTune = (vals) => TUNE.reload({ query: async () => ({ rows: Object.entries(vals).map(([key, value]) => ({ key, value: String(value) })) }) });
@@ -133,6 +135,19 @@ COMM._reset({ async load(sid) { return commDB[sid] || {}; }, async save(sid, d) 
   check(!r.err && S.attr.stone === 99800 && x0.water === 105 && x0.bought === 20 && x0.active === actB, "KC: 2 lượt đầu 100+100 ⇒ +20 Nước, KHÔNG vào BXH (active giữ nguyên)");
   check(TREE.buyCost("kc", 2, 8) === 16200, "thang KC lượt 3–10 = 16.200");
   check(!!TREE.buyWater(st(), "kc", 9).err && S.attr.stone === 99800, "vượt 10 lượt/ngày ⇒ lỗi, không trừ KC");
+  // J425d: chấm đỏ tab Hub = có việc ngay (đủ Nước / mốc chưa nhận); hết việc ⇒ tắt.
+  {
+    const x2 = TREE.bag(st()), keepW = x2.water, keepMs = JSON.stringify(x2.claimed.ms), keepP = JSON.stringify(x2.claimed.pass), keepV = JSON.stringify(x2.claimed.village);
+    x2.water = 25;
+    check(TREE.redOf(st()) === true, "redOf: đủ Nước ⇒ chấm đỏ");
+    x2.water = 5;
+    const lvN = TREE.level(x2.xp);
+    for (const m of DATA_MS()) if (lvN >= m.lv) x2.claimed.ms[m.lv] = 1;
+    for (const m of DATA_PT()) if (lvN >= m.lv) x2.claimed.pass[m.lv] = 1;
+    for (let v = 1; v <= 5; v++) x2.claimed.village[v] = 1;
+    check(TREE.redOf(st()) === false, "redOf: hết Nước + đã nhận hết mốc đạt ⇒ tắt", "lv=" + lvN);
+    x2.water = keepW; x2.claimed.ms = JSON.parse(keepMs); x2.claimed.pass = JSON.parse(keepP); x2.claimed.village = JSON.parse(keepV);
+  }
   // J425d: quà cấp bằng S.grantActive (mã ActiveItem: 3 vàng · 4 KIM CƯƠNG · 5 thể lực · 10 exp đội). Bể quà từng ghi vàng=4,
   // thể lực=10 ⇒ tưới ra KC. Chặn: (a) mọi mã quà trong dữ liệu ∈ {1,3,5}; (b) tưới thật 100 lượt: KC không đổi, vàng/thể lực
   // tăng đúng bằng tổng quà trúng.

@@ -585,6 +585,7 @@ var jsFiles = [
 
     "src/modules/coboss/CoBossHub.js",
     "src/modules/xmas/XmasHub.js",
+    "src/modules/xmas/XmasTree.js",
     "src/modules/online/OnlineGift.js",
     "src/modules/season/SeasonFx.js",
 

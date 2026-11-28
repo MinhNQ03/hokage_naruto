@@ -307,7 +307,8 @@ var Xmas = {
 };
 
 var XmasHub = BaseLayer.extend({
-    TABS: [['cal', 'LỊCH TUYẾT'], ['task', 'NHIỆM VỤ'], ['shop', 'TIỆM TẤT'], ['wheel', 'VÒNG QUAY'], ['gift', 'QUÀ LỄ'], ['race', 'ĐUA TUYẾT']],
+    // J425d: 'tree' = mở màn RIÊNG Cây Thông Ước Nguyện (XmasTree.js), chỉ hiện khi XmasInfo.tree có pha (server mới).
+    TABS: [['cal', 'LỊCH TUYẾT'], ['task', 'NHIỆM VỤ'], ['shop', 'TIỆM TẤT'], ['wheel', 'VÒNG QUAY'], ['gift', 'QUÀ LỄ'], ['race', 'ĐUA TUYẾT'], ['tree', 'CÂY THÔNG']],
     BOARD_W: 1024, BOARD_H: 576,
     // Kích thước GỐC ảnh (sprite mới tạo có width 0 khi texture chưa nạp ⇒ không chia cho width).
     SIZES: { 'hub_bg.jpg': [1024, 576], 'tab_on.png': [180, 58], 'tab_off.png': [180, 58],
@@ -570,7 +571,8 @@ var XmasHub = BaseLayer.extend({
         this.button('X', 978, 546, 46, 42, function () { this.close(); }, 'red', board);
         // tab dọc bên trái
         this._tabBtns = {};
-        for (var i = 0; i < this.TABS.length; i++) this._tabBtns[this.TABS[i][0]] = this.tabButton(this.TABS[i][0], this.TABS[i][1], 96, 456 - i * 64);
+        // 7 tab: bước 58 (cũ 64 cho 6 tab) ⇒ tab cuối y=108, không đè linh vật (y 2..86).
+        for (var i = 0; i < this.TABS.length; i++) this._tabBtns[this.TABS[i][0]] = this.tabButton(this.TABS[i][0], this.TABS[i][1], 96, 456 - i * 58);
         this.panel(606, 262, 812, 446, 1, board);
         var mascot = this.pic('mascot.png', 96, 44, 0, 84, 2, board);
         if (mascot) this.bob(mascot);
@@ -580,31 +582,33 @@ var XmasHub = BaseLayer.extend({
     },
     tabButton: function (key, text, x, y) {
         var self = this, board = this._board;
-        var off = this.pic('tab_off.png', x, y, 172, 58, 2, board);
-        var on = this.pic('tab_on.png', x, y, 172, 58, 3, board);
+        var off = this.pic('tab_off.png', x, y, 172, 54, 2, board);
+        var on = this.pic('tab_on.png', x, y, 172, 54, 3, board);
         if (on) on.setVisible(false);
         var txt = this.label(text, x, y, 19, cc.color(226, 236, 255), board, 150, 5);
         var dot = new cc.DrawNode();
         dot.drawDot(cc.p(x + 76, y + 20), 8, cc.color(240, 50, 50));
         dot.setVisible(false);
         board.addChild(dot, 6);
-        var hit = new cc.LayerColor(cc.color(0, 0, 0, 0), 172, 58);
+        var hit = new cc.LayerColor(cc.color(0, 0, 0, 0), 172, 54);
         hit.setIgnoreAnchorPointForPosition(false);
         hit.setAnchorPoint(0.5, 0.5);
         hit.setPosition(x, y);
         board.addChild(hit, 7);
+        if (key === 'tree') { if (off) off.setVisible(false); txt.setVisible(false); hit.setVisible(false); }   // hiện khi có XmasInfo.tree
         cc.eventManager.addListener(cc.EventListener.create({
             event: cc.EventListener.TOUCH_ONE_BY_ONE,
             swallowTouches: true,
             onTouchBegan: function (touch) {
                 if (self._closed || !Xmas.touchHit(hit, touch)) return false;
+                if (key === 'tree') { XmasTree.open(self); return true; }   // màn riêng, Hub giữ tab đang xem
                 self._tab = key;
                 if (key === 'race') self.loadRace();
                 self.render();
                 return true;
             }
         }), hit);
-        return { on: on, off: off, txt: txt, dot: dot };
+        return { on: on, off: off, txt: txt, dot: dot, hit: hit };
     },
 
     // ---------- lệnh ----------
@@ -666,6 +670,13 @@ var XmasHub = BaseLayer.extend({
         for (var k in this._tabBtns) {
             if (!this._tabBtns.hasOwnProperty(k)) continue;
             var b = this._tabBtns[k], on = k === this._tab;
+            if (k === 'tree') {
+                var show = !!(i && i.tree && i.tree !== 'off' && typeof XmasTree !== 'undefined');
+                if (b.off) b.off.setVisible(show);
+                b.txt.setVisible(show); b.hit.setVisible(show); b.dot.setVisible(show && !!i.tree_red);
+                if (show) b.txt.setColor(cc.color(200, 255, 210));
+                continue;
+            }
             if (b.on) b.on.setVisible(on);
             b.txt.setColor(on ? cc.color(255, 240, 200) : cc.color(200, 216, 244));
             b.dot.setVisible(!!(i && this.hasRed(k)));

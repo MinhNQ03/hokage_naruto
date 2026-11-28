@@ -334,6 +334,7 @@ function info() {
     choco_buy: chocoInfo(e.choco), choco_buy_gold: chocoInfo(e.chocoG, true),
     // J425d: pha Cây Thông Ước Nguyện (off|teaser|open|closed) ⇒ Hub hiện/ẩn tab CÂY THÔNG (client cũ bỏ qua trường lạ).
     tree: require("./xmas_tree").phase(),
+    tree_red: require("./xmas_tree").redOf(S.getState()),
     wheel: { id: w.id, cost: w.cost, spins: num(x.spins),
       // Tỉ lệ CÔNG KHAI (hiện ở luật màn Lễ Hội): trọng số / tổng, 2 chữ số thập phân.
       cells: w.cells.map((c) => ({ type: c[0], item_id: c[1], amount: c[2],

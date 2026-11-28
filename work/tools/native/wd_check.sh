@@ -1,6 +1,6 @@
 #!/bin/bash
 # wd_check.sh — MỘT lệnh kiểm tính năng trên Waydroid (app vn.hokagenaruto.hf2, mock :33900, schema n39).
-#   bash tools/native/wd_check.sh [--fresh] [--reacc] [--hotfix] [--tunables k=v,k=v] [--skin hero:skin] [--tap tên:x,y[:giây]]... [--preset xmas|arena]
+#   bash tools/native/wd_check.sh [--fresh] [--reacc] [--hotfix] [--tunables k=v,k=v] [--skin hero:skin] [--tap tên:x,y[:giây]]... [--preset xmas|arena|tree]
 # Vì sao: mỗi lần test Waydroid lại dò lại các bước (waydroid.sh up XOÁ schema; login bằng tay; lớp đè cũ dính; tunables qua
 # admin API...). Script này gói đúng các bước đã chạy được:
 #   1 tunables (ghi thẳng server_tunables, nhận giá trị today/+30d = ngày game, reset 05:00)   ~1s
@@ -37,8 +37,14 @@ while [ $# -gt 0 ]; do case "$1" in
   --preset) case "$2" in
     # 23/11: tunables là upsert — khoá lượt trước để lại (xmas.min_lv=200) làm mất biểu tượng ⇒ preset ghi ĐỦ khoá của nó.
     xmas) TUNE="$TUNE,xmas.enabled=1,xmas.from=today,xmas.to=+30d,xmas.shop_end=+32d,skin.enabled=1,xmas.min_lv=10"; SKIN=${SKIN:-10190:1}
-      TAPS+=("village:0,0:1" "xmas_icon:1063,190:4" "tab_lich:188,225" "tab_nhiemvu:188,338" "tab_tiemtat:188,452" "tab_vongquay:188,566"
-             "tab_quale:188,680" "tab_duatuyet:188,793" "close:1753,65:2");;
+      # J425d: 7 tab bước 58 (bảng 1024×576 × 1.774, y màn = 1048 − (524 + (y_bảng − 288)·1.774)) ⇒ 226/329/432/535/637/740/843.
+      TAPS+=("village:0,0:1" "xmas_icon:1063,190:4" "tab_lich:188,226" "tab_nhiemvu:188,329" "tab_tiemtat:188,432" "tab_vongquay:188,535"
+             "tab_quale:188,637" "tab_duatuyet:188,740" "close:1753,65:2");;
+    # J425d Cây Thông: Lễ Hội + Cây bật ⇒ tab CÂY THÔNG ⇒ Tưới ×1 (chụp giữa hoạt ảnh) ⇒ tưới tiếp ⇒ châu mốc 5 ⇒ NHẬN ⇒ Mua Nước KC ⇒ Vé ⇒ đóng.
+    tree) TUNE="$TUNE,xmas.enabled=1,xmas.from=today,xmas.to=+30d,xmas.shop_end=+32d,xmas.min_lv=10,xmas_tree.enabled=1,xmas_tree.from=today,xmas_tree.to=+30d,xmas_tree.min_lv=10"
+      TAPS+=("village:0,0:1" "xmas_icon:1063,190:4" "tab_caythong:188,843:5" "tuoi1_giua_hoat_anh:579,925:1" "tuoi1_xong:0,0:2"
+             "tuoi1_lan2:579,925:3" "chau_moc5:821,595:2" "nhan_moc5:927,623:2" "dong_popup_moc:1484,191:1"
+             "mua_nuoc:1764,226:2" "mua_100kc:1296,467:2" "dong_mua:1484,217:1" "ve_cay:1764,506:2" "dong_ve:1573,155:1" "dong_cay:1754,63:2");;
     # 23/11: tài khoản wdtest mới tạo lại ⇒ lần đầu vào Đấu trường hiện hộp "Đặt tên cho đội" che nút ⇒ KHÔNG_VÀO_TRẬN. Bấm OK (1090,368); không có hộp thì điểm này là vùng trống.
     arena) TUNE="$TUNE,skin.enabled=1"; SKIN=${SKIN:-10190:1}; ARENA_RESET=1
       TAPS+=("village:0,0:1" "dau_truong:1660,380:3" "vao_dau_truong:609,924:3" "ok_dat_ten_doi:1090,368:2" "khieu_chien:708,894:3" "nut_chien:1665,915:2"

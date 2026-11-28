@@ -69,6 +69,7 @@ function bag(st) {
   if (!st.misc.xmasTree || st.misc.xmasTree.season !== SEASON) st.misc.xmasTree = fresh();
   const x = st.misc.xmasTree;
   if (!x.claimed.pass) x.claimed.pass = {};
+  if (!x.claimed.village) x.claimed.village = {};
   if (!x.buyDay) x.buyDay = { d: 0, kc: 0, gold: 0 };
   if (!x.star) x.star = { w: "", n: {} };
   x.active = num(x.active); x.bought = num(x.bought);
@@ -173,6 +174,7 @@ function flushEnd(st) {
     }
   };
   if (!x.claimed.pass) x.claimed.pass = {};
+  if (!x.claimed.village) x.claimed.village = {};
   take(DATA.milestones || [], x.claimed.ms, false);
   take(DATA.pass_track || [], x.claimed.pass, true);
   const total = COMM.total("tree");
@@ -502,6 +504,22 @@ function info(st) {
   };
 }
 
+// J425d: chấm đỏ tab CÂY THÔNG ở Hub (XmasInfo.tree_red) — có việc làm ngay: đủ Nước tưới, mốc/nhánh Vé/Cây Làng nhận được.
+function redOf(st) {
+  try {
+    st = st || S.getState();
+    if (phase() !== "open" || denyOf(st)) return false;
+    sync(st);
+    const x = view(st), lv = level(x.xp);
+    if (x.water >= WATER_PER_TURN) return true;
+    const ms = x.claimed.ms || {}, ps = x.claimed.pass || {};
+    if ((DATA.milestones || []).some((m) => lv >= num(m.lv) && !ms[m.lv])) return true;
+    if (x.pass && (DATA.pass_track || []).some((m) => lv >= num(m.lv) && !ps[m.lv])) return true;
+    const tot = COMM.total("tree");
+    return villageList().some((m, i) => villageRow(x, i, tot).can);
+  } catch (e) { return false; }
+}
+
 // BXH Nước HOẠT ĐỘNG trong server (đọc DB; online thì lấy state RAM mới nhất). Trả {__async}.
 function rank(st) {
   st = st || S.getState();
@@ -527,6 +545,6 @@ function rank(st) {
   })() };
 }
 
-module.exports = { SEASON, phase, info, bag, view, level, cum, stageOf, giftPool, addWater, sync, water, buyWater, buyCost, ladderOf,
+module.exports = { SEASON, phase, info, redOf, bag, view, level, cum, stageOf, giftPool, addWater, sync, water, buyWater, buyCost, ladderOf,
   grantPass, passDeny, claimMilestone, exchange, rank, help, helpView, settleRank, grantFrame, deps, settling, drawGift, lvLock, flushEnd, derivedUnits,
   MAX_LV, PITY, WATER_PER_TURN, EXP_PER_TURN, SOURCES, ACTIVE };

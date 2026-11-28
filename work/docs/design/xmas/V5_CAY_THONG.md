@@ -189,3 +189,16 @@ Xếp theo **tổng Nước góp mùa** — mà Nước đã bị **trần mỗi
 - Danh hiệu: game KHÔNG có hệ danh hiệu ⇒ bỏ, thay bằng khung 910. Skin Noel: không tạo skin/mảnh mới — thưởng Tất (tiền đổi skin ở Tiệm Lễ Hội).
 - Cuối mùa: tự tưới Nước tồn + tự nhận mọi mốc/nhánh Vé/Cây Làng đã đạt (mốc chọn quà ⇒ phương án 1) + thư quà BXH top 10 một lần/server (sổ rankpaid).
 - Test t425 82/82. Câu lệnh ảnh: GEMINI_CAY_THONG.md (lưu ~/Pictures/xmas_gemini/tree/).
+
+### 7.5 Nhật ký làm (29/11, J425d — giao diện + sửa lỗi kinh tế)
+- **LỖI NẶNG đã sửa (chưa phát nên chưa ai dính):** quà tưới cấp qua `S.grantActive` (mã ActiveItem: 3 vàng · **4 KIM CƯƠNG** · 5 thể lực ·
+  10 exp đội) nhưng bể quà ghi vàng = 4, thể lực = 10 (J425b đổi 3→4 vì nhầm bảng mã `state.grant` hộp quà) ⇒ mỗi ô "20.000 vàng" thành
+  20.000 KC. Sửa 3/5 + t425 chặn 2 tầng: quét mọi mã quà ∈ {1,3,5} và tưới THẬT 100 lượt (KC không đổi, vàng/thể lực tăng đúng tổng quà).
+- Ảnh: tools/xmas/tree_slice.py (gỡ dấu ✦ Gemini bằng đảo phép trộn — gemini_unmark.py; tách khối lõi alpha + nở nhãn giữ quầng;
+  châu cắt lưới 2×12 + giữ khối gần tâm + cắt cổ thắt khi 2 món chạm) ⇒ 91 ảnh client/res/xmas/tree. Khung động: frame909.py
+  (909 vòng hoa đèn nháy 12 nhịp, 910 = 6 bản vòng sao Gemini đi–về 10 nhịp, căn theo tâm lỗ) ⇒ lb_fx_909/910 nạp lười.
+- Màn XmasTree.js (kế thừa XmasHub): cây = thanh tiến độ, 12 châu = 12 mốc (sáng + tia khi nhận được, tích khi đã nhận, gồm nhánh Vé);
+  cây lớn dần 250→380 px theo giai đoạn; trái Cây Làng + Nước hôm nay (đường cày F2P luôn thấy); phải cấp/EXP/bảo hiểm hiếm/quà có thể rơi;
+  mép phải 5 tab con (Mua Nước, Tưới giúp, Vé, Hái Sao, BXH) — danh sách dài thì PHÂN TRANG; Tưới ×1/×10/Hết (Hết ≤ 100 lượt = trần
+  server), mã yêu cầu chống trừ 2 lần, hoạt ảnh bình rót + giọt + bắn nước + vòng sao khi lên cấp, tick "Bỏ qua hoạt ảnh" lưu theo máy.
+- Hub: tab thứ 7 CÂY THÔNG, chỉ hiện khi XmasInfo.tree ≠ off (server mới; client cũ bỏ qua trường lạ).
