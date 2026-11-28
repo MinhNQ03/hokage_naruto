@@ -685,6 +685,28 @@ async function main() {
   check("D1b máy đã ở 1.0.5.2: KHÔNG tải lại, vào game (chỉ 1 request version.manifest)",
     rD1b.entered === true && rD1b.restarted !== true && countUrl(req1b, "/version.manifest") === 1 && req1b.length === 1, req1b.join(","));
 
+  // D1c. J425 LoginHeal: đăng nhập lỗi 2 lần liên tiếp ở bản 1.0.5.2 ⇒ lần mở sau bỏ lớp đè, tải lại SẠCH đúng bản đó.
+  const ls = { hf_login_fail: "2" };
+  const req1c = [];
+  const rD1c = await runDevice(dP, { localStorage: ls, request: (r) => { req1c.push(r.url); return null; } });
+  check("D1c LoginHeal: lỗi đăng nhập 2 lần ⇒ tự chữa: tải lại khoá đè + khởi động lại (không cần gỡ app)",
+    rD1c.restarted === true && (rD1c.log || []).some((l) => /tự chữa/.test(l)) &&
+    needFromPkg.every((k) => countUrl(req1c, "/" + k) > 0), req1c.map((u) => u.replace(/^.*\/vn\//, "")).join(","));
+  check("D1c sau tự chữa: nội dung = ĐÚNG bản 1.0.5.2, đánh dấu đã chữa bản này, xoá bộ đếm",
+    deviceState(dP) === "1.0.5.2" && diffContent(deviceContent(dP, base), target2.assets).length === 0 &&
+    ls.hf_heal_ver === "1.0.5.2" && ls.hf_login_fail === undefined, JSON.stringify(ls));
+  // D1d. ĐỐI CHỨNG lặp: vẫn lỗi ở cùng bản ⇒ KHÔNG chữa lần 2 (không tải lại mỗi lần mở app)
+  ls.hf_login_fail = "3";
+  const req1d = [];
+  const rD1d = await runDevice(dP, { localStorage: ls, request: (r) => { req1d.push(r.url); return null; } });
+  check("D1d đã chữa bản 1.0.5.2 rồi ⇒ không chữa lại, vào game (1 request version.manifest)",
+    rD1d.entered === true && req1d.length === 1 && !(rD1d.log || []).some((l) => /tự chữa/.test(l)), req1d.join(","));
+  // D1e. cờ thiếu config (code trên máy cũ) ⇒ chữa ngay, không cần chờ 2 lần
+  const lsReq = { hf_heal_req: "1", hf_heal_ver: "1.0.5.1" };
+  const rD1e = await runDevice(dP, { localStorage: lsReq, request: () => null });
+  check("D1e ninja thiếu config (hf_heal_req) ⇒ chữa ngay lần mở sau, xoá cờ",
+    rD1e.restarted === true && lsReq.hf_heal_req === undefined && lsReq.hf_heal_ver === "1.0.5.2" && deviceState(dP) === "1.0.5.2", JSON.stringify(lsReq));
+
   // D2. khoá RỜI lớp đè (nội dung trở về như gói) ⇒ xoá tệp đè, KHÔNG tải. ĐỐI CHỨNG ÂM: bỏ vòng xoá.
   const d1 = materializeDevice(path.join(devRoot, "v1051"), base, st1);
   check("D2 máy ở 1.0.5.1 có tệp đè src/a.js (var A = 2)", fs.existsSync(path.join(d1.writable, "hf_vn/src/a.js")));

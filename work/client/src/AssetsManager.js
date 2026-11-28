@@ -253,6 +253,54 @@ var HotfixFS = {
     }
 };
 
+// J425: TỰ CHỮA lỗi đăng nhập do trạng thái trên máy (thay cho "xoá app tải lại").
+// 28/11 apk01test iOS 1.0.7.120: server trả GetHeros đúng (cùng dữ liệu, client mới vào làng bình thường) nhưng máy
+// ném lỗi ⇒ kẹt "Có lỗi khi hiển thị dữ liệu", diag không tới server, chỉ gỡ app mới hết. HotfixBoot chỉ bắt lỗi
+// TRƯỚC màn đăng nhập; LoginHeal bắt lỗi TRONG lượt đăng nhập (trước khi vào làng):
+//  • lưu chẩn đoán vào máy, gửi bù khi có kết nối (lần này không mất stack nữa);
+//  • lỗi listener lúc đăng nhập ≥ 2 lần mở app liên tiếp, hoặc ninja thiếu config (code trên máy cũ) ⇒ lần mở sau
+//    bỏ lớp gói nóng trên máy và tải lại SẠCH (= cài lại app), tối đa 1 lần cho mỗi bản gói nóng (không lặp).
+var LoginHeal = {
+    KEY_N: "hf_login_fail", KEY_REQ: "hf_heal_req", KEY_VER: "hf_heal_ver", KEY_D: "hf_login_diag",
+    inGame: false,
+    get: function(k) { try { return cc.sys.localStorage.getItem(k); } catch (e) { return null; } },
+    set: function(k, v) {
+        try { if (v === null) cc.sys.localStorage.removeItem(k); else cc.sys.localStorage.setItem(k, String(v)); } catch (e) {}
+    },
+    count: function() { var n = parseInt(LoginHeal.get(LoginHeal.KEY_N), 10); return isNaN(n) ? 0 : n; },
+    // Lỗi trong lượt đăng nhập. req=true ⇒ bằng chứng code trên máy cũ (ninja thiếu config) ⇒ chữa ngay lần mở sau.
+    fail: function(msg, req) {
+        try { cc.log("[LoginHeal] " + msg); } catch (e0) {}
+        var pk = { k: "lerr", errs: ["key=login" + (LoginHeal.inGame ? "" : "-pre"), String(msg).slice(0, 200)], late: 1,
+            ver: (cc.sys && cc.sys.os) + " " + (cc.sys && cc.sys.osVersion) };
+        try { var st = HotfixFS.readJson(hotfixWritableRoot() + "hf_vn/project.manifest"); if (st && st.version) pk.hf = st.version; } catch (e1) {}
+        LoginHeal.set(LoginHeal.KEY_D, JSON.stringify(pk));
+        if (req || /nocfg/.test(String(msg))) LoginHeal.set(LoginHeal.KEY_REQ, 1);
+        if (!LoginHeal.inGame && !LoginHeal._counted) { LoginHeal._counted = 1; LoginHeal.set(LoginHeal.KEY_N, LoginHeal.count() + 1); }
+        LoginHeal.send();
+    },
+    send: function() {
+        try {
+            var s = LoginHeal.get(LoginHeal.KEY_D);
+            if (!s || typeof Netty === "undefined" || !Netty.shared().isConnected() || typeof Cache === "undefined" || !Cache.currentPlayerId) return;
+            Netty.shared().sendPackage("ClientDiag", JSON.parse(s));
+            LoginHeal.set(LoginHeal.KEY_D, null);
+        } catch (e) {}
+    },
+    // Đã vào làng: lượt đăng nhập này ổn ⇒ xoá bộ đếm (giữ cờ REQ — thiếu config vẫn cần chữa), gửi bù chẩn đoán cũ.
+    ok: function() { LoginHeal.inGame = true; LoginHeal.set(LoginHeal.KEY_N, null); LoginHeal.send(); },
+    needHeal: function(stVersion) {
+        if (!hotfixNative()) return false;
+        var want = LoginHeal.count() >= 2 || !!LoginHeal.get(LoginHeal.KEY_REQ);
+        return want && LoginHeal.get(LoginHeal.KEY_VER) !== String(stVersion || "");
+    },
+    healed: function(stVersion) {
+        LoginHeal.set(LoginHeal.KEY_VER, String(stVersion || ""));
+        LoginHeal.set(LoginHeal.KEY_N, null);
+        LoginHeal.set(LoginHeal.KEY_REQ, null);
+    }
+};
+
 // Khoá manifest phải là đường dẫn tương đối an toàn. Từ chối "../", đường dẫn tuyệt đối, "\", NUL,
 // ký tự lạ: manifest của server không được trỏ ra ngoài thư mục tài nguyên (test có ca "../").
 function hotfixSafeKey(key) {
@@ -376,6 +424,15 @@ HotfixUpdater.prototype.start = function() {
         if (st && HotfixVersion.compare(pkg.version, st.version) > 0) {
             cc.log("Hotfix: gói " + pkg.version + " mới hơn cache " + st.version + " — xoá cache cũ.");
             this.dropState(st);
+            st = null;
+        }
+        // J425: lượt đăng nhập trước hỏng vì trạng thái trên máy ⇒ bỏ lớp gói nóng, tải lại sạch (LoginHeal).
+        if (LoginHeal.needHeal(st ? st.version : "")) {
+            cc.log("Hotfix: tự chữa — lỗi đăng nhập lặp lại với bản " + (st ? st.version : "gói") + " ⇒ xoá lớp gói nóng, tải lại sạch.");
+            LoginHeal.healed(st ? st.version : "");
+            if (st) this.dropState(st);
+            HotfixFS.remove(this.markerPath);
+            HotfixFS.remove(this.tmpListPath);
             st = null;
         }
         this.state = st;

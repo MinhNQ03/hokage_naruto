@@ -420,15 +420,25 @@ LoginLogic.initPlayerStart = function() {
         }
 
         // 已得hero
+        // J425: MỘT ninja lỗi (máy thiếu config ninja mới / gói nóng trên máy hỏng) KHÔNG được chặn cả lượt
+        // đăng nhập (28/11 apk01test iOS kẹt "Có lỗi khi hiển thị dữ liệu" sau GetHeros, phải gỡ app).
+        // Bỏ qua ninja đó, ghi lại để gửi chẩn đoán + kích hoạt tự chữa gói nóng (LoginHeal).
+        var badHeros = [];
         for (var id in data.data.heros)
         {
-            var hero = new Hero(Config.hero[id]);
-            hero.has_awake = data.data.heros[id].has_awake;
-            hero.initUpdate(data.data.heros[id]);
-            hero.status = Hero.HERO_HAD;
-            hero.idle = data.data.heros[id].status;
-            gamePlayer.getHeros.push(hero);
+            try {
+                if (!Config.hero[id]) { badHeros.push(id + ":nocfg"); continue; }
+                var hero = new Hero(Config.hero[id]);
+                hero.has_awake = data.data.heros[id].has_awake;
+                hero.initUpdate(data.data.heros[id]);
+                hero.status = Hero.HERO_HAD;
+                hero.idle = data.data.heros[id].status;
+                gamePlayer.getHeros.push(hero);
+            } catch (eh) {
+                badHeros.push(id + ":" + String((eh && eh.message) || eh).slice(0, 60));
+            }
         }
+        if (badHeros.length && typeof LoginHeal !== "undefined") LoginHeal.fail("GetHeros-skip " + badHeros.slice(0, 6).join(","));
         // 未得hero
         for (var id in Config.hero)
         {
@@ -469,8 +479,8 @@ LoginLogic.initPlayerStart = function() {
             }
         });
 
-        gamePlayer.updatePlayerHeroTactics(); //初始化英雄秘籍技能
-        gamePlayer.init_bu_getHeros();
+        try { gamePlayer.updatePlayerHeroTactics(); } catch (et) { if (typeof LoginHeal !== "undefined") LoginHeal.fail("GetHeros-tactics " + ((et && et.message) || et)); } //初始化英雄秘籍技能
+        try { gamePlayer.init_bu_getHeros(); } catch (eb) { if (typeof LoginHeal !== "undefined") LoginHeal.fail("GetHeros-bu " + ((eb && eb.message) || eb)); }
 
         Netty.shared().sendPackage(SVRCMD.BeastInfo, []);
     }, this);

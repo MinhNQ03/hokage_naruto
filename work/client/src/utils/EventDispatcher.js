@@ -302,6 +302,11 @@ EventDispatcher.reportListenerError = function (key, e) {
     EventDispatcher._listenerErrorCount++;
     cc.log("[listener] lỗi khi xử lý '" + key + "': " + ((e && (e.stack || e.message)) || e));
     try { Loading.remove(); } catch (err) {}
+    // J425: lỗi TRONG lượt đăng nhập (chưa vào làng) ⇒ lưu chẩn đoán vào máy + đếm cho tự chữa gói nóng.
+    try {
+        if (typeof LoginHeal !== "undefined" && !LoginHeal.inGame)
+            LoginHeal.fail(key + " " + String((e && (e.stack || e.message)) || e).split("\n").slice(0, 3).join(" | "));
+    } catch (errH) {}
     // Gửi stack lên server (ClientDiag, 1 lần/30 s/khoá) để đọc trên VPS: máy thật lỗi mà log máy không đọc được.
     try {
         var dn = Date.now();

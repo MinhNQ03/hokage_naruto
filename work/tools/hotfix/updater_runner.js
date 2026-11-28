@@ -258,7 +258,11 @@ function makeWorld(opts) {
     p: function(x, y) { return { x: x, y: y }; },
     sys: {
       isNative: true, os: "android", OS_ANDROID: "android", OS_IOS: "ios",
-      localStorage: { getItem: function() { return null; }, setItem: function() {} },
+      // J425: opts.localStorage = object thật (LoginHeal đọc/ghi) — mặc định rỗng như cũ.
+      localStorage: (function(m) { return {
+        getItem: function(k) { return m && Object.prototype.hasOwnProperty.call(m, k) ? m[k] : null; },
+        setItem: function(k, v) { if (m) m[k] = String(v); },
+        removeItem: function(k) { if (m) delete m[k]; } }; })(opts.localStorage),
       cleanScript: function() {}, garbageCollect: function() {}
     },
     loader: {

@@ -2919,6 +2919,7 @@ var MainSceneLayer = cc.Layer.extend({
 var MainScene = cc.Scene.extend({
     onEnter: function() {
         this._super();
+        try { if (typeof LoginHeal !== "undefined") LoginHeal.ok(); } catch (eH) {}   // J425: vào làng = đăng nhập ổn
         if (cc.sys.isNative)
         {
             dgb.Cocos2dxFactory.destroyInstance();
