@@ -1,5 +1,5 @@
 {
- "_doc": "J425/J425b Cây Thông Ước Nguyện (V5_CAY_THONG.md §3 + §7 chốt lần 2). type: 1 vật phẩm · 4 vàng · 10 Thể lực (state.grant). Số chỉnh được = tunables xmas_tree.*. cosmetic = món trang trí CHƯA có id (khung/danh hiệu/mảnh skin Noel) — chỉ hiển thị, KHÔNG chặn nhận phần vật phẩm; điền id khi tạo nội dung.",
+ "_doc": "J425/J425b Cây Thông Ước Nguyện (V5_CAY_THONG.md §3 + §7 chốt lần 2). type theo ActiveItem (S.grantActive): 1 vật phẩm · 3 vàng · 5 Thể lực — KHÔNG dùng 4 (=Kim cương) hay 10 (=exp đội); J425d sửa bể quà ghi nhầm 4/10, t425 chặn. Số chỉnh được = tunables xmas_tree.*. cosmetic = món trang trí CHƯA có id (khung/danh hiệu/mảnh skin Noel) — chỉ hiển thị, KHÔNG chặn nhận phần vật phẩm; điền id khi tạo nội dung.",
  "season": "tree-2026",
  "level_cost_base": 1,
  "stages": [
@@ -31,14 +31,14 @@
  "gift_pool": {
   "1": [
    {
-    "type": 4,
+    "type": 3,
     "id": 0,
     "amount": 20000,
     "w": 35,
     "name": "Vàng"
    },
    {
-    "type": 10,
+    "type": 5,
     "id": 0,
     "amount": 20,
     "name": "Thể lực",
@@ -75,14 +75,14 @@
   ],
   "2": [
    {
-    "type": 4,
+    "type": 3,
     "id": 0,
     "amount": 40000,
     "w": 30,
     "name": "Vàng"
    },
    {
-    "type": 10,
+    "type": 5,
     "id": 0,
     "amount": 20,
     "name": "Thể lực",
@@ -127,14 +127,14 @@
   ],
   "3": [
    {
-    "type": 4,
+    "type": 3,
     "id": 0,
     "amount": 60000,
     "w": 25,
     "name": "Vàng"
    },
    {
-    "type": 10,
+    "type": 5,
     "id": 0,
     "amount": 20,
     "name": "Thể lực",
@@ -187,14 +187,14 @@
   ],
   "4": [
    {
-    "type": 4,
+    "type": 3,
     "id": 0,
     "amount": 80000,
     "w": 20,
     "name": "Vàng"
    },
    {
-    "type": 10,
+    "type": 5,
     "id": 0,
     "amount": 20,
     "name": "Thể lực",

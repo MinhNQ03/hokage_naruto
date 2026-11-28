@@ -99,9 +99,9 @@ const postEvents = (events, extra) => H.api.post("/api/cycle/events",
     badHead.events.find((x) => Number(x.id) === TARGET).grant_head = 901;
     const badHeadErr = SCHEMA.validate(badHead).errors.filter((x) => /grant_head/.test(x));
     H.check("(a) grant_head 901 (khung, không phải avatar) bị từ chối", badHeadErr.length === 1, badHeadErr[0]);
-    // 23/11: J366 thêm khung động 904 (Băng Vương, quà top 3 Đua Tuyết) ⇒ 8 mục. 24/11 J399: + khung 905..908 ⇒ 12 mục.
-    H.check("(a) lb_ids có bảng khung 901..908 + avatar 9001..9004, isLbId(908)/isLbId(9004)",
-      LB.isLbId(903) && LB.isLbId(908) && LB.isLbId(9004) && !LB.isLbId(9005) && LB.LIST.length === 12, JSON.stringify(LB.LIST));
+    // 23/11: J366 thêm khung động 904 (Băng Vương, quà top 3 Đua Tuyết) ⇒ 8 mục. 24/11 J399: + khung 905..908 ⇒ 12 mục. 29/11 J425d: + 909/910 (Cây Thông) ⇒ 14.
+    H.check("(a) lb_ids có bảng khung 901..910 + avatar 9001..9004, isLbId(910)/isLbId(9004)",
+      LB.isLbId(903) && LB.isLbId(910) && LB.isLbId(9004) && !LB.isLbId(9005) && LB.LIST.length === 14, JSON.stringify(LB.LIST));
     const mail = REW.normalize([{ type: 1, item_id: FRAME, amount: 1 }]);
     H.check("(a) thư/giftcode VẪN CHẶN #903 như J286 (ảnh ô quà MailReward không guard)", !!mail.error && /Tài khoản/.test(mail.error), String(mail.error).slice(0, 110));
 

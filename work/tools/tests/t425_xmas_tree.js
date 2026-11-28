@@ -133,6 +133,24 @@ COMM._reset({ async load(sid) { return commDB[sid] || {}; }, async save(sid, d) 
   check(!r.err && S.attr.stone === 99800 && x0.water === 105 && x0.bought === 20 && x0.active === actB, "KC: 2 lượt đầu 100+100 ⇒ +20 Nước, KHÔNG vào BXH (active giữ nguyên)");
   check(TREE.buyCost("kc", 2, 8) === 16200, "thang KC lượt 3–10 = 16.200");
   check(!!TREE.buyWater(st(), "kc", 9).err && S.attr.stone === 99800, "vượt 10 lượt/ngày ⇒ lỗi, không trừ KC");
+  // J425d: quà cấp bằng S.grantActive (mã ActiveItem: 3 vàng · 4 KIM CƯƠNG · 5 thể lực · 10 exp đội). Bể quà từng ghi vàng=4,
+  // thể lực=10 ⇒ tưới ra KC. Chặn: (a) mọi mã quà trong dữ liệu ∈ {1,3,5}; (b) tưới thật 100 lượt: KC không đổi, vàng/thể lực
+  // tăng đúng bằng tổng quà trúng.
+  {
+    const D = require(path.join(__dirname, "../../server/data/xmas_tree_2026.json")), bad = [];
+    const walk = (o, p) => {
+      if (Array.isArray(o)) { if (o.length === 3 && o.every((v) => typeof v === "number") && /rows|rewards/.test(p) && ![1, 3, 5].includes(o[0])) bad.push(p + "=" + o[0]); o.forEach((v, i) => walk(v, p + "[" + i + "]")); }
+      else if (o && typeof o === "object") { if ("type" in o && "amount" in o && ![1, 3, 5].includes(Number(o.type))) bad.push(p + ".type=" + o.type); for (const k in o) walk(o[k], p + "." + k); }
+    };
+    walk(D, "");
+    check(bad.length === 0, "mã quà dữ liệu cây chỉ 1/3/5 (không 4=KC, 10=exp đội)", bad.slice(0, 5).join(" "));
+    const x1 = TREE.bag(st()); x1.water += 1000;
+    const kc0 = S.attr.stone, g0 = S.attr.gold, sp0 = S.attr.sp;
+    const r1 = TREE.water(st(), 100, "t425-type");
+    const sum = (t) => (r1.got || []).filter((q) => q.type === t).reduce((a, q) => a + q.amount, 0);
+    check(!r1.err && S.attr.stone === kc0 && S.attr.gold - g0 === sum(3) && S.attr.sp - sp0 === sum(5) && sum(4) === 0,
+      "tưới 100 lượt: KC giữ nguyên, vàng +" + sum(3) + ", thể lực +" + sum(5), JSON.stringify({ kc: S.attr.stone - kc0, got: r1.got }));
+  }
   S.attr.gold = 1000;
   check(!!TREE.buyWater(st(), "gold", 1).err && S.attr.gold === 1000, "không đủ vàng ⇒ lỗi, không trừ");
   at(2026, 12, 15, 12);
@@ -164,9 +182,11 @@ COMM._reset({ async load(sid) { return commDB[sid] || {}; }, async save(sid, d) 
   check(!!TREE.exchange(st(), 2, 1).err, "thiếu điểm ⇒ lỗi");
   x0.wishPts = 100;
   check(!!TREE.exchange(st(), 2, 5).err && x0.wishPts === 100, "vượt trần tuần (còn 4) ⇒ lỗi, không trừ điểm");
-  // Bể quà không còn ô type 3 (= cấp ninja) — lỗi bản cũ ghi vàng là type 3
+  // Bể quà cấp qua S.grantActive (mã ActiveItem) ⇒ vàng = 3, thể lực = 5. J425b từng đổi vàng 3→4 theo nhầm bảng mã
+  // state.grant (hộp quà) ⇒ tưới ra KIM CƯƠNG; J425d sửa lại + chặn ở đây và ở kiểm tra "tưới 100 lượt" phía trên.
   const D = require(path.join(__dirname, "../../server/data/xmas_tree_2026.json"));
-  check(!Object.values(D.gift_pool).some((pl) => pl.some((e) => e.type === 3)), "bể quà không còn type 3 (vàng = type 4)");
+  check(!Object.values(D.gift_pool).some((pl) => pl.some((e) => e.type === 4 || e.type === 10)) && Object.values(D.gift_pool).some((pl) => pl.some((e) => e.type === 3)),
+    "bể quà: vàng = type 3, không còn type 4 (=KC) / 10 (=exp đội)");
   check(!Object.values(D.gift_pool).some((pl) => pl.some((e) => e.todo)), "bể quà hết ô TODO");
   // side_effects.advance: tiêu Thể lực (spSpent do index.js tính) ⇒ cộng dayCounts.sp_spent (nguồn stamina của cây)
   const SIDE = require(path.join(__dirname, "../../server/side_effects"));

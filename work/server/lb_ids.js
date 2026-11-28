@@ -19,6 +19,9 @@ const CFG = {
   906: { kind: "frame", name: "Khung Huyết Ấn" },
   907: { kind: "frame", name: "Khung Lam Phượng" },
   908: { kind: "frame", name: "Khung Đêm Tuyết Trắng" },
+  // J425d: Cây Thông Ước Nguyện (client f909/f910, tools/xmas/frame909.py)
+  909: { kind: "frame", name: "Khung Đèn Thông" },
+  910: { kind: "frame", name: "Khung Sao Ước Nguyện" },
   9001: { kind: "head", name: "Avatar Naruto" },
   9002: { kind: "head", name: "Avatar Sasuke" },
   9003: { kind: "head", name: "Avatar Itachi" },
