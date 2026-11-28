@@ -406,3 +406,4 @@ J338: làm mới Tháp Vô Cực/Tháp Mở rộng 1 lượt/THÁNG theo `reset_
 - J428 (28/11) LSV bảng 70–89 còn giữ 3 người đã lên 9x: cross_arena evictElsewhere/sweepStale ⇒ ô cũ thành bot. t428 6/6. ĐÃ PHÁT server 65f6bff7 (prod quét 18 mục: pid 25/38/32).
 - J429 (28/11) Tiệm Boruto (ShopBoRen) không làm mới: zzz_soul_shop.js làm mới 00:00 VN, chỉ mảnh ninja Lục Đạo của mình, 3 ô. t429 11/11.
 - J430 (28/11) Huyết Nguyệt: trạng thái "result" không còn chặn cả phòng (wake: sẵn sàng/đổi đội/vào phòng mở phòng; prod 27/11 pid 32 bị chặn sẵn sàng); khoá xem chỉ khi còn người watching, hết hạn ⇒ sweep mở; mời bang mở quyền vào phòng đóng (guildLink) + lời mời riêng; nút "TỰ SẴN SÀNG" (CoBossAutoReady, misc.coboss.autoReady). t430 21/21.
+- J429b/J430 ĐÃ PHÁT 28/11 22:50: hotfix 1.0.7.123 (CoBossHub nút Tự sẵn sàng + Game.js điền 6 chuỗi vn.json rỗng — nút 'Xem' Tiệm Boruto/Đá) + server ab08957b (J429 Tiệm Boruto, J430). Waydroid: tạo phòng, tự sẵn sàng, đổi rương Boruto PASS.
