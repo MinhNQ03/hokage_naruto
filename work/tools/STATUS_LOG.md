@@ -390,3 +390,11 @@ J338: làm mới Tháp Vô Cực/Tháp Mở rộng 1 lượt/THÁNG theo `reset_
 - J421+J422 (25/11) ĐÃ PHÁT: tháp mở rộng 250 tầng + vá BattleAI khoá vùng; Đấu trường cấm chọn chốt quà 21:00 (arena.mail_hour), không cần 3 trận; gói nóng 1.0.7.118, server 2c683c8b.
 - J422b (25/11) ĐÃ PHÁT: thẻ chọn chế độ Đấu trường giới hạn bỏ 'Tối thiểu 3 trận' ⇒ '{arena_mail_hour}:00 chốt hạng'; gói nóng 1.0.7.119 (1 tệp) + web từ master.
 - J421b (25/11): Tháp mở rộng tầng 201–250 thiếu box_drop ⇒ rương rỗng; thêm 800 dòng chép Shinobi + bù 1 lần lúc Login (thư, cờ misc.j421bComp). Commit 9092929c; t421b 14/14. Gói nóng 1.0.7.120 (rel70 release/1.0.7.120 = .119 + Config.js). t265 đỏ có sẵn: test còn luật cũ 00:00/<3 trận (J422 đổi) ⇒ cần cập nhật test.
+
+## J424 (28/11) — Lag tháp mở rộng + hộp đen hiệu năng
+- Gốc lag tháp 13 (đo j424b_probe.js): KHÔNG phải node/draw call (134≈142) — là bộ nhớ texture: 5 model quái 2050² = 93MB vs tháp10 22MB (model id 1016/1038/1057/1066/1095, skin awakened nặng). J421 nâng phẩm 15→17 làm nhiều người gặp "mới hôm nay".
+- Fix: DragonBonesNode.lowMem — atlas ≥2048 nạp lại RGBA4444 (16→8MB), native, giữ nguyên hình/toạ độ/quái. CHƯA xác minh Waydroid (banding + API setDefaultAlphaPixelFormat native). Gói nóng được.
+- Hộp đen: Game.perf đo khoảng cách khung (Date.now, web+native), chuỗi giật ⇒ ClientDiag k:"slow" {scene,cmd,n,worst,ms,native}. Server zzz_client_diag log sẵn. Smoke web PASS. Đọc prod: grep '"k":"slow"'.
+- Lỗi khung etar undefined (địch chết hết) đã vá + commit (4344fb8e). Báo đa-scene "lag hôm nay" (đổi hero/cướp cứ điểm/ghép) nghi SERVER chậm ⇒ đọc [trace]/[slow] prod.
+
+- J424c (28/11): lowMem native fix c8733478 — JSB thiếu getReferenceCount làm guard bỏ qua texture preload; Waydroid tháp 13 tầng 139: 5 model quái 2050² + effect đổi RGBA4444, trận chạy hết, 0 văng. Chờ duyệt phát gói nóng (cùng k:slow + etar).
