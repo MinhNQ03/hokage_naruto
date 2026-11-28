@@ -58,6 +58,12 @@ Game.start = function() {
     var fixLan = function(t) {
         for (var k in t) if (typeof t[k] === "string" && t[k].indexOf("ật mã") >= 0)
             t[k] = t[k].replace(/mật mã/g, "mật khẩu").replace(/Mật mã/g, "Mật khẩu");
+        // J429b (28/11): vn.json có 6 chuỗi RỖNG (en/zh có) ⇒ nút "Xem" ở Tiệm Boruto/Tiệm Đá hiện trống. Gói ngôn
+        // ngữ không đi qua cập nhật nóng ⇒ điền ở đây (chỉ khi rỗng/thiếu, không đè bản dịch có sẵn).
+        var VN_FILL = { ShopStone_look: "Xem", ShopStone_lvspecial: "Đặc quyền VIP", ShopStone_all: "Toàn bộ đặc quyền ",
+            MapMainLayer_ji: "Lv.", SignInReward_reward: "Phần thưởng: ", PromptPopup_sunday: "Ngày" };
+        if (t && (t.language === undefined || /vn|vi/i.test(String(t.language)) || t.ShopNinja_update24 === "Cập nhật hàng ngày lúc 24:00"))
+            for (var fk in VN_FILL) if (!t[fk]) t[fk] = VN_FILL[fk];
         return t;
     };
     cc.loader.loadJson(languagePath, function(err, txt) {
