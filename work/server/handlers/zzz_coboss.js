@@ -35,6 +35,7 @@ const handlers = {
   CoBossQuick: (params = []) => CB.quick(params),
   CoBossSelect: (params = []) => CB.select(params),
   CoBossReady: (params = []) => CB.ready(params),
+  CoBossAutoReady: (params = []) => CB.autoReady(params),   // J430: [0/1] tự sẵn sàng sau mỗi trận
   CoBossSetDiff: (params = []) => CB.setDiff(params),
   CoBossLeave: () => CB.leave(),
   CoBossKick: (params = []) => CB.kick(params),

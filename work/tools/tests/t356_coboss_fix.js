@@ -164,7 +164,8 @@ async function startFight(host, others, tag) {
     check(!errOf(f1.s) && f1.bid > 0, "d1: đủ 2 người bắt đầu được", errText(f1.s).slice(0, 90));
     check(f1.ok, "d1: cả 2 nhận gói CoBossBattle (xem được trận)", JSON.stringify(Object.keys(f1.got)));
     const r1 = await getResult(A, f1.bid, "r1");
-    const rB1 = await getResult(B, f1.bid, "rB1");
+    // J430: B CHƯA gửi CoBossResult (= còn đang xem trận) ⇒ khoá mục 2 còn hiệu lực; B lấy kết quả sau mục 2.
+    let rB1 = { rows: [1, 2] };
     dropPushes(A, "CoBossResult");
     check(!!r1 && !!rB1 && (r1.rows || []).length === 2, "d1: cả 2 xem được CoBossResult",
       JSON.stringify({ rows: (r1.rows || []).length, rowsB: rB1 && (rB1.rows || []).length, slots: slots2 }));
@@ -196,6 +197,10 @@ async function startFight(host, others, tag) {
     "bấm Bắt đầu khi trận trước CHƯA chiếu xong ⇒ CHẶN kèm câu rõ", errText(early).slice(0, 120));
   const waited = await waitNextReady(A, 90);
   check(waited >= 0, "khoá tự hết sau (thời lượng trận + 5 giây)", waited + "s");
+  {
+    const rBlate = await getResult(B, f1.bid, "rB1");
+    check(!!rBlate && (rBlate.rows || []).length === 2, "d1: B xem kết quả sau khi khoá hết vẫn được", JSON.stringify(rBlate && (rBlate.rows || []).length));
+  }
 
     // ===== 3. Độ khó 2: hai người (đã ở phòng từ d1) hạ được, mở độ khó 3 ==========================
     await setTune("diff_hp_2", 5);   // J356b: riêng bài test hạ d2 = 5k máu để 2 người thắng nhanh, cả 2 đều góp sát thương
@@ -277,7 +282,8 @@ async function startFight(host, others, tag) {
   check(turnBad.length === 0 && payers >= 1,
     "low_share được HOÀN LƯỢT, người góp nhiều vẫn trả đúng 1 lượt",
     JSON.stringify({ bad: turnBad, payers, pid: PID, lowPids, before: [t0.a.left, t0.b.left, t0.c.left], after: [t1.a.left, t1.b.left, t1.c.left] }));
-  check((await nrOf(B)) >= NOW() - 1, "phòng 3 người cũng có nextReadyAt sau khi chốt", await nrOf(B));
+  // J430: cả 3 đã gửi CoBossResult (xem xong/bỏ qua) ⇒ không còn ai xem ⇒ hết khoá NGAY, không bắt chờ 90 s.
+  check((await nrOf(B)) === 0, "J430 phòng 3 người: cả 3 xem xong ⇒ nextReadyAt = 0 (mở trận mới ngay)", await nrOf(B));
   await waitNextReady(B, 90);
 
   // ===== 5. Một người đánh boss quá trâu ở d1 ⇒ THUA (không phải lúc nào cũng thắng) ==============

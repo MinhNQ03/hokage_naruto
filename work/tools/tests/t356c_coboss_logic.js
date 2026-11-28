@@ -145,7 +145,8 @@ async function makePlayer(tag) {
   room.state = "wait"; room.nextReadyAt = lockAt; room.touchedAt = now(); room.autoAt = 0;
 
   // giả lập phòng ĐỦ người (capOf = 5) chỉ để đo reschedule; 3 người giả không tham gia trận nào.
-  const fakes = [1, 2, 3].map((i) => ({ pid: 90000 + i, name: "x" + i, ready: true, heroes: [10760 + i] }));
+  // J430: khoá chỉ còn hiệu lực khi CÒN người đang xem thật ⇒ người giả x1 đang xem trận.
+  const fakes = [1, 2, 3].map((i) => ({ pid: 90000 + i, name: "x" + i, ready: true, heroes: [10760 + i], watching: i === 1 }));
   room.members.push(...fakes);
   asPlayer(A);
   CB.ready([1, 0]);

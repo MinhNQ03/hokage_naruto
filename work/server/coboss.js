@@ -369,7 +369,7 @@ function snap(room) {
     code: room.code, version: room.version, diff: room.diff, boss_units: lineupView(room.diff, nowSec()), open: !!room.open, host: room.host,
     state: room.state, slots: q, min_members: minMembers(room.diff), autoAt: room.autoAt || 0, battleId: room.battleId || 0, nextReadyAt: room.nextReadyAt || 0,
     members: room.members.map((m, i) => ({
-      pid: m.pid, name: m.name, lv: m.lv, ready: !!m.ready, quota: q[i] || 0,
+      pid: m.pid, name: m.name, lv: m.lv, ready: !!m.ready, quota: q[i] || 0, watching: !!m.watching, auto_ready: !!m.autoReady,
       online: !!S.onlineState(m.pid), icon: Number(m.icon) || 0,
       keys: S.onlineState(m.pid) ? turnsOfState(S.onlineState(m.pid)).left : 0,
       reward_left: S.onlineState(m.pid) ? turnsOfState(S.onlineState(m.pid)).rewardLeft : 0,   // J414
@@ -396,12 +396,52 @@ function bump(room, t) {
   pushRoom(room);
   return room;
 }
+// J430: khoá "trận trước chưa chiếu xong" CHỈ còn hiệu lực khi CÒN thành viên đang xem thật (m.watching). Ai xem
+// xong/bỏ qua (CoBossResult) hoặc bấm sẵn sàng ⇒ hết xem. Hết người xem ⇒ mở khoá ngay, không bắt cả phòng chờ đủ
+// thời lượng trận (28/11: cả phòng sẵn sàng vẫn "Đồng đội đang xem trận, chờ 18 giây"). Hạn thời gian vẫn là trần
+// dự phòng cho người tắt app giữa trận. Trả số giây còn chờ (0 = không khoá).
+function watchWait(room, t) {
+  const until = Number(room && room.nextReadyAt) || 0;
+  if (!until || t >= until) return 0;
+  if (!room.members.some((m) => m.watching)) return 0;
+  return Math.ceil(until - t);
+}
+function watchMsg(room, t) {
+  const who = room.members.filter((m) => m.watching).map((m) => m.name || ("#" + m.pid));
+  return "Đồng đội đang xem trận" + (who.length ? " (" + who.join(", ") + ")" : "") + ", chờ tối đa " + watchWait(room, t) + " giây";
+}
+// Một thành viên đã quay lại phòng (xem xong/bỏ qua trận, hoặc tự bấm sẵn sàng).
+function doneWatching(room, m) {
+  if (!room || !m) return;
+  const was = !!m.watching;
+  m.watching = false;
+  if (was) console.log("[coboss] J430 xem xong pid=" + m.pid + " phòng " + room.code + " còn xem: " + room.members.filter((x) => x.watching).map((x) => x.pid).join(",") );
+  if (!room.members.some((x) => x.watching) && room.nextReadyAt) room.nextReadyAt = 0;
+}
+// J430: trạng thái "result" (vừa chốt trận) KHÔNG còn chặn cả phòng. Prod 27/11 phòng 684624: pid 32 bấm sẵn sàng
+// bị "Xem kết quả trận trước rồi sẵn sàng lại" 3 lần dù đã xem xong, người ngoài vào phòng bị "đang mô phỏng".
+// Ai thao tác trong phòng (sẵn sàng/đổi đội/đổi mức/vào phòng) ⇒ phòng về "wait"; người đó hết "đang xem".
+// Người khác còn đang xem vẫn được tôn trọng qua watchWait (khoá bắt đầu tới khi họ xem xong hoặc hết hạn).
+function wake(room, pid, why) {
+  if (!room) return;
+  if (room.state === "result") {
+    console.log("[coboss] J430 mở phòng " + room.code + " khỏi result do " + why + " pid=" + pid);
+    clearResult(room);
+  }
+  const m = pid ? memberOf(room, pid) : null;
+  if (m && m.watching) doneWatching(room, m);
+}
 function reschedule(room) {
   const t = nowSec();
+  // J430: "tự sẵn sàng" — mỗi lần phòng bị đặt lại sẵn sàng (sau trận, đổi độ khó, có người vào, đổi ninja) thì
+  // người bật tự sẵn sàng được sẵn sàng lại ngay, miễn đã chọn ninja và KHÔNG còn đang xem trận.
+  if (room.state === "wait") {
+    for (const m of room.members) if (m.autoReady && !m.watching && (m.heroes || []).length && !m.ready) m.ready = true;
+  }
   const full = room.members.length >= capOf();
   const allReady = room.members.length > 0 && room.members.every((m) => m.ready) && room.members.every((m) => (m.heroes || []).length > 0);
   // J356c: tự bắt đầu cũng phải tôn trọng khoá "trận trước chưa chiếu xong" (cùng chốt với prepare()).
-  const lock = Number(room.nextReadyAt) || 0;
+  const lock = watchWait(room, t) ? Number(room.nextReadyAt) || 0 : 0;   // J430: không còn ai xem ⇒ không chờ
   room.autoAt = full && allReady ? Math.max(t + Math.max(1, Math.round(T("autostart_sec"))), lock) : 0;
 }
 
@@ -486,7 +526,7 @@ function list(params) {
   const rooms = [];
   for (const code of Object.keys(b.rooms)) {
     const r = b.rooms[code];
-    if (!r || r.state !== "wait") continue;
+    if (!r || (r.state !== "wait" && r.state !== "result")) continue;   // J430: phòng vừa chốt trận vẫn nhận người
     if (want && Number(r.diff) !== want) continue;
     if (t - (r.touchedAt || 0) > idleSec()) continue;
     rooms.push({
@@ -511,7 +551,8 @@ const gate = () => {
 const memberOf = (room, pid) => (room ? room.members.find((m) => m.pid === Number(pid)) || null : null);
 
 function addMember(room, st) {
-  const m = { pid: Number(st.player.id), name: nameOf(st), lv: lvOf(st), icon: Number((st.attr || {}).icon) || 0, heroes: [], heroInfo: [], ready: false };
+  const m = { pid: Number(st.player.id), name: nameOf(st), lv: lvOf(st), icon: Number((st.attr || {}).icon) || 0, heroes: [], heroInfo: [], ready: false,
+    autoReady: !!myMisc(st).autoReady };   // J430: lựa chọn "tự sẵn sàng" lưu theo người chơi, mang sang mọi phòng
   room.members.push(m);
   return m;
 }
@@ -541,6 +582,18 @@ function create(params) {
   return { room: snap(room) };
 }
 
+// J430: phòng ĐÓNG vẫn cho vào nếu (a) có lời mời còn hạn tới đúng phòng này, hoặc (b) chủ phòng đã "MỜI BANG" và
+// người vào cùng bang (tin mời đăng ở chat bang "bấm để vào" — trước đây mời bang KHÔNG mở quyền ⇒ "Phòng đang đóng").
+function invitedTo(sid, room, pid) {
+  const t = nowSec();
+  const list = bag(sid).invites[Number(pid)] || [];
+  if (list.some((x) => String(x.code) === String(room.code) && Number(x.expireAt || 0) >= t)) return true;
+  if (room.guildLink) {
+    const ent = G.entryOf(pid);
+    if (ent && ent.guild && Number(ent.guild.id) === Number(room.guildLink)) return true;
+  }
+  return false;
+}
 function join(params) {
   const p = Array.isArray(params) ? params : [];
   const gt = gate();
@@ -554,9 +607,13 @@ function join(params) {
     if (mine === room) return { room: snap(room) };
     return { fail: E.invalidMsg("Bạn đang ở phòng " + mine.code + " — mỗi người chỉ ở MỘT phòng") };
   }
+  if (room.state === "result") wake(room, 0, "join");
   if (room.state !== "wait") return { fail: E.invalidMsg("Phòng đang mô phỏng trận, chờ kết quả rồi hãy vào") };
   if (room.members.length >= capOf()) return { fail: E.invalidMsg("Phòng đã đủ " + room.members.length + " người") };
-  if (!room.open && !room.linkOpen) return { fail: E.invalidMsg("Phòng đang đóng (chỉ mời mới vào được)") };
+  if (!room.open && !room.linkOpen && !invitedTo(sid, room, st.player.id)) {
+    console.log("[coboss] J430 từ chối vào phòng đóng pid=" + st.player.id + " phòng " + room.code + " guildLink=" + (room.guildLink || 0));
+    return { fail: E.invalidMsg("Phòng đang đóng (chỉ mời mới vào được)") };
+  }
   addMember(room, st);
   const b = bag(sid);
   b.invites[st.player.id] = [];
@@ -590,8 +647,8 @@ function select(params) {
   const st = gt.st, sid = serverId();
   const room = roomOf(sid, st.player.id);
   if (!room) return { fail: E.invalidMsg("Bạn chưa ở phòng nào — hãy lập hoặc vào phòng") };
-  const busy = room.state === "result" ? "Xem kết quả trận trước rồi đổi đội hình" : "Phòng đang mô phỏng trận, chờ kết quả";
-  if (room.state !== "wait") return { fail: E.invalidMsg(busy) };
+  wake(room, st.player.id, "select");
+  if (room.state !== "wait") return { fail: E.invalidMsg("Phòng đang mô phỏng trận, chờ kết quả") };
   const m = memberOf(room, st.player.id);
   const q = quotasOf(room.members.length)[room.members.indexOf(m)] || 0;
   if (!q) return { fail: E.invalidMsg("Phòng đã hết ô ninja (trần " + Math.max(1, Math.round(T("slots"))) + " ô cho cả phòng) — bớt người rồi chọn lại") };
@@ -633,18 +690,39 @@ function ready(params) {
   const st = gt.st, sid = serverId();
   const room = roomOf(sid, st.player.id);
   if (!room) return { fail: E.invalidMsg("Bạn chưa ở phòng nào") };
-  if (room.state !== "wait") return { fail: E.invalidMsg(room.state === "result" ? "Xem kết quả trận trước rồi sẵn sàng lại" : "Phòng đang mô phỏng trận, chờ kết quả") };
+  const verSeen = Number(room.version);   // J430: phiên bản người chơi đang nhìn — wake() tăng phiên bản, không tính là "phòng đổi"
+  wake(room, st.player.id, "ready");
+  if (room.state !== "wait") return { fail: E.invalidMsg("Phòng đang mô phỏng trận, chờ kết quả") };
   const wantVer = p[1] === undefined || p[1] === null ? 0 : Number(p[1]);
-  if (wantVer && wantVer !== Number(room.version)) {
+  if (wantVer && wantVer !== Number(room.version) && wantVer !== verSeen) {
     return { fail: E.invalidMsg("Phòng vừa thay đổi (phiên bản " + room.version + " ≠ " + wantVer + ") — xem lại đội hình rồi sẵn sàng lại") };
   }
   const m = memberOf(room, st.player.id);
   const flag = p[0] === undefined || p[0] === null ? true : !!Number(p[0]);
   if (flag && !(m.heroes || []).length) return { fail: E.invalidMsg("Hãy chọn ninja trước khi sẵn sàng") };
   m.ready = flag;
+  doneWatching(room, m);   // J430: đang ở màn phòng ⇒ không còn xem trận
   reschedule(room);
   bump(room);
   return { room: snap(room) };
+}
+
+// Lệnh: CoBossAutoReady [0/1] — J430 bật/tắt "tự sẵn sàng" (lưu theo người chơi; đang ở phòng thì áp ngay)
+function autoReady(params) {
+  const p = Array.isArray(params) ? params : [];
+  const gt = gate();
+  if (gt.fail) return gt;
+  const st = gt.st, sid = serverId();
+  const flag = !!Number(p[0]);
+  myMisc(st).autoReady = flag;
+  const room = roomOf(sid, st.player.id);
+  console.log("[coboss] J430 tự sẵn sàng pid=" + st.player.id + " = " + (flag ? 1 : 0) + (room ? " phòng " + room.code : ""));
+  if (!room) return { auto_ready: flag ? 1 : 0 };
+  const m = memberOf(room, st.player.id);
+  if (m) m.autoReady = flag;
+  reschedule(room);
+  bump(room);
+  return { auto_ready: flag ? 1 : 0, room: snap(room) };
 }
 
 // Lệnh: CoBossSetDiff [diff] — chủ phòng đổi độ khó (chỉ độ khó đã mở theo NGƯỜI)
@@ -656,7 +734,8 @@ function setDiff(params) {
   const room = roomOf(sid, st.player.id);
   if (!room) return { fail: E.invalidMsg("Bạn chưa ở phòng nào") };
   if (Number(room.host) !== Number(st.player.id)) return { fail: E.invalidMsg("Chỉ chủ phòng mới đổi được độ khó") };
-  if (room.state !== "wait") return { fail: E.invalidMsg(room.state === "result" ? "Xem kết quả trận trước rồi đổi độ khó" : "Phòng đang mô phỏng trận, chờ kết quả") };
+  wake(room, st.player.id, "setDiff");
+  if (room.state !== "wait") return { fail: E.invalidMsg("Phòng đang mô phỏng trận, chờ kết quả") };
   const diff = Math.floor(Number(p[0]) || 0);
   if (diffList().indexOf(diff) < 0) return { fail: E.invalidMsg("Độ khó chỉ nhận 1.." + diffList().length) };
   if (!unlockedOf(st, diff)) return { fail: E.invalidMsg("Độ khó " + diff + " chưa mở — phải THẮNG độ khó " + (diff - 1) + " trước") };
@@ -749,6 +828,7 @@ function invite(params) {
   if (kind !== "guild" && kind !== "world") return { fail: E.invalidMsg("Kênh mời không hợp lệ (chỉ \"guild\" hoặc \"world\")") };
   const room = roomOf(sid, st.player.id);
   if (!room) return { fail: E.invalidMsg("Bạn chưa ở phòng nào — lập phòng rồi mời") };
+  wake(room, st.player.id, "invite");
   if (room.state !== "wait" || room.members.length >= capOf()) return { fail: E.invalidMsg("Phòng không còn nhận thêm người") };
   const cd = Math.max(0, Math.round(T("invite_cd_sec")));
   const b = bag(sid);
@@ -771,6 +851,7 @@ function invite(params) {
   if (!ent) return { fail: E.invalidMsg("Bạn chưa vào bang hội — đăng lên chat thế giới hoặc gửi mã phòng") };
   const cap = capOf();
   const g = ent.guild;
+  room.guildLink = Number(g.id) || 0;   // J430: tin "bấm để vào" ở chat bang ⇒ người cùng bang vào được dù phòng đóng
   let sent = 0;
   for (const k of Object.keys(g.members)) {
     const pid = Number(k);
@@ -829,11 +910,10 @@ function start(params) {
     return { battle: { battleId: old.id, playAt: old.playAt, fightData: old.fightData, diff: old.diff, dup: 1 } };
   }
   if (room.state === "sim") return { fail: E.invalidMsg("Phòng đang mô phỏng trận trước đó, chờ kết quả") };
+  wake(room, st.player.id, "start");   // J430
   // J356c: khoá "trận trước CHƯA chiếu xong" nằm trong prepare() — MỘT cửa cho cả bấm tay lẫn tự bắt đầu.
   // Bấm tay: báo khoá này TRƯỚC "chưa sẵn sàng" (sau trận mọi người bị bỏ sẵn sàng ⇒ câu kia che mất lý do thật).
-  if (room.nextReadyAt && nowSec() < Number(room.nextReadyAt)) {
-    return { fail: E.invalidMsg("Đồng đội đang xem trận, chờ " + Math.ceil(Number(room.nextReadyAt) - nowSec()) + " giây") };
-  }
+  if (watchWait(room, nowSec())) return { fail: E.invalidMsg(watchMsg(room, nowSec())) };   // J430
   if (!room.members.length) return { fail: E.invalidMsg("Phòng chưa có ai") };
   const noReady = room.members.filter((m) => !m.ready || !(m.heroes || []).length);
   if (noReady.length) return { fail: E.invalidMsg("Chưa sẵn sàng: " + noReady.map((m) => m.name || ("#" + m.pid)).join(", ")) };
@@ -857,9 +937,7 @@ function prepare(room, reqId) {
   const t = nowSec();
   // J356c: trận trước CHƯA chiếu xong thì KHÔNG mở trận mới đè lên (mất trận đang xem) — chặn Ở ĐÂY để
   // cả `start()` (bấm tay) lẫn `sweep()` (tự bắt đầu) đi qua cùng một cửa (trước J356c chỉ start() chặn).
-  if (room.nextReadyAt && t < Number(room.nextReadyAt)) {
-    return { fail: E.invalidMsg("Đồng đội đang xem trận, chờ " + Math.ceil(Number(room.nextReadyAt) - t) + " giây") };
-  }
+  if (watchWait(room, t)) return { fail: E.invalidMsg(watchMsg(room, t)) };   // J430
   const diff = Math.floor(Number(room.diff) || 1);
   const need = minMembers(diff);
   if (room.members.length < need) return { fail: E.invalidMsg("Độ khó " + Math.floor(Number(diff) || 1) + " cần ít nhất " + need + " người (phòng đang có " + room.members.length + ")") };
@@ -1246,7 +1324,7 @@ function backToWait(job) {
     // xem kết quả (CoBossResult) hoặc rời phòng ⇒ tránh bấm nhầm đổi tướng khi đang xem bảng sát thương.
     room.state = "result";
     room.battleId = job.id;
-    for (const m of room.members) m.ready = false;
+    for (const m of room.members) { m.ready = false; m.watching = true; }   // J430: mọi người đang xem trận vừa chốt
     room.autoAt = 0;
     // J356: khoá mở trận mới tới khi trận vừa chốt chiếu xong (playAt + thời lượng trận + 5 giây đệm).
     room.nextReadyAt = Math.round(Number(job.playAt) || nowSec()) + Math.ceil((Number(job.battleMs) || FIGHT_MS_FALLBACK) / 1000) + 5;
@@ -1346,6 +1424,9 @@ function result(params) {
   }
   const room = roomOf(sid, pid);
   if (room && Number(room.battleId) === Number(job.id)) clearResult(room);
+  // J430: gọi CoBossResult = đã xem xong/bỏ qua trận ⇒ hết "đang xem"; bật tự sẵn sàng thì sẵn sàng lại luôn.
+  const me = room ? memberOf(room, pid) : null;
+  if (me && me.watching) { doneWatching(room, me); reschedule(room); bump(room); }
   const out = resultOf(job, pid);
   out.self.claimed = granted;              // nhận trong LẦN GỌI NÀY (gọi lại ⇒ false, không cộng thêm)
   return out;
@@ -1445,6 +1526,16 @@ function sweep(sid, t) {
   for (const code of Object.keys(b.rooms)) {
     const room = b.rooms[code];
     if (!room) continue;
+    // J430: hết hạn chiếu trận mà có người chưa báo xem xong (rớt mạng/treo app) ⇒ coi như xem xong, mở phòng lại
+    // để "tự sẵn sàng" và bắt đầu không bị kẹt bởi một người vắng.
+    if ((room.state === "result" || room.state === "wait") && Number(room.nextReadyAt) && now >= Number(room.nextReadyAt) && room.members.some((m) => m.watching)) {
+      console.log("[coboss] J430 hết hạn xem phòng " + room.code + " pid chưa xem xong: " + room.members.filter((m) => m.watching).map((m) => m.pid).join(","));
+      for (const m of room.members) m.watching = false;
+      room.nextReadyAt = 0;
+      clearResult(room);
+      reschedule(room);
+      bump(room);
+    }
     if (room.state !== "wait") continue;
     const idle = idleSec();
     if (now - (Number(room.touchedAt) || 0) >= idle) {
@@ -1528,7 +1619,7 @@ const cmd = (fn) => (params) => {
 module.exports = {
   claimedByKind,
   info: cmd(info), list: cmd(list), create: cmd(create), join: cmd(join), quick: cmd(quick),
-  select: cmd(select), ready: cmd(ready), setDiff: cmd(setDiff), leave: cmd(leave), kick: cmd(kick),
+  select: cmd(select), ready: cmd(ready), autoReady: cmd(autoReady), setDiff: cmd(setDiff), leave: cmd(leave), kick: cmd(kick),
   invite: cmd(invite), decline: cmd(decline), start: cmd(start), result: cmd(result), rank: cmd(rankView),
   lineupOf, lineupView, lineupName, DIFF_LINEUP,
   ensureLoaded, initAll, idle, dirty, rulesOf, addPoints, rankDay, finish, capOf, diffList, dueAll, sweep, settle, socketClosed, bossTeam, weekInfo, closeAt, periodKey, quotasOf,

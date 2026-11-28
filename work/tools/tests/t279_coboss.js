@@ -221,7 +221,9 @@ const noCobossKey = async (pid) => {
   check(simMs < 15000, "mô phỏng trận chạy xong trong thời gian hợp lý", simMs + " ms");
   const BATTLE1 = pbA.battleId;
   r = await rpc(A, "CoBossSelect", hA);
-  check(!!errOf(r), "đang mô phỏng ⇒ lệnh đổi phòng bị từ chối", errText(r).slice(0, 90));
+  // J430: trận đã chốt (state "result") KHÔNG còn chặn cả phòng — người đã về phòng được đổi đội/sẵn sàng ngay
+  // (prod 27/11 pid 32 bị "Xem kết quả trận trước rồi sẵn sàng lại"). Khoá bắt đầu nằm ở watchWait (người còn xem).
+  check(!errOf(r), "J430 trận đã chốt ⇒ đổi đội được ngay (không kẹt result)", errText(r).slice(0, 90));
   await sleep(300);
 
   // ===== 7. Kết quả: bảng sát thương người→ninja, %, MVP, thưởng, lượt trừ đúng ======================

@@ -886,8 +886,10 @@ var CoBossHub = BaseLayer.extend({
                     if (hs) { hs.setScale(26 / Math.max(hs.width, hs.height)); hs.setLocalZOrder(3); }
                     else self.head(heroes[h].id, Number(heroes[h].q) || 1, x - (hn - 1) * 14 + h * 28, 224, 26);
                 }
-                self.label(heroes.length ? (m.ready ? 'SẴN SÀNG' : 'Chưa sẵn sàng') : 'Chưa chọn ninja', x, 208, 11,
-                    m.ready ? cc.color(79, 224, 176) : cc.color(220, 180, 150));
+                // J430: đồng đội còn đang xem trận vừa đánh ⇒ ghi rõ (server mở khoá ngay khi người đó xem xong/bỏ qua).
+                self.label(m.watching ? 'ĐANG XEM TRẬN' : (heroes.length ? (m.ready ? 'SẴN SÀNG' : 'Chưa sẵn sàng') : 'Chưa chọn ninja')
+                    + (m.auto_ready ? ' · TỰ' : ''), x, 208, 11,
+                    m.watching ? cc.color(255, 200, 90) : (m.ready ? cc.color(79, 224, 176) : cc.color(220, 180, 150)));
                 self.label(heroes.length + '/' + (room.slots && room.slots[i] || 0) + ' ninja  ·  Chìa ' + (Number(m.keys) || 0), x, 194, 10, cc.color(214, 190, 166));
                 if (Number(room.host) === Number(gamePlayer.id) && Number(m.pid) !== Number(gamePlayer.id)) {
                     self.button('MỜI RA', x + 52, 330, 72, 22, function () { self.request('CoBossKick', [m.pid]); }, 'phu');
@@ -903,13 +905,22 @@ var CoBossHub = BaseLayer.extend({
             self.request('CoBossReady', [me.m.ready ? 0 : 1, room.version]);
         });
         this.button('RỜI PHÒNG', 175, 82, 140, 40, function () { self.request('CoBossLeave', []); }, 'phu');
+        // J430 (người dùng 28/11): ô tích "tự sẵn sàng" — bật thì hết mỗi trận server tự sẵn sàng lại (lưu theo người chơi).
+        var autoOn = !!(me && me.m.auto_ready);
+        this.button((autoOn ? '[X]' : '[  ]') + ' TỰ SẴN SÀNG', 530, 130, 150, 26, function () {
+            if (!me) return;
+            self.request('CoBossAutoReady', [autoOn ? 0 : 1]);
+        }, autoOn ? undefined : 'phu');
         if (Number(room.host) === Number(gamePlayer.id)) {
             var need = Number(room.min_members) || 1;
             var few = room.members.length < need;
             // J356 (người dùng 20/11): trận trước chưa chiếu xong thì server khoá mở trận mới (`nextReadyAt`, GIÂY giờ server).
             var nrAt = Number(room.nextReadyAt) || 0;
             var nrWait = nrAt ? Math.max(0, Math.ceil(nrAt - (Date.now() + (CoBoss.offset || 0)) / 1000)) : 0;
-            var locked = nrWait > 0;
+            // J430: chỉ khoá khi CÒN người đang xem thật (server xoá nextReadyAt khi mọi người xem xong).
+            var anyWatch = false;
+            for (var wi = 0; wi < room.members.length; wi++) if (room.members[wi] && room.members[wi].watching) anyWatch = true;
+            var locked = nrWait > 0 && anyWatch;
             this.button(locked ? 'CHỜ ' + nrWait + ' GIÂY' : (few ? 'CẦN ≥' + need + ' NGƯỜI' : 'BẮT ĐẦU'), 840, 360, 160, 42, function () {
                 if (locked) {
                     self._msg = 'Đồng đội đang xem trận, chờ ' + nrWait + ' giây.';
