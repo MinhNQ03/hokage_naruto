@@ -266,7 +266,9 @@ var Xmas = {
     // Icon làng: hỏi XmasInfo (lệnh đọc) một lần; phase khác off mới hiện.
     installEntry: function (layer) {
         var host = layer && layer.zhuangPanMenu;
-        if (!host || host._xmasEntry || host._xmasAsked) return;
+        if (!host) return;
+        if (host._xmasEntry) { this.refreshEntry(host, false); return; }   // quay lại làng ⇒ làm mới chấm đỏ
+        if (host._xmasAsked) return;
         host._xmasAsked = true;
         var self = this;
         EventDispatcher.shared().addListener('XmasInfo', function (cmd, packet) {
@@ -275,6 +277,7 @@ var Xmas = {
             var d = (packet && packet.data) || {};
             if (!d.phase || d.phase === 'off' || d.phase === 'closed') return;
             try { self.addEntry(layer, host); } catch (e) { cc.log('Xmas entry: ' + e); }
+            self.noteInfo(d);
             if (d.phase === 'open' || d.phase === 'shop' || d.phase === 'teaser') { self.addSnow(layer, 3, cc.winSize.width, cc.winSize.height); self.addTapSnow(layer); }
         }, host);
         Netty.shared().sendPackage('XmasInfo', []);
@@ -303,6 +306,56 @@ var Xmas = {
         item.setScale(0.8);
         host.addChild(item);
         host._xmasEntry = item;
+        // J425e: chấm đỏ = ĐÚNG ảnh của Điểm danh/Hoạt động (UiRes.icon_red, góc trên phải như mark_sign_in).
+        var dot = NumUnit.initImage(85, 85, UiRes.icon_red, item, 10);
+        if (dot) dot.setVisible(false);
+        this._entryDot = dot;
+        this._entryHost = host;
+        var self = this;
+        host.schedule(function () { self.refreshEntry(host, true); }, 300);   // 05:00 làm mới ngày, Nước sau trận… khi đứng ở làng
+    },
+    // Hỏi lại XmasInfo cho chấm đỏ (lệnh đọc). Một lần/lượt, cách nhau ≥ 15 s; không hỏi khi Hub đang mở (Hub tự báo noteInfo).
+    refreshEntry: function (host, periodic) {
+        if (!host || !host._xmasEntry || host._xmasRefreshing || this.view) return;
+        var now = Date.now();
+        if (!periodic && host._xmasRefAt && now - host._xmasRefAt < 15000) return;
+        host._xmasRefAt = now;
+        host._xmasRefreshing = true;
+        var self = this;
+        EventDispatcher.shared().addListener('XmasInfo', function (cmd, packet) {
+            EventDispatcher.shared().removeListenerByDelgate(host, 'XmasInfo');
+            host._xmasRefreshing = false;
+            if (pkgReader.getPkgError(packet)) return;
+            self.noteInfo((packet && packet.data) || {});
+        }, host);
+        Netty.shared().sendPackage('XmasInfo', []);
+    },
+    // Chấm đỏ của TỪNG tab — MỘT nguồn cho tab trong Hub và icon ngoài làng (ngoài đỏ ⇔ trong có tab đỏ).
+    tabRed: function (i, k) {
+        if (!i || i.phase === 'off') return false;
+        var any = function (list) { for (var j = 0; j < (list || []).length; j++) if (list[j].state === 1) return true; return false; };
+        if (k === 'cal') return any(i.calendar);
+        if (k === 'task') return any(i.tasks) || !!(i.task_all && i.task_all.state === 1);
+        if (k === 'wheel') return !!i.wheel && any(i.wheel.milestones);
+        if (k === 'race') { var w = (i.race_me && i.race_me.weeks) || []; for (var n = 0; n < w.length; n++) if (any(w[n].ms)) return true; return false; }
+        if (k === 'gift') return !!i.recharge && any(i.recharge.tiers);
+        if (k === 'tree') return !!(i.tree && i.tree !== 'off' && i.tree_red && typeof XmasTree !== 'undefined');
+        return false;
+    },
+    anyRed: function (i) {
+        var keys = ['cal', 'task', 'wheel', 'race', 'gift', 'tree'];
+        for (var n = 0; n < keys.length; n++) if (this.tabRed(i, keys[n])) return true;
+        return false;
+    },
+    // Mọi XmasInfo (và kết quả lệnh Xmas* trả info đầy đủ) ⇒ cập nhật chấm đỏ icon làng.
+    noteInfo: function (d) {
+        if (!d || !d.phase) return;
+        var dot = this._entryDot;
+        if (!dot) return;
+        try {
+            if (cc.sys.isNative && cc.sys.isObjectValid && !cc.sys.isObjectValid(dot)) { this._entryDot = null; return; }   // menu làng đã dựng lại
+            dot.setVisible(this.anyRed(d));
+        } catch (e) { this._entryDot = null; }
     }
 };
 
@@ -636,6 +689,7 @@ var XmasHub = BaseLayer.extend({
             if (cmd.indexOf('Xmas') === 0 && d.phase) {
                 if (d.now) Xmas.offset = Number(d.now) * 1000 - Date.now();
                 self._info = d;
+                if (cmd.indexOf('XmasTree') !== 0) Xmas.noteInfo(d);   // nhận quà xong ⇒ chấm đỏ ngoài làng tắt ngay
                 self._msg = '';
                 if (d.got && d.got.length) self.showGot(d.got, d.skin);
                 self.render();
@@ -673,7 +727,7 @@ var XmasHub = BaseLayer.extend({
             if (k === 'tree') {
                 var show = !!(i && i.tree && i.tree !== 'off' && typeof XmasTree !== 'undefined');
                 if (b.off) b.off.setVisible(show);
-                b.txt.setVisible(show); b.hit.setVisible(show); b.dot.setVisible(show && !!i.tree_red);
+                b.txt.setVisible(show); b.hit.setVisible(show); b.dot.setVisible(show && Xmas.tabRed(i, 'tree'));
                 if (show) b.txt.setColor(cc.color(200, 255, 210));
                 continue;
             }
@@ -694,17 +748,7 @@ var XmasHub = BaseLayer.extend({
         else this.renderGift();
     },
     // chấm đỏ: có thứ nhận được ngay
-    hasRed: function (k) {
-        var i = this._info, n, a;
-        if (!i || i.phase === 'off') return false;
-        var any = function (list) { for (var j = 0; j < (list || []).length; j++) if (list[j].state === 1) return true; return false; };
-        if (k === 'cal') return any(i.calendar);
-        if (k === 'task') return any(i.tasks) || (i.task_all && i.task_all.state === 1);
-        if (k === 'wheel') return i.wheel && any(i.wheel.milestones);
-        if (k === 'race') { var rw = this.raceWeek(); return !!rw && any(rw.ms); }
-        if (k === 'gift') return i.recharge && any(i.recharge.tiers);
-        return false;
-    },
+    hasRed: function (k) { return Xmas.tabRed(this._info, k); },   // J425e: dùng chung với icon làng (Đua Tuyết: MỌI tuần còn quà)
     renderCurrency: function () {
         var c = this._curNode;
         if (!c) return;

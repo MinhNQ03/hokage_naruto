@@ -9,6 +9,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ev = async (c, js) => (await lib.getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent(js))).value;
 const ymd = (d) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 const TREE = "(function(){var s=cc.director.getRunningScene().getChildren();for(var i=0;i<s.length;i++)if(s[i] instanceof XmasTree)return s[i];return null})()";
+const OR_JS = "(function(){var v=Xmas.view,o=false;for(var k in v._tabBtns){var b=v._tabBtns[k];if(b.dot&&b.dot.isVisible()&&b.hit.isVisible())o=true}return [!!(Xmas._entryDot&&Xmas._entryDot.isVisible()),o]})()";
 const tv = (expr) => "(function(){var t=" + TREE + ";if(!t)return null;return " + expr + "})()";
 
 async function tune(c, pairs) {
@@ -44,7 +45,12 @@ async function treeClick(c, text, wait) {
   const lr = await lib.loginBrowser(c, acc, { server: acc.server || 1, reload: false });
   if (!lr.ok) throw new Error("login: " + lr.why);
   await sleep(4500);
+  const ed0 = await ev(c, "Xmas._entryDot?[Xmas._entryDot.isVisible(),Xmas._entryDot.getParent()===Xmas._entryHost._xmasEntry]:null");
+  result.check("icon LỄ HỘI TUYẾT ngoài làng có chấm đỏ (ảnh icon_red, gắn vào icon)", !!ed0 && ed0[0] === true && ed0[1] === true, JSON.stringify(ed0));
+  await lib.shot(c, path.join(shots, "00_lang_cham_do.png"));
   await act.click(c, "LỄ HỘI TUYẾT", { byLabel: true, wait: 2500 });
+  const eq1 = await ev(c, OR_JS);
+  result.check("chấm ngoài = có tab trong Hub đỏ (lúc mở Hub)", !!eq1 && eq1[0] === eq1[1], JSON.stringify(eq1));
   let labs = await common.labels(c);
   result.check("Hub có tab CÂY THÔNG (XmasInfo.tree)", labs.indexOf("CÂY THÔNG") >= 0, labs.slice(0, 16).join(" | "));
   await lib.shot(c, path.join(shots, "0_hub_tab.png"));
@@ -161,6 +167,20 @@ async function treeClick(c, text, wait) {
   result.check("mở lại cây sau khi trả texture vẫn đủ màn", labs.indexOf("NƯỚC HÔM NAY") >= 0 && (await ev(c, TREE + "?1:0")) === 1);
   await lib.shot(c, path.join(shots, "12_mo_lai.png"));
   await treeClick(c, "X", 1500);
+  await sleep(1500);
+  const eq2 = await ev(c, OR_JS);
+  result.check("sau nhận quà/tưới hết: chấm ngoài vẫn = OR chấm tab", !!eq2 && eq2[0] === eq2[1], JSON.stringify(eq2));
+  // đường tắt: info không còn mục đỏ ⇒ chấm ngoài tắt; info thật ⇒ bật lại đúng như Hub
+  const off = await ev(c, "(Xmas.noteInfo({phase:'open',calendar:[{state:2}],tasks:[{state:0}],wheel:{milestones:[]},recharge:{tiers:[]},race_me:{weeks:[{ms:[{state:2}]}]},tree:'open',tree_red:false}),Xmas._entryDot.isVisible())");
+  result.check("không còn mục đỏ ⇒ chấm ngoài TẮT", off === false, "vis=" + off);
+  const on = await ev(c, "(Xmas.noteInfo({phase:'open',race_me:{weeks:[{ms:[{state:2}]},{ms:[{state:1}]}]}}),Xmas._entryDot.isVisible())");
+  result.check("Đua Tuyết tuần cũ còn quà ⇒ chấm ngoài BẬT", on === true, "vis=" + on);
+  await ev(c, "(Xmas.view.close(),1)"); await sleep(800);
+  const r = await ev(c, "(function(){var h=Xmas._entryHost;h._xmasRefAt=0;Xmas.refreshEntry(h,false);return h._xmasRefreshing?1:0})()");
+  await sleep(2000);
+  const eq3 = await ev(c, "[Xmas._entryDot.isVisible(),Xmas._entryHost._xmasRefreshing?1:0]");
+  result.check("về làng ⇒ hỏi lại XmasInfo, chấm cập nhật lại", r === 1 && !!eq3 && eq3[1] === 0 && eq3[0] === true, "r=" + r + " " + JSON.stringify(eq3));
+  await lib.shot(c, path.join(shots, "13_lang_sau.png"));
   result.check("không lỗi JS/listener suốt kịch bản", (await common.problems(c)).length === 0, (await common.problems(c)).join(" | "));
   await tune(c, [["xmas.enabled", 0], ["xmas_tree.enabled", 0]]);
   const s = result.summary();

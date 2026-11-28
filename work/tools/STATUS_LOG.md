@@ -412,3 +412,5 @@ J338: làm mới Tháp Vô Cực/Tháp Mở rộng 1 lượt/THÁNG theo `reset_
   Ảnh: tree_slice.py (gỡ ✦ Gemini, 91 ảnh res/xmas/tree), khung động 909/910 (frame909.py, lb_fx nạp lười). Màn XmasTree.js (tab thứ 7 Hub, tree_red chấm đỏ,
   ẩn Hub + trả texture khi đóng, nhãn Vé "+N quà chờ"). Test: t425 86/86, t286 31, t287 33, t366/t410/t411/t412 xanh; Chrome j425d_tree 37/37;
   Waydroid wd_check --hotfix --preset tree rc=0 (ảnh tools/reports/wd/261129_003031, đã soát 15 bước). Phát: server (update.sh) TRƯỚC rồi gói nóng; bật bằng tunable xmas_tree.enabled=1.
+- J425e (29/11) Chấm đỏ icon LỄ HỘI TUYẾT ngoài làng (UiRes.icon_red như Điểm danh/Hoạt động) = OR chấm các tab Hub. Một nguồn Xmas.tabRed (Hub.hasRed dùng chung;
+  Đua Tuyết xét MỌI tuần còn quà); noteInfo sau mọi gói Xmas* của Hub; về làng/5 phút hỏi lại XmasInfo (≥15 s). Chrome j425d_tree 43/43, Waydroid preset tree rc=0 (wd/261129_004442, chấm hiện đúng góc). CHƯA PHÁT (cùng gói J425d).
