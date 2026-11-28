@@ -150,7 +150,13 @@ function ensureLoaded() {
   if (store && loaded) return Promise.resolve(store);
   return db.pool
     .query("SELECT data FROM server_state WHERE server_id = $1 AND name = $2", [CROSS_SERVER, NAME])
-    .then((r) => { if (!loaded) { store = normalize(r.rows.length ? r.rows[0].data : null); loaded = true; } return store; })
+    .then((r) => {
+      if (!loaded) {
+        store = normalize(r.rows.length ? r.rows[0].data : null); loaded = true;
+        try { sweepStale(); } catch (e) { console.log("[cross] J428 sweepStale lúc nạp lỗi: " + (e && e.message)); }   // J428
+      }
+      return store;
+    })
     .catch((e) => { console.log("[cross-arena] không đọc được bảng hạng: " + e.message); return data(); });
 }
 function data() { return store || (store = blank()); }
@@ -222,9 +228,55 @@ function pickFreeRank(board) {
   for (let r = LADDER.START_MAX + 1; r <= LADDER.MAX_RANK; r += 1) if (!board.byRank[r]) return r;
   return 0;
 }
+// J428: MỘT người chỉ được đứng trên MỘT bảng mốc cấp của mỗi chế độ. Lên cấp sang mốc mới ⇒ rời mọi bảng
+// mốc khác (hạng cũ bỏ trống = bot NPC như Ninja Rebirth), không thì vẫn chiếm hạng mốc cũ mãi (28/11:
+// WisadelxT/DG-Bá Khí/whyu4getme LV 93-94 vẫn top 70~89 với thẻ cũ LV 89) và nhận thưởng hạng 2 bảng.
+function evictElsewhere(kindId, pid, keepLv) {
+  const id = Number(pid), keep = String(Number(keepLv));
+  const boards = data().boards[kindId] || {};
+  let n = 0;
+  for (const key of Object.keys(boards)) {
+    if (key === keep) continue;
+    const b = boards[key];
+    const r = b && b.byRank ? rankIn(b, id) : 0;
+    if (r) { place(b, 0, id); n += 1; console.log("[cross] J428 rời bảng cũ kind=" + kindId + " lv=" + key + " hạng=" + r + " pid=" + id + " (mốc hiện tại " + keep + ")"); }
+    if (b && b.cards && b.cards[id]) { delete b.cards[id]; n += 1; }
+  }
+  if (n) dirty();
+  return n;
+}
+// Mốc cấp THẬT của một người theo thẻ mới nhất trên mọi bảng (thẻ ở mốc cũ đứng yên ở cấp cũ).
+function cardLvOf(kindId, pid) {
+  const boards = data().boards[kindId] || {};
+  let best = 0;
+  for (const key of Object.keys(boards)) {
+    const c = boards[key] && boards[key].cards && boards[key].cards[pid];
+    if (c) best = Math.max(best, levelOf(Number(c.player_lv) || 0), Number(c.arena_lv) || 0);
+  }
+  return best;
+}
+// J428: quét MỌI bảng, ai đứng ở mốc khác mốc thẻ mới nhất của họ ⇒ rời bảng đó. Chạy lúc nạp dữ liệu
+// (dọn ngay dữ liệu bẩn khi deploy) và trước khi chụp hạng phát thư (không nhận thưởng hạng bảng cũ).
+function sweepStale() {
+  let n = 0;
+  for (const kind of KINDS_ALL) {
+    const kindId = kindOf(kind).id;
+    const boards = data().boards[kindId] || {};
+    for (const key of Object.keys(boards)) {
+      for (const pid of Object.values((boards[key] && boards[key].byRank) || {})) {
+        const real = cardLvOf(kindId, Number(pid));
+        if (real && real !== Number(key)) n += evictElsewhere(kindId, Number(pid), real);
+      }
+    }
+  }
+  if (n) console.log("[cross] J428 sweepStale dọn " + n + " mục ở bảng mốc cũ");
+  return n;
+}
+const lastLvSeen = new Map();   // pid -> mốc cấp lần cuối (chỉ để bỏ việc quét bảng khi mốc không đổi)
 function ensureRank(st, kind) {
   const board = boardFor(kind, myLevel(st));
   const pid = S.currentPlayerId();
+  evictElsewhere(kindOf(kind).id, pid, myLevel(st));
   const has = rankIn(board, pid);
   if (has) return has;
   const rank = pickFreeRank(board);
@@ -323,6 +375,12 @@ function saveMyCard(st, kind) {
 function refreshCards(st) {
   const pid = Number(st && st.player && st.player.id) || 0;
   if (!pid || !st.heroes) return;
+  // J428: mốc cấp đổi (lên cấp) ⇒ rời bảng mốc cũ của mọi chế độ, kể cả khi chưa mở Liên server lần nào sau đó.
+  const lvNow = myLevel(st);
+  if (lastLvSeen.get(pid) !== lvNow) {
+    lastLvSeen.set(pid, lvNow);
+    for (const kind of KINDS_ALL) { try { evictElsewhere(kindOf(kind).id, pid, lvNow); } catch (e) { console.log("[cross] J428 evict lỗi: " + (e && e.message)); } }
+  }
   for (const kind of KINDS_ALL) {
     try { if (rankIn(boardFor(kindOf(kind).id, myLevel(st)), pid) > 0) saveMyCard(st, kind); } catch (e) { /* không chặn */ }
   }
@@ -378,6 +436,10 @@ function rowAtLv(st, kind, lv, rank) {
   const board = boardFor(k.id, lv);
   const pid = Number(board.byRank[Number(rank)]) || 0;
   if (!pid) return npcRow(rank, k.id);
+  // J428: người này đã sang mốc cấp KHÁC (chính mình theo state, người khác theo thẻ mới nhất) ⇒ hạng ở mốc
+  // này là bot, và dọn luôn khỏi bảng này (dữ liệu cũ đã bẩn trước bản sửa).
+  const realLv = pid === S.currentPlayerId() ? myLevel(st) : cardLvOf(k.id, pid);
+  if (realLv && realLv !== Number(lv)) { evictElsewhere(k.id, pid, realLv); return npcRow(rank, k.id); }
   if (pid === S.currentPlayerId()) return selfRow(st, k.id);
   // T64: LUÔN dùng thẻ đã lưu (ghi lại mỗi khi state đổi + lúc thoát), không rẽ nhánh online.
   const card = board.cards[pid];
@@ -1234,6 +1296,7 @@ function snapshotAll(nowSec) {
   const d = data();
   d.snap = d.snap || {};
   let changed = false;
+  try { sweepStale(); } catch (e) { console.log("[cross] J428 sweepStale lỗi: " + (e && e.message)); }
   for (const kind of KINDS_ALL) {
     const day = mailDayAt(nowSec, kindOf(kind).mailHour);
     const bag = (d.snap[kind] = d.snap[kind] || {});
