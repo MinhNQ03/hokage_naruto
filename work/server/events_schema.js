@@ -15,7 +15,7 @@ const path = require("path");
 // Trần số sự kiện trong events.json: trần an toàn do server đặt, KHÔNG có giới hạn từ client.
 // 12/11 VPS đã có 244 sự kiện (sau Đổi Thưởng Stamp/Doll/Medal Exchange) — trần cũ 200 làm game từ chối cả file.
 const MAX_EVENTS = 500;
-const CONF = require(path.join(__dirname, "../decoded/res_vn/res/ConfigData.json"));
+const CONF = require(path.join(__dirname, "./config_patched")); // J445c: đã vá (21070…) bất kể thứ tự nạp
 // J287: bảng id ĐỘNG (khung động 901..903, avatar động 9001..9004) — CÙNG nguồn với game server
 // (state.ownDynamic) và console admin (admin/lib/catalog.js), không chép tay tên/id ở đây.
 const LB_IDS = require(path.join(__dirname, "./lb_ids"));

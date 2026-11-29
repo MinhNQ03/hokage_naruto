@@ -30,6 +30,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 't248_'));
 fs.mkdirSync(path.join(tmp, 'work/server/data'), { recursive: true });
 fs.copyFileSync(path.join(WORK, 'server/events_schema.js'), path.join(tmp, 'work/server/events_schema.js'));
 fs.copyFileSync(path.join(WORK, 'server/lb_ids.js'), path.join(tmp, 'work/server/lb_ids.js')); // events_schema cần (J287)
+for (const f of ['config_patched.js', 'balance_patch.js', 'balance_patch.json']) fs.copyFileSync(path.join(WORK, 'server', f), path.join(tmp, 'work/server', f)); // J445c: events_schema đọc ConfigData đã vá
 fs.symlinkSync(path.join(WORK, 'decoded'), path.join(tmp, 'work/decoded'));
 const EV = path.join(tmp, 'work/server/data/events.json');
 fs.copyFileSync(path.join(WORK, 'server/data/events.json'), EV);

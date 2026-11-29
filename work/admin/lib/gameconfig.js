@@ -4,9 +4,5 @@
 // 21070) KHÔNG có trong danh sách chọn/kiểm quà: ô vật phẩm hiện trống/sai và lưu bị từ chối "không có
 // trong ConfigData". MỘT chỗ nạp duy nhất cho mọi file admin; `require` cache nên chỉ vá một lần.
 const path = require("path");
-const CONFIG = require(path.join(__dirname, "../../decoded/res_vn/res/ConfigData.json"));
-if (!CONFIG.__balancePatched) {
-  require(path.join(__dirname, "../../server/balance_patch")).apply(CONFIG, require(path.join(__dirname, "../../server/balance_patch.json")));
-  Object.defineProperty(CONFIG, "__balancePatched", { value: true, enumerable: false });
-}
+const CONFIG = require(path.join(__dirname, "../../server/config_patched")); // J445c: một chỗ vá chung
 module.exports = CONFIG;
