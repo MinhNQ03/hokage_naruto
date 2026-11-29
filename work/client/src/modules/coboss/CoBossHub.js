@@ -106,6 +106,12 @@ var CoBoss = {
 // Nạp trước ảnh Huyết Nguyệt (1 lần/lần chơi) — tránh sprite rỗng ở lần mở đầu (texture async).
 // J321 — vùng chạm THẬT: onTouchBegan của cc.EventListener KHÔNG tự thử trúng ⇒ trước đây nút trên cùng (tab BXH)
 // nuốt mọi cú chạm trong Hub. Chỉ nhận khi điểm chạm nằm trong hộp của `node` và cả chuỗi cha đang hiện.
+// J436: nhãn server "S2·" trước tên người/phòng của server KHÁC (chỉ khi bật liên server; server mình không ghi).
+CoBoss.svTag = function (info, sid) {
+    var r = (info && info.rules) || {};
+    sid = Number(sid) || 0;
+    return (r.lsv && sid && sid !== Number(r.sid)) ? 'S' + sid + '·' : '';
+};
 CoBoss.touchHit = function (node, touch) {
     try {
         for (var n = node; n; n = n.getParent ? n.getParent() : null) {
@@ -720,7 +726,7 @@ var CoBossHub = BaseLayer.extend({
                 bg.setAnchorPoint(0.5, 0.5);
                 bg.setPosition(512, y);
                 self._content.addChild(bg);
-                self.label('#' + r.code + ' · ' + (r.host_name || 'Chủ phòng') + ' · ' + r.members + '/' + r.quota + ' người · Mức ' + r.diff, 260, y, 15, cc.color(240, 220, 190));
+                self.label('#' + r.code + ' · ' + CoBoss.svTag(self._info, r.sid) + (r.host_name || 'Chủ phòng') + ' · ' + r.members + '/' + r.quota + ' người · Mức ' + r.diff, 260, y, 15, cc.color(240, 220, 190));
                 self.button('VÀO', 890, y, 82, 30, function () { self.request('CoBossJoin', [r.code]); });
             })(this, rooms[i], i);
         }
@@ -894,7 +900,7 @@ var CoBossHub = BaseLayer.extend({
                     dot.drawDot(cc.p(x + 22, 296), 4, cc.color(79, 224, 176));
                     self._content.addChild(dot, 5);
                 }
-                self.label((Number(m.pid) === Number(room.host) ? '♛ ' : '') + String(m.name || ('#' + m.pid)).slice(0, 12), x, 246, 11,
+                self.label((Number(m.pid) === Number(room.host) ? '♛ ' : '') + CoBoss.svTag(self._info, m.sid) + String(m.name || ('#' + m.pid)).slice(0, 12), x, 246, 11,
                     Number(m.pid) === Number(room.host) ? cc.color(255, 214, 140) : cc.color(245, 228, 205));
                 var heroes = m.heroes || [];
                 var hn = Math.min(3, heroes.length);
@@ -983,7 +989,10 @@ var CoBossHub = BaseLayer.extend({
             this.label('ĐÁNH ĐƠN · ' + ((room.slots || [])[0] || sp.slots || 3) + ' ninja · quà ' + (sp.pct || 60) + '% · không Chìa vàng', 780, 82, 13, cc.color(150, 236, 160));
         } else {
             this.button(cdLeft > 0 ? 'MỜI BANG (' + cdLeft + 's)' : 'MỜI BANG', 705, 82, 126, 40, function () { inv('guild'); }, 'phu');
-            this.button(cdLeft > 0 ? 'MỜI THẾ GIỚI (' + cdLeft + 's)' : 'MỜI THẾ GIỚI', 855, 82, 150, 40, function () { inv('world'); }, 'phu');
+            // J436: bật liên server ⇒ mời lên kênh Liên SV (mọi server đều thấy, kể cả server mình) thay cho Thế giới.
+            var lsvInv = !!(this._info && this._info.rules && this._info.rules.lsv);
+            var invTxt = lsvInv ? 'MỜI LIÊN SV' : 'MỜI THẾ GIỚI';
+            this.button(cdLeft > 0 ? invTxt + ' (' + cdLeft + 's)' : invTxt, 855, 82, 150, 40, function () { inv(lsvInv ? 'lsv' : 'world'); }, 'phu');
         }
         if (room.autoAt) {
             var wait = Math.max(0, Number(room.autoAt) - Math.floor(Date.now() / 1000));
@@ -1534,6 +1543,7 @@ CoBoss.RULE_TEXT =
     "• Mức 7+: Vĩ thú miễn khống chế (choáng, băng, ngủ, hoá đá, câm, trói, đẩy lùi, kéo); phải dồn sát thương.\n" +
     "• Hết chìa vẫn đánh được kiểu TRỢ GIÚP ({cb_help_daily} lượt/ngày): {cb_help_reward}; cứ {cb_key_help_every} lượt trợ giúp được +1 Chìa sắt. Trợ giúp không có điểm BXH.\n" +
     "• Mỗi người mang {cb_per_member_slots} ninja (tối đa {cb_room_size} người/phòng). Số người tối thiểu: {cb_min_members_list}.\n" +
+    "• LIÊN SERVER: {cb_lsv}. Phòng/ghép nhanh/mời Liên SV gồm người mọi server (nhãn S1/S2… trước tên). Quà, chìa, trần trận như nhau; điểm BXH cộng về server của bạn, BXH và quà BXH vẫn riêng từng server.\n" +
     "• ĐÁNH ĐƠN (vắng người): bấm nút CÔNG KHAI/RIÊNG tới ĐÁNH ĐƠN rồi bấm thẻ mức 1–{cb_solo_max_diff}. Một mình mang {cb_solo_slots} ninja, phòng khoá; quà = {cb_solo_reward_pct} quà thắng thường (vẫn có Chìa bạc + Hoa Hồng, KHÔNG Chìa vàng, điểm BXH giảm cùng tỉ lệ). Vẫn tốn Chìa sắt và tính vào trần trận/ngày.\n" +
     "• Độ khó càng cao, phòng càng đông thì quà càng nhiều ⇒ LỢI NHẤT là lập phòng đủ người đánh độ khó cao.\n\n" +
     "★ VÍ DỤ QUÀ 1 TRẬN THẮNG (người góp sát thương trung bình)\n" +

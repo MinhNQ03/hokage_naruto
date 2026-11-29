@@ -191,16 +191,35 @@ function bossTeam(diff, t) {
 // Kho RAM theo server
 const SIDS = new Set();
 let sweepTimer = null;
+// J436 — LIÊN SERVER: mọi server chạy chung MỘT tiến trình ⇒ phòng, chỉ mục người→phòng, lời mời, trận (theo mã
+// trận DUY NHẤT toàn cục, xem nextId) và "trận gần nhất" nằm ở MỘT kho chung; mọi bag(sid) trỏ cùng đối tượng nên
+// roomOf/roomByCode/bindRoom tìm được phòng của server khác mà không phải sửa từng lệnh. Theo TỪNG server vẫn là:
+// seq (đã lưu), BXH tuần (board/prev — điểm cộng về server NHÀ của từng người), inflight (hoàn chìa khi khởi động lại).
+// Có thấy/vào được phòng server khác hay không do công tắc `coboss.lsv` (lsvOn) quyết định — tắt ⇒ như cũ.
+const SHARED = { rooms: {}, byPid: {}, battles: {}, last: {}, invites: {}, inviteAt: {} };
+const lsvOn = () => Number(T("lsv")) === 1;
+const sidOf = (x) => Number(x) || 1;
+// Người chơi thấy/vào được phòng `room` không (server của phòng = server chủ lập).
+const reach = (room, sid) => !!room && (lsvOn() || sidOf(room.sid) === sidOf(sid));
 function bag(sid) {
   const s = STORE.forServer(sid);
   if (!s.coboss) {
-    s.coboss = { seq: 0, rooms: {}, byPid: {}, battles: {}, last: {}, invites: {}, inviteAt: {}, board: null, prev: null, inflight: {} };
+    s.coboss = Object.assign({ seq: 0, board: null, prev: null, inflight: {} }, SHARED);
   }
   SIDS.add(Number(sid) || 1);
   ensureTimer();
   return s.coboss;
 }
-function nextId(sid) { const b = bag(sid); b.seq += 1; return b.seq; }
+// J436: mã trận DUY NHẤT mọi server (trước đây mỗi server đếm riêng ⇒ S1 và S2 cùng có trận 50 ⇒ kho trận chung
+// lẫn trận, thư chống trùng `coboss_<trận>_<pid>` có thể nuốt quà). Lấy lớn nhất của mọi server đã nạp + 1 ⇒ luôn
+// lớn hơn mọi mã cũ của mọi server, không đụng lịch sử.
+function nextId(sid) {
+  let top = 0;
+  for (const x of SIDS) top = Math.max(top, Number(bag(x).seq) || 0);
+  const b = bag(sid);
+  b.seq = Math.max(top, Number(b.seq) || 0) + 1;
+  return b.seq;
+}
 
 // ---------------------------------------------------------------------------------------------
 // J318 — BỀN: BXH tuần + tuần trước + danh sách thắng tốt nhất từng ngày + số trận (seq) + trận đang chạy
@@ -374,10 +393,10 @@ function roomOf(sid, pid) {
 function snap(room) {
   const q = roomQuotas(room);
   return {
-    code: room.code, version: room.version, diff: room.diff, boss_units: lineupView(room.diff, nowSec()), open: !!room.open, host: room.host,
+    code: room.code, sid: sidOf(room.sid), version: room.version, diff: room.diff, boss_units: lineupView(room.diff, nowSec()), open: !!room.open, host: room.host,
     state: room.state, slots: q, min_members: roomNeed(room), solo: !!room.solo, autoAt: room.autoAt || 0, battleId: room.battleId || 0, nextReadyAt: room.nextReadyAt || 0,
     members: room.members.map((m, i) => ({
-      pid: m.pid, name: m.name, lv: m.lv, ready: !!m.ready, quota: q[i] || 0, watching: !!m.watching, auto_ready: !!m.autoReady,
+      pid: m.pid, sid: sidOf(m.sid || room.sid), name: m.name, lv: m.lv, ready: !!m.ready, quota: q[i] || 0, watching: !!m.watching, auto_ready: !!m.autoReady,
       online: !!S.onlineState(m.pid), icon: Number(m.icon) || 0,
       keys: S.onlineState(m.pid) ? turnsOfState(S.onlineState(m.pid)).left : 0,
       reward_left: S.onlineState(m.pid) ? turnsOfState(S.onlineState(m.pid)).rewardLeft : 0,   // J414
@@ -520,7 +539,7 @@ function info() {
     invites: invites.map((x) => ({ code: x.code, from: x.from, boss: (roomByCode(sid, x.code) || {}).boss || wk.boss.name, diff: x.diff, expireAt: x.expireAt })),
     lastBattle: lb ? { battleId: lb.id, at: lb.at, diff: lb.diff, win: !!lb.win, bossHpPct: lb.bossHpPct, received: !!(lb.claimed || {})[st.player.id], rewards: (lb.rewards || {})[st.player.id] || [] } : null,
     solo: { max_diff: soloMax(), slots: soloSlots(), pct: Math.round(soloPct() * 100) },   // J431
-    rules: { slots: Math.round(T("slots")), room_size: Math.round(T("room_size")), play_delay_sec: Math.round(T("play_delay_sec")), help_daily: Math.round(T("help_daily")), key_cost: Math.max(1, Math.round(T("key_cost"))) },
+    rules: { lsv: lsvOn() ? 1 : 0, sid: serverId(), slots: Math.round(T("slots")), room_size: Math.round(T("room_size")), play_delay_sec: Math.round(T("play_delay_sec")), help_daily: Math.round(T("help_daily")), key_cost: Math.max(1, Math.round(T("key_cost"))) },
   };
 }
 
@@ -537,6 +556,7 @@ function list(params) {
   for (const code of Object.keys(b.rooms)) {
     const r = b.rooms[code];
     if (!r || (r.state !== "wait" && r.state !== "result")) continue;   // J430: phòng vừa chốt trận vẫn nhận người
+    if (!reach(r, sid)) continue;                                         // J436: tắt liên server ⇒ chỉ phòng server mình
     if (r.solo) continue;                                                 // J431: phòng đánh đơn không hiện ở danh sách
     // J433: phòng RIÊNG chỉ hiện với người vào được (đã đăng chat thế giới / được mời / cùng bang có tin mời) — trước đây
     // hiện cho mọi người kèm nút VÀO rồi bấm lại báo "Phòng đang đóng".
@@ -544,7 +564,7 @@ function list(params) {
     if (want && Number(r.diff) !== want) continue;
     if (t - (r.touchedAt || 0) > idleSec()) continue;
     rooms.push({
-      code: r.code, diff: r.diff, open: !!r.open, state: r.state, host: r.host,
+      code: r.code, sid: sidOf(r.sid), diff: r.diff, open: !!r.open, state: r.state, host: r.host,
       host_name: (r.members.find((m) => m.pid === r.host) || {}).name || "",
       members: r.members.length, quota: capOf(),
       slots: quotasOf(r.members.length), version: r.version,
@@ -565,7 +585,7 @@ const gate = () => {
 const memberOf = (room, pid) => (room ? room.members.find((m) => m.pid === Number(pid)) || null : null);
 
 function addMember(room, st) {
-  const m = { pid: Number(st.player.id), name: nameOf(st), lv: lvOf(st), icon: Number((st.attr || {}).icon) || 0, heroes: [], heroInfo: [], ready: false,
+  const m = { pid: Number(st.player.id), sid: serverId(), name: nameOf(st), lv: lvOf(st), icon: Number((st.attr || {}).icon) || 0, heroes: [], heroInfo: [], ready: false,
     autoReady: !!myMisc(st).autoReady };   // J430: lựa chọn "tự sẵn sàng" lưu theo người chơi, mang sang mọi phòng
   room.members.push(m);
   return m;
@@ -618,7 +638,7 @@ function join(params) {
   const st = gt.st, sid = serverId();
   const code = String(p[0] || "").trim();
   const room = roomByCode(sid, code);
-  if (!room) return { fail: E.invalidMsg("Không tìm thấy phòng " + code + " (có thể đã giải tán)") };
+  if (!room || !reach(room, sid)) return { fail: E.invalidMsg("Không tìm thấy phòng " + code + " (có thể đã giải tán)") };
   const mine = roomOf(sid, st.player.id);
   if (mine) {
     if (mine === room) return { room: snap(room) };
@@ -652,7 +672,7 @@ function quick(params) {
   const b = bag(sid);
   const cap = capOf();
   const cands = Object.keys(b.rooms).map((k) => b.rooms[k])
-    .filter((r) => r && r.state === "wait" && r.open && !r.solo && r.members.length < cap && (!want || Number(r.diff) === want))
+    .filter((r) => r && reach(r, sid) && r.state === "wait" && r.open && !r.solo && r.members.length < cap && (!want || Number(r.diff) === want))
     .sort((x, y) => y.members.length - x.members.length || Number(x.createdAt) - Number(y.createdAt));
   if (!cands.length) return create([want || 1, 1]);
   return join([cands[0].code]);
@@ -843,8 +863,9 @@ function invite(params) {
   if (kind === "friend" || kind === "friends") {
     return { fail: E.invalidMsg("Bạn bè theo người chơi không tồn tại trong game — hãy mời cả bang hội hoặc đăng lên chat thế giới") };
   }
-  // CHỈ 'guild' (bang) hoặc 'world' (chat thế giới của CHÍNH server này). Không bao giờ Liên server/riêng/loa.
-  if (kind !== "guild" && kind !== "world") return { fail: E.invalidMsg("Kênh mời không hợp lệ (chỉ \"guild\" hoặc \"world\")") };
+  // 'guild' (bang), 'world' (chat thế giới của CHÍNH server này) hoặc 'lsv' (J436: kênh Liên SV — chỉ khi bật liên server).
+  if (kind !== "guild" && kind !== "world" && kind !== "lsv") return { fail: E.invalidMsg("Kênh mời không hợp lệ (chỉ \"guild\", \"world\" hoặc \"lsv\")") };
+  if (kind === "lsv" && !lsvOn()) return { fail: E.invalidMsg("Huyết Nguyệt liên server đang tắt — mời bang hoặc chat thế giới") };
   const room = roomOf(sid, st.player.id);
   if (!room) return { fail: E.invalidMsg("Bạn chưa ở phòng nào — lập phòng rồi mời") };
   if (room.solo) return { fail: E.invalidMsg("Phòng Đánh Đơn không mời được — lập phòng đội để mời") };
@@ -859,13 +880,13 @@ function invite(params) {
   const ttl = Math.max(1, Math.round(T("invite_ttl_sec")));
   const text = "[Huyết Nguyệt] Phòng " + room.code + " · " + (room.boss || "") + " ĐK" + room.diff + " · bấm để vào";
   const extra = { coboss_room: String(room.code), coboss_diff: Number(room.diff), coboss_boss: String(room.boss || "") };
-  if (kind === "world") {
+  if (kind === "world" || kind === "lsv") {
     let r = null;
-    try { r = CHAT.say(CHAT.TYPE.WORLD, text, { extra }); } catch (e) { r = { error: e && e.message }; }
-    if (!r || r.error) return { fail: E.invalidMsg("Không đăng được lên chat thế giới" + (r && r.error ? ": " + r.error : "")) };
+    try { r = kind === "lsv" ? CHAT.lsvSay(text, 0, extra) : CHAT.say(CHAT.TYPE.WORLD, text, { extra }); } catch (e) { r = { error: e && e.message }; }
+    if (!r || r.error) return { fail: E.invalidMsg("Không đăng được lên chat " + (kind === "lsv" ? "Liên SV" : "thế giới") + (r && r.error ? ": " + r.error : "")) };
     room.linkOpen = true;                       // có mã/đường dẫn ⇒ ai đủ cấp cũng vào được
     b.inviteAt[cdKey] = t;
-    return { sent: 1, channel: "world", code: room.code, expireAt: t + ttl };
+    return { sent: 1, channel: kind, code: room.code, expireAt: t + ttl };
   }
   const ent = G.entryOf(st.player.id);
   if (!ent) return { fail: E.invalidMsg("Bạn chưa vào bang hội — đăng lên chat thế giới hoặc gửi mã phòng") };
@@ -993,7 +1014,7 @@ function prepare(room, reqId) {
       for (const f of ["hp", "atk", "def", "mp", "mp_def"]) if (Number(r[f])) r[f] = Math.round(Number(r[f]) * k);
     }
     const pay = mode === "reward" ? (tt.free > 0 ? "free" : "bag") : "";
-    spans.push({ pid: m.pid, name: m.name, mode, from: flat.length, n: recs.length, winBefore: winBefore || {}, helpNo, pay });
+    spans.push({ pid: m.pid, sid: sidOf(m.sid || room.sid), name: m.name, mode, from: flat.length, n: recs.length, winBefore: winBefore || {}, helpNo, pay });
     for (const r of recs) flat.push(r);
     plan.push({ m, mode, pay });
   }
@@ -1293,9 +1314,15 @@ function finish(job, res, err) {
   // Mở độ khó (CHỈ thắng + đủ phần sát thương + không phải trợ giúp) + kỷ lục + trận gần nhất.
   for (const r of rows) saveProgress(r.pid, job, r);
   // BXH tuần: điểm CHỈ từ trận thắng (không trợ giúp, không thua), tối đa N trận/ngày/người.
-  const board = boardOf(sid, job.at);
-  for (const r of rows) if (r.points > 0) addPoints(board, r.pid, r.name, rankDay(job.at), r.points, job.diff);
-  dirty(sid);
+  // J436: điểm cộng vào BXH server NHÀ của từng người (phòng liên server ⇒ mỗi người một bảng; quà BXH vẫn theo server).
+  const homes = new Set([sid]);
+  for (const r of rows) {
+    if (!(r.points > 0)) continue;
+    const hs = sidOf((job.spans.find((x) => x.pid === r.pid) || {}).sid || sid);
+    homes.add(hs);
+    addPoints(boardOf(hs, job.at), r.pid, r.name, rankDay(job.at), r.points, job.diff);
+  }
+  for (const hs of homes) dirty(hs);
   // Quà vào THƯ NGAY LÚC CHỐT (bền qua khởi động lại); người online vẫn nhận ở màn kết quả (cùng một thư).
   for (const r of rows) {
     b.last[r.pid] = job.id;
@@ -1560,6 +1587,7 @@ function sweep(sid, t) {
   for (const code of Object.keys(b.rooms)) {
     const room = b.rooms[code];
     if (!room) continue;
+    if (sidOf(room.sid) !== sidOf(sid)) continue;   // J436: kho phòng CHUNG ⇒ mỗi phòng chỉ quét ở server chủ lập
     // J430: hết hạn chiếu trận mà có người chưa báo xem xong (rớt mạng/treo app) ⇒ coi như xem xong, mở phòng lại
     // để "tự sẵn sàng" và bắt đầu không bị kẹt bởi một người vắng.
     if ((room.state === "result" || room.state === "wait") && Number(room.nextReadyAt) && now >= Number(room.nextReadyAt) && room.members.some((m) => m.watching)) {
@@ -1608,8 +1636,8 @@ function sweep(sid, t) {
       }
     }
   }
-  // Lời mời hết hạn: rơi khỏi RAM (CoBossInfo cũng lọc lại theo `expireAt`).
-  for (const k of Object.keys(b.invites)) {
+  // Lời mời hết hạn: rơi khỏi RAM (CoBossInfo cũng lọc lại theo `expireAt`). Kho chung ⇒ đủ quét 1 lần/nhịp.
+  if (sidOf(sid) === Math.min(...Array.from(SIDS).map(sidOf))) for (const k of Object.keys(b.invites)) {
     const list = b.invites[k] || [];
     const keep = list.filter((x) => Number(x.expireAt) > now);
     if (keep.length) b.invites[k] = keep; else delete b.invites[k];

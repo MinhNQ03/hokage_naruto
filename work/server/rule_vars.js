@@ -319,6 +319,7 @@ function build() {
     cb_key_cost: tune["coboss.key_cost"],
     cb_reward_daily_cap: tune["coboss.reward_daily_cap"],   // J414
     cb_solo_max_diff: tune["coboss.solo_max_diff"],          // J431 Đánh Đơn
+    cb_lsv: tune["coboss.lsv"] ? "phòng chung MỌI server (Liên server)" : "chỉ phòng của server mình",   // J436
     cb_solo_slots: tune["coboss.solo_slots"],
     cb_solo_reward_pct: tune["coboss.solo_reward_pct"] + "%",
     cb_key_help_every: tune["coboss.key_help_every"],

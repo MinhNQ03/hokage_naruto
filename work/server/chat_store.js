@@ -391,12 +391,12 @@ function filterHidden(list, readerId) {
 
 // Liên SV: một kênh chung mọi server (mỗi dòng ghi server nguồn). Chia sẻ trận vào LSV gửi nội dung
 // rỗng + id biên bản (PkSharePopup.js:76 `LsvChatSend ["", this._data.id]`).
-function lsvSay(msgIn, fightId) {
+function lsvSay(msgIn, fightId, extra) {   // J436: extra = trường thêm của dòng (mời Huyết Nguyệt: coboss_room…)
   const fight = Number(fightId) || 0;
   let msg = cleanText(msgIn);
   if (!msg && fight) msg = shareMsg(findFight(fight));
   if (!msg) return { error: "nội dung tin nhắn không được để trống" };
-  const r = row(msg, { lsv: 1, type: 0, send_to: 0, fight_record_id: fight });
+  const r = row(msg, Object.assign({ lsv: 1, type: 0, send_to: 0, fight_record_id: fight }, extra || {}));
   // Id dòng Liên SV đánh theo bộ đếm của kho CHUNG: hai server cùng gửi thì id không trùng nhau.
   const cb = cross();
   cb.seq += 1;

@@ -969,6 +969,13 @@ const DEFS = {
     src: "J431 — prod 22–29/11: người mạnh nhất 1 ninja gánh 90–106% máu boss mức 1–3, 54–73% mức 4–5 ⇒ 3 ninja thắng được tới mức 5; mức 6+ để dành cho đội.",
     warn: null,
   },
+  // J436 — LIÊN SERVER: một kho phòng chung mọi server (người chơi 29/11: S2 5 người cấp ≥40 mà 4 ngày chỉ 1 trận).
+  "coboss.lsv": {
+    def: 1, min: 0, max: 1, unit: "bật/tắt",
+    desc: "Huyết Nguyệt: 1 = phòng LIÊN SERVER (thấy/vào/ghép nhanh phòng mọi server, nút mời Liên SV); 0 = chỉ phòng server mình. Quà/chìa/trần không đổi; điểm BXH cộng về server nhà, BXH + quà BXH vẫn riêng từng server.",
+    src: "J436 — prod 26–29/11 (log [coboss] tran): S1 82 trận/9 người, S2 1 trận (5 người cấp ≥40 hoạt động), S3 0 trận (1 người).",
+    warn: null,
+  },
   "coboss.solo_slots": {
     def: 3, min: 1, max: 5, unit: "ninja",
     desc: "Huyết Nguyệt: số ninja người Đánh Đơn được mang (đội thường mỗi người 1 ninja).",
