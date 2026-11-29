@@ -4,10 +4,11 @@ PASS  QUÀ LỄ: đủ 4 gói Lễ Hội, nằm trọn trong màn — [["Túi Qu
 PASS  QUÀ LỄ: KHÔNG có Vé Cây Thông (chỉ bán trong Cây Thông)
 PASS  QUÀ LỄ: 4 gói ⇒ không có bộ chuyển trang
 PASS  Cây Thông > Vé: nút MUA VÉ có giá $200 — {"type":"label","text":"MUA VÉ $200","name":"","x":296,"y":476,"w":118,"h":22,"enabled":true,"touch":false}
+PASS  J439d: popup Vé ghi rõ • Tặng ngay 20.000 KC — {"type":"label","text":"• Tặng ngay 20.000 KC","name":"","x":296,"y":333,"w":143,"h":19,"enabled":true,"touch":false}
 PASS  XmasTreeInfo.help có today + by (server mới) — 20261129
 PASS  bấm LỊCH SỬ ⇒ thấy 3 người đã tưới giúp + nhãn Hôm nay/Hôm qua — [["AI ĐÃ TƯỚI GIÚP BẠN",1],["Kakashi Bang",1],["Hinata Bang",1],["Gaara Bang",1],["Hôm nay",1],["Hôm qua",1]]
 PASS  bấm ‹ TƯỚI GIÚP ⇒ về danh sách tưới giúp
 PASS  không lỗi JS
 
-PASS  kịch bản j439_xmas_pack_page: 9 kiểm tra đạt, 0 lỗi, 45.2 s
+PASS  kịch bản j439_xmas_pack_page: 10 kiểm tra đạt, 0 lỗi, 46.8 s
 EXIT 0

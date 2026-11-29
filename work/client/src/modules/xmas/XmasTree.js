@@ -718,8 +718,12 @@ var XmasTree = XmasHub.extend({
         var L = this.popup('VÉ CÂY THÔNG', 800, 480, function () { this.openPass(); });
         this.pic(i.pass ? 'tree/pass_on.png' : 'tree/pass_off.png', 262, 384, 230, 0, 3, L);
         this.label(i.pass ? 'ĐÃ CÓ VÉ' : 'CHƯA CÓ VÉ', 262, 314, 17, i.pass ? cc.color(140, 236, 150) : cc.color(255, 214, 140), L, 220);
-        var lines = ['+' + (i.passDaily || 0) + ' Nước mỗi ngày', 'Nhánh quà Vé ở 12 mốc', 'Mua lúc nào cũng nhận', 'lại mọi mốc đã qua', 'Không bán sức mạnh'];
-        for (var a = 0; a < lines.length; a++) this.label((a === 3 ? '' : '• ') + lines[a], 262, 284 - a * 22, 13, cc.color(214, 232, 255), L, 230);
+        // J439d: ghi rõ KC kèm Vé (gói = KC theo giá + quyền lợi) — trước chỉ ghi Nước/nhánh quà ⇒ người chơi tưởng $200 không có KC.
+        var pk0 = this.passPack(), kc = 0;
+        for (var q = 0; pk0 && q < (pk0.drops || []).length; q++) if (Number(pk0.drops[q].type) === 5 && !Number(pk0.drops[q].item_id)) kc += Number(pk0.drops[q].amount) || 0;
+        var lines = ['+' + (i.passDaily || 0) + ' Nước mỗi ngày', 'Nhánh quà Vé ở 12 mốc', 'Mua trễ vẫn nhận mốc đã qua', 'Không bán sức mạnh'];
+        if (kc) lines.unshift('Tặng ngay ' + Xmas.num(kc) + ' KC');
+        for (var a = 0; a < lines.length; a++) this.label('• ' + lines[a], 262, 284 - a * 22, 13, a === 0 && kc ? cc.color(255, 220, 120) : cc.color(214, 232, 255), L, 230);
         if (!i.pass) {
             var pk = this.passPack();
             this.tbtn(pk ? 'MUA VÉ $' + pk.usd : 'MUA VÉ', 262, 152, 190, 54, function () {

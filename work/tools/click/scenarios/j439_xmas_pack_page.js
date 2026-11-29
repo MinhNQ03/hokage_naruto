@@ -53,6 +53,8 @@ const overlap = (a, b) => a && b && a[0] < b[1] && b[0] < a[1] && a[2] < b[3] &&
   await lib.shot(c, path.join(shots, "2_cay_ve.png"));
   const buy = (await lib.findNodes(c, "MUA VÉ $"))[0];
   result.check("Cây Thông > Vé: nút MUA VÉ có giá $200", buy && /\$200/.test(buy.text), JSON.stringify(buy));
+  const kcL = (await lib.findNodes(c, "Tặng ngay"))[0];
+  result.check("J439d: popup Vé ghi rõ • Tặng ngay 20.000 KC", kcL && /20\.000 KC/.test(kcL.text), JSON.stringify(kcL));
   // J439: Tưới giúp > LỊCH SỬ (ai đã tưới giúp mình). Dữ liệu lịch sử nạp sẵn (server đã test ở t425), hành vi = click thật.
   const TR = "(function(){var s=cc.director.getRunningScene().getChildren();for(var i=0;i<s.length;i++)if(s[i] instanceof XmasTree)return s[i];return null})()";
   const today = await ev(c, "(function(){var t=" + TR + ";return t&&t._info&&t._info.help?t._info.help.today:0})()");
