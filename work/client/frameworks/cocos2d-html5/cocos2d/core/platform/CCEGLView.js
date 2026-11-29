@@ -879,8 +879,14 @@ cc.EGLView = cc.Class.extend(/** @lends cc.view# */{
             selPoint.y = (selPoint.y - locViewPortRect.y) / locScaleY;
             selPrePoint.x = (selPrePoint.x - locViewPortRect.x) / locScaleX;
             selPrePoint.y = (selPrePoint.y - locViewPortRect.y) / locScaleY;
-            selStartPoint.x = (selStartPoint.x - locViewPortRect.x) / locScaleX;
-            selStartPoint.y = (selStartPoint.y - locViewPortRect.y) / locScaleY;
+            // J440 (web): hàm này chạy ở MỌI sự kiện (began/moved/ended) trên cùng đối tượng touch ⇒ trước đây
+            // điểm đầu bị quy đổi lặp lại, lúc nhả tay getStartLocation lệch hàng chục px ⇒ dòng mời Huyết Nguyệt
+            // trong chat (bỏ khi kéo >15px, J435b) không bao giờ ăn. Điểm đầu chỉ quy đổi một lần.
+            if (!selTouch._startPointConverted) {
+                selStartPoint.x = (selStartPoint.x - locViewPortRect.x) / locScaleX;
+                selStartPoint.y = (selStartPoint.y - locViewPortRect.y) / locScaleY;
+                selTouch._startPointConverted = true;
+            }
         }
     }
 });
