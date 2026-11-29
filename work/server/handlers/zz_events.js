@@ -103,50 +103,40 @@ const luckyName = (id) => {
 // (12 ô + số lượng + giá + trọng số mỗi vòng; nguồn + cách suy ra id ghi trong `_doc` của file đó).
 // File là JSON riêng, KHÔNG nhét vào events.json: events_schema giới hạn 10 phần thưởng một sự kiện
 // (events_schema.js:283) và không có trường giá/trọng số ⇒ 36 ô không vừa schema sự kiện.
-const LUCKY = require("../data/lucky_wheels.json");
+// J445: file nay đọc qua lucky_store (admin sửa được, game tự nạp lại theo mtime/NOTIFY) — KHÔNG require cố định.
+const LUCKY_STORE = require("../lucky_store");
 const XMAS = require("../xmas");
-const LUCKY_RINGS = (LUCKY.rings || []).filter((r) => Array.isArray(r.cells) && r.cells.length);
-const LUCKY_DISCOUNT = Math.min(100, Math.max(1, Number(LUCKY.discount_x10) || 100)); // 90 = "10%off"
-const luckyRing = (tab) => LUCKY_RINGS.find((r) => Number(r.tab) === Number(tab)) || null;
+const luckyRing = (tab) => LUCKY_STORE.ring(tab);
 const ringCost = (tab, field, dflt) => {
   const r = luckyRing(tab);
   return r ? (field === "amount" ? Number(r.cost && r.cost.amount) || 0 : Number(r.cost && r.cost[field]) || 0) : dflt;
 };
-const LUCKY_LIMITS = LUCKY.limits || {};
 // J113 — khung "Quy tắc" (phải, dưới lịch sử): client CHỈ vẽ khi `basic.descble` có dấu "$"
 // (LotteryView.js:194 vẽ khối nếu ruleText khác rỗng, :928-940 lấy phần SAU "$", ";" = xuống dòng).
 // Trước đây descble không có "$" ⇒ khung trống. Nội dung 3 dòng = nguyên văn ảnh gốc, giữ MỘT chỗ
 // trong data/lucky_wheels.json (`rule`).
-const LUCKY_RULE = typeof LUCKY.rule === "string" ? LUCKY.rule.trim() : "";
-const luckyBasic = {
+const luckyBasic = () => {
+  const L = LUCKY_STORE.get(), LUCKY_LIMITS = L.limits;
+  return {
   id: ACT.LOTTERY_ID, name: luckyName(ACT.LOTTERY_ID),
-  descble: "Mỗi lượt quay nhận ngẫu nhiên một phần thưởng." + (LUCKY_RULE ? "$" + LUCKY_RULE : ""),
+  descble: "Mỗi lượt quay nhận ngẫu nhiên một phần thưởng." + (L.rule ? "$" + L.rule : ""),
   // Cả 3 tab đều mở: ảnh game gốc có 3 tab trái (Vật phẩm rút thưởng / Vàng rút thưởng / KC rút thưởng).
   gold_enable: luckyRing(1) ? 1 : 0, stone_enable: luckyRing(2) ? 1 : 0, item_enable: luckyRing(3) ? 1 : 0,
   gold_cost: ringCost(1, "amount", 0), stone_cost: ringCost(2, "amount", 0),
   item_id: ringCost(3, "item_id", 0), item_amount: ringCost(3, "amount", 0),
   gold_limit: Number(LUCKY_LIMITS.gold) || 0, stone_limit: Number(LUCKY_LIMITS.stone) || 0,
   item_limit: Number(LUCKY_LIMITS.item) || 0,
+  };
 };
 // Ô thứ i của mỗi vòng = đúng thứ tự client vẽ (LotteryView.js:521-533: góc 15+30i, ngược chiều kim
 // đồng hồ) nên `seq` phải giữ nguyên thứ tự trong file, client tra ô trúng bằng `seq` (:637,:904).
-const luckyItems = [];
-for (const ring of LUCKY_RINGS) {
-  const tab = Number(ring.tab);
-  ring.cells.forEach((c, i) => {
-    luckyItems.push({
-      seq: tab * 100 + i, lucky_type: tab,
-      item_type: Number(c.item_type) || 1, item_id: Number(c.item_id) || 0,
-      item_amount: Number(c.amount) || 1, weight: Math.max(1, Number(c.weight) || 1),
-    });
-  });
-}
+const luckyItems = () => LUCKY_STORE.get().items; // J445: seq = tab*100 + vị trí (xem lucky_store.build)
 // Giá một lượt (hoặc một lần bấm x10 = 10 lượt) theo tab: client kiểm `cost * 10 * _disCount / 100`
 // cho x10 (LotteryView.js:675,683,691) và `_disCount` = 90 in ra "10%off" (:43,:243).
 function luckyPrice(ring, count) {
   const n = Math.max(1, Math.min(10, Number(count) || 1));
   const base = Number(ring.cost && ring.cost.amount) || 0;
-  return Math.floor((base * n * (n >= 10 ? LUCKY_DISCOUNT : 100)) / 100);
+  return Math.floor((base * n * (n >= 10 ? LUCKY_STORE.get().discount : 100)) / 100);
 }
 // Bộ đếm lượt theo tab của client: tab 1 = gold, 2 = stone, 3 = item (LotteryView.js:545,551,563).
 const LUCKY_TAB_FIELD = { 1: "gold", 2: "stone", 3: "item" };
@@ -419,17 +409,18 @@ module.exports = {
       const basic = { id: reqId, name: ring.name, descble: "Mỗi lượt quay tốn 1 Chocolate.$" + XMAS.DATA.wheel.rule,
         gold_enable: 0, stone_enable: 0, item_enable: 1, gold_cost: 0, stone_cost: 0,
         item_id: ring.cost.item_id, item_amount: ring.cost.amount, gold_limit: 0, stone_limit: 0,
-        item_limit: Number(LUCKY_LIMITS.item) || 999999 };
+        item_limit: Number(LUCKY_STORE.get().limits.item) || 999999 };
       const pool = ring.cells.map((c, i) => ({ seq: 300 + i, lucky_type: 3, item_type: Number(c.item_type) || 1,
         item_id: Number(c.item_id) || 0, item_amount: Number(c.amount) || 1, weight: Math.max(1, Number(c.weight) || 1) }));
       return { luckys: { [reqId]: basic }, items: { [reqId]: pool } };
     }
     // Tên biến tránh chữ `items` trần: reward_audit quét tĩnh coi `items[...] = ...` là handler tự ghi túi.
     const wheelBasicById = {}, wheelPoolById = {};
+    const basic = luckyBasic(), pool = luckyItems();
     for (const id of ACT.LOTTERY_IDS) {
       // Tên riêng của từng vòng quay (Gold/Diamond/Medal) = tiêu đề sự kiện của chính nó — xem luckyName.
-      wheelBasicById[id] = Object.assign({}, luckyBasic, { id, name: luckyName(id) });
-      wheelPoolById[id] = luckyItems;
+      wheelBasicById[id] = Object.assign({}, basic, { id, name: luckyName(id) });
+      wheelPoolById[id] = pool;
     }
     return { luckys: wheelBasicById, items: wheelPoolById };
   },
@@ -457,7 +448,7 @@ module.exports = {
     const pool = xmasWheel
       ? ring.cells.map((c, i) => ({ seq: 300 + i, lucky_type: 3, item_type: Number(c.item_type) || 1,
           item_id: Number(c.item_id) || 0, item_amount: Number(c.amount) || 1, weight: Math.max(1, Number(c.weight) || 1) }))
-      : luckyItems.filter((x) => x.lucky_type === tab);
+      : luckyItems().filter((x) => x.lucky_type === tab);
     if (!ring || !pool.length) return E.lotteryMissing();
     const field = LUCKY_TAB_FIELD[tab];
     const used = luckyUsed(wheelId);            // bộ đếm của ĐÚNG vòng quay client đang mở

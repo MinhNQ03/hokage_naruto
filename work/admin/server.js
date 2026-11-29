@@ -45,6 +45,7 @@ const uiconfig = require("./api/uiconfig");
 // J159: quà xếp hạng 8 chế độ + J290 BXH Nạp (bảng `server_state` name 'rankRewards').
 const rankrewards = require("./api/rankrewards");
 const bprewards = require("./api/bprewards"); // T178: bảng quà Battle Pass
+const lucky = require("./api/lucky"); // J445: vòng quay Vàng/KC/Vật phẩm (data/lucky_wheels.json)
 const guildboss = require("./api/guildboss"); // T183a: bảng quà Boss Guild
 
 // method, path pattern, handler, minimum role (null = no login needed)
@@ -148,6 +149,8 @@ const ROUTES = [
   ["POST", /^\/api\/rankrewards$/, rankrewards.save, "gm"],
   ["POST", /^\/api\/rankrewards\/reset$/, rankrewards.reset, "gm"],
   ["GET", /^\/api\/rankrewards\/item$/, rankrewards.item, "viewer"],
+  ["GET", /^\/api\/lucky$/, lucky.overview, "viewer"],
+  ["POST", /^\/api\/lucky$/, lucky.save, "gm"],
   ["GET", /^\/api\/bprewards$/, bprewards.overview, "viewer"],
   ["POST", /^\/api\/bprewards$/, bprewards.save, "gm"],
   ["POST", /^\/api\/bprewards\/reset$/, bprewards.reset, "gm"],
@@ -176,6 +179,7 @@ const STATIC = {
   "/uiconfig.js": ["uiconfig.js", "text/javascript; charset=utf-8"], // J154: giao diện & quà nạp đầu
   "/rankrewards.js": ["rankrewards.js", "text/javascript; charset=utf-8"], // J159: quà xếp hạng
   "/bprewards.js": ["bprewards.js", "text/javascript; charset=utf-8"], // T178: bảng quà Battle Pass
+  "/lucky.js": ["lucky.js", "text/javascript; charset=utf-8"], // J445: vòng quay
   "/guildboss.js": ["guildboss.js", "text/javascript; charset=utf-8"], // T183a: bảng quà Boss Guild
   "/style.css": ["style.css", "text/css; charset=utf-8"],
   "/favicon.svg": ["favicon.svg", "image/svg+xml"],

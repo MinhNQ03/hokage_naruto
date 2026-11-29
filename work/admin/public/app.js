@@ -37,6 +37,8 @@ const NAV = [
     group: "Vận hành", items: [
       { id: "servers", label: "Đóng / mở server", icon: "power" },
       { id: "cycle", label: "Chu kỳ", icon: "clock" },
+      // J445: ô quà + trọng số + giá của 3 vòng quay (Gold/Diamond/Medal Roulette).
+      { id: "lucky", label: "Vòng quay", icon: "gift" },
       // J120 (#182): Đấu Trường Giới Hạn — tướng được phép theo kỳ.
       { id: "limitedarena", label: "Đấu Trường Giới Hạn", icon: "clock" },
       // T31 (#176): thông số server đổi được không cần restart.
@@ -102,6 +104,7 @@ const PAGE_TITLE = {
   announce: ["Thông báo", "Chữ chạy trong làng và bảng thông báo ở màn đăng nhập"],
   servers: ["Đóng / mở server", "Bảo trì, đóng hoặc mở lại server và thông báo cho người chơi"],
   cycle: ["Chu kỳ", "Lịch sự kiện của game và các mốc reset ngày / tuần / tháng"],
+  lucky: ["Vòng quay", "12 ô quà, tỉ lệ và giá của vòng Vàng / KC / Vật phẩm — lưu là game áp dụng ngay (cùng file với game)"],
   // J120
   limitedarena: ["Đấu Trường Giới Hạn", "Tướng được phép trong kỳ và độ dài kỳ (tuần / tháng)"],
   recharge: ["Nạp & các gói", "Xem gói nạp, đơn nạp và cấp gói thủ công có lý do"],

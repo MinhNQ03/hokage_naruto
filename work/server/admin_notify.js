@@ -688,6 +688,12 @@ function handle(payload) {
   // T178: đổi bảng quà Battle Pass ⇒ nạp lại cache; BattlePassInfo/Claim kế tiếp dùng bảng mới (không đẩy gói).
   if (ev.type === "gb_rewards") return GBR.load(true).then(() => console.log("[admin-notify] nạp lại bảng quà Boss Guild")).catch((e) => console.log("[admin-notify] nạp lại quà Boss Guild: " + e.message));
   if (ev.type === "bp_rewards") return BPR.load(true).then(() => console.log("[admin-notify] nạp lại bảng quà Battle Pass")).catch((e) => console.log("[admin-notify] nạp lại quà Battle Pass: " + e.message));
+  // J445: admin sửa vòng quay (data/lucky_wheels.json) ⇒ nạp lại ngay; LuckyInfo/Lucky kế tiếp dùng bản mới.
+  if (ev.type === "lucky") {
+    const r = require("./lucky_store").reload();
+    console.log(r.ok ? "[admin-notify] nạp lại vòng quay: " + r.count + " vòng" : "[admin-notify] KHÔNG nạp được vòng quay: " + r.error);
+    return Promise.resolve();
+  }
   if (ev.type === "events") {
     const r = ACTIVITY.reload();
     if (r.ok) console.log("[admin-notify] nạp lại lịch sự kiện: " + r.count + " sự kiện");

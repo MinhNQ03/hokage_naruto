@@ -189,7 +189,8 @@ ssh_run "${SUDO}mkdir -p '$REMOTE_DIR'" || die "không tạo được $REMOTE_DI
 # DỮ LIỆU ADMIN GHI LÚC CHẠY (không phải code): admin Chu kỳ lưu lịch sự kiện vào file này trên VPS.
 # Deploy cũ giải nén đè bản repo ⇒ mất mọi sửa đổi của GM ở MỖI lần deploy (2026-11-08, Scroll Exchange
 # về types 100). Nay: --skip-old-files ⇒ chỉ đặt file khi VPS CHƯA có (cài mới), có rồi thì giữ nguyên.
-RUNTIME_DATA=(work/server/data/events.json)
+# J445: vòng quay cũng do admin ghi lúc chạy.
+RUNTIME_DATA=(work/server/data/events.json work/server/data/lucky_wheels.json)
 RT_EXCL=""; for f in "${RUNTIME_DATA[@]}"; do RT_EXCL="$RT_EXCL --exclude='$f'"; done
 git -C "$REPO" archive --format=tar.gz "$SHA" -- "${PATHS[@]}" \
   | ssh_run "${SUDO}tar -xzf - -C '$REMOTE_DIR' --exclude='work/server/node_modules' --exclude='work/admin/test'$RT_EXCL" \

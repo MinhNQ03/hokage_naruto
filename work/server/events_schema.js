@@ -206,6 +206,40 @@ function groupTimeErrors(doc) {
 
 // Kiểm một tài liệu lịch sự kiện. Trả {errors, warnings}: errors = KHÔNG được ghi (game sẽ lỗi),
 // warnings = ghi được nhưng người chơi khó nhận (vd types chưa có đường cộng tiến độ trong mock).
+// J445: luật MỘT ô quà (type/item_id/amount, id có thật trong ConfigData) — dùng chung cho sự kiện
+// (validate) và ô vòng quay (lucky_store.validate), vì cả hai đều trao qua state.grantActive.
+function rewardErrors(r, atR, errors) {
+  if (!r || typeof r !== "object") { errors.push(atR + "không phải đối tượng"); return; }
+  const t = Number(r.type);
+  if (!REWARD_TYPES[t]) { errors.push(atR + "type " + r.type + " không có trong ActiveItem hoặc mock chưa trao được (1 vật phẩm, 2 trang bị, 3 vàng, 4 kim cương, 5 thể lực, 6/7/8 điểm, 12 ninja tool)"); return; }
+  if (!isInt(r.item_id) || Number(r.item_id) < 0) errors.push(atR + "item_id phải là số nguyên >= 0");
+  if (!isInt(r.amount) || Number(r.amount) < 1) errors.push(atR + "amount phải là số nguyên >= 1");
+  const table = REWARD_TYPES[t].table;
+  if (table) {
+    const id = Number(r.item_id);
+    if (!id) errors.push(atR + REWARD_TYPES[t].label + " phải có item_id");
+    else if (!IDS[table].has(id)) {
+      // J288: id ĐỘNG (khung 901..903 / avatar 9001..9004 — server/lb_ids.js) LÀ quà hợp lệ của sự
+      // kiện, y như vật phẩm: client vẽ ô quà bằng ẢNH ALIAS của LbReward (#item_903.png /
+      // #head_9004.jpg — Activity.getItemIcon), lúc nhận `state.addItem` rẽ sang `ownDynamic` ⇒ mở
+      // quyền VĨNH VIỄN (misc.framesOwned/headsOwned), KHÔNG vào túi. Số lượng phải đúng 1: đây là
+      // quyền sở hữu, không nhân bản được (J287 đã chặn hẳn id động trong rewards — nay cho hiện).
+      if (table === "item" && LB_IDS.cfg(id)) {
+        if (Number(r.amount) !== 1) {
+          errors.push(atR + LB_IDS.title(id) + " (#" + id + ") là quyền sở hữu vĩnh viễn — amount phải là 1");
+        }
+      } else if (table === "item" && LB_IDS.isFrameId(id)) {
+        errors.push(atR + "id " + id + " nằm trong dải khung động 901..999 nhưng không có trong bảng khung " +
+          "(chỉ 901..903 và avatar động 9001..9004)");
+      } else {
+        errors.push(atR + "id " + id + " không có trong ConfigData." + table + " (không bịa id)");
+      }
+    }
+  } else if (Number(r.item_id)) {
+    errors.push(atR + REWARD_TYPES[t].label + " là tiền/điểm, item_id phải là 0");
+  }
+}
+
 function validate(doc) {
   const errors = [];
   const warnings = [];
@@ -317,38 +351,7 @@ function validate(doc) {
     else if (!Array.isArray(e.rewards)) errors.push(at + "rewards phải là mảng [{type,item_id,amount}]");
     else {
       if (e.rewards.length > 10) errors.push(at + "tối đa 10 phần thưởng một sự kiện");
-      e.rewards.forEach((r, j) => {
-        const atR = at + "phần thưởng #" + (j + 1) + ": ";
-        if (!r || typeof r !== "object") { errors.push(atR + "không phải đối tượng"); return; }
-        const t = Number(r.type);
-        if (!REWARD_TYPES[t]) { errors.push(atR + "type " + r.type + " không có trong ActiveItem hoặc mock chưa trao được (1 vật phẩm, 2 trang bị, 3 vàng, 4 kim cương, 5 thể lực, 6/7/8 điểm, 12 ninja tool)"); return; }
-        if (!isInt(r.item_id) || Number(r.item_id) < 0) errors.push(atR + "item_id phải là số nguyên >= 0");
-        if (!isInt(r.amount) || Number(r.amount) < 1) errors.push(atR + "amount phải là số nguyên >= 1");
-        const table = REWARD_TYPES[t].table;
-        if (table) {
-          const id = Number(r.item_id);
-          if (!id) errors.push(atR + REWARD_TYPES[t].label + " phải có item_id");
-          else if (!IDS[table].has(id)) {
-            // J288: id ĐỘNG (khung 901..903 / avatar 9001..9004 — server/lb_ids.js) LÀ quà hợp lệ của sự
-            // kiện, y như vật phẩm: client vẽ ô quà bằng ẢNH ALIAS của LbReward (#item_903.png /
-            // #head_9004.jpg — Activity.getItemIcon), lúc nhận `state.addItem` rẽ sang `ownDynamic` ⇒ mở
-            // quyền VĨNH VIỄN (misc.framesOwned/headsOwned), KHÔNG vào túi. Số lượng phải đúng 1: đây là
-            // quyền sở hữu, không nhân bản được (J287 đã chặn hẳn id động trong rewards — nay cho hiện).
-            if (table === "item" && LB_IDS.cfg(id)) {
-              if (Number(r.amount) !== 1) {
-                errors.push(atR + LB_IDS.title(id) + " (#" + id + ") là quyền sở hữu vĩnh viễn — amount phải là 1");
-              }
-            } else if (table === "item" && LB_IDS.isFrameId(id)) {
-              errors.push(atR + "id " + id + " nằm trong dải khung động 901..999 nhưng không có trong bảng khung " +
-                "(chỉ 901..903 và avatar động 9001..9004)");
-            } else {
-              errors.push(atR + "id " + id + " không có trong ConfigData." + table + " (không bịa id)");
-            }
-          }
-        } else if (Number(r.item_id)) {
-          errors.push(atR + REWARD_TYPES[t].label + " là tiền/điểm, item_id phải là 0");
-        }
-      });
+      e.rewards.forEach((r, j) => rewardErrors(r, at + "phần thưởng #" + (j + 1) + ": ", errors));
     }
     if (e.pack_usd !== undefined || e.pack_days !== undefined) {
       // T218: gói mua bằng ví $ (types 14). J296: pack_days KHÔNG còn tác dụng (mốc mở lại theo ĐƠN MỚI);
@@ -382,5 +385,5 @@ function validate(doc) {
   return { errors, warnings };
 }
 
-module.exports = { MAX_EVENTS, CARD_TITLES, GROUPS, KIND_CARD, TYPES, REWARD_TYPES, CYCLES, IDS, cardOf, meta, validate,
+module.exports = { MAX_EVENTS, CARD_TITLES, GROUPS, KIND_CARD, TYPES, REWARD_TYPES, CYCLES, IDS, cardOf, meta, validate, rewardErrors,
   groupTimeErrors, windowOf, periodOf, vnText, vnParse };

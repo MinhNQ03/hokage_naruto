@@ -29,6 +29,7 @@ check([31601, 31602, 31603, 31604, 31605].every((id) => cells.filter((c) => Numb
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 't248_'));
 fs.mkdirSync(path.join(tmp, 'work/server/data'), { recursive: true });
 fs.copyFileSync(path.join(WORK, 'server/events_schema.js'), path.join(tmp, 'work/server/events_schema.js'));
+fs.copyFileSync(path.join(WORK, 'server/lb_ids.js'), path.join(tmp, 'work/server/lb_ids.js')); // events_schema cần (J287)
 fs.symlinkSync(path.join(WORK, 'decoded'), path.join(tmp, 'work/decoded'));
 const EV = path.join(tmp, 'work/server/data/events.json');
 fs.copyFileSync(path.join(WORK, 'server/data/events.json'), EV);
