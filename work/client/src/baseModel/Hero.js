@@ -1069,6 +1069,8 @@ Hero._skinHeadReg = function(key) {
 // Nạp sẵn 6 đầu skin khi vào làng ⇒ mở màn chọn ninja là có ngay đầu skin.
 Hero.preloadSkinHeads = function() {
     try { for (var k in Hero.SKIN_HEADS) Hero._skinHeadReg(k); } catch (e) { /* bỏ */ }
+    // Cùng gốc: khung avatar tĩnh 801..811 (Player.getFrame dựng frame từ tệp rời) ⇒ nạp sẵn để nút dùng khung không cỡ 0.
+    try { var l = []; for (var f = 801; f <= 811; f++) l.push("res/avatar_frames/" + f + ".png"); cc.loader.load(l, function() {}); } catch (e2) { /* bỏ */ }
 };
 Hero.getHeroAwakenIconId = function(hero) {
     var base = Hero.getBaseAwakenIconId(hero);
