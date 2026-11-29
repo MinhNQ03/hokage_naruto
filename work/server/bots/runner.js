@@ -350,8 +350,12 @@ async function service() {
           let pay = [];
           if (!plan.firstPaid) {
             plan.firstPaid = true;
+            // Ngày đã nạp ghi xuống file (không chỉ RAM): dịch vụ khởi động lại (deploy, RuntimeMaxSec=1d) không mua lại.
+            if (Number(acc.paidDay) === day) { pay = []; } else {
+              const a = loadAccounts(); if (a[p.key]) { a[p.key].paidDay = day; saveAccounts(a); } acc.paidDay = day;
             try { pay = await mirrorOrders(p, acc, accs); } catch (e) { log(p.key, "đọc đơn người thật lỗi:", e.message); }
             if (pay.length) log(`${p.key} mua theo #${acc.mirror} hôm qua: ${pay.join(",")}`);
+            }
           }
           running.add(p.key);
           session(p, acc, { pay, firstOfDay: plan.done === 1 }).catch((e) => log("phiên", p.key, "lỗi:", e.message)).finally(() => running.delete(p.key));
