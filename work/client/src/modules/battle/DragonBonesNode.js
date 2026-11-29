@@ -217,11 +217,13 @@ DragonBonesNode.texGC = {
     BUDGET: 256 * 1024 * 1024,   // byte ảnh giải nén (RGBA) được giữ
     KEEP_MS: 90000,
     _use: {},                    // đường dẫn -> lần dùng cuối (ms)
+    _pre: {},                    // J442: ảnh chỉ NẠP SẴN (chưa từng build) — nhận vào _use lúc thấy lần đầu
     released: 0,
     _armed: false,
     touch: function (path) {
         if (cc.sys.isNative || !path) return;
         this._use[path] = Date.now();
+        delete this._pre[path];
         this.arm();
         try { WebMem.start(); } catch (e) { /* van khẩn cấp + báo bộ nhớ */ }
     },
@@ -237,6 +239,25 @@ DragonBonesNode.texGC = {
         };
         // ở lâu trong một scene (AFK nhiều trận): kiểm mỗi 60 s
         setInterval(function () { try { self.collect(); } catch (e) { cc.log("J405 texGC: " + e); } }, 60000);
+    },
+    // J442: 29/11 pid 21 (Chrome) đen màn rồi sập tab sau ~75 phút đánh Tháp/Đấu trường: ảnh "eff" lên 480 MB, tổng ảnh
+    // giải nén ~1,1 GB, texGcN vẫn tăng nhưng tổng không giảm. Gốc: NumUnit nạp sẵn MỌI hiệu ứng skill của cả 2 đội + model
+    // gọi ra (cc.loader.load) nhưng chỉ ảnh nào được buildArmature mới vào _use ⇒ hiệu ứng không nổ / đội đối thủ cũ
+    // nằm lại mãi (đo slot: sau 2 trận đã 42/58 ảnh res/character không được theo dõi). Nay: mọi ảnh res/character/*
+    // trong cache đều được nhận (mốc = lần thấy đầu); ĐANG trong trận (FightScene/ReplayScene) thì ảnh nạp sẵn chưa build
+    // được làm mới mốc liên tục ⇒ không bao giờ bị bỏ giữa trận (chiêu nổ muộn vẫn có ảnh); ra khỏi trận 90 s mới dọn.
+    inFight: function () {
+        var s = cc.director.getRunningScene();
+        return !!(s && ((typeof FightScene !== "undefined" && s instanceof FightScene) || (typeof ReplayScene !== "undefined" && s instanceof ReplayScene)));
+    },
+    adopt: function (now) {
+        var T = cc.textureCache && cc.textureCache._textures, fight = this.inFight(), k;
+        if (!T) return;
+        for (k in T) {
+            if (!T.hasOwnProperty(k) || k.indexOf("res/character/") !== 0) continue;
+            if (!this._use[k]) { this._use[k] = now; this._pre[k] = 1; }
+            else if (fight && this._pre[k]) this._use[k] = now;
+        }
     },
     bytesOf: function (tex) {
         if (!tex) return 0;
@@ -262,6 +283,7 @@ DragonBonesNode.texGC = {
         if (cc.sys.isNative) return 0;
         budget = budget === undefined ? this.BUDGET : budget;
         var tc = cc.textureCache, now = Date.now(), list = [], total = 0, p;
+        this.adopt(now);
         for (p in this._use) {
             if (!this._use.hasOwnProperty(p)) continue;
             var tex = tc.getTextureForKey(p);
@@ -278,7 +300,7 @@ DragonBonesNode.texGC = {
             if (used[it.p] || now - it.t < this.KEEP_MS) continue;
             try { it.tex.releaseTexture(); } catch (e1) { /* */ }   // xoá texture GPU + cc.loader.release(url)
             tc.removeTextureForKey(it.p);
-            delete this._use[it.p];
+            delete this._use[it.p]; delete this._pre[it.p];
             total -= it.b; n++;
         }
         this.released += n;

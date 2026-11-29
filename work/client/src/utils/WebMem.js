@@ -19,7 +19,100 @@ var WebMem = {
         this._started = true;
         var self = this;
         setInterval(function () { try { self.tick(); } catch (e) { cc.log("WebMem: " + e); } }, 30000);
+        setInterval(function () { try { self.guard(); } catch (e) { /* lưới an toàn không được làm hỏng game */ } }, this.GUARD_MS);
+        this.ctxWatch();
         this.bbStart();
+    },
+    // J442: LƯỚI AN TOÀN ĐEN MÀN (web). 29/11 pid 21 đen màn 14:32–14:48 mà khung vẫn chạy (diag slow/mem vẫn gửi),
+    // không ferr: ảnh giải nén ~1,1 GB + heap ~570 MB ⇒ Chrome không vẽ/giải mã nổi ảnh, canvas trống. Không phụ thuộc
+    // nguyên nhân cụ thể nữa — đo TRIỆU CHỨNG rồi tự chữa:
+    //  • canvas trống: mỗi 5 s lấy 9 điểm giữa màn; game luôn vẽ nền kín (alpha 255) ⇒ cả 9 điểm alpha 0 = không vẽ được gì.
+    //    3 lần liền (15 s) ⇒ ClientDiag k:"black" + dọn ảnh/âm thanh mạnh; 6 lần (30 s) ⇒ tự tải lại trang.
+    //  • khung đứng khi tab đang hiện (rAF chết không ném lỗi) 20 s ⇒ k:"stall" + tải lại.
+    //  • áp lực bộ nhớ heap+ảnh > MEM_SOFT ⇒ dọn mạnh; vẫn > MEM_HARD khi đang ở làng (không trong trận) ⇒ k:"mpress" + tải lại.
+    //  • canvas contextlost/contextrestored ⇒ k:"ctx" để thấy trên VPS.
+    // Tải lại dùng chung chốt j403_reload (tối đa 1 lần / 2 phút) ⇒ không lặp vô hạn. Đọc: grep '"k":"(black|stall|mpress|ctx)"'.
+    GUARD_MS: 5000,
+    BLACK_DIAG: 3, BLACK_RELOAD: 6,
+    STALL_MS: 20000,
+    MEM_SOFT: 1100, MEM_HARD: 1500,   // MB heap JS + ảnh giải nén (prod: đen/sập ở 1380–1560, khoẻ ≤ 900)
+    _blackN: 0, _lastFr: -1, _frAt: 0, _memAt: 0, _reloading: false,
+    blankCanvas: function () {
+        var cv = cc._canvas;
+        if (!cv || !cv.width || !cv.height) return false;
+        var ctx = cv.getContext("2d");
+        if (!ctx || !ctx.getImageData) return false;
+        var w = cv.width, h = cv.height, xs = [0.3, 0.5, 0.7], i, j;
+        for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) {
+            if (ctx.getImageData(Math.floor(w * xs[i]), Math.floor(h * xs[j]), 1, 1).data[3] !== 0) return false;
+        }
+        return true;
+    },
+    memMB: function () {
+        var m = typeof performance !== "undefined" && performance.memory, tex = 0, T = cc.textureCache && cc.textureCache._textures, k;
+        for (k in T) { if (T.hasOwnProperty(k) && T[k] && T[k].getPixelsWide) tex += T[k].getPixelsWide() * T[k].getPixelsHigh() * 4; }
+        return { heap: m ? Math.round(m.usedJSHeapSize / 1048576) : 0, tex: Math.round(tex / 1048576) };
+    },
+    hardCollect: function () {
+        try { this.collectFx(0); } catch (e) { /* */ }
+        try { if (typeof DragonBonesNode !== "undefined" && DragonBonesNode.texGC) DragonBonesNode.texGC.collect(0); } catch (e2) { /* */ }
+    },
+    diag: function (k, extra) {
+        try {
+            if (typeof Netty === "undefined" || !Netty.shared().isConnected()) return;
+            var o = { k: k, mm: this.memMB(), ver: (cc.sys && cc.sys.os) + " " + (cc.sys && cc.sys.browserType) };
+            var sc = cc.director.getRunningScene(); o.sc = (sc && sc.__className) || "";
+            for (var x in extra) o[x] = extra[x];
+            Netty.shared().sendPackage("ClientDiag", o);
+        } catch (e) { /* */ }
+    },
+    safeReload: function (why) {
+        if (this._reloading) return false;
+        try {
+            var ss = window.sessionStorage, last = +(ss && ss.getItem("j403_reload") || 0);
+            if (Date.now() - last < 120000) return false;   // vừa tải lại mà vẫn hỏng ⇒ thôi, tránh vòng lặp
+            if (ss) ss.setItem("j403_reload", String(Date.now()));
+        } catch (e) { /* */ }
+        this._reloading = true;
+        try { NumUnit.prompts("Đang làm mới trò chơi để giải phóng bộ nhớ..."); } catch (e2) { /* */ }
+        setTimeout(function () { window.location.reload(); }, 1500);   // chờ ClientDiag kịp gửi
+        return true;
+    },
+    inVillage: function () {
+        var s = cc.director.getRunningScene();
+        return !!(s && typeof MainScene !== "undefined" && s instanceof MainScene);
+    },
+    guard: function () {
+        if (cc.sys.isNative || typeof document === "undefined" || document.visibilityState !== "visible") { this._blackN = 0; this._frAt = 0; return; }
+        var now = Date.now();
+        // khung đứng
+        var fr = cc.director.getTotalFrames();
+        if (fr !== this._lastFr || !this._frAt) { this._lastFr = fr; this._frAt = now; }
+        else if (now - this._frAt > this.STALL_MS) { this.diag("stall", { fr: fr }); this._frAt = now; this.safeReload("stall"); return; }
+        // canvas trống
+        var blank = false;
+        try { blank = this.blankCanvas(); } catch (e) { blank = false; }   // canvas bị taint ⇒ bỏ qua
+        if (blank) {
+            this._blackN++;
+            if (this._blackN === this.BLACK_DIAG) { this.diag("black", { n: this._blackN }); this.hardCollect(); }
+            if (this._blackN >= this.BLACK_RELOAD) { this.diag("black", { n: this._blackN, reload: 1 }); this.safeReload("black"); }
+        } else this._blackN = 0;
+        // áp lực bộ nhớ (30 s/lần)
+        if (now - this._memAt >= 30000) {
+            this._memAt = now;
+            var mm = this.memMB(), tot = mm.heap + mm.tex;
+            if (tot > this.MEM_SOFT) {
+                this.hardCollect();
+                mm = this.memMB(); tot = mm.heap + mm.tex;
+                if (tot > this.MEM_HARD && this.inVillage()) { this.diag("mpress", { tot: tot }); this.safeReload("mem"); }
+            }
+        }
+    },
+    ctxWatch: function () {
+        var cv = cc._canvas, self = this;
+        if (!cv || !cv.addEventListener) return;
+        cv.addEventListener("contextlost", function () { self.diag("ctx", { ev: "lost" }); });
+        cv.addEventListener("contextrestored", function () { self.diag("ctx", { ev: "restored" }); });
     },
     // J417: HỘP ĐEN web. 25/11 pid 21 (Brave) trắng màn sau khi ghép 283 bí kíp mà server không nhận được lerr/ferr nào:
     // tab sập (Out of Memory) hoặc luồng chính treo thì không còn JS để báo. Mỗi 2 s ghi một dòng vào localStorage
