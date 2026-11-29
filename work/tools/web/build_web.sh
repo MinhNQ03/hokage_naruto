@@ -72,6 +72,14 @@ perl -pi -e "s#^(\s*\"src/[^\"?]+\.js)\"#\$1?v=$WV\"#" "$OUT/src/Files.js"
 grep -q "main.js?v=$WV" "$OUT/index.html" || { echo "THIẾU: index.html ?v"; exit 1; }
 grep -q "Files.js?v=$WV" "$OUT/main.js" || { echo "THIẾU: main.js ?v"; exit 1; }
 [ "$(grep -c "\.js?v=$WV" "$OUT/src/Files.js")" -gt 400 ] || { echo "THIẾU: Files.js ?v"; exit 1; }
+# J440: ENGINE (frameworks/cocos2d-html5) cũng phải đổi URL mỗi bản dựng — trước đây thiếu ⇒ vá engine J435/J440
+# phát xong, người chơi F5 vẫn chạy CCEGLView.js cũ từ cache (Caddy log: main.js?v mới được tải, engine không hề hỏi lại).
+# CCBoot.js (index.html) + moduleConfig.json + mọi tệp module CCBoot nạp (jsList) ⇒ ?v=<bản dựng>.
+perl -pi -e "s#src=\"frameworks/cocos2d-html5/CCBoot\.js\"#src=\"frameworks/cocos2d-html5/CCBoot.js?v=$WV\"#" "$OUT/index.html"
+perl -pi -e "s#cc\.loader\.loadJsWithImg\(jsList, function \(err\) \{#jsList = jsList.map(function (p) { return p + \"?v=$WV\"; }); cc.loader.loadJsWithImg(jsList, function (err) {#g; s#cc\.path\.join\(engineDir, \"moduleConfig\.json\"\)#cc.path.join(engineDir, \"moduleConfig.json\") + \"?v=$WV\"#" "$OUT/frameworks/cocos2d-html5/CCBoot.js"
+grep -q "CCBoot.js?v=$WV" "$OUT/index.html" || { echo "THIẾU: CCBoot ?v"; exit 1; }
+[ "$(grep -c "return p + \"?v=$WV\"" "$OUT/frameworks/cocos2d-html5/CCBoot.js")" -ge 1 ] || { echo "THIẾU: engine jsList ?v"; exit 1; }
+grep -q "moduleConfig.json\") + \"?v=$WV\"" "$OUT/frameworks/cocos2d-html5/CCBoot.js" || { echo "THIẾU: moduleConfig ?v"; exit 1; }
 # Kiểm: mọi chỗ phải đổi đã đổi; không còn 127.0.0.1:8899.
 fail=0
 grep -q 'location.protocol === "https:" ? "wss://"' "$N" || { echo "THIẾU: Netty ws"; fail=1; }
