@@ -131,19 +131,35 @@ module.exports = {
     if (S.attr.gold < gold) return E.gold(gold);
     if (S.attr.stone < stone) return E.stone(stone);
     if (itemId && itemNum && (S.items[itemId] || 0) < itemNum) return E.noItem("nguyên liệu", itemNum);
-    S.addTool(toolId, -(need + 1));
-    S.attr.gold -= gold;
-    S.attr.stone -= stone;
-    if (itemId && itemNum) S.addItem(itemId, -itemNum);
-    // J357: popup PartnerNinjaToolPopup vẽ theo `type` (ConfigBoxDrop.js): 13 = BOXDROPTYPE_NINJA_TOOL đọc
-    // Config.ninja_tool. Trả 1 (vật phẩm) ⇒ findItem(110202) = null ⇒ văng lỗi :48, client bỏ dở cập nhật danh
-    // sách + đóng cửa sổ ⇒ người chơi tưởng "lên sao không ăn" (prod 20/11: 7 lần lerr key=UpgradeNinjaTool).
-    // J420: `forge_box` LÀ thành phẩm (box_drop 152001 = 100% món +1 122002; bậc Tinh chất forge_type=1 rơi item
-    // Tinh chất 10600…), không phải quà thêm. Trước đây cộng target RỒI mở hộp ⇒ ghép 1 ra 2 (prod 25/11).
-    const out = cfg.forge_box ? S.drawFrom(Number(cfg.forge_box)) : null;
-    const items = [out || { type: 13, item_id: target, amount: 1 }];
-    if (out) S.grant(out); else S.addTool(target, 1);
-    return { items };
+    // J444: params[2] = số lần ghép (nút "Hợp thành tất cả" như ghép Đá — PartnerGemCompound/UpgradeGem type 1).
+    // Client cũ chỉ gửi 2 tham số ⇒ 1 lần như trước. Lần 1 thiếu đã báo lỗi ở trên; các lần sau thiếu ⇒ dừng,
+    // giữ những lần đã ghép (giống UpgradeGem). Trần 999 lần/lệnh.
+    const times = Math.max(1, Math.min(999, Math.floor(Number(params[2]) || 1)));
+    const merged = new Map();
+    let made = 0;
+    while (made < times) {
+      if ((S.tools[toolId] || 0) < need + 1 || S.attr.gold < gold || S.attr.stone < stone) break;
+      if (itemId && itemNum && (S.items[itemId] || 0) < itemNum) break;
+      S.addTool(toolId, -(need + 1));
+      S.attr.gold -= gold;
+      S.attr.stone -= stone;
+      if (itemId && itemNum) S.addItem(itemId, -itemNum);
+      // J357: popup PartnerNinjaToolPopup vẽ theo `type` (ConfigBoxDrop.js): 13 = BOXDROPTYPE_NINJA_TOOL đọc
+      // Config.ninja_tool. Trả 1 (vật phẩm) ⇒ findItem(110202) = null ⇒ văng lỗi :48, client bỏ dở cập nhật danh
+      // sách + đóng cửa sổ ⇒ người chơi tưởng "lên sao không ăn" (prod 20/11: 7 lần lerr key=UpgradeNinjaTool).
+      // J420: `forge_box` LÀ thành phẩm (box_drop 152001 = 100% món +1 122002; bậc Tinh chất forge_type=1 rơi item
+      // Tinh chất 10600…), không phải quà thêm. Trước đây cộng target RỒI mở hộp ⇒ ghép 1 ra 2 (prod 25/11).
+      const out = cfg.forge_box ? S.drawFrom(Number(cfg.forge_box)) : null;
+      const it = out || { type: 13, item_id: target, amount: 1 };
+      if (out) S.grant(out); else S.addTool(target, 1);
+      const key = it.type + ":" + it.item_id;
+      const prev = merged.get(key);
+      if (prev) prev.amount = (Number(prev.amount) || 0) + (Number(it.amount) || 0);
+      else merged.set(key, Object.assign({}, it));
+      made += 1;
+    }
+    if (made > 1) console.log("[ninjatool] pid=" + S.currentPlayerId() + " tool=" + toolId + " x" + made + " gold=" + gold * made + " kc=" + stone * made);
+    return { items: [...merged.values()], count: made };
   },
 
   SelectTfSkill: (params = []) => {
