@@ -17,6 +17,7 @@ var ChatView = cc.Layer.extend({
     mark_world : null,
     mark_society : null,
     mark_chat : null,
+    mark_lsv : null,
     _bmark : false,
 
     tabName : [],
@@ -89,6 +90,13 @@ var ChatView = cc.Layer.extend({
         this.addChild(this.mark_chat, 3);
         this.mark_chat.setVisible(false);
 
+        // J434: chấm đỏ tab Liên SV — có tin mới lúc khung chat đóng (MainScene đặt cờ) thì hiện ngay khi mở,
+        // trừ khi tab đang chọn chính là Liên SV (đang xem rồi ⇒ xoá cờ).
+        this.mark_lsv = NumUnit.initImage(this.bg.x - 260 + ChatConst.TAB_LSV*130 + 70, this.bg.y + this.bg.height/2 - 30, UiRes.icon_red, null);
+        this.addChild(this.mark_lsv, 3);
+        if (MainSceneLayer.chatSelectTable == ChatConst.TAB_LSV) MainSceneLayer.lsvUnread = false;
+        this.mark_lsv.setVisible(!!MainSceneLayer.lsvUnread);
+
         // 初始化是否有私聊未读信息
         EventDispatcher.shared().addListener(SVRCMD.ChatMessage, function(cmd, data) {
             EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.ChatMessage);
@@ -150,6 +158,18 @@ var ChatView = cc.Layer.extend({
                 }
             }
         }, this);
+
+        // J434: tin Liên SV mới khi đang ở tab khác ⇒ chấm đỏ tab Liên SV (đang ở tab Liên SV thì
+        // ChatLsvView tự tải lại danh sách).
+        EventDispatcher.shared().addListener("LsvChatNew", function(cmd, data) {
+            if (pkgReader.getPkgError(data)) return;
+            var chat = data.data && data.data.chat;
+            if (!chat || chat.player_id == gamePlayer.id) return;
+            if (MainSceneLayer.chatSelectTable != ChatConst.TAB_LSV && _this.mark_lsv) {
+                _this.mark_lsv.setVisible(true);
+                MainSceneLayer.lsvUnread = true;
+            }
+        }, this);
     },
 
     // 选择页签
@@ -172,6 +192,9 @@ var ChatView = cc.Layer.extend({
             if(this.mark_chat) this.mark_chat.setVisible(false);
             this._bmark = false;
             EventDispatcher.shared().dispatchEvent(EventConst.updatePrivateMark, [this._bmark]);
+        } else if(tag == ChatConst.TAB_LSV) {
+            if(this.mark_lsv) this.mark_lsv.setVisible(false);
+            MainSceneLayer.lsvUnread = false;
         }
         MainSceneLayer.chatSelectTable = tag;
         this._isChangeTablt = true;

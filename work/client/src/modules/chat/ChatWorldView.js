@@ -306,6 +306,12 @@ var ChatLsvView = cc.Layer.extend({
             if (pkgReader.getPkgError(packet)) return;
             this._inputTxt.setString(""); this.refreshLsv();
         }, this);
+        // J434: có tin Liên SV mới ⇒ tải lại ngay thay vì chờ nhịp 2 s; nhiều tin sát nhau gộp một lần hỏi.
+        EventDispatcher.shared().addListener("LsvChatNew", function(cmd, packet) {
+            if (this._lsvPending) return;
+            this._lsvPending = true;
+            this.scheduleOnce(function() { this._lsvPending = false; this.refreshLsv(); }, 0.3);
+        }, this);
         this.refreshLsv(); this.schedule(this.refreshLsv, 2);
     },
     // #144: bỏ dòng của người vừa bị chặn khỏi kênh Liên SV đang hiện.

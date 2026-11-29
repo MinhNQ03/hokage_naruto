@@ -1241,6 +1241,19 @@ var MainSceneLayer = cc.Layer.extend({
             }
         }, Delgate.delgate_MainScene);
 
+        // J434: tin Liên SV mới (server đẩy `LsvChatNew` tới mọi server, đã lọc danh sách đen) ⇒ chấm đỏ
+        // nút chat như tin Thế giới/Bang; nhớ cờ để mở khung chat thì tab Liên SV cũng có chấm đỏ.
+        EventDispatcher.shared().addListener("LsvChatNew", function(cmd, data) {
+            if (pkgReader.getPkgError(data)) return;
+            var chat = data.data && data.data.chat;
+            if (!chat || chat.player_id == gamePlayer.id) return;
+            if (!_this.isOpenChat)
+            {
+                MainSceneLayer.lsvUnread = true;
+                if (_this.mark_chat) _this.mark_chat.setVisible(true);
+            }
+        }, Delgate.delgate_MainScene);
+
         EventDispatcher.shared().addListener(EventConst.updatePrivateMark, function(cmd, data) {
             _this.mark_chat.setVisible(data[0]);
         }, Delgate.delgate_MainScene);
@@ -2938,6 +2951,7 @@ var MainScene = cc.Scene.extend({
 
 // 聊天窗口当前选中的页签
 MainSceneLayer.chatSelectTable = 0;
+MainSceneLayer.lsvUnread = false;   // J434: có tin Liên SV chưa xem (chấm đỏ tab Liên SV)
 
 // 私聊对象名字
 MainSceneLayer.chatPrivateName = "";

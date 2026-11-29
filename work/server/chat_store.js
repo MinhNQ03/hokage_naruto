@@ -189,6 +189,16 @@ function toServer(sid, pkg, exceptId, fromId) {
     send(set, pkg);
   }
 }
+// J434: Liên SV là kênh CHUNG mọi server ⇒ đẩy tới MỌI người đang online (một tiến trình giữ socket
+// của tất cả server: admin_notify.sockets, cùng chỗ toServer lọc theo server_id), trừ người gửi và
+// người đã chặn người gửi (#144).
+function toAll(pkg, exceptId, fromId) {
+  for (const [charId, set] of sockets()) {
+    if (Number(charId) === Number(exceptId)) continue;
+    if (fromId && blockedFrom(charId, fromId)) continue;
+    send(set, pkg);
+  }
+}
 function toPlayers(ids, pkg, exceptId, fromId) {
   const all = sockets();
   for (const id of ids) {
@@ -392,10 +402,16 @@ function lsvSay(msgIn, fightId) {
   push(cb.world, r);
   if (fight) keepFight(cb, fight, findFight(fight));
   saveCross();
+  // J434: báo "có tin Liên SV mới" để người khác hiện CHẤM ĐỎ ở nút chat + tab Liên SV (như gói `Chat` của
+  // Thế giới/Bang/Riêng). Tên gói RIÊNG, không dùng lại `Chat`: listener `Chat` của tab Thế giới
+  // (ChatWorldView) coi mọi dòng send_to=0 là tin Thế giới ⇒ tin Liên SV sẽ lọt vào danh sách Thế giới.
+  // Client cũ không có listener ⇒ EventDispatcher bỏ qua gói lạ, không lỗi.
+  const me = S.currentPlayerId();
+  toAll({ func_name: "LsvChatNew", data: { chat: r } }, me, me);
   return { chat: r };
 }
-// #144: kênh Liên SV cũng lọc theo danh sách đen của người đang đọc (client hỏi lại lệnh này mỗi 2 s
-// — ChatLsvView.refreshLsv — nên đây là đường DUY NHẤT tin LSV tới màn hình, không có push riêng).
+// #144: kênh Liên SV cũng lọc theo danh sách đen của người đang đọc (tab Liên SV hỏi lại lệnh này mỗi 2 s
+// — ChatLsvView.refreshLsv — và ngay khi nhận push `LsvChatNew` của lsvSay, J434).
 function lsvHistory() { return filterHidden(cross().world, S.currentPlayerId()); }
 
 // Biên bản trận của một tin chat share: trả biên bản THẬT đã chụp, hoặc null (client hiện câu
