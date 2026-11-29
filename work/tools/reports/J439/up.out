@@ -1,0 +1,51 @@
+[update.sh] ref: master → db30dbb5 J439: báo cáo native 1.0.7.128 (Waydroid rc=0 ×3)
+[update.sh] 354 file, tổng 19952408 byte (~19.0 MB), trần 50 MB
+[update.sh] không ghi user@ → dùng root@192.206.117.29
+[update.sh] SSH tới root@192.206.117.29 (cổng 22, khoá /home/minhnq03/.ssh/ninja_vps_ed25519)…
+[update.sh] VPS đã cài trước đó → chỉ cập nhật code (activate.sh)
+[update.sh] commit server/admin MỚI so với bản đang chạy (a59abf29294b6456faa93e362a9a58b95aa9968b):
+    8c17c28d J439c: Cây Thông — lịch sử 'Ai đã tưới giúp bạn' (7 ngày, có tên kể cả khi rời bang/offline)
+    9fcc5fce J439b: Vé Cây Thông chỉ bán trong Cây Thông — Hub QUÀ LỄ ẩn gói tree_pass
+[update.sh] đẩy code…
+[update.sh] giữ nguyên dữ liệu admin đã có trên VPS: work/server/data/events.json
+[update.sh] đã đẩy 354 file vào /opt/ninja
+[update.sh] chạy activate.sh trên VPS (npm ci, migrate, restart có chờ ghi xong)…
+
+== 0/7 Quyền file + kiểm cú pháp code mới (trước khi restart) ==
+
+== 1/7 Bản code cũ (lùi được nếu bản mới hỏng) ==
+[activate.sh]   /var/backups/ninja-game/code-20261129-084705.tar.gz (9.7M)
+[activate.sh]   xoá bản cũ /var/backups/ninja-game/code-20261129-042108.tar.gz
+[activate.sh]   lùi code: tar xzf /var/backups/ninja-game/code-20261129-084705.tar.gz -C /opt/ninja && systemctl restart ninja-game ninja-admin
+
+== 2/7 Thư viện Node (npm ci --omit=dev) ==
+
+added 15 packages in 740ms
+[activate.sh]   nạp được 355 handler
+
+== 3/7 Migration Postgres (thêm bảng/cột mới, KHÔNG xoá dữ liệu) ==
+schema: public (search_path="$user", public)
+migrations up to date (22 file(s), 0 applied) on ninja.public
+
+== 4/7 Cài lại unit systemd (game, admin, timer tự xoá tài khoản quá 30 ngày) ==
+
+== 5/7 Dừng game (chờ ghi xong) rồi khởi động lại ==
+[activate.sh]   log xác nhận: tầng lưu đã ghi xong trước khi tiến trình thoát (không mất lệnh cuối)
+
+== 6/7 Kiểm tra dịch vụ sống và trả lời ==
+[activate.sh]   OK   game: http://127.0.0.1:8899/static/clientConfigData.json
+[activate.sh]   OK   admin: http://127.0.0.1:8890/ (chỉ loopback — vào bằng ssh -L)
+[activate.sh]   game đã chạy lại sau restart (trước đó đang chạy)
+
+== 7/7 Xong ==
+[activate.sh] code: không phải git — cổng game 8899, admin 127.0.0.1:8890
+[activate.sh] theo dõi: journalctl -u ninja-game -f    |    systemctl status ninja-game ninja-admin
+[activate.sh] hẹn giờ: ninja-backup.timer (03:30) → ninja-purge.timer (04:00, tự xoá tài khoản quá 30 ngày)
+
+XONG: db30dbb5 J439: báo cáo native 1.0.7.128 (Waydroid rc=0 ×3)
+  VPS       : root@192.206.117.29   (code ở /opt/ninja)
+  dịch vụ   : systemctl status ninja-game ninja-admin
+  nhật ký   : ssh -p 22 root@192.206.117.29 'journalctl -u ninja-game -n 50'
+  GM console: ssh -L 8890:127.0.0.1:8890 -p 22 root@192.206.117.29   rồi mở http://127.0.0.1:8890
+
+Kiểm sau khi lên sóng: xem work/deploy/README.md mục "Kiểm sau khi cài".
