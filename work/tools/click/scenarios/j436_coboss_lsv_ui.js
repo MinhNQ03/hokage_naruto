@@ -50,7 +50,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ok(String(st.room) === String(code), "bấm VÀO ⇒ đang ở phòng của server khác (" + st.room + ")");
     const labels = await common.labels(c);
     ok(labels.some((t) => t.indexOf("S" + botSid + "·") >= 0), "ghế của bot hiện nhãn S" + botSid + "·");
-    ok(labels.some((t) => t.indexOf("MỜI LIÊN SV") >= 0) && !labels.some((t) => t.indexOf("MỜI THẾ GIỚI") >= 0), "nút mời là MỜI LIÊN SV (rules.lsv=" + st.lsv + ")");
+    ok(["MỜI BANG", "MỜI THẾ GIỚI", "MỜI LIÊN SV"].every((w) => labels.some((t) => t.indexOf(w) >= 0)), "đủ 3 nút mời: BANG · THẾ GIỚI · LIÊN SV (rules.lsv=" + st.lsv + ")");
     await lib.shot(c, shots + "/in_room.png");
     // bấm MỜI LIÊN SV ⇒ có dòng trong chat Liên SV mang mã phòng
     const inv = (await lib.findNodes(c, "MỜI LIÊN SV"))[0];

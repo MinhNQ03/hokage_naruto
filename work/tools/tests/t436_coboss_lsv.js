@@ -159,7 +159,7 @@ async function makePlayer(sid, tag) {
 
   // ---- ca7: client ----
   const hub = require("fs").readFileSync(path.join(__dirname, "../../client/src/modules/coboss/CoBossHub.js"), "utf8");
-  check(hub.indexOf("MỜI LIÊN SV") >= 0 && hub.indexOf("inv(lsvInv ? 'lsv' : 'world')") >= 0 && hub.indexOf("CoBoss.svTag") >= 0, "ca7 Hub: nút MỜI LIÊN SV gửi 'lsv' + nhãn S# trước tên");
+  check(hub.indexOf("MỜI LIÊN SV") >= 0 && hub.indexOf("chans.push(['MỜI LIÊN SV', 'lsv'])") >= 0 && hub.indexOf("['MỜI THẾ GIỚI', 'world']") >= 0 && hub.indexOf("CoBoss.svTag") >= 0, "ca7 Hub: giữ MỜI THẾ GIỚI + thêm MỜI LIÊN SV gửi 'lsv' + nhãn S# trước tên");
 
   console.log("\n" + (fails ? "FAIL" : "PASS") + " t436: " + passes + " pass / " + fails + " fail");
   process.exit(fails ? 1 : 0);

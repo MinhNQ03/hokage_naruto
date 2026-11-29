@@ -333,10 +333,14 @@ var CoBossHub = BaseLayer.extend({
         cc.eventManager.addListener(cc.EventListener.create({
             event: cc.EventListener.TOUCH_ONE_BY_ONE,
             swallowTouches: true,
+            // J436b: chạy hành động khi THẢ TAY trên nút (như nút chuẩn), KHÔNG lúc chạm xuống. Trước đây X gọi close()
+            // trong onTouchBegan ⇒ listener bị gỡ giữa lúc phát ⇒ engine (cả native lẫn web) KHÔNG nuốt chạm ⇒ chạm
+            // lọt xuống làng (Waydroid 29/11: X Huyết Nguyệt ⇒ mở BXH Nạp). Nhận chạm lúc xuống ⇒ nút dưới không nhận.
             onTouchBegan: function (touch) {
-                if (!CoBoss.touchHit(hit, touch)) return false;
-                if (typeof cb === 'function') cb.call(self);
-                return true;
+                return CoBoss.touchHit(hit, touch);
+            },
+            onTouchEnded: function (touch) {
+                if (CoBoss.touchHit(hit, touch) && typeof cb === 'function') cb.call(self);
             }
         }), hit);
         return node;
@@ -923,12 +927,12 @@ var CoBossHub = BaseLayer.extend({
         // Ninja của tôi + chọn.
         var heroes = (me && me.m.heroes) || [];
         this.label('Ninja của bạn (' + heroes.length + '/' + quota + ')', 220, 124, 14, cc.color(255, 220, 160));
-        this.button('CHỌN NINJA', 372, 82, 150, 40, function () { self.openPicker(); });
-        this.button(me && me.m.ready ? 'BỎ SẴN SÀNG' : 'SẴN SÀNG', 530, 82, 140, 40, function () {
+        this.button('CHỌN NINJA', 330, 82, 140, 40, function () { self.openPicker(); });
+        this.button(me && me.m.ready ? 'BỎ SẴN SÀNG' : 'SẴN SÀNG', 482, 82, 140, 40, function () {
             if (!me) return;
             self.request('CoBossReady', [me.m.ready ? 0 : 1, room.version]);
         });
-        this.button('RỜI PHÒNG', 175, 82, 140, 40, function () { self.request('CoBossLeave', []); }, 'phu');
+        this.button('RỜI PHÒNG', 172, 82, 130, 40, function () { self.request('CoBossLeave', []); }, 'phu');
         // J430 (người dùng 28/11): ô tích "tự sẵn sàng" — bật thì hết mỗi trận server tự sẵn sàng lại (lưu theo người chơi).
         var autoOn = !!(me && me.m.auto_ready);
         this.button((autoOn ? '[X]' : '[  ]') + ' TỰ SẴN SÀNG', 530, 130, 150, 26, function () {
@@ -988,11 +992,14 @@ var CoBossHub = BaseLayer.extend({
             var sp = (this._info && this._info.solo) || {};
             this.label('ĐÁNH ĐƠN · ' + ((room.slots || [])[0] || sp.slots || 3) + ' ninja · quà ' + (sp.pct || 60) + '% · không Chìa vàng', 780, 82, 13, cc.color(150, 236, 160));
         } else {
-            this.button(cdLeft > 0 ? 'MỜI BANG (' + cdLeft + 's)' : 'MỜI BANG', 705, 82, 126, 40, function () { inv('guild'); }, 'phu');
-            // J436: bật liên server ⇒ mời lên kênh Liên SV (mọi server đều thấy, kể cả server mình) thay cho Thế giới.
+            // J436: GIỮ đủ kênh mời — Bang · Thế giới (server mình) · Liên SV (mọi server, chỉ khi bật liên server).
             var lsvInv = !!(this._info && this._info.rules && this._info.rules.lsv);
-            var invTxt = lsvInv ? 'MỜI LIÊN SV' : 'MỜI THẾ GIỚI';
-            this.button(cdLeft > 0 ? invTxt + ' (' + cdLeft + 's)' : invTxt, 855, 82, 150, 40, function () { inv(lsvInv ? 'lsv' : 'world'); }, 'phu');
+            var chans = [['MỜI BANG', 'guild'], ['MỜI THẾ GIỚI', 'world']];
+            if (lsvInv) chans.push(['MỜI LIÊN SV', 'lsv']);
+            var bw = lsvInv ? 136 : 150, x0 = lsvInv ? 632 : 700;
+            chans.forEach(function (c, i) {
+                this.button(cdLeft > 0 ? 'CHỜ ' + cdLeft + 's' : c[0], x0 + i * (bw + 10), 82, bw, 40, function () { inv(c[1]); }, 'phu');
+            }, this);
         }
         if (room.autoAt) {
             var wait = Math.max(0, Number(room.autoAt) - Math.floor(Date.now() / 1000));
