@@ -163,6 +163,7 @@ Xếp theo **tổng Nước góp mùa** — mà Nước đã bị **trần mỗi
    mở nhánh thưởng Vé (truy lĩnh mốc đã qua) + **+20 Nước/ngày** nhận mỗi ngày tới hết mùa (kiểu thẻ tuần). Không bán chỉ số.
 2. **Không có sink KC** (người dùng yêu cầu xả KC): thêm **Nước bằng KC** thang giá theo lượt (1 lượt = 10 Nước):
    100,100,300,300,800,800,2000,2000,5000,5000 KC (tối đa 10 lượt/ngày = 16.400 KC). Nhóm nạp có triệu KC mới đi hết thang.
+   **J432 (29/11, người dùng: quá rẻ)** ⇒ 200,300,600,1.000,2.000,4.000,8.000,12.000,16.000,20.000 = **64.100 KC/ngày** (≈ thang Chocolate 67.990; kho nạp 1–6 triệu KC ⇒ cả mùa ~2,3 triệu). Lượng Nước không đổi ⇒ tốc độ cây không đổi.
 3. **Sink vàng phẳng 50k/Nước quá nhẹ** với kho tỷ: **thang vàng** 5,5,20,20,50,50,100,100,200,200 triệu/lượt (tối đa 750 triệu/ngày).
 4. **BXH bị nạp/KC/vàng mua chen**: BXH + Cây Làng + ngưỡng chống ăn theo CHỈ tính **Nước hoạt động** (đăng nhập, nhiệm vụ, Thể lực,
    trận, tưới giúp — đều có trần). Nước mua (KC/vàng/Vé) chỉ đẩy cây CÁ NHÂN + Điểm Ước. ⇒ BXH = chuyên cần thật; nạp đã có BXH Nạp (J290).

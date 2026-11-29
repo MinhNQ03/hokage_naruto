@@ -132,9 +132,9 @@ COMM._reset({ async load(sid) { return commDB[sid] || {}; }, async save(sid, d) 
   // Mua bằng KC/vàng: thang ngày, Nước mua KHÔNG vào active
   S.attr.stone = 100000; const actB = x0.active;
   r = TREE.buyWater(st(), "kc", 2);
-  check(!r.err && S.attr.stone === 99800 && x0.water === 105 && x0.bought === 20 && x0.active === actB, "KC: 2 lượt đầu 100+100 ⇒ +20 Nước, KHÔNG vào BXH (active giữ nguyên)");
-  check(TREE.buyCost("kc", 2, 8) === 16200, "thang KC lượt 3–10 = 16.200");
-  check(!!TREE.buyWater(st(), "kc", 9).err && S.attr.stone === 99800, "vượt 10 lượt/ngày ⇒ lỗi, không trừ KC");
+  check(!r.err && S.attr.stone === 99500 && x0.water === 105 && x0.bought === 20 && x0.active === actB, "KC: 2 lượt đầu 200+300 ⇒ +20 Nước, KHÔNG vào BXH (active giữ nguyên)");
+  check(TREE.buyCost("kc", 2, 8) === 63600, "thang KC lượt 3–10 = 63.600 (J432)");
+  check(!!TREE.buyWater(st(), "kc", 9).err && S.attr.stone === 99500, "vượt 10 lượt/ngày ⇒ lỗi, không trừ KC");
   // J425d: chấm đỏ tab Hub = có việc ngay (đủ Nước / mốc chưa nhận); hết việc ⇒ tắt.
   {
     const x2 = TREE.bag(st()), keepW = x2.water, keepMs = JSON.stringify(x2.claimed.ms), keepP = JSON.stringify(x2.claimed.pass), keepV = JSON.stringify(x2.claimed.village);
