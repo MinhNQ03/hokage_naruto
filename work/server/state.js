@@ -993,16 +993,30 @@ pools.g52003 = (pools[52003] || []).map((r) => Object.assign({}, r, { box_id: "g
   const k = (purple52003 / purple52002) * (blue52002 / blue.reduce((a, r) => a + (r.weight || 0), 0));
   pools[52003] = pools[52003].concat(blue.map((r) => ({ box_id: 52003, type: r.type, item_id: r.item_id, amount: r.amount || 1, weight: Math.max(1, Math.round((r.weight || 0) * k)) })));
 })();
-// J325 (19/11): "Áo choàng Kage" (ninja_tool 120201) ra ~3% ở rương Nhẫn cụ cao cấp 11020 (52002 + bảo đảm 52005)
-// và huyền thoại 11030 (52003 + bảo đảm g52003). 52002/52005 = trọng số 25 như bản Kinshiki (25/811 ≈ 3.1%).
-// 52003: 168/5593 ≈ 3.0%, g52003 ×1.68 theo cùng hệ số. Áp SAU addBlueTo52003 để dòng xanh (tính từ tổng tím 52002) không đổi.
-// Idempotent: đặt trọng số tuyệt đối, chạy lại không đổi gì.
-const KAGE_CLOAK = 120201;
-const KAGE_WEIGHT = { 52002: 25, 52005: 25, 52003: 168, g52003: 168 };
-for (const id of Object.keys(KAGE_WEIGHT)) {
-  const row = (pools[id] || []).find((r) => r.item_id === KAGE_CLOAK);
-  if (row) row.weight = KAGE_WEIGHT[id];
-}
+// J325 (19/11) → J447 (29/11): món tím tăng TỐC ĐỘ (Áo choàng Kage 120201, Giày truyền thuyết 130201) ra bằng
+// NỬA món tím cùng hạng, đúng tỉ lệ Shinobi v2 / game gốc (52005/52008: băng đô·shuriken·dây chuyền 25, áo
+// choàng·giày 13, cuộn 7). Người dùng 29/11 "hạ về chuẩn Shinobi" — J325 từng đặt áo choàng 25 ở cao cấp và
+// 168 ở huyền thoại (lượt 10 thành 24%, cao nhất rương).
+//  · 52002/52005: áo choàng = 13 (giá trị ConfigData gốc = Shinobi) ⇒ không ghi đè nữa.
+//  · 52003/g52003: tốc độ = ½ Băng đô huyền thoại, rồi co giãn MỌI dòng tím để TỔNG tím giữ như trước
+//    (tỉ lệ ra tím 12,3% bể chính, lượt 10 vẫn 100% tím; dòng xanh không đổi).
+const SPEED_PURPLE = [120201, 130201];
+const J325_CLOAK_52003 = 168; // trọng số áo choàng J325 ở 52003/g52003 — chỉ dùng để giữ tổng tím
+(function halveSpeedPurple() {
+  const q = {};
+  for (const r of CONFIG.ninja_tool || []) q[r.id] = Number(r.quality);
+  for (const id of [52003, "g52003"]) {
+    const purple = (pools[id] || []).filter((r) => q[r.item_id] === 4);
+    const ref = purple.find((r) => r.item_id === 100201);
+    if (!ref) continue;
+    // Tổng tím giữ như bản J325 đang chạy (áo choàng 168 ⇒ 688) ⇒ tỉ lệ ra tím không đổi.
+    const cloak = purple.find((r) => r.item_id === 120201);
+    const target = purple.reduce((a, r) => a + (r.weight || 0), 0) + (cloak ? J325_CLOAK_52003 - cloak.weight : 0);
+    for (const r of purple) if (SPEED_PURPLE.includes(r.item_id)) r.weight = ref.weight / 2;
+    const now = purple.reduce((a, r) => a + (r.weight || 0), 0);
+    for (const r of purple) r.weight = Math.max(1, Math.round((r.weight * target) / now));
+  }
+})();
 function drawFrom(boxId) {
   const pool = pools[boxId] || [];
   if (!pool.length) return null;
