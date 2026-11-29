@@ -35,6 +35,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         "var out={};['ExpeditionEmbattleHeroItem'].forEach(function(cn){try{var it=new window[cn](w);out[cn]=[it.width,it.height]}catch(e){out[cn]='ERR '+e.message}});return JSON.stringify(out)})()"));
     ok(Array.isArray(b.ExpeditionEmbattleHeroItem) && b.ExpeditionEmbattleHeroItem[0] >= 90 && b.ExpeditionEmbattleHeroItem[1] >= 90, "ô ninja skin lần đầu có cỡ thật " + JSON.stringify(b));
 
+    // B2 — J435c gốc chung: lần đầu (ảnh chưa nạp) trả đầu GỐC, nút dựng từ đó có cỡ thật; nạp xong mới dùng đầu skin.
+    const b2a = JSON.parse(await ev("(function(){var k='10191s1',f='head_'+k+'.jpg',p='res/skin_art/heads/head_'+k+'.png';try{cc.spriteFrameCache.removeSpriteFrameByName(f)}catch(e){};try{cc.textureCache.removeTextureForKey(p)}catch(e){};try{cc.loader.release(p)}catch(e){};" +
+        "window.__j435h={config:{icon:'10190',name:'t',id:10190},quality:{quality:Hero.QUALITY_JUEXING||5},level:70,skinWear:1};var id=Hero.getHeroAwakenIconId(window.__j435h);var b=NumUnit.initButtonUI('#head_'+id+'.jpg','#head_'+id+'.jpg',function(){},null);return JSON.stringify({id:id,w:b.width,h:b.height})})()"));
+    await sleep(1500);
+    const b2b = await ev("Hero.getHeroAwakenIconId(window.__j435h)");
+    ok(b2a.w >= 90 && b2a.h >= 90, "lần đầu nút đầu ninja có cỡ thật " + JSON.stringify(b2a));
+    ok(/s1$/.test(String(b2b)), "nạp xong dùng đầu skin (" + b2a.id + " → " + b2b + ")");
+
     // C — ProgressTimer trong cha di chuyển: đỉnh phải dời theo.
     const cRes = JSON.parse(await ev("(function(){var s=cc.director.getRunningScene();var par=new cc.Node();par.setPosition(100,100);s.addChild(par,99999);" +
         "var pt=cc.ProgressTimer.create(cc.Sprite.create(ExpeditionRes.bar_green_80x10));pt.setType(cc.ProgressTimer.TYPE_BAR);pt.midPoint=cc.p(0,0.5);pt.barChangeRate=cc.p(1,0);pt.setPercentage(60);pt.setPosition(50,50);par.addChild(pt);" +

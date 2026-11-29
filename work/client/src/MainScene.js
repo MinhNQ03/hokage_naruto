@@ -4227,7 +4227,7 @@ var RaidTeamView=BaseLayer.extend({
     var enter=MainSceneLayer.prototype.onEnter;
     // J279b2: lối vào làng giờ mở "Huyết Nguyệt Thảo Phạt" (CoBoss). Giữ RaidTeam để tham chiếu/thử cũ,
     // nhưng KHÔNG gắn icon thứ hai (thiết kế: một lối vào duy nhất, cùng vị trí icon RAID BOSS cũ).
-    MainSceneLayer.prototype.onEnter=function(){enter.apply(this,arguments);var self=this;try{CoBoss.registerItemAliases();}catch(eA){}CoBoss.installEntry(this);CoBoss.installInviteWatcher(this);try{Xmas.installEntry(this);}catch(eX){}try{OnlineGift.installEntry(this);}catch(eO){}
+    MainSceneLayer.prototype.onEnter=function(){enter.apply(this,arguments);var self=this;try{CoBoss.registerItemAliases();}catch(eA){}try{Hero.preloadSkinHeads();}catch(eH){}CoBoss.installEntry(this);CoBoss.installInviteWatcher(this);try{Xmas.installEntry(this);}catch(eX){}try{OnlineGift.installEntry(this);}catch(eO){}
         // zhuangPanMenu có thể được dựng SAU onEnter ⇒ thử lại vài nhịp (idempotent, không nhân đôi icon).
         this.scheduleOnce(function(){CoBoss.installEntry(self);},0.6);
         this.scheduleOnce(function(){try{Xmas.installEntry(self);}catch(eX){}},0.8);
