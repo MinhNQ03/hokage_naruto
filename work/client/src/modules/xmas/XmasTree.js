@@ -88,7 +88,7 @@ var XmasTree = XmasHub.extend({
             onTouchEnded: function (touch) {
                 if (press) press.setScale(1);
                 if (self._closed || self._busy || !Xmas.touchHit(hit, touch)) return;
-                if (typeof cb === 'function') cb.call(self);
+                if (typeof cb === 'function') cb.call(self, touch);   // J425g: cb nhận touch (vd chọn châu gần nhất)
             },
             onTouchCancelled: function () { if (press) press.setScale(1); }
         }), hit);
@@ -253,7 +253,8 @@ var XmasTree = XmasHub.extend({
         this.pic(name, cx, by + H / 2, 0, H, 2);
         var cp = this.CANOPY[st], top = by + H * (1 - cp[0]), bot = by + H * (1 - cp[1]), half = W * cp[2];
         var oh = Math.max(40, H * 0.14);
-        var ms = i.milestones || [], pt = i.passTrack || [], nextK = -1;
+        var ms = i.milestones || [], pt = i.passTrack || [], nextK = -1, orn = [];
+        this._orn = null;
         for (var q = 0; q < ms.length; q++) if (!ms[q].reached) { nextK = q; break; }
         for (var k = 0; k < Math.min(12, ms.length); k++) {
             (function (k) {
@@ -268,9 +269,31 @@ var XmasTree = XmasHub.extend({
                 // Nhãn chỉ ở châu ĐANG NHẬN ĐƯỢC ("NHẬN") và mốc KẾ TIẾP ("cấp N") — 12 nhãn số làm rối tán cây; chi tiết ở popup.
                 if (ready) { var nb = self.label('NHẬN', x, y - oh * 0.66, 12, cc.color(255, 236, 140), null, 60, 6); try { nb.enableStroke(cc.color(120, 40, 0), 3); } catch (e) { /* */ } }
                 else if (k === nextK) self.label('cấp ' + m.lv, x, y - oh * 0.66, 12, cc.color(214, 236, 255), null, 60, 6);
-                self.hitArea(x, y - 4, Math.max(36, oh * 0.8), oh + 8, function () { self.openMilestone(k); }, null, 9);
+                orn.push([x, y, k]);
             })(k);
         }
+        // J425g: MỘT vùng chạm cho cả tán, chọn châu GẦN NHẤT trong bán kính châu. 12 vùng chữ nhật (oh×oh+8) cũ
+        // CHỒNG nhau (châu cách 38 px, vùng 55 px) ⇒ chạm mép một châu mở nhầm mốc châu bên cạnh (quét chạm web 6/66 sai).
+        if (orn.length) {
+            var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, rad = oh * 0.75;
+            for (var o = 0; o < orn.length; o++) { x0 = Math.min(x0, orn[o][0]); x1 = Math.max(x1, orn[o][0]); y0 = Math.min(y0, orn[o][1]); y1 = Math.max(y1, orn[o][1]); }
+            this._orn = { pts: orn, rad: rad };
+            this.hitArea((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0 + rad * 2, y1 - y0 + rad * 2, function pickOrn(touch) {
+                var k2 = self.nearOrn(touch);
+                if (k2 >= 0) self.openMilestone(k2);
+            }, null, 9);
+        }
+    },
+    // Châu gần điểm chạm nhất (toạ độ _content), -1 nếu không châu nào trong bán kính.
+    nearOrn: function (touch) {
+        var O = this._orn;
+        if (!O || !touch || !this._content) return -1;
+        var p = this._content.convertToNodeSpace(touch.getLocation()), best = -1, bd = O.rad * O.rad;
+        for (var n = 0; n < O.pts.length; n++) {
+            var dx = O.pts[n][0] - p.x, dy = O.pts[n][1] - p.y, d = dx * dx + dy * dy;
+            if (d <= bd) { bd = d; best = O.pts[n][2]; }
+        }
+        return best;
     },
     // Gốc cây: chậu Nước Tuyết + bình tưới + Tưới ×1/×10/Hết + Bỏ qua hoạt ảnh.
     drawBase: function () {

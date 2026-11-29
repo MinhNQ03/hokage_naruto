@@ -39,12 +39,25 @@ var Xmas = {
     flash: function (msg) {
         var scene = cc.director.getRunningScene();
         if (!scene) return;
+        // J425f: có NỀN tối (chữ trần từng đè lên chữ của popup bên dưới — ảnh Waydroid "Mua Nước").
         var lb = new cc.LabelTTF(String(msg), 'Arial', 22);
-        lb.setPosition(cc.winSize.width / 2, cc.winSize.height * 0.7);
         lb.setColor(cc.color(255, 236, 190));
         lb.enableStroke(cc.color(10, 20, 50), 3);
-        scene.addChild(lb, 100001);
-        lb.runAction(cc.sequence(cc.delayTime(1.8), cc.fadeOut(0.5), cc.removeSelf()));
+        var ls = lb.getContentSize(), bw = ls.width + 44, bh = ls.height + 18;
+        var box = new cc.Node();
+        box.setCascadeOpacityEnabled(true);
+        var bg = new cc.LayerColor(cc.color(8, 18, 42, 215), bw, bh);
+        bg.setPosition(-bw / 2, -bh / 2);
+        box.addChild(bg);
+        var line = new cc.LayerColor(cc.color(255, 214, 120, 230), bw, 2);
+        line.setPosition(-bw / 2, -bh / 2);
+        box.addChild(line);
+        box.addChild(lb);
+        var k = Math.min(1, cc.winSize.width * 0.9 / bw);
+        box.setPosition(cc.winSize.width / 2, cc.winSize.height * 0.7);
+        box.setScale(k * 0.85);
+        scene.addChild(box, 100001);
+        box.runAction(cc.sequence(cc.scaleTo(0.12, k * 1.04), cc.scaleTo(0.08, k), cc.delayTime(1.6), cc.fadeOut(0.45), cc.removeSelf()));
     },
     // Ẩn nhãn "×N" tự vẽ của ActiveItem (khi bảng tự ghi số lượng to, rõ hơn bên cạnh icon).
     hideAmount: function (cell) {

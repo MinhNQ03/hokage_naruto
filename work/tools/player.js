@@ -110,7 +110,15 @@ const UI_SCRIPT = (q) => `(function(){
   } catch (e) { return [{ error: 'ui scan: ' + (e && e.message) }]; }
 })()`;
 
+// J425g: /touchmode?on=1 ⇒ click() gửi CHẠM (trang giả lập điện thoại: cocos web chỉ nghe touch khi isMobile).
+let TOUCH = false;
 async function click(x, y) {
+  if (TOUCH) {
+    await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
+    await sleep(60);
+    await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    return;
+  }
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
   await send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
   await sleep(60);
@@ -163,6 +171,7 @@ async function keySeq(seq) {
         fs.writeFileSync(q("path"), Buffer.from(s.result.data, "base64"));
         return reply({ ok: true, path: q("path") });
       }
+      if (u.pathname === "/touchmode") { TOUCH = q("on") === "1"; return reply({ ok: true, touch: TOUCH }); }
       if (u.pathname === "/click") { await click(+q("x"), +q("y")); return reply({ ok: true }); }
       if (u.pathname === "/drag") {
         const [x1, y1, x2, y2] = ["x1", "y1", "x2", "y2"].map((k) => +q(k));
