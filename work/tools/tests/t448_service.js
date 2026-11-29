@@ -25,6 +25,7 @@ const stateDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 't448svc-'));
   const waitFor = async (re, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (re.test(out)) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; };
   check(await waitFor(/tạo tài khoản bot b2/, 120e3), 'dịch vụ tự tạo tài khoản bot b2');
   check(await waitFor(/b2 ngày 1: theo mẫu/, 120e3), 'bot b2 chép đội hình mẫu (BotGrow) ở phiên đầu ngày');
+  check(await waitFor(/b2 luyện đội với đội thủ #\d+: \d+ đội thử/, 120e3), 'bot b2 luyện đội hình bằng engine với đội thủ của chủ');
   await new Promise((r) => setTimeout(r, 10e3));
   await setOn(0);
   const t0 = Date.now();

@@ -23,7 +23,7 @@ ExecStart=/usr/bin/node /opt/ninja/work/server/bots/runner.js
 Restart=on-failure
 RestartSec=60
 # Trần tài nguyên: bot không được làm chậm game.
-MemoryMax=300M
+MemoryMax=450M
 CPUQuota=25%
 Nice=10
 RuntimeMaxSec=1d

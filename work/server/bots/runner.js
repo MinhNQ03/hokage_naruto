@@ -146,7 +146,8 @@ async function session(p, acc, opt = {}) {
       }
     }
     const heroes = ((await call("GetHeros")).data || {}).heros || {};
-    await setLineup(call, heroes);
+    const best = opt.firstOfDay !== false && !process.env.BOTS_NO_TRAIN ? await trainLineup(p, Number(login.data.player_id)) : null;
+    await setLineup(call, heroes, best);
     // PK 1–3 trận (ưu tiên chủ); gặp thời gian hồi thì thôi, lượt sau đánh tiếp. Thỉnh thoảng một câu chat.
     const nPk = Math.round(rnd(1, 3));
     for (let i = 0; i < nPk && alive() && Date.now() >= st.pkReadyAt; i++) {
@@ -220,12 +221,54 @@ async function mirrorOrders(p, acc, accs) {
 }
 
 // Đội Đấu trường = 5 ninja mạnh nhất (đội công + đội thủ).
-async function setLineup(call, heroes) {
-  const top = Object.values(heroes).sort((a, b) => (b.lv || 0) - (a.lv || 0) || (b.quality || 0) - (a.quality || 0)).slice(0, 5).map((h) => h.hero_id);
+// Client gửi MỘT chuỗi id (Command.js: "@heros 上阵的英雄id，用，分隔"); server chỉ đọc cột đầu (zz_arena lineupOf).
+async function setLineup(call, heroes, best) {
+  const have = new Set(Object.values(heroes).map((h) => Number(h.hero_id)));
+  const ok = best && best.length && best.every((id) => have.has(Number(id)));
+  const top = ok ? best : Object.values(heroes).sort((a, b) => (b.lv || 0) - (a.lv || 0) || (b.quality || 0) - (a.quality || 0)).slice(0, 5).map((h) => h.hero_id);
   if (!top.length) return;
-  const cols = [top.slice(0, 2).join(","), top.slice(2, 4).join(","), top.slice(4).join(",")];
-  await call("SetArenaLineup", [1, ...cols]);
+  await call("SetArenaLineup", [1, top.join(",")]);
   await call("SetArenaLineup", [2, top.join(",")]);
+}
+
+// LUYỆN ĐỘI HÌNH (người dùng 29/11): mỗi ngày một lần, thử ≤ 16 đội (5 trong 8 ninja mạnh nhất, đủ thứ tự vị trí)
+// đánh với ĐỘI THỦ thật của acc chủ (ưu tiên DimSum191: thẻ đội thủ ở server_state 'arena', như người khiêu chiến
+// thấy) bằng ENGINE TRẬN THẬT (battle/pool, worker riêng trong tiến trình bot — không chiếm engine của game server),
+// 3 hạt giống/đội ⇒ chọn đội thắng nhiều nhất. Trần 60 s; xong tắt engine để trả RAM. Chỉ SELECT.
+async function trainLineup(p, botCharId) {
+  const SNAP = require("../hero_snapshot"), SIM = require("../battle/pool"), C = require("../db/characters");
+  const t0 = Date.now();
+  await sleep(2000);   // chờ persist ghi xong BotGrow vừa chạy (đọc DB chỉ-đọc)
+  try {
+    const own = await pool.query(`SELECT c.id FROM characters c JOIN accounts a ON a.id = c.account_id
+       WHERE a.bot_owner AND c.server_id = $1 ORDER BY (a.username = 'DimSum191') DESC, c.power_top5 DESC NULLS LAST LIMIT 1`, [SERVER_ID]);
+    if (!own.rows.length) return null;
+    const ownerId = Number(own.rows[0].id);
+    const card = await pool.query("SELECT data->'cards'->$2 AS c FROM server_state WHERE server_id = $1 AND name = 'arena'", [SERVER_ID, String(ownerId)]);
+    const [bot, owner] = await C.loadManyReadOnly([botCharId, ownerId]);
+    if (!bot || !owner) return null;
+    let def = card.rows[0] && card.rows[0].c && card.rows[0].c.def_recs ? SNAP.snapshotTeam(card.rows[0].c.def_recs, null) : [];
+    if (!def.length) def = SNAP.snapshotTeam(Object.values(owner.heroes).sort((a, b) => SNAP.heroPower(b, owner) - SNAP.heroPower(a, owner)).slice(0, 5), owner.misc.secrets || [], owner);
+    const pool8 = Object.values(bot.heroes).sort((a, b) => SNAP.heroPower(b, bot) - SNAP.heroPower(a, bot)).slice(0, 8).map((h) => Number(h.hero_id));
+    if (!pool8.length || !def.length) return null;
+    const cands = new Map([[pool8.slice(0, 5).join(","), pool8.slice(0, 5)]]);
+    for (let i = 0; cands.size < 16 && i < 200; i++) {
+      const c = pool8.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(5, pool8.length));
+      cands.set(c.join(","), c);
+    }
+    let best = null;
+    for (const ids of cands.values()) {
+      if (Date.now() - t0 > 60e3 || stopping) break;
+      const atk = SNAP.snapshotTeam(ids.map((id) => bot.heroes[id]), bot.misc.secrets || [], bot);
+      let win = 0;
+      for (let k = 0; k < 3; k++) { const r = await SIM.simulate({ atk, def, seed: 1 + Math.floor(Math.random() * 2147483646) }); if (r && r.result) win++; }
+      if (!best || win > best.win) best = { ids, win };
+      if (win === 3) break;
+    }
+    if (best) log(`${p.key} luyện đội với đội thủ #${ownerId}: ${cands.size} đội thử, tốt nhất thắng ${best.win}/3 [${best.ids}] (${Math.round((Date.now() - t0) / 1000)} s)`);
+    return best && best.ids;
+  } catch (e) { log(p.key, "luyện đội lỗi:", e.message); return null; }
+  finally { await SIM.shutdown().catch(() => {}); }
 }
 
 // PK: ưu tiên nhân vật của chủ nếu có trong danh sách khiêu chiến; server tự mô phỏng trận (engine thật).
