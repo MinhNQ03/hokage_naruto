@@ -200,6 +200,32 @@ var LbReward = {
         try { return !!(sp.isRunning && sp.isRunning()); } catch (e) { LbReward._err(e); return false; }
     },
 
+    // J442 — RÒ BỘ NHỚ WEB: _valid() trên web luôn true ⇒ sprite khung của màn đã rời KHÔNG BAO GIỜ ra khỏi _tagged
+    // (prod pid 21 "tagged":678) và qua _parent giữ cả MainScene cũ + toàn bộ UI/model của nó: đo slot +1,7 MB heap
+    // mỗi lần đánh xong về làng, 6/6 MainScene không được thu hồi ⇒ 75 phút heap 570–680 MB ⇒ đen màn/sập tab 29/11.
+    // Sprite KHÔNG chạy, gốc là một scene không còn trong director (đang chạy/sắp chạy/chồng) ⇒ cũ; gốc không phải scene
+    // (đã tách khỏi cây) quá 60 s ⇒ cũ. Native giữ nguyên đường isObjectValid.
+    _stale: function (sp) {
+        if (cc.sys && cc.sys.isNative) return false;
+        var r = sp, d = 0, D = cc.director, now = Date.now();
+        while (r._parent && d < 300) { r = r._parent; d++; }
+        if (r instanceof cc.Scene) {
+            if (r === D._runningScene || r === D._nextScene) return false;
+            if (D._scenesStack && D._scenesStack.indexOf(r) >= 0) return false;
+            return true;
+        }
+        if (!sp._lbOffAt) { sp._lbOffAt = now; return false; }
+        return now - sp._lbOffAt > 60000;
+    },
+    // Gỡ khỏi mọi danh sách toàn cục nhưng GIỮ _lbCfg: nếu sprite được gắn lại lên màn, hook onEnter tự đưa vào lại.
+    _park: function (sp) {
+        var cfg = sp._lbCfg;
+        LbReward._halt(sp);
+        LbReward._drop(sp);
+        sp._lbCfg = cfg;
+        sp._lbStale = true;
+        sp._lbOffAt = 0;
+    },
     // J208 — bỏ sprite khỏi MỌI danh sách mà KHÔNG gọi method native (wrapper có thể đã chết).
     _drop: function (sp) {
         var L = [LbReward._tagged, LbReward._active, LbReward._pending], i, j;
@@ -226,8 +252,11 @@ var LbReward = {
                 if (!sp._lbCfg) { t.splice(i, 1); continue; }
                 if (sp._lbVeil && Date.now() - sp._lbVeil > 700) LbReward._unveil(sp);   // T304: không tìm được avatar để khớp ⇒ vẫn hiện
                 try { run = !!(sp.isRunning && sp.isRunning()); } catch (eR) { LbReward._err(eR); run = false; }
-                if (run) { if (!sp._lbRun) LbReward._begin(sp); else if (full) LbReward._runAct(sp); if (sp._lbCfg.kind !== "head") LbReward._fit(sp); }   // T213: khớp lỗ↔avatar lại mỗi nhịp (cha đổi tỉ lệ/avatar tạo sau)
-                else if (sp._lbRun) LbReward._halt(sp);
+                if (run) { sp._lbOffAt = 0; if (!sp._lbRun) LbReward._begin(sp); else if (full) LbReward._runAct(sp); if (sp._lbCfg.kind !== "head") LbReward._fit(sp); }   // T213: khớp lỗ↔avatar lại mỗi nhịp (cha đổi tỉ lệ/avatar tạo sau)
+                else {
+                    if (sp._lbRun) LbReward._halt(sp);
+                    if (full && LbReward._stale(sp)) LbReward._park(sp);   // J442
+                }
             } catch (e) { LbReward._err(e); LbReward._drop(sp); }
         }
         LbReward._diag();
@@ -279,6 +308,7 @@ var LbReward = {
     _tag: function (sp, c) {
         if (!LbReward._valid(sp)) return;
         var t = LbReward._tagged;
+        if (sp._lbStale) { sp._lbStale = false; if (t.indexOf(sp) < 0) t.push(sp); }   // J442: sprite đã gỡ được tag lại
         if (sp._lbCfg === c) {                          // T203: đã tag nhưng bị hạ (hết slot) ⇒ thử chạy lại
             if (!sp._lbRun && LbReward._alive(sp)) LbReward._begin(sp);
             else if (sp._lbRun && LbReward._alive(sp)) LbReward._runAct(sp);   // J315
@@ -298,6 +328,7 @@ var LbReward = {
             var oe = sp.onEnter, ox = sp.onExit;
             sp.onEnter = function () {
                 try { if (oe) oe.call(this); } catch (e) { LbReward._err(e); }
+                if (this._lbStale) { this._lbStale = false; if (this._lbCfg && LbReward._tagged.indexOf(this) < 0) LbReward._tagged.push(this); }   // J442
                 if (!this._lbRun) LbReward._begin(this);
             };
             sp.onExit = function () {
