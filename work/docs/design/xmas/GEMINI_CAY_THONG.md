@@ -136,3 +136,10 @@ Row 4 "snow puff": 5 frames of 256x256 — a clump of snow sliding off and burst
 ## Sau khi có ảnh
 Báo "đã có ảnh cây" ⇒ Claude chạy cắt sheet + gỡ nền hồng (`tools/xmas/import_gemini.py`), dựng khung động 909/910
 (kiểu `tools/xmas/frame904.py`), ráp màn Cây Thông trong XmasHub, bấm thử Waydroid rồi mới phát gói nóng.
+
+## Duyệt lần 1 (28/11 23:50)
+- DÙNG: tree_stages1.png (cây thoáng hơn, dư chỗ treo 12 mốc), tree_water_ui.png, tree_ornaments.png, tree_frames.png,
+  thanh + mốc làng của tree_scene1.png, tree_fx.png (cắt trong viền xanh; "big wish" chỉ dùng 6 khung đầu).
+- LÀM LẠI: nền làng (cả 2 bản có sẵn một cây giữa quảng trường ⇒ chồng 2 cây) ⇒ tree_scene_bg.png;
+  tree_side_ui / tree_starshop / tree_rank: chữ "EMPTY", "SEASON PASS CARD", "A) B)", "64x64" in VÀO trong món + nét phẳng kiểu vector
+  khác hẳn bộ cây/bình tưới ⇒ làm lại (tên file thêm _v2).

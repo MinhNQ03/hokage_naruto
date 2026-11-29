@@ -33,7 +33,7 @@ const stateDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 't448svc-'));
   check(ok && sec <= 90, 'tắt bots.enabled ⇒ phiên b2 thoát sau ' + sec + ' s (≤ 90)');
   const acc = JSON.parse(fs.readFileSync(path.join(stateDir, 'bots_accounts.json'), 'utf8')).b2;
   const r = await pool.query('SELECT a.is_bot, c.name FROM accounts a JOIN characters c ON c.account_id = a.id AND c.server_id = 3 WHERE a.username = $1', [acc.username]);
-  check(r.rows[0] && r.rows[0].is_bot && r.rows[0].name === 'HyugaRen', 'tài khoản bot đánh dấu is_bot + tên nhân vật đúng (' + JSON.stringify(r.rows[0]) + ')');
+  check(r.rows[0] && r.rows[0].is_bot && r.rows[0].name === 'lis', 'tài khoản bot đánh dấu is_bot + tên nhân vật đúng (' + JSON.stringify(r.rows[0]) + ')');
   child.kill('SIGTERM');
   console.log(out.split('\n').filter((l) => /phiên|theo mẫu|lỗi/.test(l)).slice(0, 6).join('\n'));
   console.log(fails ? 'FAIL ' + fails : 'ALL PASS');

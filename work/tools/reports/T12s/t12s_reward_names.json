@@ -1,10 +1,11 @@
 {
- "fails": 2,
+ "fails": 5,
  "static": [
   {
    "label": "A",
    "rowNames": [
-    "modules/ninjas/SkinView.js:382  this._description.setString(isDefault ? \"Skin mặc định · \" + heroName : slot ? String(slot.name || \"Skin\") : \""
+    "baseModel/Hero.js:1125  var nm = String(slot.name || \"\");",
+    "modules/ninjas/SkinView.js:407  this._description.setString(isDefault ? \"Skin mặc định · \" + heroName : slot ? String(slot.name || \"Skin\") : \""
    ],
    "itemLookups": []
   },
@@ -1535,6 +1536,282 @@
    "icon": "#equip_20001.jpg"
   },
   {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[0].items[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 40
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[0].items[1]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 150
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[0].items[2]",
+   "row": {
+    "type": 5,
+    "item_id": 0,
+    "amount": 50000
+   },
+   "numbering": "active",
+   "name": "Thể lực",
+   "icon": "#icon_food.png"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[0].items[3]",
+   "row": {
+    "type": 13,
+    "item_id": 100201,
+    "amount": 1
+   },
+   "numbering": "box",
+   "name": "Băng đô huyền thoại",
+   "icon": "#equip_50006.jpg"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[1].items[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 28
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[1].items[1]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 110
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[1].items[2]",
+   "row": {
+    "type": 5,
+    "item_id": 0,
+    "amount": 35000
+   },
+   "numbering": "active",
+   "name": "Thể lực",
+   "icon": "#icon_food.png"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[1].items[3]",
+   "row": {
+    "type": 13,
+    "item_id": 100201,
+    "amount": 1
+   },
+   "numbering": "box",
+   "name": "Băng đô huyền thoại",
+   "icon": "#equip_50006.jpg"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[2].items[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 20
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[2].items[1]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 80
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[2].items[2]",
+   "row": {
+    "type": 5,
+    "item_id": 0,
+    "amount": 25000
+   },
+   "numbering": "active",
+   "name": "Thể lực",
+   "icon": "#icon_food.png"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[3].items[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 14
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[3].items[1]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 55
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[3].items[2]",
+   "row": {
+    "type": 5,
+    "item_id": 0,
+    "amount": 15000
+   },
+   "numbering": "active",
+   "name": "Thể lực",
+   "icon": "#icon_food.png"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[4].items[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[4].items[1]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 40
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[4].items[2]",
+   "row": {
+    "type": 5,
+    "item_id": 0,
+    "amount": 10000
+   },
+   "numbering": "active",
+   "name": "Thể lực",
+   "icon": "#icon_food.png"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[5].items[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 6
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[5].items[1]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 25
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[5].items[2]",
+   "row": {
+    "type": 5,
+    "item_id": 0,
+    "amount": 6000
+   },
+   "numbering": "active",
+   "name": "Thể lực",
+   "icon": "#icon_food.png"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[6].items[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 4
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[6].items[1]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 15
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "GetLbRewardTable",
+   "where": ".rows[6].items[2]",
+   "row": {
+    "type": 5,
+    "item_id": 0,
+    "amount": 3000
+   },
+   "numbering": "active",
+   "name": "Thể lực",
+   "icon": "#icon_food.png"
+  },
+  {
    "cmd": "TaskSweep",
    "where": ".items[0]",
    "row": {
@@ -1569,6 +1846,681 @@
    "numbering": "box",
    "name": "Thủy Thế Thân (Mảnh)",
    "icon": "#equip_20104.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[1].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 1
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[2].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 20190,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Haku (Hồn)",
+   "icon": "#head_10190.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[3].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10420,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Chìa bạc",
+   "icon": "#item_1042.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[4].choose[0].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 2
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[4].choose[1].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 20190,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Haku (Hồn)",
+   "icon": "#head_10190.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[4].choose[2].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10020,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Động Lực",
+   "icon": "#item_1002.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[5].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10190,
+    "amount": 60
+   },
+   "numbering": "active",
+   "name": "Tất Giáng Sinh",
+   "icon": "#item_1019.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[6].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[7].choose[0].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 4
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[7].choose[1].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 20190,
+    "amount": 20
+   },
+   "numbering": "active",
+   "name": "Haku (Hồn)",
+   "icon": "#head_10190.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[7].choose[2].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[8].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 2
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[9].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10190,
+    "amount": 100
+   },
+   "numbering": "active",
+   "name": "Tất Giáng Sinh",
+   "icon": "#item_1019.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[10].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 5
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[11].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 5
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[11].rewards[1]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".milestones[11].rewards[2]",
+   "row": {
+    "type": 1,
+    "item_id": 10190,
+    "amount": 200
+   },
+   "numbering": "active",
+   "name": "Tất Giáng Sinh",
+   "icon": "#item_1019.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".passTrack[0].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10420,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Chìa bạc",
+   "icon": "#item_1042.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".passTrack[1].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10190,
+    "amount": 40
+   },
+   "numbering": "active",
+   "name": "Tất Giáng Sinh",
+   "icon": "#item_1019.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".passTrack[2].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 20190,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Haku (Hồn)",
+   "icon": "#head_10190.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".passTrack[3].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 2
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".passTrack[4].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 2
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".passTrack[5].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10190,
+    "amount": 60
+   },
+   "numbering": "active",
+   "name": "Tất Giáng Sinh",
+   "icon": "#item_1019.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".passTrack[6].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".passTrack[7].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 20190,
+    "amount": 20
+   },
+   "numbering": "active",
+   "name": "Haku (Hồn)",
+   "icon": "#head_10190.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".passTrack[8].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".passTrack[9].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10190,
+    "amount": 100
+   },
+   "numbering": "active",
+   "name": "Tất Giáng Sinh",
+   "icon": "#item_1019.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".passTrack[10].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 5
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".passTrack[11].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10190,
+    "amount": 150
+   },
+   "numbering": "active",
+   "name": "Tất Giáng Sinh",
+   "icon": "#item_1019.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".giftPool[0]",
+   "row": {
+    "type": 3,
+    "item_id": 0,
+    "amount": 20000,
+    "w": 35,
+    "rare": false,
+    "name": "Vàng"
+   },
+   "numbering": "active",
+   "name": "Vàng",
+   "icon": "#icon_gold.png"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".giftPool[1]",
+   "row": {
+    "type": 5,
+    "item_id": 0,
+    "amount": 20,
+    "w": 20,
+    "rare": false,
+    "name": "Thể lực"
+   },
+   "numbering": "active",
+   "name": "Thể lực",
+   "icon": "#icon_food.png"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".giftPool[2]",
+   "row": {
+    "type": 1,
+    "item_id": 10020,
+    "amount": 1,
+    "w": 15,
+    "rare": false,
+    "name": "Động Lực (Sách EXP)"
+   },
+   "numbering": "active",
+   "name": "Động Lực",
+   "icon": "#item_1002.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".giftPool[3]",
+   "row": {
+    "type": 1,
+    "item_id": 10190,
+    "amount": 2,
+    "w": 15,
+    "rare": false,
+    "name": "Tất Giáng Sinh"
+   },
+   "numbering": "active",
+   "name": "Tất Giáng Sinh",
+   "icon": "#item_1019.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".giftPool[4]",
+   "row": {
+    "type": 1,
+    "item_id": 10210,
+    "amount": 1,
+    "w": 10,
+    "rare": false,
+    "name": "Kẹo"
+   },
+   "numbering": "active",
+   "name": "Kẹo",
+   "icon": "#item_1021.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".village.milestones[0].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10190,
+    "amount": 60
+   },
+   "numbering": "active",
+   "name": "Tất Giáng Sinh",
+   "icon": "#item_1019.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".village.milestones[1].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 2
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".village.milestones[2].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 2
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".village.milestones[3].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 20190,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Haku (Hồn)",
+   "icon": "#head_10190.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".village.milestones[4].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".village.milestones[4].rewards[1]",
+   "row": {
+    "type": 1,
+    "item_id": 10190,
+    "amount": 100
+   },
+   "numbering": "active",
+   "name": "Tất Giáng Sinh",
+   "icon": "#item_1019.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".rankRewards[0].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 15
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".rankRewards[0].rewards[1]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 5
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".rankRewards[0].rewards[2]",
+   "row": {
+    "type": 1,
+    "item_id": 10190,
+    "amount": 300
+   },
+   "numbering": "active",
+   "name": "Tất Giáng Sinh",
+   "icon": "#item_1019.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".rankRewards[1].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 10
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".rankRewards[1].rewards[1]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 3
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".rankRewards[1].rewards[2]",
+   "row": {
+    "type": 1,
+    "item_id": 10190,
+    "amount": 200
+   },
+   "numbering": "active",
+   "name": "Tất Giáng Sinh",
+   "icon": "#item_1019.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".rankRewards[2].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 5
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".rankRewards[2].rewards[1]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 2
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".rankRewards[2].rewards[2]",
+   "row": {
+    "type": 1,
+    "item_id": 10190,
+    "amount": 100
+   },
+   "numbering": "active",
+   "name": "Tất Giáng Sinh",
+   "icon": "#item_1019.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".starShop[0].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10420,
+    "amount": 1
+   },
+   "numbering": "active",
+   "name": "Chìa bạc",
+   "icon": "#item_1042.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".starShop[1].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10430,
+    "amount": 1
+   },
+   "numbering": "active",
+   "name": "Chìa khóa vàng",
+   "icon": "#item_1043.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".starShop[2].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 20190,
+    "amount": 5
+   },
+   "numbering": "active",
+   "name": "Haku (Hồn)",
+   "icon": "#head_10190.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".starShop[3].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10190,
+    "amount": 20
+   },
+   "numbering": "active",
+   "name": "Tất Giáng Sinh",
+   "icon": "#item_1019.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".starShop[4].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10040,
+    "amount": 1
+   },
+   "numbering": "active",
+   "name": "Mật Quyển Ngày Lễ",
+   "icon": "#item_1004.jpg"
+  },
+  {
+   "cmd": "XmasTreeInfo",
+   "where": ".starShop[5].rewards[0]",
+   "row": {
+    "type": 1,
+    "item_id": 10020,
+    "amount": 5
+   },
+   "numbering": "active",
+   "name": "Động Lực",
+   "icon": "#item_1002.jpg"
   }
  ],
  "configRows": [
@@ -1598,7 +2550,7 @@
   {
    "table": "box_drop",
    "numbering": "box",
-   "rows": 11974,
+   "rows": 12774,
    "bad": [
     "box 97421 {\"type\":7,\"item_id\":30902,\"amount\":3}",
     "box 97431 {\"type\":7,\"item_id\":30902,\"amount\":3}",

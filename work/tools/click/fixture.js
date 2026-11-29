@@ -234,7 +234,7 @@ async function build(opts) {
     const rows = lib.dbSql(c, "SELECT hero_id FROM character_heroes WHERE character_id = $1", [characterId]);
     for (const row of rows) {
       const hid = Number(row.hero_id);
-      const rec = S.npcHeroQ(hid, lv, 10); // phẩm cao nhất ninja đó có; đủ chỉ số để engine dựng unit
+      const rec = S.npcHeroQ(hid, lv, num(o.heroQ, 10)); // J424: --hero-q (mặc định 10) // phẩm cao nhất ninja đó có; đủ chỉ số để engine dựng unit
       lib.dbSql(c, "UPDATE character_heroes SET data = $1::jsonb WHERE character_id = $2 AND hero_id = $3",
         [JSON.stringify(rec), characterId, hid]);
     }

@@ -163,3 +163,87 @@ Ghi chú chung: PNG nền TRONG SUỐT (trừ ảnh nền), không có chữ (ch
 
 Ưu tiên nếu làm từng đợt: 1 → 3 → 5 → 6/7 → 8/9 → 11 → còn lại.
 Sau khi có ảnh, mình làm luôn lớp A: ô trưng bày quà đỉnh mỗi tab, tia sáng xoay, nút nháy, lịch xen kẽ quà, bớt chữ.
+
+## V5. Cây Thông Ước Nguyện (J425, xem V5_CAY_THONG.md) — dán STYLE mục 0 trước mỗi prompt
+### V5-1. Cây 4 giai đoạn — sheet 2048x2048 (4 ô 1024x1024, mỗi cây đứng giữa ô, gốc cây cùng một đường chân)
+```
+[STYLE] Sprite sheet 2048x2048 px, magenta #FF00FF background, 4 cells of 1024x1024 in a 2x2 grid, one Christmas fir tree per cell, all trees share the SAME trunk base position (bottom center, 80 px above cell bottom) so they can swap in place:
+A) Stage 1 sapling: small young fir about 45% cell height, light snow on branches, tiny wooden bucket base, no decorations.
+B) Stage 2: medium fir about 65% height, thicker snow caps, a single warm-yellow string of fairy lights spiralling, small red bow on top.
+C) Stage 3: full fir about 82% height, two strings of glowing lights, red-gold bows, a few hanging glass baubles, small gift boxes at the base.
+D) Stage 4 grand tree about 95% height: lush, snow-capped tiers, many glowing lights, big golden five-point star on top with soft light rays, gold ribbon garland, a pile of wrapped gifts and a small snowy lantern at the base, faint magical sparkles around it.
+Leave EMPTY space on branches (no baubles) at these approximate spots on stage 3-4 for the game to hang reward icons: 12 evenly spread pockets across the tiers. No characters, no text.
+```
+### V5-2. Bình tưới + nút — sheet 1536x1024
+```
+[STYLE] Sprite sheet 1536x1024, magenta bg. Elements separated by ≥24 px:
+A) Watering can 512x360, emerald green enamel with gold trim, holly and red berries on the body, red satin bow on the handle, snow on the lid, facing left (spout on the left), 2 states: normal and glowing (gold outer glow).
+B) Same can tilted 35° pouring (spout down-left), for the pour animation.
+C) Round action button 200x200, icy blue with gold ring and a water-drop symbol inside (symbol only), 3 states: normal, pressed (darker), disabled (grey-blue).
+D) Small pill button 260x84 icy blue with gold edge, empty (game writes x1 / x10 / Max), 3 states as above.
+E) Water drop sprite 48x64 light cyan with white highlight, and a soft splash ring 128x64.
+```
+### V5-3. Quà treo cây (icon 128x128) — sheet 1536x1024
+```
+[STYLE] Sprite sheet 1536x1024, magenta bg, 12 hanging ornament icons 128x128 each with a short gold hook/string at the top so they look hung on a branch: red glass bauble, gold bauble, blue ice bauble, candy cane, small gift box red, small gift box green, gingerbread star, silver bell, golden bell, snowflake crystal, tiny lantern, small red sock (Christmas stocking). Each also in a "locked" variant: same shape but frosted semi-transparent grey-blue (put locked row below the normal row).
+```
+### V5-4. Thanh Cây Làng + khung — sheet 2048x1024
+```
+[STYLE] Sprite sheet 2048x1024, magenta bg:
+A) Community progress bar frame 900x110: icy crystal rounded pill frame with gold filigree, snow on top edge, small fir sprig on the left end, EMPTY inside (game draws the fill).
+B) Bar fill 860x56 in 2 colors: cyan-blue glow (this server) and warm gold glow (cross-server race), seamless horizontally.
+C) Milestone marker 72x96: small gift on a gold pin, 3 states: locked (grey), reachable (glowing gold), claimed (green check symbol).
+D) Server badge 160x160 x3: shield with snowflake, in blue, red, green (for S1/S2/S3 race), no text.
+E) Panel background 1280x720: night snowy Konoha-style village square, warm lit windows, soft aurora, empty centre for the tree, no characters.
+```
+### V5-5. Khung avatar — sheet 1024x512
+```
+[STYLE] Sprite sheet 1024x512, magenta bg, two round avatar frames 400x400 each, centre fully transparent-ready (fill the centre with magenta):
+A) "Đèn Thông" frame: ring of pine branches with tiny warm fairy lights and a red bow at the bottom.
+B) "Sao Ước Nguyện" (final, animated in game): golden ring with snow crystals, big golden star at top with rays, small gift boxes and holly at bottom, magical sparkles; deliver also 3 extra copies with the sparkles in different positions (for a 4-frame loop) in a row below.
+```
+
+### V5-6. BXH "Người Ước Nguyện" — sheet 2048x1024 (dán [STYLE] trước)
+```
+[STYLE] Sprite sheet 2048x1024, magenta bg, elements ≥24 px apart:
+A) Leaderboard panel frame 980x840: tall icy-crystal rounded panel, gold filigree corners, snow on top edge, a small golden star finial centered on the top; EMPTY inside (game lists rows). A separate header ribbon 900x120 (deep pine-green banner with gold scroll ends, snow dusting) empty for a title.
+B) Rank row plate 900x120, icy translucent blue with gold hairline edge, left end has an empty 96x96 round socket for an avatar; 2 variants: normal, and "my row" highlighted warm gold.
+C) Top-3 rank badges 140x140 each: #1 golden star medal, #2 silver snowflake medal, #3 bronze pine-cone medal, each with a small red ribbon tail.
+D) Generic rank number chip 72x72 hexagon, icy blue with gold rim, empty (game writes the number).
+E) Small guild crest frame 120x120 and cross-server rank pennant 120x160 (blue/red/green trio), no text.
+```
+### V5-7. "Hái Sao Ước" (quầy đổi hậu-max) + tiền Điểm Ước — sheet 1536x1024
+```
+[STYLE] Sprite sheet 1536x1024, magenta bg:
+A) Wish-Point currency icon 128x128: a glowing golden wish-star with a soft cyan halo and a tiny trailing sparkle.
+B) Exchange card frame 320x420, icy-crystal rounded card, gold corner holly, a 180x180 empty well near the top for a reward icon, a small price ribbon at the bottom (empty), 3 states: available, sold-out (frosted grey + subtle lock), highlighted (gold glow).
+C) "Pity / guarantee" meter 520x64: horizontal icy tube with gold ticks, fills warm gold, a star cap on the right end (empty inside for game fill).
+D) Big round "Hái" (harvest) button 220x220 icy blue, gold ring, a hand-plucking-star glyph, states normal/pressed/disabled.
+```
+### V5-8. Trang trí cây CÁ NHÂN (bộ sưu tập, khác quà thưởng) — sheet 1536x1536
+```
+[STYLE] Sprite sheet 1536x1536, magenta bg, 16 collectible decoration icons 192x192, each a PREMIUM ornament the player hangs on their own tree (no hook needed, they will be placed): frosted-blue snow-crystal, aurora ribbon, golden star-dust orb, candy-swirl bauble, mini snowman charm, ice-lantern, tiny sled, holly cluster, red velvet bow, silver icicle string, glowing acorn-bell, frozen rose, paper crane (origami, Naruto nod) in white-gold, tiny Hokage-hat ornament in red-white, pine-cone light, shooting-star trail. Clean icon style, soft rim light, consistent 3/4 top-down angle. Add a thin gold selection ring version of one on the far corner as a UI example.
+```
+### V5-9. HOẠT ẢNH (animation frame sheets) — mỗi hiệu ứng 1 hàng frame
+```
+[STYLE] Each as a horizontal sprite strip, magenta bg, frames equal size, play left→right, seamless loop unless noted:
+A) Tưới nước — 6 frames 256x256: water pouring from an off-frame spout, stream + splash growing then settling; cyan water, white highlights. (one-shot, not loop)
+B) Mốc "Điều Ước Lớn" bùng sáng — 8 frames 512x512: a wish-star forms at center, pulses, bursts into a radial shower of gold-cyan sparkles + a soft ring wave, then fades. (one-shot)
+C) Tuyết rơi khỏi cành — 5 frames 256x256: a clump of snow slides off a branch and puffs into powder at the bottom. (one-shot)
+D) Đèn cây sáng dần — 4 frames 1024x256 strip of a light garland lighting up warm-yellow bulb by bulb, then a gentle glow pulse. (loop the last glow)
+E) Sao trên ngọn lấp lánh — 6 frames 256x256: the top golden star twinkles with rotating ray glints + tiny sparkles. (seamless loop)
+F) Nền cực quang — 4 frames 1024x512: soft green-cyan aurora waves drifting across a night sky, very subtle, seamless loop.
+```
+### V5-10. Chrome UI (tab, chuỗi đăng nhập, điều ước tuần, mảnh skin, popup, nút bỏ hoạt ảnh) — sheet 2048x1024
+```
+[STYLE] Sprite sheet 2048x1024, magenta bg, ≥24 px apart:
+A) Hub tab button 300x110 "Cây Ước Nguyện": icy pill with a small fir+star glyph on the left, EMPTY for text, states: active (gold glow), inactive (dim blue).
+B) Login-streak calendar strip 1400x200: 7 day-cells icy squares with gold edges, each empty 96x96 reward well + a tiny flame/streak icon; day-cells states claimed(green check)/today(gold glow)/locked(grey).
+C) Weekly-wish banner 1000x180: pine-green ribbon banner with a rotating-star emblem on the left, snow dusting, empty centre for text.
+D) Skin-shard icon 128x128: a glowing Noel-themed character silhouette shard (a torn glowing card piece with a snowflake + star), cyan-gold, premium feel. Plus a full "skin card" frame 360x480 empty inside for the game to show the hero art.
+E) Reward result popup frame 900x620: icy-crystal rounded dialog, gold filigree, snow on top, a fir sprig + star at the top centre, EMPTY inside; plus a 420x120 gold "Nhận" button and a small square "Bỏ hoạt ảnh" checkbox (unchecked/checked) with an empty label area.
+```
+### Ghi chú giao Gemini (chất lượng + không chép)
+- Luôn dán [STYLE] (mục 0) trước mỗi prompt; nhấn "băng-xanh pha vàng, ánh đèn ấm, viền vàng mảnh, nền magenta #FF00FF để tách nền".
+- KHÔNG mô tả theo bố cục/màu của Shinobi hay Naruto Đại Chiến; đây là bộ MỚI (origami hạc giấy, nón Hokage, cực quang là nét riêng).
+- Sheet lớn chia nhiều lần nếu Gemini ra mờ; xuất PNG trong suốt (đã magenta) ≥ gấp đôi kích thước dùng rồi thu nhỏ cho nét.

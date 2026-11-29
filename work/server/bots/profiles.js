@@ -9,15 +9,15 @@ const HOUR_W = [25, 18, 14, 11, 11, 14, 17, 29, 31, 33, 49, 31, 43, 34, 33, 20, 
 
 const CARDS = [3101, 3102, 3103, 3104, 3105];
 const PROFILES = [
-  { key: "b1", name: "Kurogane",     style: "whale",  sessions: [3, 5], minutes: [25, 50], pk_w: 30, chat_w: 6,
+  { key: "b1", name: "nk pyke",      style: "whale",  sessions: [3, 5], minutes: [25, 50], pk_w: 30, chat_w: 6,
     pay: { day_p: 0.8, first: CARDS, daily: [[3008, 0.9], [3004, 0.35], [3009, 0.2]] } },
-  { key: "b2", name: "HyugaRen",     style: "dolphin", sessions: [2, 4], minutes: [20, 40], pk_w: 22, chat_w: 5,
+  { key: "b2", name: "lis",          style: "dolphin", sessions: [2, 4], minutes: [20, 40], pk_w: 22, chat_w: 5,
     pay: { day_p: 0.65, first: [3101, 3104, 3105], daily: [[3004, 0.6], [3008, 0.45], [3104, 0.3]] } },
-  { key: "b3", name: "Mei Suzuran",  style: "dolphin", sessions: [2, 4], minutes: [15, 35], pk_w: 18, chat_w: 7,
+  { key: "b3", name: "bưởi cá",       style: "dolphin", sessions: [2, 4], minutes: [15, 35], pk_w: 18, chat_w: 7,
     pay: { day_p: 0.6, first: [3101, 3103], daily: [[3008, 0.5], [3002, 0.4], [3105, 0.25]] } },
-  { key: "b4", name: "akatsuki_ryu", style: "minnow", sessions: [2, 3], minutes: [12, 30], pk_w: 20, chat_w: 4,
+  { key: "b4", name: "easelove",     style: "minnow", sessions: [2, 3], minutes: [12, 30], pk_w: 20, chat_w: 4,
     pay: { day_p: 0.45, first: [3104], daily: [[3001, 0.7], [3002, 0.25]] } },
-  { key: "b5", name: "Sương Mù",     style: "minnow", sessions: [1, 3], minutes: [10, 25], pk_w: 14, chat_w: 6,
+  { key: "b5", name: "tũn béo",      style: "minnow", sessions: [1, 3], minutes: [10, 25], pk_w: 14, chat_w: 6,
     pay: { day_p: 0.35, first: [3101], daily: [[3001, 0.8], [3104, 0.2]] } },
 ];
 

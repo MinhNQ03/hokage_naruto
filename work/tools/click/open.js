@@ -64,6 +64,19 @@ const SCREENS = {
     markers: ["Làm mới", "Quy tắc"],
     js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; NOEndTowerView.SelectDiffcult = 11; m.goWujinTowerEX();`),
   },
+  // J424: tháp mở rộng 12–14 (đo lag tháp 13)
+  noendex12: {
+    markers: ["Làm mới", "Quy tắc"],
+    js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; NOEndTowerView.SelectDiffcult = 12; m.goWujinTowerEX();`),
+  },
+  noendex13: {
+    markers: ["Làm mới", "Quy tắc"],
+    js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; NOEndTowerView.SelectDiffcult = 13; m.goWujinTowerEX();`),
+  },
+  noendex14: {
+    markers: ["Làm mới", "Quy tắc"],
+    js: WRAP(`if(!m) return {ok:false,why:"no-main-layer"}; NOEndTowerView.SelectDiffcult = 14; m.goWujinTowerEX();`),
+  },
   // Đấu trường: làng → màn CHỌN CHẾ ĐỘ → "VÀO ĐẤU TRƯỜNG" (PkView xếp hạng)
   arena: {
     label: "Đấu Trường",
