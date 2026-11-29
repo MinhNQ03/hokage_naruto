@@ -76,6 +76,14 @@ for _i in $(seq 1 50); do
   if [ -n "$_wip" ]; then
     $ADB devices 2>/dev/null | grep -q "^$_wip:5555[[:space:]]*\(offline\|unauthorized\)" && $ADB disconnect "$_wip:5555" >/dev/null 2>&1
     timeout 5 $ADB connect "$_wip:5555" >/dev/null 2>&1
+    # J433b (29/11): sau khi gỡ FROZEN, mạng container có thể chết (status RUNNING nhưng ping IP "No route to host")
+    # ⇒ adb chờ suông 150 s. Sau ~60 s mà ping không tới: khởi động lại session MỘT lần (stop + nohup setsid start).
+    if [ "$_i" = 20 ] && ! ping -c1 -W1 "$_wip" >/dev/null 2>&1; then
+      say "mạng Waydroid chết (ping $_wip không tới) ⇒ khởi động lại session"
+      waydroid session stop >/dev/null 2>&1; sleep 3
+      nohup setsid waydroid session start >/tmp/claude-1001/wd_session.log 2>&1 </dev/null & disown
+      for _k in $(seq 1 40); do waydroid status 2>/dev/null | grep -q "Session:.*RUNNING" && break; sleep 3; done
+    fi
   fi
   sleep 3
 done
