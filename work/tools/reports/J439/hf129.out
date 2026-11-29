@@ -1,0 +1,20 @@
+PASS hotfix 1.0.7.129 (vn, lớp đè): 541 tệp, 69425.3 KB, manifest 541 khoá
+[hotfix] không ghi user@ → dùng root@192.206.117.29
+[hotfix] SSH tới root@192.206.117.29 (cổng 22, khoá /home/minhnq03/.ssh/ninja_vps_ed25519)…
+[hotfix] đẩy vn 1.0.7.129 (70M)…
+[hotfix_remote] kiểm xong vn 1.0.7.129 (md5 + manifest)
+[hotfix_remote] đã giải nén vn 1.0.7.129
+[hotfix_remote] kiểm xong vn 1.0.7.129 (md5 + manifest)
+[hotfix_remote] ĐANG PHÁT HÀNH vn → 1.0.7.129 (bản trước: releases/1.0.7.128)
+[hotfix_remote] xoá bản cũ 1.0.7.119
+[hotfix] XONG: vn 1.0.7.129 đang phát hành
+[hotfix]   kiểm:   curl -s http://<host>:8899/static/hotfix/vn/version.manifest
+[hotfix]   lùi:    NINJA_VPS=<ip> bash work/deploy/hotfix.sh --rollback --lang vn
+lang=vn root=/var/lib/ninja/hotfix/vn current=1.0.7.129
+  version.manifest=1.0.7.129
+  packageUrl=https://hokage-naruto.duckdns.org/static/hotfix/vn/
+  tệp=541
+  releases: 1.0.7.120 1.0.7.121 1.0.7.122 1.0.7.123 1.0.7.124 1.0.7.125 1.0.7.126 1.0.7.127 1.0.7.128 1.0.7.129 
+  history : 1.0.7.125 1.0.7.126 1.0.7.127 1.0.7.128 1.0.7.129 
+[hotfix] cập nhật bản web hokage-naruto.duckdns.org song song…
+[hotfix] XONG web: https://hokage-naruto.duckdns.org (tải lại trang để nhận code mới)
