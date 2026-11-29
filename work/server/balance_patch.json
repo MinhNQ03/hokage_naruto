@@ -466,6 +466,9 @@
     },
     "10031": {
       "var_1_base": 1.39
+    },
+    "20817": {
+      "priority": 0.5
     }
   },
   "hero_quality_mul": {
