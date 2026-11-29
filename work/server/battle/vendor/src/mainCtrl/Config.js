@@ -42,6 +42,9 @@ var BALANCE_PATCH = {
         "20432": {
             "cd_rnd": 3
         },
+        "20817": {
+            "priority": 0.5
+        },
         "30023": {
             "var_2_effect": 49,
             "var_2_base": 0.05,
