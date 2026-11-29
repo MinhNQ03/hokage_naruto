@@ -55,6 +55,7 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
     };
     await bad("thiếu lý do", () => {}, "");
     await bad("vòng chỉ 11 ô", (d) => d.rings[0].cells.pop());
+    await bad("gửi thiếu 1 vòng (xoá vòng)", (d) => d.rings.pop());
     await bad("id vật phẩm bịa (999999)", (d) => { d.rings[1].cells[0].item_id = 999999; });
     await bad("ô chưa chọn món (item_id 0)", (d) => { d.rings[1].cells[2].item_id = 0; });
     await bad("trọng số 0", (d) => { d.rings[2].cells[0].weight = 0; });
@@ -93,6 +94,20 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
     const won = spin.data && spin.data.logs && spin.data.logs[0];
     H.check("D. Quay tab vàng ⇒ trúng ô 4 (seq 103, trọng số ~100%) và thành công", !spin.error && won && won.seq === 103 && won.item === 10140, JSON.stringify(spin.error || spin.data).slice(0, 160));
 
+    // ---------- D2: ô loại 2 (Bí Kíp Ninja 30105 = bí kíp, cấp bằng addSecret) — chắc chắn trúng ----------
+    {
+      const d2 = clone(read()); const ed = { rings: d2.rings, discount_x10: d2.discount_x10, rule: d2.rule };
+      ed.rings[0].cells.forEach((c, i) => { c.weight = i === 5 ? 1000000 : 0.0001; });
+      Object.assign(ed.rings[0].cells[5], { item_type: 2, item_id: 30105, amount: 3 });
+      const r2 = await H.api.post("/api/lucky", Object.assign(ed, { reason: "J445 test ô bí kíp" }));
+      const nSec = async () => ((await H.rpc("GetSecrets", [], P.ws)).data.secrets || []).filter((x) => Number(x.equip_id) === 30105).length;
+      const s0 = await nSec();
+      const sp2 = await H.rpc("Lucky", [wheelId, 1, 1], P.ws);
+      const s1 = await nSec();
+      H.check("D2. Ô bí kíp (loại 2 #30105 ×3): trúng seq 105, GetSecrets +3", r2.status === 200 && !sp2.error && sp2.data.logs[0].seq === 105 && s1 - s0 === 3,
+        JSON.stringify({ st: r2.status, err: sp2.error, logs: sp2.data && sp2.data.logs, s0, s1 }));
+    }
+
     // ---------- E: file hỏng ----------
     const good = raw();
     fs.writeFileSync(LUCKY, good.replace('"amount": 42', '"amount": 0'));
@@ -101,6 +116,12 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
     H.check("E. File sai luật (sửa tay) ⇒ game giữ bản đang chạy (×42), không sập", !info2.error && c2 && c2.item_amount === 42, JSON.stringify(info2.error || c2));
     const g2 = await H.api.get("/api/lucky");
     H.check("E. Admin báo lỗi luật của file hiện tại", g2.status === 200 && g2.body.errors.length > 0, JSON.stringify(g2.body.errors).slice(0, 160));
+    // Admin khởi động lại khi file đang hỏng: KHÔNG được sập (còn chỗ để sửa), vẫn đọc + báo lỗi.
+    await H.stopAdmin();
+    await H.startAdmin(ENV);
+    await H.loginAdmin();
+    const g3 = await H.api.get("/api/lucky");
+    H.check("E. Admin khởi động được khi file hỏng, vẫn hiện lỗi luật", g3.status === 200 && g3.body.errors.length > 0, String(g3.status));
     fs.writeFileSync(LUCKY, good);
 
     // ---------- F: bấm thật ----------
@@ -112,8 +133,8 @@ const clone = (x) => JSON.parse(JSON.stringify(x));
       ready = await B.ev("document.querySelectorAll('#lk-root tr[data-tab]').length === 36 && [...document.querySelectorAll('#lk-root .rw-item')].every((s) => s.value !== '0' || s.options.length > 1)").catch(() => false);
     }
     await H.sleep(800); // ô chọn nạp danh mục
-    const pct = await B.ev("document.querySelector('#lk-root tr[data-tab=\"1\"][data-i=\"3\"] .lk-pct').textContent");
-    H.check("F. Trang Vòng quay: 3 vòng × 12 dòng, tỉ lệ tính sẵn (ô 4 tab 1 = " + pct + ")", ready && /^100\.00%|^99\.99%/.test(pct), pct);
+    const pct = await B.ev("document.querySelector('#lk-root tr[data-tab=\"1\"][data-i=\"5\"] .lk-pct').textContent");
+    H.check("F. Trang Vòng quay: 3 vòng × 12 dòng, tỉ lệ tính sẵn (ô 6 tab 1 = " + pct + ")", ready && /^100\.00%|^99\.99%/.test(pct), pct);
     const ids = await B.ev("[...document.querySelectorAll('#lk-root .rw-item')].map((s) => Number(s.value))");
     const fileIds = ref.rings.flatMap((r) => r.cells.filter((c) => [1, 2, 12].includes(c.item_type)).map((c) => c.item_id));
     H.check("F. Ô chọn giữ ĐÚNG món đang lưu (không về 0)", JSON.stringify(ids) === JSON.stringify(fileIds), JSON.stringify({ ids, fileIds }).slice(0, 200));

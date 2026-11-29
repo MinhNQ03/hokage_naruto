@@ -121,10 +121,16 @@ function reloadIfChanged() {
 function reload() {
   try { loadFromDisk(); return { ok: true, count: CUR.rings.length }; } catch (e) { loadError = e.message; return { ok: false, error: e.message }; }
 }
-// Lần đầu: file hỏng lúc khởi động ⇒ ném (như require cũ) để không chạy với vòng quay rỗng không ai biết.
-loadFromDisk();
+// Lần đầu: file hỏng lúc khởi động ⇒ log to + chạy với vòng quay RỖNG (LuckyInfo tắt 3 tab, Lucky báo lỗi).
+// KHÔNG ném: admin cũng require module này — ném ở đây làm sập console, mất luôn chỗ để sửa file.
+const EMPTY = { rings: [], items: [], discount: 100, limits: {}, rule: "" };
+try { loadFromDisk(); } catch (e) {
+  stamp = fileStamp() || "";
+  loadError = e.message;
+  console.log("[lucky] KHÔNG nạp được " + DATA_FILE + " lúc khởi động — vòng quay TẮT tới khi sửa file: " + e.message);
+}
 
-function get() { reloadIfChanged(); return CUR; }
+function get() { reloadIfChanged(); return CUR || EMPTY; }
 const ring = (tab) => get().rings.find((r) => Number(r.tab) === Number(tab)) || null;
 
 module.exports = { DATA_FILE, TAB_KIND, TAB_LABEL, CELLS, AMOUNT_MAX, WEIGHT_MAX, validate, get, ring, reload, reloadIfChanged, lastError: () => loadError };

@@ -99,6 +99,10 @@ async function state(sock) {
   // BagInfo trả MAP {0:{item_id,amount},1:...} (z_seed_heroes.js:8-13), không phải mảng.
   for (const r of Object.values((bag.data && bag.data.items) || {})) items[Number(r.item_id)] = Number(r.amount);
   for (const r of Object.values((bag.data && bag.data.equip) || {})) equips[Number(r.equip_id)] = Number(r.amount);
+  // Trang bị cfg type 2/3 (vd Bí Kíp Ninja 30105) được cấp bằng addSecret — mỗi bản là 1 bí kíp riêng,
+  // KHÔNG nằm trong BagInfo.equip ⇒ đếm thêm từ GetSecrets theo equip_id (trước đây trúng ô này là đỏ oan).
+  const sec = await sock.ask("GetSecrets", [], 15000);
+  for (const r of ((sec.data && sec.data.secrets) || [])) equips[Number(r.equip_id)] = (equips[Number(r.equip_id)] || 0) + 1;
   const a = (info.data && info.data.player_attr) || {};
   return { gold: Number(a.gold) || 0, stone: Number(a.stone) || 0, items, equips };
 }

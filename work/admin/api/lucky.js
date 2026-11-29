@@ -66,6 +66,9 @@ async function save(ctx) {
   if (!Array.isArray(body.rings)) throw httpError(400, "rings phải là mảng vòng quay");
   const cur = readDoc();
   const before = editable(cur);
+  // Phải gửi ĐỦ đúng các tab đang có: thiếu một vòng = xoá vòng đó khỏi game (tab tắt) — không cho qua API.
+  const tabsOf = (rs) => (rs || []).map((r) => Number(r && r.tab)).sort().join(",");
+  if (tabsOf(body.rings) !== tabsOf(cur.rings)) throw httpError(400, "Phải gửi đủ các vòng (tab " + tabsOf(cur.rings) + "), đang gửi tab " + (tabsOf(body.rings) || "—"));
   // Chỉ nhận đúng các trường sửa được; giữ thứ tự tab + khoá phụ của file.
   const rings = body.rings.map((r) => {
     const old = (cur.rings || []).find((x) => Number(x.tab) === Number(r && r.tab)) || {};
