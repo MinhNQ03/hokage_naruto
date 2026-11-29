@@ -78,3 +78,4 @@ work/tools/.gitlog.txt
 work/tools/sim/run_t*.log
 work/tools/sim/_out/
 work/tools/reports/*/shots/acc*.json
+work/server/data/bots_accounts.json

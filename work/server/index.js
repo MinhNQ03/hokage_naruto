@@ -742,7 +742,7 @@ async function handleLogin(ws, params) {
     // T12m: tài khoản đã bị xoá (web admin xoá mềm) thì KHÔNG cấp phiên chơi, kể cả khi phiên /auth
     // cũ còn hạn và đang nằm trong `sessions` — đây là chốt chặn CUỐI, sớm nhất có thể, trước khi đọc
     // hay tạo nhân vật. Câu lỗi lấy từ server/errors.js (một chỗ giữ câu từ chối tài khoản).
-    const acc = await db.pool.query("SELECT deleted_at, is_tester FROM accounts WHERE id = $1", [session.accountId]);
+    const acc = await db.pool.query("SELECT deleted_at, is_tester, is_bot FROM accounts WHERE id = $1", [session.accountId]);
     if (acc.rows[0] && acc.rows[0].deleted_at) {
       const denied = E.accountDeleted();
       ws.send(JSON.stringify({ func_name: "Login", error: denied.error, data: {} }));
@@ -803,6 +803,8 @@ async function handleLogin(ws, params) {
     ws._state = S.registerOnline(state);
     // T153: admin_notify đọc cờ này để KHÔNG ngắt socket của tester khi bảo trì toàn bộ.
     ws._isTester = isTester;
+    // J448: phiên của dịch vụ bot (accounts.is_bot) — cờ chỉ trong RAM, mở lệnh BotWalletTopUp.
+    if (acc.rows[0] && acc.rows[0].is_bot) require("./bots").mark(ws._state);
     GUILD.touchMember(ws._state, sid); // T58: bang thấy cấp mới + "vừa online" ngay lúc đăng nhập
     persist.track(ws._state);
     // Đăng nhập lại sau khi rớt mạng / crash: dọn cờ tạm đã quá hạn (phiên trận cũ, phòng raid bỏ đi,

@@ -1,0 +1,311 @@
+// J448 (người dùng 29/11) — DỊCH VỤ BOT chơi cùng chủ ở server vắng (mặc định S3).
+// Chạy như một client thật: /auth signin + WebSocket, gửi đúng lệnh client gửi; KHÔNG ghi state trực tiếp.
+//   node bots/runner.js            # dịch vụ (systemd ninja-bots): vòng 60 s, tự lên lịch phiên theo giờ online thật
+//   node bots/runner.js --once b1  # chạy NGAY một phiên của bot b1 rồi thoát (test)
+// Không dùng AI ⇒ không tốn token. Trần cứng: phiên ≤ 60 phút, ≤ 900 lệnh, 25 lỗi liên tiếp ⇒ dừng phiên;
+// tunable bots.enabled = 0 ⇒ mọi phiên dừng sau lệnh đang chạy; trần nạp ví/ngày ở server (bots.daily_usd_cap).
+// CHỐT AN TOÀN: server có "người lạ" (không bot, không chủ) ⇒ bot thôi chat (BXH nạp/quà do leaderboard.js lo).
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const WebSocket = require("ws");
+const { pool } = require("../db/config");
+const BOTS = require("../bots");
+const { HOUR_W, PROFILES, CHAT } = require("./profiles");
+
+const PORT = Number(process.env.MOCK_PORT) || 8899;
+const SERVER_ID = Number(process.env.BOTS_SERVER) || 3;
+const STATE_DIR = process.env.STATE_DIRECTORY || process.env.BOTS_STATE_DIR || path.join(__dirname, "../data");
+const ACC_FILE = path.join(STATE_DIR, "bots_accounts.json");   // mật khẩu bot — KHÔNG nằm trong repo
+const CAP = { sessionMs: 60 * 60e3, cmds: 900, errStreak: 25, chatPerSession: 3, chatGapMs: 6 * 60e3 };
+const VN = 7 * 3600e3;
+
+const log = (...a) => console.log("[bots]", ...a);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pickW = (rows) => { let t = rows.reduce((s, r) => s + r.w, 0) * Math.random(); for (const r of rows) if ((t -= r.w) <= 0) return r; return rows[rows.length - 1]; };
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const vnDay = (ms = Date.now()) => Math.floor((ms + VN) / 86400e3);
+
+
+// ---------------- tài khoản bot (mật khẩu lưu ở STATE_DIR, quyền 600)
+function loadAccounts() { try { return JSON.parse(fs.readFileSync(ACC_FILE, "utf8")); } catch (e) { return {}; } }
+function saveAccounts(a) { fs.mkdirSync(STATE_DIR, { recursive: true }); fs.writeFileSync(ACC_FILE, JSON.stringify(a, null, 1), { mode: 0o600 }); }
+const auth = (api, body) => fetch(`http://127.0.0.1:${PORT}/auth?api=${api}`, { method: "POST", body: JSON.stringify(body) }).then((r) => r.json());
+
+async function ensureAccount(p, accs) {
+  if (accs[p.key]) return accs[p.key];
+  // Tên đăng nhập kiểu người thật (không ai khác thấy, chỉ admin): tên + 3 số.
+  const username = p.name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").replace(/[^A-Za-z0-9]/g, "").slice(0, 12) + (100 + crypto.randomInt(900));
+  const password = crypto.randomBytes(12).toString("hex");
+  const r = await auth("signup", [username, password]);
+  if (!Array.isArray(r) || !r[0]) throw new Error("signup " + username + " lỗi: " + JSON.stringify(r).slice(0, 120));
+  await pool.query("UPDATE accounts SET is_bot = true WHERE username = $1", [username]);
+  accs[p.key] = { username, password, created: Date.now(), named: false };
+  saveAccounts(accs);
+  log("tạo tài khoản bot", p.key, username);
+  return accs[p.key];
+}
+
+// ---------------- client WebSocket: reply khớp theo func_name (FIFO), push bỏ qua
+function connect() {
+  return new Promise((res, rej) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${PORT}/rpc`);
+    const waiting = new Map();
+    ws.on("message", (raw) => {
+      let pkg; try { pkg = JSON.parse(raw.toString()); } catch (e) { return; }
+      const q = waiting.get(pkg.func_name);
+      if (!q || !q.length || pkg.push) return;
+      q.shift()(pkg);
+    });
+    ws.on("open", () => res({
+      ask(cmd, params = [], ms = 15000) {
+        return new Promise((done) => {
+          if (ws.readyState !== 1) return done({ closed: true });
+          const q = waiting.get(cmd) || []; waiting.set(cmd, q);
+          const t = setTimeout(() => { const i = q.indexOf(fn); if (i >= 0) q.splice(i, 1); done({ timeout: true }); }, ms);
+          const fn = (pkg) => { clearTimeout(t); done(pkg); };
+          q.push(fn);
+          ws.send(JSON.stringify({ func_name: cmd, params }));
+        });
+      },
+      close() { try { ws.close(); } catch (e) { /* đã đóng */ } },
+      get open() { return ws.readyState === 1; },
+    }));
+    ws.on("error", rej);
+  });
+}
+
+// ---------------- nút bật/tắt + chốt người lạ (đọc DB, chỉ SELECT)
+async function enabled() {
+  const r = await pool.query("SELECT value FROM server_tunables WHERE server_id = 0 AND key = 'bots.enabled'").catch(() => ({ rows: [] }));
+  return r.rows[0] ? Number(r.rows[0].value) === 1 : false;
+}
+async function outsider() {
+  const r = await pool.query("SELECT " + BOTS.OUTSIDER_SQL + " AS x", [SERVER_ID]);
+  return !!r.rows[0].x;
+}
+async function ownerCharIds() {
+  const r = await pool.query(`SELECT c.id FROM characters c JOIN accounts a ON a.id = c.account_id
+    WHERE c.server_id = $1 AND a.bot_owner`, [SERVER_ID]);
+  return new Set(r.rows.map((x) => Number(x.id)));
+}
+
+// ---------------- MỘT PHIÊN chơi
+async function session(p, acc, opt = {}) {
+  const st = { cmds: 0, err: 0, streak: 0, chat: 0, lastChat: 0, usd: 0, pk: 0, fights: 0, pkReadyAt: 0 };
+  const t0 = Date.now();
+  const endAt = t0 + Math.min(CAP.sessionMs, (opt.minutes || rnd(p.minutes[0], p.minutes[1])) * 60e3);
+  const r = await auth("signin", [acc.username, acc.password]);
+  if (!Array.isArray(r) || !r[0]) throw new Error("signin " + acc.username + " lỗi " + JSON.stringify(r).slice(0, 100));
+  const c = await connect();
+  const call = async (cmd, params = []) => {
+    st.cmds++;
+    const pkg = await c.ask(cmd, params);
+    if (pkg.error || pkg.timeout || pkg.closed) {
+      st.err++; st.streak++;
+      (st.errs = st.errs || {})[cmd] = (st.errs[cmd] || 0) + 1;
+      if (process.env.BOTS_DEBUG) log(p.key, cmd, JSON.stringify(params).slice(0, 60), "=>", JSON.stringify(pkg.error || pkg).slice(0, 120));
+    } else st.streak = 0;
+    return pkg;
+  };
+  const alive = () => c.open && Date.now() < endAt && st.cmds < CAP.cmds && st.streak < CAP.errStreak && !stopping;
+  const think = (a = 1200, b = 4500) => sleep(rnd(a, b));
+  try {
+    const login = await call("Login", [r[0], r[1], SERVER_ID]);
+    if (!login.data || !login.data.player_id) throw new Error("Login lỗi " + JSON.stringify(login.error || login).slice(0, 100));
+    if (!acc.named) {
+      const cr = await call("CreateRole", [p.name]);
+      if (!cr.error) { acc.named = true; const a = loadAccounts(); a[p.key] = acc; saveAccounts(a); }
+    }
+    const quiet = await outsider();          // có người lạ ⇒ không chat
+    const owners = await ownerCharIds();
+    let attr = ((await call("PlayerInfo")).data || {}).player_attr || {};
+    const say = async (kind) => {
+      if (quiet || st.chat >= CAP.chatPerSession || Date.now() - st.lastChat < CAP.chatGapMs) return;
+      if (Math.random() > 0.5) return;
+      await think(3000, 9000);
+      await call("Chat", [0, "", 0, pick(CHAT[kind])]);
+      st.chat++; st.lastChat = Date.now();
+    };
+    // Việc đầu phiên như người thật: điểm danh, thư, Thiền Chakra, nhiệm vụ ngày.
+    if (opt.firstOfDay !== false) { await call("SignIn"); await think(); }   // điểm danh: phiên đầu ngày
+    const mails = ((await call("MessageInfo")).data || {}).messages || [];
+    for (const m of mails.slice(0, 10)) { await call("ReadMessage", [Number(m.id)]); await think(500, 1500); }
+    if ((Number(attr.team_lv) || 0) >= 5) await call("OnlineClaim");      // Thiền Chakra mở từ cấp 5
+    // Nạp: phiên đầu của ngày (opt.pay) theo kế hoạch hồ sơ.
+    if (opt.pay && opt.pay.length) {
+      for (const g of opt.pay) { if (!alive()) break; const ok = await buy(call, g, st); if (ok) await say("paid"); await think(3000, 8000); }
+      attr = ((await call("PlayerInfo")).data || {}).player_attr || attr;
+    }
+    // Việc CHỈ bot thấy (ải, càn quét, tháp, tranh bá, nâng cấp…) KHÔNG mô phỏng — người dùng 29/11: tốn tài
+    // nguyên vô ích. Phiên đầu ngày cộng thẳng theo mẫu người thật cùng số ngày chơi + cùng kiểu nạp (BotGrow).
+    if (opt.firstOfDay !== false) {
+      const tpl = await templateFor(p, acc);
+      if (tpl) {
+        const g = await call("BotGrow", [tpl.id]);
+        if (g.data && g.data.grown) { log(`${p.key} ngày ${tpl.day}: theo mẫu #${tpl.id} (${tpl.days} ngày chơi) — cấp ${g.data.team_lv}, lực chiến ${g.data.power_before} → ${g.data.power}`); await say("levelup"); }
+      }
+    }
+    const heroes = ((await call("GetHeros")).data || {}).heros || {};
+    await setLineup(call, heroes);
+    // Chỉ việc NGƯỜI KHÁC THẤY: online, PK (ưu tiên chủ), chat, lịch sử PK; còn lại treo máy như người thật.
+    const acts = [
+      { w: p.pk_w, run: async () => { if (Date.now() < st.pkReadyAt) return; const res = await pk(call, owners, st, p); if (res === "win") await say("pk_win"); else if (res === "lose") await say("pk_lose"); } },
+      { w: p.chat_w, run: () => say("idle") },
+      { w: 4, run: () => call("ArenaFightHistory") },
+      { w: 30, run: () => sleep(rnd(30e3, 120e3)) },  // treo máy/đọc màn — giữ trạng thái online, không tốn lệnh
+    ];
+    while (alive()) {
+      await pickW(acts).run();
+      await think();
+      // Nút tắt (tunable bots.enabled) kiểm mỗi 90 s ⇒ tắt trong admin là bot thoát trong ~1–2 phút.
+      if (!opt.force && Date.now() - (st.lastCheck || t0) > 90e3) { st.lastCheck = Date.now(); if (!(await enabled())) { log(p.key, "tắt bởi bots.enabled=0"); break; } }
+    }
+  } finally {
+    c.close();
+  }
+  log(`phiên ${p.key} xong: ${Math.round((Date.now() - t0) / 60e3)}p, ${st.cmds} lệnh, ${st.err} lỗi, ${st.fights} trận ải, ${st.sweeps || 0} lượt càn quét, ${st.pk} PK, ${st.chat} chat, nạp $${st.usd}` + (st.err ? " | lỗi theo lệnh " + JSON.stringify(st.errs) : ""));
+  return st;
+}
+
+// Mẫu người thật cho bot (người dùng 29/11: "cộng tài nguyên/cấp cho giống"). Chỉ SELECT.
+// Ngày chơi của bot D = số ngày từ lúc tạo tài khoản bot. Ứng viên = nhân vật S1/S2 của người chơi thường (không bot,
+// không chủ, không tester), đã chơi D±1 ngày (thiếu thì lấy ngày gần nhất ≤ D, rồi ngày gần nhất bất kỳ).
+// Theo kiểu nạp: nạp nhiều = mạnh nhất, nạp vừa = phân vị 60%, nạp ít = phân vị 30%. Mỗi bot một mẫu khác nhau trong ngày.
+const usedToday = new Map();   // day → Set(id)
+async function templateFor(p, acc) {
+  const day = Math.floor((Date.now() - (Number(acc.created) || Date.now())) / 86400e3) + 1;
+  const { rows } = await pool.query(`
+    SELECT c.id, c.power_top5::bigint AS power,
+           GREATEST(1, CEIL(EXTRACT(EPOCH FROM (COALESCE(c.last_seen_at, now()) - c.created_at)) / 86400))::int AS days
+      FROM characters c JOIN accounts a ON a.id = c.account_id
+     WHERE c.server_id <> $1 AND NOT a.is_bot AND NOT a.bot_owner AND NOT a.is_tester AND a.deleted_at IS NULL
+       AND COALESCE(c.power_top5, 0) > 0`, [SERVER_ID]);
+  if (!rows.length) return null;
+  const used = usedToday.get(vnDay()) || new Set(); usedToday.clear(); usedToday.set(vnDay(), used);
+  let pool1 = rows.filter((r) => Math.abs(r.days - day) <= 1 && !used.has(Number(r.id)));
+  if (!pool1.length) { const le = rows.filter((r) => r.days <= day && !used.has(Number(r.id))); const best = Math.max(...le.map((r) => r.days)); pool1 = le.filter((r) => r.days === best); }
+  if (!pool1.length) pool1 = rows.filter((r) => !used.has(Number(r.id)));
+  if (!pool1.length) return null;
+  pool1.sort((a, b) => Number(a.power) - Number(b.power));
+  const q = p.style === "whale" ? 1 : p.style === "dolphin" ? 0.6 : 0.3;
+  const r = pool1[Math.min(pool1.length - 1, Math.floor(q * (pool1.length - 1) + 0.5))];
+  used.add(Number(r.id));
+  return { id: Number(r.id), days: r.days, power: Number(r.power), day };
+}
+
+// Đội Đấu trường = 5 ninja mạnh nhất (đội công + đội thủ).
+async function setLineup(call, heroes) {
+  const top = Object.values(heroes).sort((a, b) => (b.lv || 0) - (a.lv || 0) || (b.quality || 0) - (a.quality || 0)).slice(0, 5).map((h) => h.hero_id);
+  if (!top.length) return;
+  const cols = [top.slice(0, 2).join(","), top.slice(2, 4).join(","), top.slice(4).join(",")];
+  await call("SetArenaLineup", [1, ...cols]);
+  await call("SetArenaLineup", [2, top.join(",")]);
+}
+
+// PK: ưu tiên nhân vật của chủ nếu có trong danh sách khiêu chiến; server tự mô phỏng trận (engine thật).
+async function pk(call, owners, st, p) {
+  const mf = await call("MatchFighters");
+  const foes = Object.values(mf.data || {}).filter((x) => x && Number(x.fighter_id));
+  if (!foes.length) return null;
+  const mine = foes.filter((f) => owners.has(Number(f.player_id)) || owners.has(Number(f.fighter_id)));
+  const foe = mine.length && Math.random() < 0.7 ? pick(mine) : pick(foes);
+  await sleep(rnd(2e3, 6e3));
+  const r = await call("ArenaFight", [Number(foe.fighter_id)]);
+  if (!r.data) {
+    // Đang hồi giữa hai trận (20005 "còn N giây"): người nạp nhiều hay trả KC xoá chờ (ledger: ClearArenaFightCD),
+    // còn lại thì đợi đúng N giây rồi mới khiêu chiến tiếp — không bấm lặp.
+    const m = /còn (\d+) giây/.exec(String((r.error && r.error.msg) || ""));
+    if (m) {
+      if (p && p.style !== "minnow" && Math.random() < 0.5) { const cl = await call("ClearArenaFightCD"); if (!cl.error) return null; }
+      st.pkReadyAt = Date.now() + (Number(m[1]) + rnd(5, 60)) * 1e3;
+    } else st.pkReadyAt = Date.now() + 10 * 60e3;   // hết lượt/lỗi khác: thôi PK một lúc
+    return null;
+  }
+  st.pk++;
+  await sleep(rnd(15e3, 40e3));                     // xem trận
+  if (r.data.settled) return Number(r.data.isWin) === 1 ? "win" : "lose";
+  return null;                                      // dự phòng local_fight: server chốt nền (bg_settle)
+}
+
+// Mua gói bằng ví: thiếu tiền ⇒ BotWalletTopUp đúng phần thiếu (trần/ngày ở server) ⇒ CreateOrder lại.
+async function buy(call, goodsId, st) {
+  let r = await call("CreateOrder", [goodsId]);
+  if (r.data && Number(r.data.paid) === 0 && Number(r.data.price_usd) > 0) {
+    const need = Math.max(0, Number(r.data.price_usd) - Number(r.data.balance || 0));
+    const t = await call("BotWalletTopUp", [Math.ceil(need * 100) / 100]);
+    if (t.error) { log("nạp ví bị chặn", goodsId, JSON.stringify(t.error).slice(0, 80)); return false; }
+    r = await call("CreateOrder", [goodsId]);
+  }
+  if (r.data && Number(r.data.paid) === 1) { st.usd += Number(r.data.price_usd) || 0; return true; }
+  return false;
+}
+
+// ---------------- LỊCH theo ngày (giờ VN): số phiên + giờ bắt đầu theo phân bố online thật
+function planDay(p, day) {
+  const n = Math.round(rnd(p.sessions[0], p.sessions[1]));
+  const hours = HOUR_W.map((w, h) => ({ w, h }));
+  const starts = [];
+  for (let i = 0; i < n; i++) starts.push((pickW(hours).h * 60 + Math.floor(rnd(0, 60))));
+  starts.sort((a, b) => a - b);
+  // Chỉ để TEST vòng dịch vụ: mọi phiên bắt đầu từ phút hiện tại (không dùng trên prod).
+  if (process.env.BOTS_PLAN_NOW) { const m = Math.floor(((Date.now() + VN) % 86400e3) / 60e3); for (let i = 0; i < starts.length; i++) starts[i] = m; }
+  const payDay = Math.random() < p.pay.day_p;
+  const pay = [];
+  if (payDay) for (const [g, prob] of p.pay.daily) if (Math.random() < prob) pay.push(g);
+  return { day, starts, done: 0, pay, firstPaid: false };
+}
+
+let stopping = false;
+async function service() {
+  log(`dịch vụ bot: S${SERVER_ID}, cổng ${PORT}, ${PROFILES.length} bot, tài khoản ở ${ACC_FILE}`);
+  const plans = {}, running = new Set();
+  let beat = 0;
+  for (;;) {
+    try {
+      if (await enabled()) {
+        const accs = loadAccounts();
+        const now = Date.now(), day = vnDay(now), minute = Math.floor(((now + VN) % 86400e3) / 60e3);
+        const only = process.env.BOTS_ONLY ? process.env.BOTS_ONLY.split(",") : null;   // test: chỉ vài bot
+        for (const p of PROFILES.filter((x) => !only || only.includes(x.key))) {
+          if (!plans[p.key] || plans[p.key].day !== day) plans[p.key] = planDay(p, day);
+          const plan = plans[p.key];
+          if (running.has(p.key) || plan.done >= plan.starts.length || minute < plan.starts[plan.done]) continue;
+          const acc = accs[p.key] || await ensureAccount(p, accs);
+          plan.done++;
+          // Thẻ ngày đầu (lần đầu chơi) + gói theo ngày, chỉ ở phiên đầu tiên có nạp của ngày.
+          let pay = [];
+          if (!plan.firstPaid) { plan.firstPaid = true; pay = (acc.firstDone ? [] : p.pay.first).concat(plan.pay); }
+          running.add(p.key);
+          session(p, acc, { pay, firstOfDay: plan.done === 1 }).then(() => {
+            if (pay.length && !acc.firstDone) { const a = loadAccounts(); if (a[p.key]) { a[p.key].firstDone = true; saveAccounts(a); } }
+          }).catch((e) => log("phiên", p.key, "lỗi:", e.message)).finally(() => running.delete(p.key));
+          await sleep(rnd(5e3, 30e3));              // không vào cùng lúc
+        }
+      }
+      if (++beat % 10 === 0) log(`nhịp: đang chơi ${[...running].join(",") || "không ai"}`);
+    } catch (e) { log("vòng lỗi:", e.message); }
+    await sleep(60e3);
+  }
+}
+
+if (require.main === module) {
+  process.on("SIGTERM", () => { stopping = true; log("SIGTERM — dừng sau lệnh đang chạy"); setTimeout(() => process.exit(0), 20e3).unref(); });
+  const i = process.argv.indexOf("--once");
+  if (i >= 0) {
+    const p = PROFILES.find((x) => x.key === process.argv[i + 1]) || PROFILES[0];
+    const minutes = Number(process.env.BOTS_ONCE_MIN) || 3;
+    (async () => {
+      const accs = loadAccounts();
+      const acc = accs[p.key] || await ensureAccount(p, accs);
+      const pay = process.env.BOTS_ONCE_PAY ? process.env.BOTS_ONCE_PAY.split(",").map(Number) : [];
+      const st = await session(p, acc, { minutes, pay, force: true });
+      console.log(JSON.stringify(st));
+      await pool.end();
+    })().catch((e) => { console.error("LỖI", e.message); process.exit(1); });
+  } else service();
+}
+
+module.exports = { planDay, PROFILES };

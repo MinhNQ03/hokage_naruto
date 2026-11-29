@@ -28,6 +28,9 @@ const DEFS = {
   // còn ≤ N ngày thì MUA GIA HẠN được (ngày mới NỐI TIẾP: cards.grant cộng max(now,end)+ngày ⇒ không mất ngày).
   // Đổi N là đổi cả lời từ chối của server (wallet.cardLeftMsg), dữ liệu màn Nạp và chữ "Quy tắc nạp".
   "wallet.card_renew_days": { def: 3, min: 0, max: 3650, unit: "ngày", desc: "Thẻ ngày chỉ mua GIA HẠN được khi còn hạn ≤ N ngày; còn nhiều hơn N ngày thì từ chối, không trừ ví.", src: "J284_người_dùng_chốt_17/11" },
+  // J448 (người dùng 29/11) — BOT chơi cùng ở server vắng. Dịch vụ ninja-bots đọc mỗi vòng: 0 ⇒ bot đăng xuất, nghỉ.
+  "bots.enabled": { def: 0, min: 0, max: 1, unit: "bật/tắt", desc: "Bật dịch vụ bot (ninja-bots). 0 = mọi bot nghỉ ngay sau lệnh đang chạy.", src: "J448_người_dùng_29/11" },
+  "bots.daily_usd_cap": { def: 3000, min: 0, max: 20000, unit: "$", desc: "Trần $ ví (1.000đ = 4$) bot tự nạp mỗi ngày (BotWalletTopUp). Người nạp nhiều nhất S1/S2 tối đa ~2.880 $/ngày (29/11). Chặn bot nạp vô hạn khi lỗi.", src: "J448_người_dùng_29/11" },
   // J268 — phần trăm dùng đơn vị % (0.3 = 0,3%), không phải hệ số.
   "skin.enabled": { def: 0, min: 0, max: 1, unit: "bật/tắt", desc: "Bật skin sau khi đo trên dữ liệu thật.", src: "T268_skin_design.md §0" },
   "skin.cap_pct": { def: 25, min: 0, max: 100, step: 0.1, unit: "%", desc: "Trần tổng phần trăm skin mỗi chỉ số.", src: "T268_skin_design.md §2.3" },

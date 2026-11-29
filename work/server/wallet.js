@@ -360,6 +360,8 @@ function createOrder(st, goodsId, opts) {
   st.push("RechargeSuccess", { balance: after, goods_id: Number(goodsId), usd: price.usd });
   // Ghi đơn nạp là việc của DB, không được làm hỏng lệnh người chơi đã thấy thành công.
   recordOrder({
+    // J448: đơn của bot ghi source "bot_wallet" — báo cáo doanh thu loại ra (cùng accounts.is_bot).
+    source: require("./bots").isBot(st) ? "bot_wallet" : undefined,
     account_id: n(st.player && st.player.user_id), goods_id: goodsId,
     usd: price.usd, vnd: price.vnd, balance: after,
   }).catch(() => null);

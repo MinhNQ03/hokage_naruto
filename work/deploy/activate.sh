@@ -88,7 +88,7 @@ run_sh "cd '$SERVER_DIR' && runuser -u $APP_USER -- env HOME=$APP_DIR NINJA_DB_E
 # tự xoá tài khoản.
 step "4/7 Cài lại unit systemd (game, admin, timer tự xoá tài khoản quá 30 ngày)"
 # T14: phải cài lại cả ninja-game.service: unit đổi (vd HOTFIX_DIR) mà không cài thì server đang chạy không biết.
-for u in ninja-game.service ninja-admin.service ninja-purge.service ninja-purge.timer; do
+for u in ninja-game.service ninja-admin.service ninja-purge.service ninja-purge.timer ninja-bots.service; do
   if [ -f "$APP_DIR/work/deploy/systemd/$u" ]; then
     run install -m 644 -o root -g root "$APP_DIR/work/deploy/systemd/$u" "/etc/systemd/system/$u"
   else
@@ -97,6 +97,8 @@ for u in ninja-game.service ninja-admin.service ninja-purge.service ninja-purge.
 done
 run systemctl daemon-reload
 run systemctl enable --now ninja-purge.timer ninja-backup.timer   # 14/11: thiếu backup.timer ⇒ không sao lưu từ 02/11
+# J448: dịch vụ bot luôn chạy, tự NGHỈ khi tunable bots.enabled = 0 (mặc định). Khởi động lại sau khi game lên (bước dưới).
+run systemctl enable ninja-bots.service
 
 # ---------------------------------------------------------------- 5. restart chờ ghi xong
 step "5/7 Dừng game (chờ ghi xong) rồi khởi động lại"
@@ -116,6 +118,7 @@ if [ "$DRY" = 0 ]; then
 fi
 run systemctl start ninja-game.service
 run systemctl restart ninja-admin.service
+run systemctl restart ninja-bots.service || warn "ninja-bots không khởi động được — xem journalctl -u ninja-bots"
 
 # ---------------------------------------------------------------- 6. health check
 step "6/7 Kiểm tra dịch vụ sống và trả lời"

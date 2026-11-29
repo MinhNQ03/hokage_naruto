@@ -1,0 +1,35 @@
+[Unit]
+# J448 (người dùng 29/11): bot chơi cùng chủ ở server vắng (S3) — work/server/bots/runner.js.
+# Bật/tắt bằng tunable bots.enabled (admin → Thông số); dịch vụ luôn chạy nhưng NGHỈ khi tunable = 0.
+Description=Shinobi Saga — bot chơi cùng (S3)
+After=ninja-game.service postgresql.service
+Wants=ninja-game.service
+
+[Service]
+Type=simple
+User=ninja
+Group=ninja
+WorkingDirectory=/opt/ninja/work/server
+# Cùng nguồn cấu hình với ninja-game: DB ở $HOME/.config/ninja-game/db.env, MOCK_PORT ở deploy.env.
+Environment=HOME=/opt/ninja
+Environment=TZ=Asia/Ho_Chi_Minh
+EnvironmentFile=-/etc/ninja-game/deploy.env
+Environment=NODE_ENV=production
+Environment=BOTS_SERVER=3
+# Mật khẩu tài khoản bot: /var/lib/ninja-bots/bots_accounts.json (600, chỉ user ninja đọc)
+StateDirectory=ninja-bots
+StateDirectoryMode=0700
+ExecStart=/usr/bin/node /opt/ninja/work/server/bots/runner.js
+Restart=on-failure
+RestartSec=60
+# Trần tài nguyên: bot không được làm chậm game.
+MemoryMax=300M
+CPUQuota=25%
+Nice=10
+RuntimeMaxSec=1d
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ninja-bots
+
+[Install]
+WantedBy=multi-user.target

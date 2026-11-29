@@ -137,7 +137,7 @@ async function list(ctx) {
     pool.query("SELECT id, name, price_cents, rewards, enabled, note FROM recharge_packages ORDER BY id"),
     pool.query(
       `SELECT o.id, o.package_id, p.name AS package_name, o.status, o.created_at, o.paid_at, o.reason,
-              a.id AS account_id, a.username, u.username AS admin_username
+              a.id AS account_id, a.username, a.is_bot, u.username AS admin_username
          FROM recharge_orders o
          JOIN recharge_packages p ON p.id = o.package_id
          JOIN accounts a ON a.id = o.account_id
@@ -150,7 +150,9 @@ async function list(ctx) {
       `SELECT count(*)::int AS orders,
               count(*) FILTER (WHERE status = 'paid')::int AS paid,
               COALESCE(SUM(CASE WHEN status = 'paid' THEN (SELECT price_cents FROM recharge_packages p WHERE p.id = package_id) END), 0)::int AS paid_cents
-         FROM recharge_orders`
+         FROM recharge_orders o2
+        -- J448: đơn của bot (accounts.is_bot) không phải doanh thu.
+        WHERE NOT EXISTS (SELECT 1 FROM accounts ba WHERE ba.id = o2.account_id AND ba.is_bot)`
     ),
   ]);
   const q = qText(ctx.query, "q").toLowerCase();
@@ -188,7 +190,8 @@ async function list(ctx) {
       id: Number(r.id), package_id: Number(r.package_id), package_name: r.package_name,
       status: r.status, created_at: r.created_at, paid_at: r.paid_at, reason: r.reason,
       account_id: Number(r.account_id), username: r.username,
-      username_display: accountName.display(r.username), admin_username: r.admin_username,
+      // J448: đơn của bot hiện kèm "[bot]" để không nhầm với doanh thu thật.
+      username_display: accountName.display(r.username) + (r.is_bot ? " [bot]" : ""), admin_username: r.admin_username,
     })),
   };
 }
