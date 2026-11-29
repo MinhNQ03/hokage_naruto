@@ -80,9 +80,54 @@ var PartnerNinjaToolUpgrade = BaseLayer.extend({
         NumUnit.initLabel(img_gem.x+20, img_gem.y, bg, 22, data.equipData.forge_stone,  cc.color(255, 255, 255, 255), null, null, null, 0);
 
         var upgrde = NumUnit.initButtonUI(resPlist.btn_yijian_2, resPlist.btn_yijian_1, this.onUpdateGrade, this);
-        upgrde.setPosition(bg.width/2, 60);
+        upgrde.setPosition(bg.width/2 - 110, 60);
         bg.addChild(upgrde, 0);
         NumUnit.initLabelBlack(upgrde.width/2, upgrde.height/2, upgrde, 22, LANSTR.SchoolView_hecheng);
+
+        // J444: "Hợp thành tất cả" như màn ghép Đá (PartnerGemCompound). Đủ ≥ 2 lần ⇒ thanh chọn số lần (mặc định tối đa,
+        // ghi rõ tổng vàng/KC trước khi tiêu); đúng 1 lần ⇒ ghép luôn. Server: UpgradeNinjaTool [id, list, N].
+        var upAll = NumUnit.initButtonUI(resPlist.btn_yijian_2, resPlist.btn_yijian_1, this.onUpdateAll, this);
+        upAll.setPosition(bg.width/2 + 110, 60);
+        bg.addChild(upAll, 0);
+        NumUnit.initLabelBlack(upAll.width/2, upAll.height/2, upAll, 20, LANSTR.CompoundAll || "Hợp thành tất cả");
+    },
+
+    // Số lần ghép tối đa theo đúng luật server: mỗi lần ăn (forge_amount + 1) bản CÙNG id + vàng + KC + forge_item.
+    maxCompound: function() {
+        var d = this.data.equipData, own = 0;
+        var tools = gamePlayer.getNinjiaTools();
+        for (var i = 0; i < tools.length; i++) if (tools[i].id == d.id) own += tools[i].amount;
+        var max = Math.floor(own / (Number(d.forge_amount) + 1));
+        var coin = Number(d.forge_coin) || 0, kc = Number(d.forge_stone) || 0;
+        if (coin > 0) max = Math.min(max, Math.floor((Number(gamePlayer.gold) || 0) / coin));
+        if (kc > 0) max = Math.min(max, Math.floor((Number(gamePlayer.stone) || 0) / kc));
+        if (d.forge_item && d.forge_item != "0") {
+            var arr = String(d.forge_item).split(";")[0].split(",");
+            if (Number(arr[1]) > 0) max = Math.min(max, Math.floor(gamePlayer.findItemNum(Number(arr[0])) / Number(arr[1])));
+        }
+        return Math.max(0, Math.min(max, 999));
+    },
+
+    onUpdateAll: function()
+    {
+        var max = this.maxCompound();
+        if (max <= 1) { this.onUpdateGrade(); return; }
+        var d = this.data.equipData, self = this;
+        var coin = Number(d.forge_coin) || 0, kc = Number(d.forge_stone) || 0;
+        QtyPicker.open({
+            title: LANSTR.CompoundAll || "Hợp thành tất cả",
+            min: 1,
+            max: max,
+            value: max,
+            format: function(k) { return "×" + k; },
+            preview: function(k) {
+                return d.name + " ×" + k + "\nTốn " + ((Number(d.forge_amount) + 1) * k) + " món" +
+                    (coin ? (", " + NumUnit.getNumberStr(coin * k) + " vàng") : "") +
+                    (kc ? (", " + (kc * k) + " KC") : "");
+            },
+            confirmText: "Xác nhận",
+            onConfirm: function(k) { self.onUpdateGrade(k); }
+        });
     },
 
     getNinjaToolsNum : function(){
@@ -140,8 +185,10 @@ var PartnerNinjaToolUpgrade = BaseLayer.extend({
     },
 
 
-    onUpdateGrade: function()
+    onUpdateGrade: function(times)
     {
+        times = (typeof times == "number" && times > 1) ? Math.floor(times) : 1;
+        if (this._pending) return;
         if(this.toolNum < this.data.equipData.forge_amount+1)
         {
             NumUnit.prompts(LANSTR.error_68000)
@@ -150,8 +197,11 @@ var PartnerNinjaToolUpgrade = BaseLayer.extend({
 
         var itemlist = this.getNinjaTools();
 
+        this._pending = true;
+        EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.UpgradeNinjaTool);
         EventDispatcher.shared().addListener(SVRCMD.UpgradeNinjaTool, function (cmd, data) {
             EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.UpgradeNinjaTool);
+            this._pending = false;
             Loading.remove();
             var errorCode = pkgReader.getPkgError(data);
             if (errorCode) {
@@ -166,7 +216,9 @@ var PartnerNinjaToolUpgrade = BaseLayer.extend({
             this.onClose()
         }, this);
         Loading.add();
-        Netty.shared().sendPackage(SVRCMD.UpgradeNinjaTool, [this.data.equipData.id, itemlist]);
+        var params = [this.data.equipData.id, itemlist];
+        if (times > 1) params.push(times);   // J444: client cũ không gửi ⇒ server ghép 1 lần
+        Netty.shared().sendPackage(SVRCMD.UpgradeNinjaTool, params);
     }
 
 });
