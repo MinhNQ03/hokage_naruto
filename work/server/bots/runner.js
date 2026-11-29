@@ -94,7 +94,7 @@ async function ownerCharIds() {
 
 // ---------------- MỘT PHIÊN chơi
 async function session(p, acc, opt = {}) {
-  const st = { cmds: 0, err: 0, streak: 0, chat: 0, lastChat: 0, usd: 0, pk: 0, fights: 0, pkReadyAt: 0 };
+  const st = { cmds: 0, err: 0, streak: 0, chat: 0, lastChat: 0, usd: 0, pk: 0, pkReadyAt: 0 };
   const t0 = Date.now();
   const endAt = t0 + Math.min(CAP.sessionMs, (opt.minutes || rnd(p.minutes[0], p.minutes[1])) * 60e3);
   const r = await auth("signin", [acc.username, acc.password]);
@@ -110,7 +110,9 @@ async function session(p, acc, opt = {}) {
     } else st.streak = 0;
     return pkg;
   };
-  const alive = () => c.open && Date.now() < endAt && st.cmds < CAP.cmds && st.streak < CAP.errStreak && !stopping;
+  const alive = () => c.open && Date.now() < endAt && st.cmds < CAP.cmds && st.streak < CAP.errStreak && !stopping && (botsOn || opt.force);
+  // Treo máy chia quãng 5 s để nút tắt có hiệu lực trong ≤ ~65 s.
+  const idle = async (ms) => { const end = Date.now() + ms; while (alive() && Date.now() < end) await sleep(Math.min(5e3, end - Date.now())); };
   const think = (a = 1200, b = 4500) => sleep(rnd(a, b));
   try {
     const login = await call("Login", [r[0], r[1], SERVER_ID]);
@@ -155,18 +157,16 @@ async function session(p, acc, opt = {}) {
       { w: p.pk_w, run: async () => { if (Date.now() < st.pkReadyAt) return; const res = await pk(call, owners, st, p); if (res === "win") await say("pk_win"); else if (res === "lose") await say("pk_lose"); } },
       { w: p.chat_w, run: () => say("idle") },
       { w: 4, run: () => call("ArenaFightHistory") },
-      { w: 30, run: () => sleep(rnd(30e3, 120e3)) },  // treo máy/đọc màn — giữ trạng thái online, không tốn lệnh
+      { w: 30, run: () => idle(rnd(30e3, 120e3)) },   // treo máy/đọc màn — giữ trạng thái online, không tốn lệnh
     ];
     while (alive()) {
       await pickW(acts).run();
       await think();
-      // Nút tắt (tunable bots.enabled) kiểm mỗi 90 s ⇒ tắt trong admin là bot thoát trong ~1–2 phút.
-      if (!opt.force && Date.now() - (st.lastCheck || t0) > 90e3) { st.lastCheck = Date.now(); if (!(await enabled())) { log(p.key, "tắt bởi bots.enabled=0"); break; } }
     }
   } finally {
     c.close();
   }
-  log(`phiên ${p.key} xong: ${Math.round((Date.now() - t0) / 60e3)}p, ${st.cmds} lệnh, ${st.err} lỗi, ${st.fights} trận ải, ${st.sweeps || 0} lượt càn quét, ${st.pk} PK, ${st.chat} chat, nạp $${st.usd}` + (st.err ? " | lỗi theo lệnh " + JSON.stringify(st.errs) : ""));
+  log(`phiên ${p.key} xong: ${Math.round((Date.now() - t0) / 60e3)}p, ${st.cmds} lệnh, ${st.err} lỗi, ${st.pk} PK, ${st.chat} chat, nạp $${st.usd}` + (st.err ? " | lỗi theo lệnh " + JSON.stringify(st.errs) : ""));
   return st;
 }
 
@@ -259,13 +259,16 @@ function planDay(p, day) {
 }
 
 let stopping = false;
+let botsOn = true;   // vòng dịch vụ cập nhật mỗi 60 s từ tunable bots.enabled; phiên đang chạy đọc cờ này
 async function service() {
   log(`dịch vụ bot: S${SERVER_ID}, cổng ${PORT}, ${PROFILES.length} bot, tài khoản ở ${ACC_FILE}`);
   const plans = {}, running = new Set();
   let beat = 0;
   for (;;) {
     try {
-      if (await enabled()) {
+      botsOn = await enabled();
+      if (!botsOn && running.size) log("bots.enabled=0 — các phiên đang chạy sẽ thoát");
+      if (botsOn) {
         const accs = loadAccounts();
         const now = Date.now(), day = vnDay(now), minute = Math.floor(((now + VN) % 86400e3) / 60e3);
         const only = process.env.BOTS_ONLY ? process.env.BOTS_ONLY.split(",") : null;   // test: chỉ vài bot
