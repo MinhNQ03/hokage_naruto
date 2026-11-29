@@ -18,8 +18,9 @@ const PORT = Number(process.env.MOCK_PORT) || 8899;
 const SERVER_ID = Number(process.env.BOTS_SERVER) || 3;
 const STATE_DIR = process.env.STATE_DIRECTORY || process.env.BOTS_STATE_DIR || path.join(__dirname, "../data");
 const ACC_FILE = path.join(STATE_DIR, "bots_accounts.json");   // mật khẩu bot — KHÔNG nằm trong repo
-const CAP = { sessionMs: 60 * 60e3, cmds: 900, errStreak: 25, chatPerSession: 3, chatGapMs: 6 * 60e3 };
+const CAP = { sessionMs: 5 * 60e3, cmds: 120, errStreak: 25, chatPerSession: 3, chatGapMs: 6 * 60e3 };
 const VN = 7 * 3600e3;
+const CHAT_ON = false;   // người dùng 29/11: chat thật luôn có ngữ cảnh (đọc kho chat prod); câu mẫu ngẫu nhiên lặp lại = lộ bot ⇒ TẮT
 
 const log = (...a) => console.log("[bots]", ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -96,7 +97,7 @@ async function ownerCharIds() {
 async function session(p, acc, opt = {}) {
   const st = { cmds: 0, err: 0, streak: 0, chat: 0, lastChat: 0, usd: 0, pk: 0, pkReadyAt: 0 };
   const t0 = Date.now();
-  const endAt = t0 + Math.min(CAP.sessionMs, (opt.minutes || rnd(p.minutes[0], p.minutes[1])) * 60e3);
+  const endAt = t0 + CAP.sessionMs;   // lượt ngắn: trần cứng 5 phút
   const r = await auth("signin", [acc.username, acc.password]);
   if (!Array.isArray(r) || !r[0]) throw new Error("signin " + acc.username + " lỗi " + JSON.stringify(r).slice(0, 100));
   const c = await connect();
@@ -111,35 +112,29 @@ async function session(p, acc, opt = {}) {
     return pkg;
   };
   const alive = () => c.open && Date.now() < endAt && st.cmds < CAP.cmds && st.streak < CAP.errStreak && !stopping && (botsOn || opt.force);
-  // Treo máy chia quãng 5 s để nút tắt có hiệu lực trong ≤ ~65 s.
-  const idle = async (ms) => { const end = Date.now() + ms; while (alive() && Date.now() < end) await sleep(Math.min(5e3, end - Date.now())); };
   const think = (a = 1200, b = 4500) => sleep(rnd(a, b));
   try {
     const login = await call("Login", [r[0], r[1], SERVER_ID]);
     if (!login.data || !login.data.player_id) throw new Error("Login lỗi " + JSON.stringify(login.error || login).slice(0, 100));
     if (!acc.named) {
-      const cr = await call("CreateRole", [p.name]);
+      let cr = await call("CreateRole", [p.name]);
+      for (let i = 0; cr.error && i < 3; i++) cr = await call("CreateRole", [p.name + pick(["", "", "x"]) + Math.floor(rnd(1, 999))]);   // tên trùng: thêm số như người thật
       if (!cr.error) { acc.named = true; const a = loadAccounts(); a[p.key] = acc; saveAccounts(a); }
     }
     const quiet = await outsider();          // có người lạ ⇒ không chat
     const owners = await ownerCharIds();
-    let attr = ((await call("PlayerInfo")).data || {}).player_attr || {};
     const say = async (kind) => {
-      if (quiet || st.chat >= CAP.chatPerSession || Date.now() - st.lastChat < CAP.chatGapMs) return;
+      if (!CHAT_ON || quiet || st.chat >= CAP.chatPerSession || Date.now() - st.lastChat < CAP.chatGapMs) return;
       if (Math.random() > 0.5) return;
       await think(3000, 9000);
       await call("Chat", [0, "", 0, pick(CHAT[kind])]);
       st.chat++; st.lastChat = Date.now();
     };
-    // Việc đầu phiên như người thật: điểm danh, thư, Thiền Chakra, nhiệm vụ ngày.
-    if (opt.firstOfDay !== false) { await call("SignIn"); await think(); }   // điểm danh: phiên đầu ngày
-    const mails = ((await call("MessageInfo")).data || {}).messages || [];
-    for (const m of mails.slice(0, 10)) { await call("ReadMessage", [Number(m.id)]); await think(500, 1500); }
-    if ((Number(attr.team_lv) || 0) >= 5) await call("OnlineClaim");      // Thiền Chakra mở từ cấp 5
-    // Nạp: phiên đầu của ngày (opt.pay) theo kế hoạch hồ sơ.
+    // Người dùng 29/11: KHÔNG treo online/điểm danh/thư (người khác không thấy, tốn tài nguyên). Lượt vào chỉ
+    // làm việc người khác thấy rồi thoát: nạp (BXH nạp), chép mẫu (lực chiến/BXH), đội thủ, vài trận PK, chat.
+    // Nạp: lượt đầu ngày mua ĐÚNG các gói người nạp thật mà bot đi theo đã mua hôm qua (mirrorOrders).
     if (opt.pay && opt.pay.length) {
-      for (const g of opt.pay) { if (!alive()) break; const ok = await buy(call, g, st); if (ok) await say("paid"); await think(3000, 8000); }
-      attr = ((await call("PlayerInfo")).data || {}).player_attr || attr;
+      for (const g of opt.pay) { if (!alive()) break; const ok = await buy(call, g, st); if (ok) await say("paid"); await think(800, 2500); }
     }
     // Việc CHỈ bot thấy (ải, càn quét, tháp, tranh bá, nâng cấp…) KHÔNG mô phỏng — người dùng 29/11: tốn tài
     // nguyên vô ích. Phiên đầu ngày cộng thẳng theo mẫu người thật cùng số ngày chơi + cùng kiểu nạp (BotGrow).
@@ -152,17 +147,13 @@ async function session(p, acc, opt = {}) {
     }
     const heroes = ((await call("GetHeros")).data || {}).heros || {};
     await setLineup(call, heroes);
-    // Chỉ việc NGƯỜI KHÁC THẤY: online, PK (ưu tiên chủ), chat, lịch sử PK; còn lại treo máy như người thật.
-    const acts = [
-      { w: p.pk_w, run: async () => { if (Date.now() < st.pkReadyAt) return; const res = await pk(call, owners, st, p); if (res === "win") await say("pk_win"); else if (res === "lose") await say("pk_lose"); } },
-      { w: p.chat_w, run: () => say("idle") },
-      { w: 4, run: () => call("ArenaFightHistory") },
-      { w: 30, run: () => idle(rnd(30e3, 120e3)) },   // treo máy/đọc màn — giữ trạng thái online, không tốn lệnh
-    ];
-    while (alive()) {
-      await pickW(acts).run();
-      await think();
+    // PK 1–3 trận (ưu tiên chủ); gặp thời gian hồi thì thôi, lượt sau đánh tiếp. Thỉnh thoảng một câu chat.
+    const nPk = Math.round(rnd(1, 3));
+    for (let i = 0; i < nPk && alive() && Date.now() >= st.pkReadyAt; i++) {
+      const res = await pk(call, owners, st, p);
+      if (res === "win") await say("pk_win"); else if (res === "lose") await say("pk_lose");
     }
+    if (alive() && Math.random() < p.chat_w / 20) await say("idle");
   } finally {
     c.close();
   }
@@ -196,6 +187,38 @@ async function templateFor(p, acc) {
   return { id: Number(r.id), days: r.days, power: Number(r.power), day };
 }
 
+// NẠP THEO NGƯỜI THẬT (người dùng 29/11): mỗi bot đi theo CỐ ĐỊNH một tài khoản nạp thật (không bot/chủ/tester),
+// chọn theo xếp hạng $ nạp 14 ngày: nạp nhiều = người đứng đầu, nạp vừa = phân vị 50%, nạp ít = phân vị 85%; mỗi bot
+// một người. Người đó 14 ngày không nạp ⇒ chọn lại. Lượt đầu ngày bot mua ĐÚNG các gói người đó mua HÔM QUA (giờ VN).
+// Chỉ SELECT. Trần $/ngày vẫn ở server (bots.daily_usd_cap).
+const PAID_REAL = `FROM recharge_orders o JOIN accounts a ON a.id = o.account_id
+   WHERE o.status = 'paid' AND NOT a.is_bot AND NOT a.bot_owner AND NOT a.is_tester AND a.deleted_at IS NULL
+     AND COALESCE(o.raw->>'source', '') <> 'bot_wallet'`;
+async function mirrorOf(p, acc, accs) {
+  if (acc.mirror) {
+    const { rows } = await pool.query(`SELECT 1 ${PAID_REAL} AND a.id = $1 AND o.paid_at > now() - interval '14 days' LIMIT 1`, [acc.mirror]);
+    if (rows.length) return acc.mirror;
+  }
+  const { rows } = await pool.query(`SELECT a.id, SUM(COALESCE((o.raw->>'usd')::numeric, 0)) AS usd ${PAID_REAL}
+       AND o.paid_at > now() - interval '14 days' GROUP BY a.id ORDER BY usd DESC`);
+  const taken = new Set(Object.entries(accs).filter(([k]) => k !== p.key).map(([, a]) => Number(a.mirror)).filter(Boolean));
+  const free = rows.filter((r) => !taken.has(Number(r.id)));
+  if (!free.length) return null;
+  const q = p.style === "whale" ? 0 : p.style === "dolphin" ? 0.5 : 0.85;
+  const id = Number(free[Math.min(free.length - 1, Math.floor(q * (free.length - 1) + 0.5))].id);
+  acc.mirror = id; const a = loadAccounts(); if (a[p.key]) { a[p.key].mirror = id; saveAccounts(a); }
+  log(`${p.key} đi theo người nạp thật #${id}`);
+  return id;
+}
+async function mirrorOrders(p, acc, accs) {
+  const id = await mirrorOf(p, acc, accs);
+  if (!id) return [];
+  const { rows } = await pool.query(`SELECT COALESCE((o.raw->>'goods_id')::int, o.package_id) AS g ${PAID_REAL} AND a.id = $1
+       AND (o.paid_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - 1
+     ORDER BY o.paid_at`, [id]);
+  return rows.map((r) => Number(r.g)).filter(Boolean);
+}
+
 // Đội Đấu trường = 5 ninja mạnh nhất (đội công + đội thủ).
 async function setLineup(call, heroes) {
   const top = Object.values(heroes).sort((a, b) => (b.lv || 0) - (a.lv || 0) || (b.quality || 0) - (a.quality || 0)).slice(0, 5).map((h) => h.hero_id);
@@ -225,7 +248,7 @@ async function pk(call, owners, st, p) {
     return null;
   }
   st.pk++;
-  await sleep(rnd(15e3, 40e3));                     // xem trận
+  await sleep(rnd(2e3, 5e3));                       // server đã chốt trận, không cần "xem"
   if (r.data.settled) return Number(r.data.isWin) === 1 ? "win" : "lose";
   return null;                                      // dự phòng local_fight: server chốt nền (bg_settle)
 }
@@ -252,10 +275,7 @@ function planDay(p, day) {
   starts.sort((a, b) => a - b);
   // Chỉ để TEST vòng dịch vụ: mọi phiên bắt đầu từ phút hiện tại (không dùng trên prod).
   if (process.env.BOTS_PLAN_NOW) { const m = Math.floor(((Date.now() + VN) % 86400e3) / 60e3); for (let i = 0; i < starts.length; i++) starts[i] = m; }
-  const payDay = Math.random() < p.pay.day_p;
-  const pay = [];
-  if (payDay) for (const [g, prob] of p.pay.daily) if (Math.random() < prob) pay.push(g);
-  return { day, starts, done: 0, pay, firstPaid: false };
+  return { day, starts, done: 0, firstPaid: false };
 }
 
 let stopping = false;
@@ -280,11 +300,13 @@ async function service() {
           plan.done++;
           // Thẻ ngày đầu (lần đầu chơi) + gói theo ngày, chỉ ở phiên đầu tiên có nạp của ngày.
           let pay = [];
-          if (!plan.firstPaid) { plan.firstPaid = true; pay = (acc.firstDone ? [] : p.pay.first).concat(plan.pay); }
+          if (!plan.firstPaid) {
+            plan.firstPaid = true;
+            try { pay = await mirrorOrders(p, acc, accs); } catch (e) { log(p.key, "đọc đơn người thật lỗi:", e.message); }
+            if (pay.length) log(`${p.key} mua theo #${acc.mirror} hôm qua: ${pay.join(",")}`);
+          }
           running.add(p.key);
-          session(p, acc, { pay, firstOfDay: plan.done === 1 }).then(() => {
-            if (pay.length && !acc.firstDone) { const a = loadAccounts(); if (a[p.key]) { a[p.key].firstDone = true; saveAccounts(a); } }
-          }).catch((e) => log("phiên", p.key, "lỗi:", e.message)).finally(() => running.delete(p.key));
+          session(p, acc, { pay, firstOfDay: plan.done === 1 }).catch((e) => log("phiên", p.key, "lỗi:", e.message)).finally(() => running.delete(p.key));
           await sleep(rnd(5e3, 30e3));              // không vào cùng lúc
         }
       }
