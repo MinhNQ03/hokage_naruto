@@ -957,9 +957,28 @@ const DEFS = {
     warn: null,
   },
   "coboss.reward_daily_cap": {
-    def: 15, min: 0, max: 50, unit: "trận thắng/ngày",
+    def: 25, min: 0, max: 50, unit: "trận thắng/ngày",
     desc: "Huyết Nguyệt: TRẦN số trận THẮNG NHẬN THƯỞNG mỗi người mỗi ngày (cả lượt free lẫn chìa túi; trận thua không tính, vẫn tốn chìa). Hết trần vẫn vào được chế độ Trợ giúp (không quà); chìa trong túi giữ nguyên.",
-    src: "J414 — log server thật 22–24/11: cày 20–32 trận thắng/ngày, 100–166 chìa vàng/ngày (gấp 5–8 lần thẻ nạp) ⇒ trần 5 trận/ngày.",
+    src: "J414 — log server thật 22–24/11: cày 20–32 trận thắng/ngày ⇒ trần 5; prod nâng 15 (admin); J431 (29/11, người dùng chốt) 25 — chìa sắt (3 free/ngày + túi) vẫn là giới hạn thật.",
+    warn: null,
+  },
+  // J431 — ĐÁNH ĐƠN (server ít người, đánh đêm một mình): chủ phòng chọn khi lập phòng.
+  "coboss.solo_max_diff": {
+    def: 5, min: 0, max: 9, unit: "mức",
+    desc: "Huyết Nguyệt: Đánh Đơn mở ở mức 1..N (0 = tắt). Phòng đánh đơn KHOÁ (không vào/ghép/mời), 1 người.",
+    src: "J431 — prod 22–29/11: người mạnh nhất 1 ninja gánh 90–106% máu boss mức 1–3, 54–73% mức 4–5 ⇒ 3 ninja thắng được tới mức 5; mức 6+ để dành cho đội.",
+    warn: null,
+  },
+  "coboss.solo_slots": {
+    def: 3, min: 1, max: 5, unit: "ninja",
+    desc: "Huyết Nguyệt: số ninja người Đánh Đơn được mang (đội thường mỗi người 1 ninja).",
+    src: "J431 — mức 3–4 đội tối thiểu 3 người × 1 ninja = 3 ninja ⇒ Đánh Đơn 3 ninja ngang sức đội nhỏ nhất.",
+    warn: null,
+  },
+  "coboss.solo_reward_pct": {
+    def: 60, min: 0, max: 100, unit: "%",
+    desc: "Huyết Nguyệt: quà Đánh Đơn = % này × quà thắng thường (vàng, KC, Hoa Hồng, Chìa bạc — tối thiểu 1 Chìa bạc/Hoa Hồng); KHÔNG Chìa vàng, không thưởng đội/đủ phòng; điểm BXH × cùng %.",
+    src: "J431 — người dùng: quà đánh đơn ít hơn đội ≥2 người nhưng vẫn có Chìa bạc + Hoa Hồng, không quá ít. Đội 2 người = ×1.15 (team_bonus 15% prod) ⇒ đơn 0.6 ≈ một nửa.",
     warn: null,
   },
   "coboss.key_cost": {

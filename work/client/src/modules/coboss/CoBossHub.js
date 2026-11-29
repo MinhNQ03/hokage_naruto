@@ -571,7 +571,7 @@ var CoBossHub = BaseLayer.extend({
 
         // Cột phải: thẻ độ khó 2×2 CỠ GỐC 180×108, LẬT TRANG ngang khi > 4 mức (J371, người dùng 22/11: "bấm qua
         // ngang… không cần nhồi hết vào 1 khung"). ◀ ▶ + chấm trang + vuốt ngang. BẤM THẺ = tạo phòng ở mức đó.
-        this.label('CHỌN ĐỘ KHÓ (bấm thẻ để tạo phòng)', 690, 414, 13, cc.color(255, 214, 160));
+        this.label(this._solo ? 'ĐÁNH ĐƠN — bấm thẻ để đánh một mình' : 'CHỌN ĐỘ KHÓ (bấm thẻ để tạo phòng)', 690, 414, 13, this._solo ? cc.color(150, 236, 160) : cc.color(255, 214, 160));
         var diffs = d.diffs || [];
         var PER = 4, pages = Math.max(1, Math.ceil(diffs.length / PER));
         if (this._diffPage === undefined || this._diffPage === null) {
@@ -599,13 +599,22 @@ var CoBossHub = BaseLayer.extend({
                     }
                     self.label(fixed ? df.boss.map(function (b) { return b.name; }).join(' + ') : ('HP ×' + df.hp_mul + ' · ATK ×' + df.atk_mul), x, y + 8, 11, cc.color(240, 228, 212));
                     var rw = df.reward || {};
+                    // J431: chế độ ĐÁNH ĐƠN ⇒ thẻ hiện ĐÚNG quà đánh đơn (pct%, Chìa bạc ≥1, không Chìa vàng) — người chơi thấy trước khi bấm.
+                    var so = d.solo || {}, soloOk = self._solo && Number(df.id) <= (Number(so.max_diff) || 0);
+                    if (soloOk) {
+                        var kp = (Number(so.pct) || 0) / 100;
+                        rw = { gold: Math.floor((rw.gold || 0) * kp), stone: Math.floor((rw.stone || 0) * kp), key: 0, silver: Math.max(1, Math.floor((rw.silver || 0) * kp)) };
+                    }
                     self.label('Vàng ' + CoBoss.num(rw.gold || 0) + ' · KC ' + CoBoss.num(rw.stone || 0), x, y - 8, 11, cc.color(255, 228, 176));
                     if (rw.key || rw.silver) self.label((rw.key ? 'Chìa khóa ×' + rw.key + ' · ' : '') + 'Chìa bạc ×' + (rw.silver || 0), x, y - 23, 11, cc.color(255, 228, 176));
-                    self.label('Cần ≥' + (Number(df.min_members) || 1) + ' người', x, y - 39, 11, cc.color(255, 206, 150));
+                    if (self._solo) self.label(soloOk ? 'Đánh đơn · ' + (so.slots || 3) + ' ninja' : 'Mức cao — cần lập đội', x, y - 39, 11, soloOk ? cc.color(150, 236, 160) : cc.color(255, 150, 130));
+                    else self.label('Cần ≥' + (Number(df.min_members) || 1) + ' người', x, y - 39, 11, cc.color(255, 206, 150));
+                    if (card && self._solo && !soloOk) card.setOpacity(150);
                     var touch = cc.Sprite.create(res.Touming_png);
                     var btn = new cc.MenuItemSprite(touch, touch, function () {
                         if (self._swipeAt && Date.now() - self._swipeAt < 400) return;   // vừa vuốt lật trang ⇒ không tạo phòng
-                        self.request('CoBossCreate', [df.id, self._open ? 1 : 0]);
+                        if (self._solo && !soloOk) { self._msg = 'Đánh Đơn chỉ mở ở mức 1–' + (Number(so.max_diff) || 0) + ' — mức ' + df.id + ' cần lập đội.'; self.showMsg(); return; }
+                        self.request('CoBossCreate', [df.id, self._open ? 1 : 0, self._solo ? 1 : 0]);   // J431: [mức, công khai, đánh đơn]
                     }, self);
                     if (touch.width) btn.setScale(CW / touch.width, CH / touch.height);
                     var menu = new cc.Menu(btn);
@@ -663,7 +672,16 @@ var CoBossHub = BaseLayer.extend({
         this.label('Trợ giúp: ' + (turns.help || 0) + '/' + helpMax + '  ·  1 trận thưởng = ' + (d.key_cost || 1) + ' chìa',
             448, 86, 10, cc.color(232, 202, 172)).setAnchorPoint(0, 0.5);
         var self = this;
-        this.button(this._open ? 'CÔNG KHAI' : 'RIÊNG', 700, 80, 90, 26, function () { self._open = !self._open; self.render(); }, 'phu');
+        // J431: xoay vòng CÔNG KHAI → RIÊNG → ĐÁNH ĐƠN (khi server mở Đánh Đơn) — đánh đơn chỉ khi CHỦ ĐỘNG chọn.
+        var soloOn = !!(d.solo && Number(d.solo.max_diff) > 0);
+        if (!soloOn) this._solo = false;
+        this.button(this._solo ? 'ĐÁNH ĐƠN' : (this._open ? 'CÔNG KHAI' : 'RIÊNG'), 700, 80, 90, 26, function () {
+            if (self._solo) { self._solo = false; self._open = true; }
+            else if (self._open) self._open = false;
+            else if (soloOn) self._solo = true;
+            else self._open = true;
+            self.render();
+        }, 'phu');
         this.button('GHÉP NHANH', 830, 88, 150, 34, function () { self.request('CoBossQuick', [1]); });
         if (d.lastBattle) {
             this.label('Trận gần nhất: ' + (d.lastBattle.win ? 'THẮNG' : 'CHƯA HẠ') + ' · phá ' + (d.lastBattle.bossHpPct || 0) + '% máu boss',
@@ -833,10 +851,10 @@ var CoBossHub = BaseLayer.extend({
         }
         var bu = room.boss_units, buNames = [];
         for (var bi2 = 0; bu && bi2 < bu.length; bi2++) if (bu[bi2] && bu[bi2].name) buNames.push(bu[bi2].name);
-        this.label('Độ khó mức ' + room.diff + ' · ' + (buNames.length ? buNames.join(' + ') + ' · ' : '') + (room.open ? 'Công khai' : 'Riêng') + ' · ' + room.members.length + '/' + (CoBoss.roomSize(this._info)) + ' người'
+        this.label('Độ khó mức ' + room.diff + ' · ' + (buNames.length ? buNames.join(' + ') + ' · ' : '') + (room.solo ? 'Đánh Đơn' : (room.open ? 'Công khai' : 'Riêng') + ' · ' + room.members.length + '/' + (CoBoss.roomSize(this._info)) + ' người')
             , 512, 368, 15, cc.color(226, 190, 158));
         // Ghế theo room_size (luật server).
-        var seatN = CoBoss.roomSize(this._info);
+        var seatN = room.solo ? 1 : CoBoss.roomSize(this._info);   // J431: đánh đơn 1 ghế
         for (var i = 0; i < seatN; i++) {
             (function (self, room, i) {
                 var x = 512 + (i - (seatN - 1) / 2) * Math.min(200, 880 / seatN), m = room.members[i];
@@ -960,8 +978,13 @@ var CoBossHub = BaseLayer.extend({
             }
             self.request('CoBossInvite', [ch], function () { self._inviteAt = Math.floor(Date.now() / 1000); });
         }
-        this.button(cdLeft > 0 ? 'MỜI BANG (' + cdLeft + 's)' : 'MỜI BANG', 705, 82, 126, 40, function () { inv('guild'); }, 'phu');
-        this.button(cdLeft > 0 ? 'MỜI THẾ GIỚI (' + cdLeft + 's)' : 'MỜI THẾ GIỚI', 855, 82, 150, 40, function () { inv('world'); }, 'phu');
+        if (room.solo) {   // J431: phòng khoá — thay 2 nút mời bằng dòng luật quà đánh đơn
+            var sp = (this._info && this._info.solo) || {};
+            this.label('ĐÁNH ĐƠN · ' + ((room.slots || [])[0] || sp.slots || 3) + ' ninja · quà ' + (sp.pct || 60) + '% · không Chìa vàng', 780, 82, 13, cc.color(150, 236, 160));
+        } else {
+            this.button(cdLeft > 0 ? 'MỜI BANG (' + cdLeft + 's)' : 'MỜI BANG', 705, 82, 126, 40, function () { inv('guild'); }, 'phu');
+            this.button(cdLeft > 0 ? 'MỜI THẾ GIỚI (' + cdLeft + 's)' : 'MỜI THẾ GIỚI', 855, 82, 150, 40, function () { inv('world'); }, 'phu');
+        }
         if (room.autoAt) {
             var wait = Math.max(0, Number(room.autoAt) - Math.floor(Date.now() / 1000));
             this.label('Tự bắt đầu sau ' + wait + 's', 512, 178, 15, cc.color(255, 170, 120));
@@ -1511,6 +1534,7 @@ CoBoss.RULE_TEXT =
     "• Mức 7+: Vĩ thú miễn khống chế (choáng, băng, ngủ, hoá đá, câm, trói, đẩy lùi, kéo); phải dồn sát thương.\n" +
     "• Hết chìa vẫn đánh được kiểu TRỢ GIÚP ({cb_help_daily} lượt/ngày): {cb_help_reward}; cứ {cb_key_help_every} lượt trợ giúp được +1 Chìa sắt. Trợ giúp không có điểm BXH.\n" +
     "• Mỗi người mang {cb_per_member_slots} ninja (tối đa {cb_room_size} người/phòng). Số người tối thiểu: {cb_min_members_list}.\n" +
+    "• ĐÁNH ĐƠN (vắng người): bấm nút CÔNG KHAI/RIÊNG tới ĐÁNH ĐƠN rồi bấm thẻ mức 1–{cb_solo_max_diff}. Một mình mang {cb_solo_slots} ninja, phòng khoá; quà = {cb_solo_reward_pct} quà thắng thường (vẫn có Chìa bạc + Hoa Hồng, KHÔNG Chìa vàng, điểm BXH giảm cùng tỉ lệ). Vẫn tốn Chìa sắt và tính vào trần trận/ngày.\n" +
     "• Độ khó càng cao, phòng càng đông thì quà càng nhiều ⇒ LỢI NHẤT là lập phòng đủ người đánh độ khó cao.\n\n" +
     "★ VÍ DỤ QUÀ 1 TRẬN THẮNG (người góp sát thương trung bình)\n" +
     "• {cb_ex_solo}\n" +

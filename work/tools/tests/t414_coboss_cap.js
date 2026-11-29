@@ -15,13 +15,14 @@ const check = (ok, msg, d) => { console.log((ok ? "PASS  " : "FAIL  ") + msg + (
 const mk = (pid, o) => ({ player: { id: pid }, attr: { team_lv: 50, team_name: "p" + pid }, items: Object.assign({}, o.items), misc: { dayCounts: Object.assign({}, o.dc) }, heroes: {} });
 
 // (1) trần
-check(T("reward_daily_cap") === 15, "1) reward_daily_cap mặc định 15", T("reward_daily_cap"));
+const CAP = T("reward_daily_cap");   // J431: mặc định 25 (trước 15)
+check(CAP === 25, "1) reward_daily_cap mặc định 25 (J431)", CAP);
 const tu = (o) => CB.turnsOfState(mk(1, o));
-check(tu({ dc: { coboss_rwin: 14 }, items: {} }).rewardLeft === 1, "2) 14 trận thắng ⇒ còn 1");
-check(tu({ dc: { coboss_rwin: 15 }, items: {} }).rewardLeft === 0, "3) 15 trận thắng ⇒ hết trần");
-check(tu({ dc: { coboss_reward: 5 }, items: { 10410: 9 } }).rewardLeft === 15, "4) THUA (đã tốn 5 lượt thưởng, 0 thắng) KHÔNG dùng trần");
-check(tu({ dc: { coboss_rwin: 15, coboss_reward: 3 }, items: { 10410: 9 } }).rewardLeft === 0 && tu({ dc: { coboss_rwin: 15, coboss_reward: 3 }, items: { 10410: 9 } }).bag === 9, "5) free + túi đều tính: còn chìa túi mà đủ 15 thắng vẫn hết trần; chìa giữ nguyên");
-const hp = tu({ dc: { coboss_rwin: 15 }, items: {} });
+check(tu({ dc: { coboss_rwin: CAP - 1 }, items: {} }).rewardLeft === 1, "2) CAP-1 trận thắng ⇒ còn 1");
+check(tu({ dc: { coboss_rwin: CAP }, items: {} }).rewardLeft === 0, "3) CAP trận thắng ⇒ hết trần");
+check(tu({ dc: { coboss_reward: 5 }, items: { 10410: 9 } }).rewardLeft === CAP, "4) THUA (đã tốn 5 lượt thưởng, 0 thắng) KHÔNG dùng trần");
+check(tu({ dc: { coboss_rwin: CAP, coboss_reward: 3 }, items: { 10410: 9 } }).rewardLeft === 0 && tu({ dc: { coboss_rwin: CAP, coboss_reward: 3 }, items: { 10410: 9 } }).bag === 9, "5) free + túi đều tính: còn chìa túi mà đủ 15 thắng vẫn hết trần; chìa giữ nguyên");
+const hp = tu({ dc: { coboss_rwin: CAP }, items: {} });
 check(hp.help > 0, "6) hết trần vẫn còn lượt Trợ giúp", hp.help);
 // prepare: đủ 5 thắng + hết Trợ giúp ⇒ từ chối đúng câu; đủ 5 thắng còn Trợ giúp ⇒ KHÔNG bị chặn (vào chế độ trợ giúp)
 const tryP = (pid, dc) => {
@@ -30,9 +31,9 @@ const tryP = (pid, dc) => {
   S.registerOnline(mk(pid + 1, { dc: {}, items: { 10410: 5 } }));
   try { return JSON.stringify(CB._prepare({ sid: 1, code: "ZZ", diff: 1, members: mem, version: 0 }, "t414") || {}); } catch (e) { return "EXC " + e.message; }
 };
-const rCap = tryP(990001, { coboss_rwin: 15, coboss_help: 999 });
-check(/Hôm nay đã đủ 15 trận thắng nhận thưởng — vẫn có thể Trợ giúp/.test(rCap), "7) bắt đầu trận thưởng sau 15 thắng (hết Trợ giúp) ⇒ bị từ chối đúng câu", rCap.slice(0, 160));
-const rHelp = tryP(990011, { coboss_rwin: 15 });
+const rCap = tryP(990001, { coboss_rwin: CAP, coboss_help: 999 });
+check(new RegExp("Hôm nay đã đủ " + CAP + " trận thắng nhận thưởng — vẫn có thể Trợ giúp").test(rCap), "7) bắt đầu trận thưởng sau 15 thắng (hết Trợ giúp) ⇒ bị từ chối đúng câu", rCap.slice(0, 160));
+const rHelp = tryP(990011, { coboss_rwin: CAP });
 check(!/Hôm nay đã đủ/.test(rHelp) && !/Hết chìa/.test(rHelp), "7b) đủ 5 thắng nhưng còn Trợ giúp ⇒ không bị chặn", rHelp.slice(0, 100));
 const rOk = tryP(990021, { coboss_rwin: 4, coboss_reward: 4 });
 check(!/Hôm nay đã đủ/.test(rOk), "7c) mới 4 thắng ⇒ trận thưởng thứ 5 vẫn được", rOk.slice(0, 100));

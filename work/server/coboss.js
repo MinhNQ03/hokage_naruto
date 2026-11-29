@@ -357,6 +357,14 @@ const quotasOf = (n, slots) => {
   return out;
 };
 
+// J431 — ĐÁNH ĐƠN: chủ phòng chọn khi lập phòng (không bao giờ vô tình): phòng KHOÁ (không ai vào/ghép/mời),
+// mức ≤ solo_max_diff, MỘT người mang solo_slots ninja; quà = solo_reward_pct% quà thắng thường, KHÔNG Chìa vàng,
+// không thưởng đội/đủ phòng; điểm BXH cũng × solo_reward_pct%. Cho server ít người online (đánh đêm một mình).
+const soloMax = () => Math.max(0, Math.min(MAX_DIFF, Math.floor(T("solo_max_diff")) || 0));
+const soloSlots = () => Math.max(1, Math.min(5, Math.floor(T("solo_slots")) || 1));
+const roomQuotas = (room) => (room && room.solo ? [soloSlots()] : quotasOf(room ? room.members.length : 0));
+const roomNeed = (room) => (room && room.solo ? 1 : minMembers(room.diff));
+
 function roomByCode(sid, code) { return bag(sid).rooms[String(code)] || null; }
 function roomOf(sid, pid) {
   const b = bag(sid);
@@ -364,10 +372,10 @@ function roomOf(sid, pid) {
   return code ? b.rooms[code] || null : null;
 }
 function snap(room) {
-  const q = quotasOf(room.members.length);
+  const q = roomQuotas(room);
   return {
     code: room.code, version: room.version, diff: room.diff, boss_units: lineupView(room.diff, nowSec()), open: !!room.open, host: room.host,
-    state: room.state, slots: q, min_members: minMembers(room.diff), autoAt: room.autoAt || 0, battleId: room.battleId || 0, nextReadyAt: room.nextReadyAt || 0,
+    state: room.state, slots: q, min_members: roomNeed(room), solo: !!room.solo, autoAt: room.autoAt || 0, battleId: room.battleId || 0, nextReadyAt: room.nextReadyAt || 0,
     members: room.members.map((m, i) => ({
       pid: m.pid, name: m.name, lv: m.lv, ready: !!m.ready, quota: q[i] || 0, watching: !!m.watching, auto_ready: !!m.autoReady,
       online: !!S.onlineState(m.pid), icon: Number(m.icon) || 0,
@@ -511,6 +519,7 @@ function info() {
     room: room ? snap(room) : null,
     invites: invites.map((x) => ({ code: x.code, from: x.from, boss: (roomByCode(sid, x.code) || {}).boss || wk.boss.name, diff: x.diff, expireAt: x.expireAt })),
     lastBattle: lb ? { battleId: lb.id, at: lb.at, diff: lb.diff, win: !!lb.win, bossHpPct: lb.bossHpPct, received: !!(lb.claimed || {})[st.player.id], rewards: (lb.rewards || {})[st.player.id] || [] } : null,
+    solo: { max_diff: soloMax(), slots: soloSlots(), pct: Math.round(soloPct() * 100) },   // J431
     rules: { slots: Math.round(T("slots")), room_size: Math.round(T("room_size")), play_delay_sec: Math.round(T("play_delay_sec")), help_daily: Math.round(T("help_daily")), key_cost: Math.max(1, Math.round(T("key_cost"))) },
   };
 }
@@ -527,6 +536,7 @@ function list(params) {
   for (const code of Object.keys(b.rooms)) {
     const r = b.rooms[code];
     if (!r || (r.state !== "wait" && r.state !== "result")) continue;   // J430: phòng vừa chốt trận vẫn nhận người
+    if (r.solo) continue;                                                 // J431: phòng đánh đơn không hiện ở danh sách
     if (want && Number(r.diff) !== want) continue;
     if (t - (r.touchedAt || 0) > idleSec()) continue;
     rooms.push({
@@ -563,7 +573,10 @@ function create(params) {
   if (gt.fail) return gt;
   const st = gt.st, sid = serverId();
   const diff = Math.floor(Number(p[0]) || 1);
-  const open = p[1] === undefined || p[1] === null ? true : !!Number(p[1]);
+  const solo = !!Number(p[2] || 0);
+  const open = solo ? false : (p[1] === undefined || p[1] === null ? true : !!Number(p[1]));
+  if (solo && !(soloMax() > 0)) return { fail: E.invalidMsg("Chế độ Đánh Đơn đang tắt") };
+  if (solo && diff > soloMax()) return { fail: E.invalidMsg("Đánh Đơn chỉ mở ở mức 1–" + soloMax() + " — mức cao hơn cần lập đội") };
   if (diffList().indexOf(diff) < 0) return { fail: E.invalidMsg("Độ khó không hợp lệ (chỉ 1.." + diffList().length + ")") };
   if (!unlockedOf(st, diff)) return { fail: E.invalidMsg("Độ khó " + diff + " chưa mở — phải thắng độ khó " + (diff - 1) + " trước") };
   const turns = turnsOfState(st);
@@ -572,7 +585,7 @@ function create(params) {
   const old = roomOf(sid, st.player.id);
   if (old) return { fail: E.invalidMsg("Bạn đang ở phòng " + old.code + " — rời phòng trước khi lập phòng mới") };
   const room = {
-    code: newCode(sid), sid, diff, open, host: Number(st.player.id), state: "wait", version: 0,
+    code: newCode(sid), sid, diff, open, solo, host: Number(st.player.id), state: "wait", version: 0,
     members: [], battleId: 0, autoAt: 0, createdAt: nowSec(), touchedAt: nowSec(), lastReq: 0,
     boss: lineupName(diff, nowSec()),   // J371: mức 5/6 có đội boss cố định
   };
@@ -609,6 +622,7 @@ function join(params) {
   }
   if (room.state === "result") wake(room, 0, "join");
   if (room.state !== "wait") return { fail: E.invalidMsg("Phòng đang mô phỏng trận, chờ kết quả rồi hãy vào") };
+  if (room.solo) return { fail: E.invalidMsg("Phòng " + room.code + " đang Đánh Đơn — không vào được") };
   if (room.members.length >= capOf()) return { fail: E.invalidMsg("Phòng đã đủ " + room.members.length + " người") };
   if (!room.open && !room.linkOpen && !invitedTo(sid, room, st.player.id)) {
     console.log("[coboss] J430 từ chối vào phòng đóng pid=" + st.player.id + " phòng " + room.code + " guildLink=" + (room.guildLink || 0));
@@ -634,7 +648,7 @@ function quick(params) {
   const b = bag(sid);
   const cap = capOf();
   const cands = Object.keys(b.rooms).map((k) => b.rooms[k])
-    .filter((r) => r && r.state === "wait" && r.open && r.members.length < cap && (!want || Number(r.diff) === want))
+    .filter((r) => r && r.state === "wait" && r.open && !r.solo && r.members.length < cap && (!want || Number(r.diff) === want))
     .sort((x, y) => y.members.length - x.members.length || Number(x.createdAt) - Number(y.createdAt));
   if (!cands.length) return create([want || 1, 1]);
   return join([cands[0].code]);
@@ -650,7 +664,7 @@ function select(params) {
   wake(room, st.player.id, "select");
   if (room.state !== "wait") return { fail: E.invalidMsg("Phòng đang mô phỏng trận, chờ kết quả") };
   const m = memberOf(room, st.player.id);
-  const q = quotasOf(room.members.length)[room.members.indexOf(m)] || 0;
+  const q = roomQuotas(room)[room.members.indexOf(m)] || 0;
   if (!q) return { fail: E.invalidMsg("Phòng đã hết ô ninja (trần " + Math.max(1, Math.round(T("slots"))) + " ô cho cả phòng) — bớt người rồi chọn lại") };
   const raw = Array.isArray(p[0]) ? p[0] : p;
   const ids = [];
@@ -738,6 +752,7 @@ function setDiff(params) {
   if (room.state !== "wait") return { fail: E.invalidMsg("Phòng đang mô phỏng trận, chờ kết quả") };
   const diff = Math.floor(Number(p[0]) || 0);
   if (diffList().indexOf(diff) < 0) return { fail: E.invalidMsg("Độ khó chỉ nhận 1.." + diffList().length) };
+  if (room.solo && diff > soloMax()) return { fail: E.invalidMsg("Đánh Đơn chỉ mở ở mức 1–" + soloMax() + " — mức cao hơn cần lập đội") };
   if (!unlockedOf(st, diff)) return { fail: E.invalidMsg("Độ khó " + diff + " chưa mở — phải THẮNG độ khó " + (diff - 1) + " trước") };
   if (Number(room.diff) === diff) return { room: snap(room) };
   room.diff = diff;
@@ -802,7 +817,7 @@ function removeMember(room, m, why) {
 }
 // Chủ phòng đổi ⇒ ô của chủ (ô to nhất) đổi người: cắt bớt ninja vượt ô.
 function trimQuotas(room) {
-  const q = quotasOf(room.members.length);
+  const q = roomQuotas(room);
   room.members.forEach((m, i) => {
     if ((m.heroes || []).length > q[i]) {
       m.heroes = m.heroes.slice(0, q[i]);
@@ -828,6 +843,7 @@ function invite(params) {
   if (kind !== "guild" && kind !== "world") return { fail: E.invalidMsg("Kênh mời không hợp lệ (chỉ \"guild\" hoặc \"world\")") };
   const room = roomOf(sid, st.player.id);
   if (!room) return { fail: E.invalidMsg("Bạn chưa ở phòng nào — lập phòng rồi mời") };
+  if (room.solo) return { fail: E.invalidMsg("Phòng Đánh Đơn không mời được — lập phòng đội để mời") };
   wake(room, st.player.id, "invite");
   if (room.state !== "wait" || room.members.length >= capOf()) return { fail: E.invalidMsg("Phòng không còn nhận thêm người") };
   const cd = Math.max(0, Math.round(T("invite_cd_sec")));
@@ -939,7 +955,9 @@ function prepare(room, reqId) {
   // cả `start()` (bấm tay) lẫn `sweep()` (tự bắt đầu) đi qua cùng một cửa (trước J356c chỉ start() chặn).
   if (watchWait(room, t)) return { fail: E.invalidMsg(watchMsg(room, t)) };   // J430
   const diff = Math.floor(Number(room.diff) || 1);
-  const need = minMembers(diff);
+  const need = roomNeed(room);
+  if (room.solo && room.members.length !== 1) return { fail: E.invalidMsg("Phòng Đánh Đơn chỉ 1 người") };
+  if (room.solo && diff > soloMax()) return { fail: E.invalidMsg("Đánh Đơn chỉ mở ở mức 1–" + soloMax()) };
   if (room.members.length < need) return { fail: E.invalidMsg("Độ khó " + Math.floor(Number(diff) || 1) + " cần ít nhất " + need + " người (phòng đang có " + room.members.length + ")") };
   const def = bossTeam(diff, t);
   if (!def.length) return { fail: E.invalidMsg("Chưa dựng được boss tuần này, thử lại sau") };
@@ -986,7 +1004,7 @@ function prepare(room, reqId) {
   const job = {
     id: nextId(sid), sid, code: room.code, diff, at: t, playAt: t + Math.max(1, Math.round(T("play_delay_sec"))),
     room, atk: flat, def, spans, plan, mode: {}, reqId, seed: (t * 7919) % 2147483647, bossHp: def.reduce((x, r) => x + (Number(r.hp) || 0), 0) || 1,   // J356e — TỔNG máu đội boss (2 đơn vị)
-    bossName: lineupName(diff, t), fightData: "", win: false, bossHpPct: 0,
+    bossName: lineupName(diff, t), fightData: "", win: false, bossHpPct: 0, solo: !!room.solo,
   };
   for (const pl of plan) job.mode[pl.m.pid] = pl.mode;
   // J318: ghi trận đang chạy + số trận (seq) để hoàn chìa nếu máy chủ khởi động lại trước khi chốt.
@@ -1044,6 +1062,17 @@ const helpCells = () => [
 // J318 — LUẬT THƯỞNG THUẦN (test được, không đụng DB). Vào: {win, diff, bossHpPct (% máu boss đã mất),
 // rows:[{pid, dmg, mode, winBefore(đã thắng độ khó này), helpNo}]}. Ra: mỗi dòng thêm share/reason/contrib/
 // points/unlock/first_win/bonus + `cells` (quà, số hiệu ActiveItem).
+// J431: quà Đánh Đơn = solo_reward_pct% (vàng/KC/Hoa Hồng/Chìa bạc ≥ 1), bỏ Chìa vàng; điểm BXH × cùng tỉ lệ.
+const soloPct = () => Math.max(0, Math.min(100, T("solo_reward_pct"))) / 100;
+function soloCut(o) {
+  const k = soloPct();
+  o.cells = o.cells.filter((c) => c.item_id !== KEY_ITEM).map((c) => {
+    const keep1 = c.item_id === SILVER_ITEM || c.item_id === ROSE;
+    return Object.assign({}, c, { amount: Math.max(keep1 ? 1 : 0, Math.floor((Number(c.amount) || 0) * k)) });
+  }).filter((c) => c.amount > 0);
+  o.points = Math.round(o.points * k);
+  o.bonus.solo = true;
+}
 function rulesOf(inp) {
   const rows = inp.rows;
   const n = rows.length;
@@ -1097,7 +1126,7 @@ function rulesOf(inp) {
     o.contrib = Math.round(contrib * 100) / 100;
     if (!inp.win) {
       if (lost < Math.max(0, T("reward_min_hp_pct"))) { o.reason = "low_hp"; return; }
-      o.cells = mulCells(baseCells(d, false), Math.max(0, T("loss_pct")) / 100 * lost / 100 * contrib);   // × cống hiến (clamp 0.25–1.5); không đội/MVP/lần đầu/chìa vàng
+      o.cells = mulCells(baseCells(d, false), Math.max(0, T("loss_pct")) / 100 * lost / 100 * contrib * (inp.solo ? soloPct() : 1));   // × cống hiến (clamp 0.25–1.5); không đội/MVP/lần đầu/chìa vàng
       return;
     }
     // J371: THẮNG ⇒ mỗi người nhận quà CỐ ĐỊNH như nhau (k = 1: không × cống hiến, không × MVP); MVP chỉ là huy hiệu.
@@ -1113,6 +1142,7 @@ function rulesOf(inp) {
     o.unlock = true;
     o.points = Math.round(Math.max(0, T("diff_points_" + d)) * contrib);
     o.bonus = { team_pct: teamPct, full_room: fullRoom };
+    if (inp.solo) soloCut(o);
   });
   return out;
 }
@@ -1223,7 +1253,7 @@ function finish(job, res, err) {
   }
   const total = rows.reduce((a, r) => a + r.dmg, 0);
   const outc = rulesOf({
-    win: job.win, diff: job.diff, bossHpPct: job.bossHpPct,
+    win: job.win, diff: job.diff, bossHpPct: job.bossHpPct, solo: !!job.solo,
     rows: rows.map((r) => { const sp = job.spans.find((x) => x.pid === r.pid) || {}; return { pid: r.pid, dmg: r.dmg, mode: r.mode, winBefore: !!(sp.winBefore || {})[job.diff], helpNo: Number(sp.helpNo) || 0 }; }),
   });
   const rewards = {};

@@ -318,6 +318,9 @@ function build() {
     cb_daily_reward: tune["coboss.daily_reward"] + " chìa sắt",
     cb_key_cost: tune["coboss.key_cost"],
     cb_reward_daily_cap: tune["coboss.reward_daily_cap"],   // J414
+    cb_solo_max_diff: tune["coboss.solo_max_diff"],          // J431 Đánh Đơn
+    cb_solo_slots: tune["coboss.solo_slots"],
+    cb_solo_reward_pct: tune["coboss.solo_reward_pct"] + "%",
     cb_key_help_every: tune["coboss.key_help_every"],
     cb_help_daily: tune["coboss.help_daily"],
     cb_help_reward: thousands(tune["coboss.help_reward_gold"]) + " vàng + " + tune["coboss.help_reward_stone"] + " kim cương + " + tune["coboss.help_reward_rose"] + " Hoa Hồng mỗi lượt trợ giúp",
