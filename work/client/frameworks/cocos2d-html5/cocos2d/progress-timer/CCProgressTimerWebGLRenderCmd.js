@@ -54,6 +54,8 @@
         this._bl.y = lx * wt.b + by * wt.d + wt.ty;
         this._tr.x = rx * wt.a + ty * wt.c + wt.tx;
         this._tr.y = rx * wt.b + ty * wt.d + wt.ty;
+        // J435 (web): đỉnh thanh tính theo toạ độ THẾ GIỚI chỉ khi đổi % ⇒ cha di chuyển (cuộn danh sách) thanh máu đứng yên.
+        if (this._vertexData) this._updateProgressData();
     };
 
     proto.rendering = function (ctx) {

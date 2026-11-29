@@ -29,8 +29,10 @@ var WarEmbattleHeroItem = ccui.Layout.extend({
             this.onClickFrame();
         }, this);
 
-        this.setSize(cc.size(itemBg.width, itemBg.height));
-        itemBg.setPosition(itemBg.width/2, itemBg.height/2);
+        // J435 (web): đầu skin tải ảnh bất đồng bộ ⇒ lần đầu nút cỡ 0 ⇒ ô lệch nửa ô. Cỡ ô cố định 100.
+        var cw = itemBg.width >= 1 ? itemBg.width : 100, ch = itemBg.height >= 1 ? itemBg.height : 100;
+        this.setSize(cc.size(cw, ch));
+        itemBg.setPosition(cw / 2, ch / 2);
         this.addChild(itemBg);
 
         var icon_lv = NumUnit.initImage(10, 10, UiRes.team_level, this, 1);

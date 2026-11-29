@@ -450,6 +450,28 @@ cc.eventManager = /** @lends cc.eventManager# */{
         toRemovedListeners.length = 0;
     },
 
+    // J435b: true nếu có TỔ TIÊN (không tính chính node) là khung cắt hình (ccui.Layout/ScrollView clipping,
+    // cc.ScrollView clippingToBounds) mà điểm chạm nằm ngoài khung đó. ccui.Widget tự kiểm việc này; listener tự viết thì không.
+    _clippedOut: function (node, touch) {
+        if (!node || !touch) return false;
+        try {
+            var pt = touch.getLocation();
+            for (var n = node.getParent ? node.getParent() : null; n; n = n.getParent()) {
+                var clip = false;
+                if (n._clippingEnabled === true && typeof ccui !== "undefined" && ccui.Layout && n instanceof ccui.Layout) clip = true;
+                else if (n._clippingToBounds === true && cc.ScrollView && n instanceof cc.ScrollView) {
+                    var vr = n._getViewRect ? n._getViewRect() : null;
+                    if (vr && !cc.rectContainsPoint(vr, pt)) return true;
+                    continue;
+                }
+                if (!clip) continue;
+                var p = n.convertToNodeSpace(pt), sz = n.getContentSize();
+                if (p.x < 0 || p.y < 0 || p.x > sz.width || p.y > sz.height) return true;
+            }
+        } catch (e) { return false; }
+        return false;
+    },
+
     _onTouchEventCallback: function(listener, argsObj){
         // Skip if the listener was removed.
         if (!listener._isRegistered)
@@ -462,7 +484,9 @@ cc.eventManager = /** @lends cc.eventManager# */{
         var getCode = event.getEventCode(), eventCode = cc.EventTouch.EventCode;
         if (getCode === eventCode.BEGAN) {
             if (listener.onTouchBegan) {
-                isClaimed = listener.onTouchBegan(selTouch, event);
+                // J435b (web): node nằm trong khung cuộn có cắt hình mà điểm chạm ở NGOÀI khung ⇒ node đang bị khuất
+                // (dòng chat đã cuộn đi nằm đè nút Gửi ⇒ trước đây bấm Gửi lại vào phòng Huyết Nguyệt). Không cho nhận.
+                isClaimed = cc.eventManager._clippedOut(listener._node, selTouch) ? false : listener.onTouchBegan(selTouch, event);
                 if (isClaimed && listener._registered)
                     listener._claimedTouches.push(selTouch);
             }
@@ -490,7 +514,9 @@ cc.eventManager = /** @lends cc.eventManager# */{
             return true;
         }
 
-        if (isClaimed && listener._registered && listener.swallowTouches) {
+        // J435 (web): nút đóng màn trong onTouchBegan ⇒ listener vừa bị gỡ (_registered=false) ⇒ trước đây KHÔNG nuốt
+        // chạm, cú chạm lọt xuống nút phía dưới (X Huyết Nguyệt mở BXH ở làng). Đã nhận (claimed) thì nuốt luôn.
+        if (isClaimed && listener.swallowTouches) {
             if (argsObj.needsMutableSet)
                 argsObj.touches.splice(selTouch, 1);
             return true;

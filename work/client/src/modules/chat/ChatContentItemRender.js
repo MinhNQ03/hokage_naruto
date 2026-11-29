@@ -118,7 +118,9 @@ var ChatContentItemRender = ccui.Layout.extend({
                     return false;
                 },
 
-                onTouchEnded : function() {
+                onTouchEnded : function(touch) {
+                    // J435b: kéo cuộn khung chat ≠ bấm (lệch > 15 px ⇒ bỏ)
+                    if (touch && cc.pDistance(touch.getStartLocation(), touch.getLocation()) > 15) return;
                     _this.showFightArray();
                 }
             });
@@ -146,9 +148,11 @@ var ChatContentItemRender = ccui.Layout.extend({
                 begun = cc.rectContainsPoint(cc.rect(-_this.width/2 + 100, -_this.height/2, _this.width - 100, _this.height), p);
                 return begun;
             },
-            onTouchEnded : function() {
+            onTouchEnded : function(touch) {
                 if (!begun) return;
                 begun = false;
+                // J435b: kéo cuộn khung chat ≠ bấm (lệch > 15 px ⇒ bỏ)
+                if (touch && cc.pDistance(touch.getStartLocation(), touch.getLocation()) > 15) return;
                 try { CoBoss.joinByCode(code); } catch (e) { NumUnit.prompts("Không vào được phòng Huyết Nguyệt"); }
             }
         }), this);
