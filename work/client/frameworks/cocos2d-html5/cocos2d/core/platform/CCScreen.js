@@ -129,7 +129,11 @@ cc.screen = /** @lends cc.screen# */{
             document.addEventListener(eventName, onFullScreenChange, false);
         }
 
-        return element[this._fn.requestFullscreen]();
+        // J440: autoFullScreen gọi ngay lúc tải (chưa có cú chạm) ⇒ Chrome di động từ chối "Permissions check failed"
+        // thành unhandled rejection; lần chạm đầu tự gọi lại nên chỉ cần nuốt lỗi lần đầu.
+        var r = element[this._fn.requestFullscreen]();
+        if (r && typeof r.catch === "function") r.catch(function () {});
+        return r;
     },
     
     /**

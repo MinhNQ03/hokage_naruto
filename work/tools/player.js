@@ -29,7 +29,7 @@ outP.on("data", (c) => {
     const raw = buf.slice(0, i).toString("utf8"); buf = buf.slice(i + 1);
     let o; try { o = JSON.parse(raw); } catch (e) { continue; }
     if (o.id && pending.has(o.id)) { pending.get(o.id)(o); pending.delete(o.id); continue; }
-    if (o.method === "Runtime.exceptionThrown") events.push("EXCEPTION " + ((o.params.exceptionDetails.exception || {}).description || o.params.exceptionDetails.text));
+    if (o.method === "Runtime.exceptionThrown") { const d = o.params.exceptionDetails, st = (d.stackTrace && d.stackTrace.callFrames || []).slice(0, 3).map((f) => (f.functionName || "?") + "@" + f.url + ":" + f.lineNumber).join(" < "); events.push("EXCEPTION " + ((d.exception || {}).description || d.text) + " [" + (d.url || "") + ":" + d.lineNumber + (st ? " | " + st : "") + "]"); }
     else if (o.method === "Runtime.consoleAPICalled" && o.params.type === "error") events.push("CONSOLE.ERROR " + (o.params.args || []).map((a) => a.value ?? a.description ?? "").join(" "));
     else if (o.method === "Network.responseReceived" && o.params.response.status >= 400 && !/favicon/.test(o.params.response.url)) events.push("HTTP " + o.params.response.status + " " + o.params.response.url);
   }
