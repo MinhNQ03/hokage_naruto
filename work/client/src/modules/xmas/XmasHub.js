@@ -1031,11 +1031,21 @@ var XmasHub = BaseLayer.extend({
     renderGift: function () {
         var i = this._info, self = this;
         var first = i.packs.length && i.packs[0].first_double;
-        if (first) this.pulse(this.label('★ GÓI ĐẦU TIÊN: ×2 CHOCOLATE (tặng tối đa +' + (i.packs[0].first_cap || 0) + ') ★', 606, 466, 19, cc.color(255, 214, 100), null, 600), 1.04);
-        else this.label('GÓI LỄ HỘI', 606, 466, 19, cc.color(255, 236, 190), null, 600);
-        for (var n = 0; n < i.packs.length; n++) {
-            (function (pk, idx) {
-                var x = 306 + idx * 200, y = 330;
+        // Khung vừa 4 thẻ (x 306..906, mép khung ~1010); J425 thêm gói thứ 5 (Vé Cây Thông 3310) từng tràn ra x=1106 ngoài màn ⇒ chia trang, giữ cỡ gốc.
+        var PER = 4, pages = Math.max(1, Math.ceil(i.packs.length / PER));
+        var tx = pages > 1 ? 520 : 606, tw = pages > 1 ? 440 : 600;   // chừa chỗ bộ chuyển trang bên phải tiêu đề
+        if (first) this.pulse(this.label('★ GÓI ĐẦU TIÊN: ×2 CHOCOLATE (tặng tối đa +' + (i.packs[0].first_cap || 0) + ') ★', tx, 466, 19, cc.color(255, 214, 100), null, tw), 1.04);
+        else this.label('GÓI LỄ HỘI', tx, 466, 19, cc.color(255, 236, 190), null, tw);
+        this._packPage = Math.max(0, Math.min(pages - 1, this._packPage || 0));
+        var pg = this._packPage, shown = i.packs.slice(pg * PER, pg * PER + PER);
+        if (pages > 1) {
+            this.label((pg + 1) + '/' + pages, 906, 466, 15, cc.color(220, 235, 255), null, 80);
+            this.button('<', 846, 466, 56, 34, function () { this._packPage = (pg + pages - 1) % pages; this.render(); }, 'gray');
+            this.button('>', 966, 466, 56, 34, function () { this._packPage = (pg + 1) % pages; this.render(); }, 'gray');
+        }
+        for (var n = 0; n < shown.length; n++) {
+            (function (pk, idx, k) {
+                var x = 606 + (k - (shown.length - 1) / 2) * 200, y = 330;
                 if (!self.pic('pack_' + ['green', 'red', 'blue', 'gold'][idx % 4] + '.png', x, y, 186, 220, 2)) self.panel(x, y, 186, 220, 2);
                 self.label(pk.name, x, y + 91, 16, cc.color(255, 244, 220), null, 168);
                 if (pk.tag) self.label(pk.tag, x, y + 68, 13, cc.color(255, 196, 120), null, 160);
@@ -1049,7 +1059,7 @@ var XmasHub = BaseLayer.extend({
                 var left = pk.per === 'day' ? (pk.left > 0 ? 'Hôm nay còn ' + pk.left : 'Mai mua lại') : ('Còn ' + pk.left + '/' + pk.limit);
                 self.label(left, x, y - 82, 13, cc.color(190, 214, 250), null, 170);
                 self.button((pk.usd % 1 ? pk.usd.toFixed(2) : String(pk.usd)) + '$', x, y - 110, 140, 40, function () { this.buyPack(pk); }, pk.on_sale ? 'gold' : 'gray');
-            })(i.packs[n], n);
+            })(shown[n], pg * PER + n, n);
         }
         // Tích Nạp Lễ Hội
         var rc = i.recharge, tiers = rc.tiers, maxU = tiers.length ? tiers[tiers.length - 1].usd : 1;
