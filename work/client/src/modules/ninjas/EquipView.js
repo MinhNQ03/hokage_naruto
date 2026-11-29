@@ -213,15 +213,20 @@ var EquipView = BaseLayer.extend ({
             if(num_my < this._equip.config.forge_amount)
                 txt_my.color = cc.color.RED;
 
-            NumUnit.initLabel(comingBg.width/2 - 50, 115, comingBg, 22, LANSTR.EquipView_hechenghuafei, gameColor.orange);
-            var cost_gold = NumUnit.initLabel(comingBg.width/2 + 50, 115, comingBg, 22, forge_item.item_com_coin, gameColor.orange);
-            var cost_img = NumUnit.initImage(cost_gold.x + cost_gold.getContentSize().width/2 + 5, cost_gold.y, UiRes.icon_gold, comingBg, 0,0);
+            // J441: nhãn + số tách 2 label cố định ±50px ⇒ chữ việt dài đè số ("Phí hợp thành500000"). Gộp 1 dòng giữa.
+            var cost_gold = NumUnit.initLabel(comingBg.width/2 - 14, 115, comingBg, 22, String(LANSTR.EquipView_hechenghuafei || "").replace(/[:：\s]+$/, "") + ": " +
+                String(forge_item.item_com_coin || 0).replace(/\B(?=(\d{3})+(?!\d))/g, "."), gameColor.orange);
+            var cost_img = NumUnit.initImage(cost_gold.x + cost_gold.getContentSize().width/2 + 18, cost_gold.y, UiRes.icon_gold, comingBg, 0,0);
             cost_img.scaleX = cost_img.scaleY = 0.5;
 
             // 合成按钮
             var compound_btn = NumUnit.initButtonUI(UiRes.button_big_up, UiRes.button_big_down, function() {
                if(num_my >= this._equip.config.forge_amount) {
+                 var self = this;
+                 QtyPicker.compound({ chipId: forge_item.id, per: this._equip.config.forge_amount, coin: forge_item.item_com_coin,
+                     name: this._equip.config.name, send: function(k) {
                    // 碎片合成
+                   EventDispatcher.shared().removeListenerByDelgate(self, SVRCMD.UseItem);
                    EventDispatcher.shared().addListener(SVRCMD.UseItem,function(cmd,data) {
                        EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.UseItem);
                        Loading.remove();
@@ -233,10 +238,12 @@ var EquipView = BaseLayer.extend ({
                        // 合成成功，改变信息
                        NumUnit.prompts(LANSTR.EquipView_hechengsuccess);
                        EventDispatcher.shared().dispatchEvent(EventConst.updateEquip);
-                   }, this);
+
+                   }, self);
 
                    Loading.add();
-                   Netty.shared().sendPackage(SVRCMD.UseItem, [forge_item.id, 0,0]);
+                   Netty.shared().sendPackage(SVRCMD.UseItem, [forge_item.id, 0, k]);
+                 } });
                } else {
                    NumUnit.prompts(LANSTR.EquipView_nothecheng);
                }

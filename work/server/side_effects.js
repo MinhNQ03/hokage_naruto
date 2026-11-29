@@ -17,6 +17,8 @@
 // diem_danh.md; config: ConfigData.daily_task, arena_rank_box, global_var.
 // #142: đồng hồ server là giờ VN (VPS chạy UTC) — pin TZ trước mọi phép đọc giờ.
 require("./vn_time");
+// J441: Huấn luyện ×N (CompleteSchoolWithoutFight tham số 2) tính N lượt cho sự kiện/nhiệm vụ ngày (client cũ ⇒ 1).
+const SCHOOL_TIMES = (p) => Math.max(1, Math.min(50, Math.floor(Number((p || [])[1]) || 1)));
 const S = require("./state");
 const TUNE = require("./tunables");
 const ACTIVITY = require("./activity_store");
@@ -120,7 +122,7 @@ const TABLE = [
   // gặp ở tầng cao) không được tính — cùng loại lỗi "làm đúng hành động mà bộ đếm đứng im".
   { cmd: "AfterNoEndTowerFight", key: "AfterNoEndTowerFight", daily: { 20: 1 }, why: "khiêu chiến một lượt Tháp vô tận (thắng hay thua)", src: "nhiem_vu_ngay.md type 20; daily_task type 20 intro \"Khiêu chiến Tháp vô tận 1 lần mỗi ngày\"" },
   { cmd: "AfterSchoolFight", key: "AfterSchoolFight", win: true, activity: { 21: 1 }, extraDaily: { school: 1 }, why: "xong một khoá Học viện (đánh)", src: "hoat_dong.md types 21; nhiệm vụ ngày Battle Pass \"Thí luyện Học viện\" (battle_pass.md)" },
-  { cmd: "CompleteSchoolWithoutFight", key: "CompleteSchoolWithoutFight", activity: { 21: 1 }, extraDaily: { school: 1 }, why: "xong một khoá Học viện (không đánh)", src: "hoat_dong.md types 21; nhiệm vụ ngày Battle Pass \"Thí luyện Học viện\" (battle_pass.md)" },
+  { cmd: "CompleteSchoolWithoutFight", key: "CompleteSchoolWithoutFight", activity: { 21: SCHOOL_TIMES }, extraDaily: { school: SCHOOL_TIMES }, why: "xong một khoá Học viện (không đánh)", src: "hoat_dong.md types 21; nhiệm vụ ngày Battle Pass \"Thí luyện Học viện\" (battle_pass.md)" },
   { cmd: "SchoolSweep", key: "SchoolSweep", activity: { 21: 1 }, extraDaily: { school: 1 }, why: "xong một khoá Học viện (càn quét)", src: "hoat_dong.md types 21; nhiệm vụ ngày Battle Pass \"Thí luyện Học viện\" (battle_pass.md)" },
 
   // --- ải / chế độ theo ải: task_type theo độ khó ---
@@ -287,7 +289,7 @@ function resolve(ctx = {}) {
     if (row.win && !win) continue;
     if (row.daily) for (const [t, n] of Object.entries(row.daily)) add(bumped.daily, t, typeof n === "function" ? n(params) : n);
     // Bộ đếm ngày KHÔNG phải task_type (Thí luyện Học viện — `school`), xem chú thích cuối TABLE.
-    if (row.extraDaily) for (const [t, n] of Object.entries(row.extraDaily)) add(bumped.extra, t, n);
+    if (row.extraDaily) for (const [t, n] of Object.entries(row.extraDaily)) add(bumped.extra, t, typeof n === "function" ? n(params) : n);
     if (row.activity) {
       for (const [t, n] of Object.entries(row.activity)) add(bumped.activity, t, typeof n === "function" ? n(params) : n);
     }

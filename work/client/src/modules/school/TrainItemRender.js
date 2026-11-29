@@ -46,13 +46,15 @@ var TrainItemRender = ccui.Layout.extend({
 
         // 开始训练
         var start_btn = NumUnit.initButtonUI(UiRes.button_middle_up, UiRes.button_middle_down, this.toStart, this);
-        start_btn.setPosition(0, this._bg.y - this._bg.height/2 + 110);
+        // J441: dời nút lên 20px để chèn hàng Huấn luyện ×10 / ×50 giữa "Huấn luyện" và "Tăng cấp ngay".
+        start_btn.setPosition(0, this._bg.y - this._bg.height/2 + 130);
         this.addChild(start_btn);
         NumUnit.initLabelWithStrParser(start_btn.width/2, start_btn.height/2, start_btn, LANSTR.SchoolView_kaishixunlian, null,null,null, 0,0,0.5,0.5, gameColor.btn_yellow, 3);
 
         // 立刻完成
         this._finish_btn = NumUnit.initButtonUI(UiRes.button_middle_up, UiRes.button_middle_down, this.onFinish, this);
-        this._finish_btn.setPosition(start_btn.x, start_btn.y - 70);
+        this._finish_btn.setPosition(start_btn.x, start_btn.y - 100);
+        this.initBatchRow(start_btn.y - 50);
         this.addChild(this._finish_btn);
         this._finishTxt = NumUnit.initLabelWithStrParser(this._finish_btn.width/2 - 30, this._finish_btn.height/2, this._finish_btn, LANSTR.SchoolView_likewancheng, null,null,null, 0,0,0.5,0.5, gameColor.btn_yellow, 3);
         this._finish_img = NumUnit.initImage(this._finish_btn.width - 30, this._finishTxt.y, UiRes.icon_money, this._finish_btn);
@@ -82,8 +84,8 @@ var TrainItemRender = ccui.Layout.extend({
         this._chapterData = Config.chapter[this._data.chapter_id];
 
         // 半身像
-        var bodyImg = NumUnit.initImage(0, 80, "#body_" + this._data.icon + ".png", this);
-        bodyImg.setScale(0.4);
+        var bodyImg = NumUnit.initImage(0, 92, "#body_" + this._data.icon + ".png", this);
+        bodyImg.setScale(0.37);
 
         // 判断是否有倒计时
         if(this._obj.school_expire_time > 0){
@@ -132,6 +134,82 @@ var TrainItemRender = ccui.Layout.extend({
             if(this._obj.index == this._course_arr[j].index)
                 this._cur_course = j+1;
         }
+        this.refreshBatchRow();
+    },
+
+    // J441 — HUẤN LUYỆN NHANH ×10 / ×50 trên MỌI thẻ: một lệnh CompleteSchoolWithoutFight [ô, N] (server trọn gói,
+    // quà gộp). Khoá cần đánh mà VIP < SCHOOL_NOT_FIGHT_VIP_LV ⇒ nút xám + báo cần VIP (đúng luật "bỏ qua trận").
+    initBatchRow : function (y) {
+        var self = this;
+        this._batchBtns = [];
+        var mk = function (x, n) {
+            var b = new cc.MenuItemImage(UiRes.button_small_blue_up, UiRes.button_small_blue_down, function () { self.batchTrain(n); }, self);
+            var sc = Math.min(96 / b.width, 44 / b.height);
+            b.setScale(sc);
+            b.setPosition(x, y);
+            var lb = NumUnit.initLabel(b.width / 2, b.height / 2 + 1, b, 24, "×" + n, cc.color(255, 236, 140));
+            lb.setScale(1 / sc);
+            if (lb.enableStroke) lb.enableStroke(cc.color(40, 24, 0), 2);
+            b._lbl = lb;
+            self._batchBtns.push(b);
+            return b;
+        };
+        var menu = new cc.Menu(mk(-52, 10), mk(52, 50));
+        menu.setPosition(0, 0);
+        this.addChild(menu, 2);
+        this._batchMenu = menu;
+    },
+
+    batchAllowed : function () {
+        return this._data && (this._data.need_fight == 0 || gamePlayer.vip_lv >= ConfigGlobalVar.SCHOOL_NOT_FIGHT_VIP_LV);
+    },
+
+    refreshBatchRow : function () {
+        if (!this._batchBtns) return;
+        var ok = this.batchAllowed();
+        for (var i = 0; i < this._batchBtns.length; i++)
+            this._batchBtns[i].setColor(ok ? cc.color.WHITE : cc.color(120, 120, 120));
+    },
+
+    batchTrain : function (n) {
+        var self = this, target = cc.director.getRunningScene();
+        if (!this._data) return;
+        if (!this.batchAllowed()) {
+            NumUnit.prompts("Cần VIP " + ConfigGlobalVar.SCHOOL_NOT_FIGHT_VIP_LV + " để huấn luyện nhanh khóa học cần chiến đấu");
+            return;
+        }
+        var cost = Number(this._data.training_cost) || 0;
+        var stoneCost = this._data.cost_type == 2;
+        var have = stoneCost ? gamePlayer.stone : gamePlayer.gold;
+        var can = cost > 0 ? Math.min(n, Math.floor(have / cost)) : n;
+        if (can < 1) {
+            NumUnit.confirm(stoneCost ? LANSTR.FightGoView_zuanshibuzushifoubuy : LANSTR.TrainItemRender_jinbibuzubuy, function () {
+                target.addChild(stoneCost ? new ShopStone() : new ShopGold());
+            });
+            return;
+        }
+        var unit = stoneCost ? " KC" : " vàng";
+        var dots = function (v) { return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, "."); };
+        // Dòng ngắn: hộp Confirm ngắt theo ký tự nên tên khoá đứng riêng một dòng.
+        var msg = (can < n ? ("Chỉ đủ" + unit + " cho " + can + " lượt\n") : "") +
+            "Huấn luyện ×" + can + "\n" + this._data.name + "\nTốn " + dots(cost * can) + unit;
+        if (this._cur_course <= (this._course_arr.length - 2)) msg += "\n" + LANSTR.TrainItemRender_kechengxiaoshi;
+        var cf = NumUnit.confirm(msg, function () { self.sendBatch(can); });
+        if (cf) cf.setLocalZOrder(NumUnit.topZ(200));      // trên màn Học Viện dù màn mở ở z nào (J383)
+    },
+
+    sendBatch : function (n) {
+        var target = cc.director.getRunningScene(), index = this._obj.index;
+        EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.CompleteSchoolWithoutFight);
+        EventDispatcher.shared().addListener(SVRCMD.CompleteSchoolWithoutFight, function(cmd, data) {
+            EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.CompleteSchoolWithoutFight);
+            Loading.remove();
+            if (pkgReader.getPkgError(data)) return;
+            var d = data.data || {};
+            target.addChild(new SchoolRewardView(d, index, 1, Number(d.batch) || n), NumUnit.topZ(1));
+        }, this);
+        Loading.add();
+        Netty.shared().sendPackage(SVRCMD.CompleteSchoolWithoutFight, [index, n]);
     },
 
     onCountdown : function () {

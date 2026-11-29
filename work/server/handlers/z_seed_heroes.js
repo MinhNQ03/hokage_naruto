@@ -54,12 +54,14 @@ function useItem(params = []) {
     const chips = Number(eq.forge_amount) || 0;
     const gold = Number(cfg.item_com_coin) || 0;
     if (!chips) return E.itemMissing("Mảnh này");
-    if ((S.items[id] || 0) < chips) return E.noItem("mảnh để ghép", chips);
-    if ((S.attr.gold || 0) < gold) return E.gold(gold);
-    S.addItem(id, -chips);
-    if (gold) S.attr.gold -= gold;
-    S.addEquip(cfg.merge_id, 1);
-    return { items: [{ type: 2, item_id: cfg.merge_id, amount: 1 }], use_item_id: id, item: { item_id: id, amount: S.items[id] } };
+    // J441: Hợp thành nhanh gửi count = số món (QtyPicker.compound); client cũ gửi 0 ⇒ 1. Trọn gói, không ghép dở.
+    const k = Math.max(1, Math.min(999, Math.floor(Number(params[2]) || 1)));
+    if ((S.items[id] || 0) < chips * k) return E.noItem("mảnh để ghép", chips * k);
+    if ((S.attr.gold || 0) < gold * k) return E.gold(gold * k);
+    S.addItem(id, -chips * k);
+    if (gold) S.attr.gold -= gold * k;
+    S.addEquip(cfg.merge_id, k);
+    return { items: [{ type: 2, item_id: cfg.merge_id, amount: k }], use_item_id: id, item: { item_id: id, amount: S.items[id] } };
   }
   // item_type 9 (Quyển tặng sách) / 12 (Rương nhẫn cụ): dùng là phải RA ĐỒ. item.function ghi rõ món
   // được tặng (vd "Dùng tặng Thiên Đường (10 quyển) 1 lần."), type 12 lấy box id ở cột `add_exp`

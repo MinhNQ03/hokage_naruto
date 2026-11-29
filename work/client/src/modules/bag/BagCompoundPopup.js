@@ -50,15 +50,20 @@ var BagCompoundPopupLayer = BaseLayer.extend({
         if(num_my < this._equip.forge_amount)
             txt_my.color = cc.color.RED;
 
-        NumUnit.initLabel(comingBg.width/2 - 50, 115, comingBg, 22, LANSTR.BagCompoundPopupLayer_cost, gameColor.orange);
-        var cost_gold = NumUnit.initLabel(comingBg.width/2 + 50, 115, comingBg, 22, this._obj.config.item_com_coin, gameColor.orange);
-        var cost_img = NumUnit.initImage(cost_gold.x + cost_gold.getContentSize().width/2 + 5, cost_gold.y, UiRes.icon_gold, comingBg, 0,0);
+        // J441: nhãn + số tách 2 label cố định ±50px ⇒ chữ việt dài đè số ("Phí hợp thành500000"). Gộp 1 dòng giữa.
+        var cost_gold = NumUnit.initLabel(comingBg.width/2 - 14, 115, comingBg, 22, String(LANSTR.BagCompoundPopupLayer_cost || "").replace(/[:：\s]+$/, "") + ": " +
+            String(this._obj.config.item_com_coin || 0).replace(/\B(?=(\d{3})+(?!\d))/g, "."), gameColor.orange);
+        var cost_img = NumUnit.initImage(cost_gold.x + cost_gold.getContentSize().width/2 + 18, cost_gold.y, UiRes.icon_gold, comingBg, 0,0);
         cost_img.scaleX = cost_img.scaleY = 0.5;
 
         // 合成按钮
         var compound_btn = NumUnit.initButtonUI(UiRes.button_big_up, UiRes.button_big_down, function() {
             if(num_my >= this._equip.forge_amount) {
+              var self = this;
+              QtyPicker.compound({ chipId: this._obj.id, per: this._equip.forge_amount, coin: this._obj.config.item_com_coin,
+                  name: this._equip.name, send: function(k) {
                 // 碎片合成
+                EventDispatcher.shared().removeListenerByDelgate(self, SVRCMD.UseItem);
                 EventDispatcher.shared().addListener(SVRCMD.UseItem,function(cmd,data) {
                     EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.UseItem);
                     Loading.remove();
@@ -71,10 +76,11 @@ var BagCompoundPopupLayer = BaseLayer.extend({
                     txt_my.setString(num_my);
                     if(num_my < this._equip.forge_amount)
                         txt_my.color = cc.color.RED;
-                }, this);
+                }, self);
 
                 Loading.add();
-                Netty.shared().sendPackage(SVRCMD.UseItem, [this._obj.id, 0,0]);
+                Netty.shared().sendPackage(SVRCMD.UseItem, [self._obj.id, 0, k]);
+              } });
             } else {
                 NumUnit.prompts(LANSTR.BagCompoundPopupLayer_notcompound);
             }

@@ -117,7 +117,20 @@ function completeSchool(index) {
   return { playerSchool: Object.assign({}, schoolSync()), items: grantAll(items) };
 }
 
-function chargeSchool(index, useStone) {
+const SCHOOL_BATCH_MAX = 50;
+const SCHOOL_SKIP_VIP = Number(((require("../../decoded/res_vn/res/ConfigData.json").global_var || []).find((r) => r.k === "SCHOOL_NOT_FIGHT_VIP_LV") || {}).v_string) || 3;
+const schoolBatchN = (v) => Math.max(1, Math.min(SCHOOL_BATCH_MAX, Math.floor(Number(v) || 1)));
+// Gộp quà nhiều lượt theo (type, item_id) — 50 lượt × 2 món ⇒ ≤ 7 ô.
+function mergeDrops(list) {
+  const out = [], at = {};
+  for (const r of list || []) {
+    const k = r.type + ":" + r.item_id;
+    if (at[k] === undefined) { at[k] = out.length; out.push(Object.assign({}, r)); } else out[at[k]].amount += Number(r.amount) || 0;
+  }
+  return out;
+}
+function chargeSchool(index, useStone, times) {
+  const k = Math.max(1, Number(times) || 1);
   const cfg = schoolById[schoolSync()["school_" + index]];
   const p = player();
   if (!cfg) return null;
@@ -126,7 +139,7 @@ function chargeSchool(index, useStone) {
   // lệnh đó là hoàn thành khoá MIỄN PHÍ kèm 2 món rơi (#56).
   if (useStone && !(Number(cfg.quick_complete_stone) > 0)) return E.invalidMsg("Khóa học này không hoàn thành nhanh được");
   const field = useStone ? "stone" : (global.__currency && global.__currency[cfg.cost_type]) || "gold";
-  const cost = useStone ? (cfg.quick_complete_stone || 0) : (cfg.training_cost || 0);
+  const cost = (useStone ? (cfg.quick_complete_stone || 0) : (cfg.training_cost || 0)) * k;
   // "Không đủ tiền" hid which currency the course costs (T3q5): pay with diamonds for a fast finish,
   // with the course's own currency otherwise.
   if ((p[field] || 0) < cost) return (field === "gold" ? E.gold(cost) : field === "sp" ? E.sp(cost) : E.money(useStone ? 2 : cfg.cost_type, cost));
@@ -914,10 +927,21 @@ function searchTargetRaw(seq) {
 module.exports = {
   // School
   PlayerSchoolInfo: () => ({ playerSchool: Object.assign({}, schoolSync()) }),
+  // J441: tham số 2 = số lượt (Huấn luyện ×10/×50 — TrainItemRender.batchTrain). Client cũ không gửi ⇒ 1 lượt.
+  // Trọn gói: đủ tiền cho N lượt mới chạy, không chạy dở; quà gộp theo món (SchoolRewardView hiện 1 hàng).
   CompleteSchoolWithoutFight: (params = []) => {
     const index = Number(params[0]) || 1;
-    const err = chargeSchool(index, false);
-    return err || completeSchool(index);
+    const n = schoolBatchN(params[1]);
+    if (n === 1) { const err = chargeSchool(index, false); return err || completeSchool(index); }
+    const cfg = schoolById[schoolSync()["school_" + index]];
+    if (!cfg) return E.itemMissing("Khóa học");
+    if (!(Number(cfg.need_fight) === 0 || (Number(S.attr && S.attr.vip_lv) || 0) >= SCHOOL_SKIP_VIP)) return E.invalidMsg("Cần VIP " + SCHOOL_SKIP_VIP + " để huấn luyện nhanh khóa học cần chiến đấu");
+    const err = chargeSchool(index, false, n);
+    if (err) return err;
+    let last = null; const all = [];
+    for (let i = 0; i < n; i += 1) { last = completeSchool(index); if (last && last.items) all.push(...last.items); }
+    console.log("[school] x" + n + " pid=" + S.currentPlayerId() + " ô=" + index + " khoá=" + cfg.id);
+    return { playerSchool: last.playerSchool, items: mergeDrops(all), batch: n };
   },
   SchoolSweep: (params = []) => {
     const index = Number(params[0]) || 1;

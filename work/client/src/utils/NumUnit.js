@@ -1958,6 +1958,31 @@ QtyPicker.open = function(opts) {
     return layer;
 };
 
+// J441 — Hợp thành nhanh mảnh nhẫn thuật (EquipView + BagCompoundPopup, cùng lệnh UseItem [mảnh, 0, số món]).
+// Đủ ≥ 2 món ⇒ thanh kéo chọn số món (mặc định tối đa); đủ đúng 1 ⇒ ghép luôn như cũ (không thêm bước).
+// opts: {chipId, per (mảnh/món), coin (vàng/món), name, send: function(k)}
+QtyPicker.compound = function(opts) {
+    var have = gamePlayer.findItemNum(opts.chipId) || 0;
+    var per = Math.max(1, Number(opts.per) || 1), coin = Number(opts.coin) || 0;
+    var max = Math.floor(have / per);
+    if (coin > 0) max = Math.min(max, Math.floor((Number(gamePlayer.gold) || 0) / coin));
+    max = Math.min(max, 999);
+    if (max <= 1) { opts.send(1); return null; }
+    return QtyPicker.open({
+        title: "Hợp thành nhanh",
+        min: 1,
+        max: max,
+        value: max,
+        format: function(k) { return "×" + k; },
+        preview: function(k) {
+            return (opts.name || "") + " ×" + k + "\nTốn " + (per * k) + " mảnh (có " + have + ")" +
+                (coin ? (", " + NumUnit.getNumberStr(coin * k) + " vàng") : "");
+        },
+        confirmText: "Hợp thành",
+        onConfirm: function(k) { opts.send(k); }
+    });
+};
+
 /**
  * J316 — Cắt tỉa dòng ngoài khung nhìn của danh sách cuộn (web: mỗi dòng ngoài khung vẫn bị duyệt + vẽ ⇒ 38 dòng nạp
  * = 1589 nút, 735 lệnh vẽ/khung). Dòng nằm ngoài [khung nhìn ± margin] bị setVisible(false); hiện lại khi cuộn tới.

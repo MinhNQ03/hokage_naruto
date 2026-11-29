@@ -171,22 +171,34 @@ module.exports = {
   // Bát Môn [heroId, bậc kế] (HeroBaMenView.js:226). Giá bậc kế = dòng `ba_men` của bậc đó (màn hiện
   // item_count × item_id, gold, stone — :36-66; giá tăng theo mốc 25 bậc ngay trong config). Trần = bậc
   // cuối của bảng. Chỉ số cộng vào ninja qua state.refreshStats ⇒ chiến lực tăng theo (Hero.getPower).
+  // J441: params[1] = cấp ĐÍCH (client cũ luôn gửi cấp hiện tại + 1 ⇒ 1 cấp như trước). Tu Luyện nhanh gửi cấp đích
+  // xa hơn: cộng dồn nguyên liệu/vàng/KC từng cấp, thiếu bất kỳ thứ gì ⇒ từ chối cả lệnh (không lên dở).
   UpgradeBaMen: (params = []) => {
     const h = S.heroes[Number(params[0])];
     if (!h) return E.heroMissing();
-    const next = (Number(h.bagate_level) || 0) + 1;
-    const row = BAMEN[next];
-    if (!row) return E.maxLevel();
-    const itemId = Number(row.item_id) || 0, itemNum = Number(row.item_count) || 0;
-    const gold = Number(row.gold) || 0, stone = Number(row.stone) || 0;
-    if (itemId && itemNum && (S.items[itemId] || 0) < itemNum) return E.noItem((S.itemCfg && S.itemCfg[itemId] && S.itemCfg[itemId].name) || "nguyên liệu", itemNum);
+    const cur = Number(h.bagate_level) || 0;
+    const next = cur + 1;
+    if (!BAMEN[next]) return E.maxLevel();
+    let target = Math.floor(Number(params[1]) || next);
+    if (target < next) target = next;
+    if (target > cur + 200) target = cur + 200;
+    while (target > next && !BAMEN[target]) target -= 1;
+    const need = {}; let gold = 0, stone = 0;
+    for (let lv = next; lv <= target; lv += 1) {
+      const row = BAMEN[lv];
+      const itemId = Number(row.item_id) || 0, itemNum = Number(row.item_count) || 0;
+      if (itemId && itemNum) need[itemId] = (need[itemId] || 0) + itemNum;
+      gold += Number(row.gold) || 0; stone += Number(row.stone) || 0;
+    }
+    for (const id of Object.keys(need)) if ((S.items[id] || 0) < need[id]) return E.noItem((S.itemCfg && S.itemCfg[id] && S.itemCfg[id].name) || "nguyên liệu", need[id]);
     if (S.attr.gold < gold) return E.gold(gold);
     if (S.attr.stone < stone) return E.stone(stone);
     S.attr.gold -= gold;
     S.attr.stone -= stone;
-    if (itemId && itemNum) S.addItem(itemId, -itemNum);
-    h.bagate_level = next;
+    for (const id of Object.keys(need)) S.addItem(Number(id), -need[id]);
+    h.bagate_level = target;
     S.pushHero(h.hero_id);
-    return { hero_id: h.hero_id, bagate_level: next };
+    if (target > next) console.log("[bamen] pid=" + S.currentPlayerId() + " hero=" + h.hero_id + " " + cur + "→" + target + " gold=" + gold + " kc=" + stone);
+    return { hero_id: h.hero_id, bagate_level: target };
   },
 };

@@ -12,10 +12,11 @@ var SchoolRewardView = BaseLayer.extend({
     _item_bg : null,
     _school_arr : null,
 
-    ctor : function(obj, index, type) {
+    ctor : function(obj, index, type, batch) {
         this._obj = obj;
         this._index = index;
         this._type = type;
+        this._batch = Number(batch) || 1;      // J441: Huấn luyện ×N
         this._super();
     },
 
@@ -76,17 +77,27 @@ var SchoolRewardView = BaseLayer.extend({
             bodyImg.setScale(0.4);
         }
 
+        if (this._batch > 1) {
+            var bt = NumUnit.initLabel(this._bg.x + 120, this._item_bg.y + this._item_bg.height / 2 + 26, this, 30, "×" + this._batch, cc.color(255, 220, 90));
+            if (bt.enableStroke) bt.enableStroke(cc.color(60, 20, 0), 3);
+            bt.setScale(2.2);
+            bt.runAction(cc.EaseBackOut.create(cc.ScaleTo.create(0.35, 1)));
+        }
         if(!this._obj.items) return;
-        // 掉落物品
-        for(var i = 0; i < this._obj.items.length; i++)
+        // 掉落物品 — J441: nhiều món (Huấn luyện ×N gộp quà) thì giãn đều cho vừa khung 520; hiện lần lượt.
+        var n = this._obj.items.length, step = Math.min(90, (this._item_bg.width - 140) / Math.max(1, n - 1));
+        var sc = Math.min(0.8, step / 100);
+        for(var i = 0; i < n; i++)
         {
             var dropItem = new FightEndDropBoxItem(this._obj.items[i]);
-            dropItem.x = this._item_bg.x - this._item_bg.width/2 + 60 + i * 90;
+            dropItem.x = this._item_bg.x - this._item_bg.width/2 + 60 + i * step;
             dropItem.y = this._item_bg.y;
             dropItem.anchorX = 0;
             dropItem.anchorY = 0;
-            dropItem.setScale(0.8);
+            dropItem.setScale(this._batch > 1 ? 0.01 : 0.8);
             this.addChild(dropItem);
+            if (this._batch > 1)
+                dropItem.runAction(cc.Sequence.create(cc.DelayTime.create(0.12 * i), cc.EaseBackOut.create(cc.ScaleTo.create(0.25, sc))));
         }
     },
 

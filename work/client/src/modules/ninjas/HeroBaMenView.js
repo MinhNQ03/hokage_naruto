@@ -147,8 +147,8 @@ var HeroBaMenView = BaseLayer.extend({
         }
         if(level >= 200){
             if(this.soulcount) this.soulcount.setVisible(false)
-            if(this.goldcount) this.soulcount.setVisible(false)
-            if(this.stonecount) this.soulcount.setVisible(false)
+            if(this.goldcount) this.goldcount.setVisible(false)
+            if(this.stonecount) this.stonecount.setVisible(false)
             this.updateBtn.setVisible(false)
         }
 
@@ -204,14 +204,69 @@ var HeroBaMenView = BaseLayer.extend({
         return str;
     },
 
-    // 修炼
-    updateLevel:function(){
-        // if(this._hero.bagate_level >= this._hero.level){
-        //     NumUnit.prompts(LANSTR.BaMen_LevelTips);        
-        //     return
-        // }
+    // 修炼 — J441: bấm Tu Luyện ⇒ thanh kéo chọn số cấp (QtyPicker như Tăng nhanh kỹ năng), một lệnh lên N cấp.
+    // Mặc định +1 cấp (tốn KC, không lỡ tay tiêu nhiều); "Max" = số cấp đủ kẹo + vàng + KC (trần 200).
+    bamenPlan: function(k) {
+        var lv0 = this._hero.bagate_level, it = {}, gold = 0, stone = 0, st = {hp:0, atk:0, chak:0, def:0, chadef:0, speed:0};
+        for (var i = 1; i <= k; i++) {
+            var d = Config.bamen[lv0 + i];
+            if (!d) break;
+            if (d.item_id && d.item_count) it[d.item_id] = (it[d.item_id] || 0) + d.item_count;
+            gold += d.gold || 0; stone += d.stone || 0;
+            for (var key in st) st[key] += d[key] || 0;
+        }
+        return {items: it, gold: gold, stone: stone, stat: st};
+    },
+    bamenMax: function() {
+        var lv0 = this._hero.bagate_level, it = {}, gold = 0, stone = 0, n = 0, lack = "";
+        for (var lv = lv0 + 1; lv <= 200; lv++) {
+            var d = Config.bamen[lv];
+            if (!d) break;
+            var need = (it[d.item_id] || 0) + (d.item_count || 0);
+            if (d.item_id && d.item_count && gamePlayer.findItemNum(d.item_id) < need) { lack = "item"; break; }
+            if (gamePlayer.gold < gold + (d.gold || 0)) { lack = "gold"; break; }
+            if (gamePlayer.stone < stone + (d.stone || 0)) { lack = "stone"; break; }
+            if (d.item_id) it[d.item_id] = need;
+            gold += d.gold || 0; stone += d.stone || 0; n++;
+        }
+        return {n: n, lack: lack};
+    },
 
+    updateLevel:function(){
+        var self = this;
+        var lv0 = this._hero.bagate_level;
+        if (!Config.bamen[lv0 + 1]) return;
+        var m = this.bamenMax();
+        if (m.n <= 0) {
+            var d0 = Config.bamen[lv0 + 1], nm = (Config.item[d0.item_id] || {}).name || "nguyên liệu";
+            if (m.lack == "item") NumUnit.prompts("Không đủ " + nm + " (cần " + d0.item_count + ")");
+            else if (m.lack == "gold") NumUnit.prompts(LANSTR.SkillItem_goldbuzu);
+            else NumUnit.prompts("Không đủ KC (cần " + d0.stone + ")");
+            return;
+        }
+        QtyPicker.open({
+            title: LANSTR.BaMen_Update,
+            min: 1,
+            max: m.n,
+            value: 1,
+            format: function (k) { return "+" + k + " cấp"; },
+            preview: function (k) {
+                var p = self.bamenPlan(k), parts = [];
+                for (var id in p.items) parts.push(p.items[id] + " " + ((Config.item[id] || {}).name || ""));
+                if (p.gold) parts.push(NumUnit.getNumberStr(p.gold) + " vàng");
+                if (p.stone) parts.push(NumUnit.getNumberStr(p.stone) + " KC");
+                var s = p.stat;
+                return "Lv " + lv0 + " → " + (lv0 + k) + "\nTốn " + parts.join(", ") +
+                    "\nHP+" + s.hp + "  ATK+" + s.atk + "  DEF+" + s.def;
+            },
+            confirmText: LANSTR.BaMen_Update,
+            onConfirm: function (k) { self.sendUpgrade(lv0 + k); }
+        });
+    },
+
+    sendUpgrade: function(target) {
         var _this  = this
+        EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.UpgradeBaMen);
         EventDispatcher.shared().addListener(SVRCMD.UpgradeBaMen, function (cmd, data) {
             EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.UpgradeBaMen);
             Loading.remove();
@@ -223,7 +278,7 @@ var HeroBaMenView = BaseLayer.extend({
             _this.refreshInfo()
         }, this);
         Loading.add();
-        Netty.shared().sendPackage(SVRCMD.UpgradeBaMen, [this._hero.id, this._hero.bagate_level+1]);
+        Netty.shared().sendPackage(SVRCMD.UpgradeBaMen, [this._hero.id, target]);
     },
 
     refreshInfo: function(){
@@ -241,7 +296,7 @@ var HeroBaMenView = BaseLayer.extend({
             this._hero = this._hero.getUnzipObj();
 
         this.UpdateInfo();
-        this.armatureHero.gotoAndPlay("win");
+        if (this.armatureHero) this.armatureHero.gotoAndPlay("win");   // J441: mô hình chưa nạp ⇒ null (toast "Có lỗi khi hiển thị")
     },
 
     onExit: function(){
