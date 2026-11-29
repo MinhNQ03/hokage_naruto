@@ -1632,11 +1632,12 @@ async function pageCycle(meta) {
       const src = CYC.rows[last];
       const gName = b.closest(".cyc-grp").dataset.key.split("|").slice(1).join("|"); // khóa nhóm = "g:<thẻ>|<tên>"
       const minSort = Math.min(...idx.map((i) => CYC.rows[i].sort));
-      CYC.rows.push({
+      // Object.assign: push(a, b) từng đẩy {} thành dòng rỗng thứ hai ⇒ "(không tên)" ở Sự Kiện Khác.
+      CYC.rows.push(Object.assign({
         id: nextEventId(CYC.rows, src.kind), title: gName + ";Mục mới", content: "", kind: src.kind, types: src.types, conditions: src.conditions,
         cycle: src.cycle, why: "", from: src.from, to: src.to, sort: minSort - 1,
         rewards: src.rewards.map((r) => Object.assign({}, r)),
-      }, Number(src.pack_usd) > 0 ? { pack_usd: Number(src.pack_usd), pack_days: Number(src.pack_days) || 30 } : {});
+      }, Number(src.pack_usd) > 0 ? { pack_usd: Number(src.pack_usd), pack_days: Number(src.pack_days) || 30 } : {}));
       openRowGroup(CYC.rows.length - 1);
       paint();
       setDirty(true);
