@@ -86,6 +86,9 @@ var Army = cc.Class.extend({
         } else {
             this.private_chat_create_time = 0;
         }
+        // J434b: mốc create_time của tin Liên SV mới nhất ĐÃ XEM (lưu theo nhân vật, như private_chat_create_time)
+        // ⇒ đăng nhập lại mà có tin Liên SV mới hơn mốc này thì vẫn chấm đỏ.
+        this.lsv_read_time = Number(cc.sys.localStorage.getItem(gamePlayer.id + "lsv_read_time")) || 0;
 
 
 
@@ -210,6 +213,14 @@ var Army = cc.Class.extend({
     updatePrivateCreateTime : function(create_time) {
         this.private_chat_create_time = create_time;
         cc.sys.localStorage.setItem(gamePlayer.id + "private_chat_create_time", create_time);
+    },
+
+    // J434b: đã xem tab Liên SV tới tin có create_time này (chỉ tăng, không lùi).
+    updateLsvReadTime : function(create_time) {
+        var t = Number(create_time) || 0;
+        if (t <= (Number(this.lsv_read_time) || 0)) return;
+        this.lsv_read_time = t;
+        cc.sys.localStorage.setItem(gamePlayer.id + "lsv_read_time", t);
     }
 });
 

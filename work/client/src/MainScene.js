@@ -1086,7 +1086,8 @@ var MainSceneLayer = cc.Layer.extend({
 
         this.mark_chat = NumUnit.initImage(this.btn_chat.width - 15, this.btn_chat.height - 15, UiRes.icon_red, null);
         this.btn_chat.addChild(this.mark_chat, 3);
-        this.mark_chat.setVisible(false);
+        // J434b: còn tin Liên SV chưa xem (cờ trong RAM) ⇒ về làng vẫn chấm đỏ, không gửi lệnh nào.
+        this.mark_chat.setVisible(!!MainSceneLayer.lsvUnread);
 
         EventDispatcher.shared().addListener(EventConst.GotReachargeGift, function() {
             _this.btn_gift.visible = false;
@@ -1243,15 +1244,19 @@ var MainSceneLayer = cc.Layer.extend({
 
         // J434: tin Liên SV mới (server đẩy `LsvChatNew` tới mọi server, đã lọc danh sách đen) ⇒ chấm đỏ
         // nút chat như tin Thế giới/Bang; nhớ cờ để mở khung chat thì tab Liên SV cũng có chấm đỏ.
+        // Cờ "chưa xem" đặt ở listener TOÀN CỤC (không gỡ khi rời làng) ⇒ tin tới lúc đang đánh trận/ở màn khác
+        // vẫn được nhớ; đăng ký lại mỗi lần vào làng (gỡ bản cũ trước ⇒ không nhân đôi).
+        EventDispatcher.shared().removeListenerByDelgate("delgate_LsvUnread", "LsvChatNew");
+        EventDispatcher.shared().addListener("LsvChatNew", function(cmd, data) {
+            var chat = data && data.data && data.data.chat;
+            if (!chat || chat.player_id == gamePlayer.id) return;
+            if (!MainSceneLayer.lsvViewing) MainSceneLayer.lsvUnread = true;
+        }, "delgate_LsvUnread");
         EventDispatcher.shared().addListener("LsvChatNew", function(cmd, data) {
             if (pkgReader.getPkgError(data)) return;
             var chat = data.data && data.data.chat;
             if (!chat || chat.player_id == gamePlayer.id) return;
-            if (!_this.isOpenChat)
-            {
-                MainSceneLayer.lsvUnread = true;
-                if (_this.mark_chat) _this.mark_chat.setVisible(true);
-            }
+            if (!_this.isOpenChat && _this.mark_chat) _this.mark_chat.setVisible(true);
         }, Delgate.delgate_MainScene);
 
         EventDispatcher.shared().addListener(EventConst.updatePrivateMark, function(cmd, data) {
@@ -1281,6 +1286,30 @@ var MainSceneLayer = cc.Layer.extend({
             }
         }, this);
         Netty.shared().sendPackage(SVRCMD.ChatMessage, [ChatConst.TYPE_PRIVATE]);
+
+        // J434b: có tin Liên SV của người khác MỚI HƠN mốc đã xem (gameArmy.lsv_read_time) ⇒ chấm đỏ, kể cả tin gửi
+        // lúc mình offline (như nhắn riêng). Chỉ hỏi MỘT LẦN mỗi lần đăng nhập (MainScene dựng lại mỗi lần về làng —
+        // các lần sau đọc cờ RAM ở trên, không tốn lệnh); trong phiên, push LsvChatNew lo phần còn lại.
+        if (MainSceneLayer._lsvCheckedFor !== gamePlayer.id) {
+        MainSceneLayer._lsvCheckedFor = gamePlayer.id;
+        EventDispatcher.shared().addListener("LsvChatHistory", function(cmd, data) {
+            EventDispatcher.shared().removeListenerByDelgate(this, "LsvChatHistory");
+            if (pkgReader.getPkgError(data)) return;
+            var rows = (data.data && data.data.chats) ? data.data.chats : [];
+            var seen = Number(gameArmy.lsv_read_time) || 0;
+            for (var i = 0; i < rows.length; i++) {
+                var c = rows[i];
+                if (c && c.player_id != gamePlayer.id && Number(c.create_time) > seen) {
+                    if (!this.isOpenChat) {
+                        MainSceneLayer.lsvUnread = true;
+                        if (this.mark_chat) this.mark_chat.setVisible(true);
+                    }
+                    break;
+                }
+            }
+        }, this);
+        Netty.shared().sendPackage("LsvChatHistory", []);
+        }
 
         // 更新购买体力次数
         EventDispatcher.shared().addListener(SVRCMD.DailyGet, function(cmd, data) {
@@ -2951,7 +2980,9 @@ var MainScene = cc.Scene.extend({
 
 // 聊天窗口当前选中的页签
 MainSceneLayer.chatSelectTable = 0;
-MainSceneLayer.lsvUnread = false;   // J434: có tin Liên SV chưa xem (chấm đỏ tab Liên SV)
+MainSceneLayer.lsvUnread = false;   // J434: có tin Liên SV chưa xem (chấm đỏ nút chat + tab Liên SV)
+MainSceneLayer.lsvViewing = false;  // J434b: tab Liên SV đang hiện (ChatLsvView) ⇒ tin mới không tính là chưa xem
+MainSceneLayer._lsvCheckedFor = 0;  // J434b: nhân vật đã hỏi LsvChatHistory lúc đăng nhập
 
 // 私聊对象名字
 MainSceneLayer.chatPrivateName = "";

@@ -295,6 +295,10 @@ var ChatLsvView = cc.Layer.extend({
         EventDispatcher.shared().addListener("LsvChatHistory", function(cmd, packet) {
             if (pkgReader.getPkgError(packet)) return;
             var rows = packet.data && packet.data.chats ? packet.data.chats : [];
+            // J434b: đang hiện tab Liên SV ⇒ đã xem tới tin mới nhất (đăng nhập lại không chấm đỏ tin này nữa).
+            var newest = 0;
+            for (var i = 0; i < rows.length; i++) newest = Math.max(newest, Number(rows[i] && rows[i].create_time) || 0);
+            if (newest && typeof gameArmy !== "undefined" && gameArmy.updateLsvReadTime) gameArmy.updateLsvReadTime(newest);
             var content = JSON.stringify(rows);
             if (content !== this._lastContent) {
                 this._lastContent = content; this._chat_arr = rows;
@@ -306,6 +310,7 @@ var ChatLsvView = cc.Layer.extend({
             if (pkgReader.getPkgError(packet)) return;
             this._inputTxt.setString(""); this.refreshLsv();
         }, this);
+        MainSceneLayer.lsvViewing = true; MainSceneLayer.lsvUnread = false;   // J434b
         // J434: có tin Liên SV mới ⇒ tải lại ngay thay vì chờ nhịp 2 s; nhiều tin sát nhau gộp một lần hỏi.
         EventDispatcher.shared().addListener("LsvChatNew", function(cmd, packet) {
             if (this._lsvPending) return;
@@ -333,6 +338,7 @@ var ChatLsvView = cc.Layer.extend({
         Netty.shared().sendPackage("LsvChatSend", [NumUnit.replaceEmojiCharacter(text), 0]);
     },
     onExit: function() {
+        MainSceneLayer.lsvViewing = false;   // J434b
         this.unscheduleAllCallbacks();
         EventDispatcher.shared().removeListenerByDelgate(this);
         this._super();

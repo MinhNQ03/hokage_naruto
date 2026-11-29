@@ -4,6 +4,7 @@
 //   2) bấm tab Liên SV ⇒ chấm tab tắt + thấy tin; đang ở tab Liên SV có tin mới ⇒ hiện ngay, không chấm;
 //   3) ở tab Thế giới có tin LSV ⇒ chấm tab Liên SV, tin KHÔNG lọt vào danh sách Thế giới;
 //   4) chính mình gửi LSV ⇒ KHÔNG chấm đỏ.
+//   5–7) J434b: về làng giữ chấm không tốn lệnh; tin lúc offline ⇒ đăng nhập có chấm; đã xem ⇒ không chấm.
 //   node work/tools/click/scenarios/j434_lsv_red_dot.js --slot 43 --shots work/tools/reports/J434
 const path = require("path");
 const lib = require("../lib");
@@ -80,6 +81,42 @@ const state = (c) => ev(c, "(function(){" + FIND + "return JSON.stringify({hub:!
   await say("tin lsv 4 sau khi dong");
   st = await state(c);
   result.check("đóng chat rồi có tin LSV mới ⇒ chấm lại", st.hub && st.flag, JSON.stringify(st));
+
+  // 5) J434b — về làng (MainScene dựng lại, như sau mỗi trận): chấm còn nhờ cờ RAM, KHÔNG gửi LsvChatHistory.
+  await ev(c, "(function(){window.__lsvAsk=0;if(!Netty.shared().__j434){var o=Netty.shared().sendPackage;Netty.shared().sendPackage=function(cmd){if(cmd==='LsvChatHistory')window.__lsvAsk++;return o.apply(this,arguments)};Netty.shared().__j434=1;}" +
+    "cc.director.runScene(new MainScene());return 1})()");
+  await sleep(3500);
+  st = await state(c);
+  const asks = await ev(c, "window.__lsvAsk");
+  result.check("về làng lại: chấm nút chat VẪN hiện (cờ RAM)", st.hub && st.flag, JSON.stringify(st));
+  result.check("về làng lại: 0 lệnh LsvChatHistory (chỉ hỏi 1 lần mỗi đăng nhập)", asks === 0, "asks=" + asks);
+
+  // 6) J434b — offline lúc có tin: tải lại trang (mất kết nối), người khác gửi, đăng nhập lại ⇒ vẫn chấm.
+  const n = lib.nav(c);
+  await n.get("/reload");
+  await sleep(1500);
+  await say("tin lsv 5 luc offline");
+  let lr = await lib.loginBrowser(c, acc, { server: acc.server || 1, reload: false });
+  result.check("đăng nhập lại", lr.ok, lr.why || "");
+  await sleep(2500);
+  st = await state(c);
+  result.check("tin Liên SV gửi lúc OFFLINE ⇒ vào làng có CHẤM ĐỎ", st.hub && st.flag, JSON.stringify(st));
+  await lib.shot(c, path.join(shots, "5_relogin_dot.png"));
+
+  // 7) J434b — xem tab Liên SV rồi đăng nhập lại ⇒ KHÔNG chấm (đã đọc).
+  await ev(c, "(function(){" + FIND + "MainSceneLayer.chatSelectTable=ChatConst.TAB_LSV;M.openChatView();return 1})()");
+  await sleep(3500);
+  const rt = await ev(c, "Number(gameArmy.lsv_read_time)||0");
+  st = await state(c);
+  result.check("mở thẳng tab Liên SV: cờ xoá, lưu mốc đã đọc", !st.flag && rt > 0, JSON.stringify(st) + " read=" + rt);
+  await ev(c, "(function(){" + FIND + "M.openChatView();return 1})()");
+  await sleep(1200);
+  await n.get("/reload");
+  await sleep(1500);
+  lr = await lib.loginBrowser(c, acc, { server: acc.server || 1, reload: false });
+  await sleep(2500);
+  st = await state(c);
+  result.check("đã xem hết rồi đăng nhập lại ⇒ KHÔNG chấm", lr.ok && !st.hub && !st.flag, JSON.stringify(st));
   conn.close();
   result.check("không lỗi JS", (await common.problems(c)).length === 0, (await common.problems(c)).slice(0, 3).join(" | "));
   const s = result.summary();

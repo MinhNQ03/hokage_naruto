@@ -192,11 +192,13 @@ function toServer(sid, pkg, exceptId, fromId) {
 // J434: Liên SV là kênh CHUNG mọi server ⇒ đẩy tới MỌI người đang online (một tiến trình giữ socket
 // của tất cả server: admin_notify.sockets, cùng chỗ toServer lọc theo server_id), trừ người gửi và
 // người đã chặn người gửi (#144).
+// Gói giống hệt cho mọi người ⇒ stringify MỘT lần (send() stringify theo từng người nhận).
 function toAll(pkg, exceptId, fromId) {
+  const raw = JSON.stringify(pkg);
   for (const [charId, set] of sockets()) {
     if (Number(charId) === Number(exceptId)) continue;
     if (fromId && blockedFrom(charId, fromId)) continue;
-    send(set, pkg);
+    for (const ws of set) { try { if (ws._ready) ws.send(raw); } catch (e) { /* socket vừa đóng */ } }
   }
 }
 function toPlayers(ids, pkg, exceptId, fromId) {
