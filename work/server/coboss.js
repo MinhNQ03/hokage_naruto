@@ -532,11 +532,15 @@ function list(params) {
   const want = Number(p[0]) || 0;
   const b = bag(sid);
   const t = nowSec();
+  let me = 0; try { const st0 = S.getState(); me = Number(st0 && st0.player && st0.player.id) || 0; } catch (e) { me = 0; }
   const rooms = [];
   for (const code of Object.keys(b.rooms)) {
     const r = b.rooms[code];
     if (!r || (r.state !== "wait" && r.state !== "result")) continue;   // J430: phòng vừa chốt trận vẫn nhận người
     if (r.solo) continue;                                                 // J431: phòng đánh đơn không hiện ở danh sách
+    // J433: phòng RIÊNG chỉ hiện với người vào được (đã đăng chat thế giới / được mời / cùng bang có tin mời) — trước đây
+    // hiện cho mọi người kèm nút VÀO rồi bấm lại báo "Phòng đang đóng".
+    if (!r.open && !r.linkOpen && !(me && invitedTo(sid, r, me))) continue;
     if (want && Number(r.diff) !== want) continue;
     if (t - (r.touchedAt || 0) > idleSec()) continue;
     rooms.push({

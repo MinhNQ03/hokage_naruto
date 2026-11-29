@@ -125,6 +125,21 @@ async function makePlayer(tag) {
   CB.leave([]);
   const ls = CB.list ? CB.list([0]) : null;
   check(!ls || !(ls.rooms || []).some((x) => x.code === code), "ca3 danh sách phòng ẩn phòng đánh đơn");
+  // ---- ca3b (J433): phòng RIÊNG chỉ hiện với người vào được ----
+  const pr = CB.create([1, 0]); const pcode = (pr.room || {}).code;
+  const pub = CB.create([1, 1]);
+  check(!!pcode && pr.room.open === false && !!err(pub).length, "ca3b B lập phòng RIÊNG (đang ở phòng thì không lập thêm)", err(pr) + " · " + err(pub).slice(0, 60));
+  asPlayer(A);
+  check(!(CB.list([0]).rooms || []).some((x) => x.code === pcode), "ca3b phòng RIÊNG KHÔNG hiện với người ngoài");
+  asPlayer(B);
+  const iw = CB.invite(["world"]);
+  asPlayer(A);
+  check(!!iw.sent && (CB.list([0]).rooms || []).some((x) => x.code === pcode), "ca3b B đăng chat thế giới ⇒ phòng hiện với mọi người", err(iw));
+  asPlayer(B); CB.leave([]);
+  const oc = CB.create([1, 1]); const ocode = (oc.room || {}).code;
+  asPlayer(A);
+  check(!!ocode && (CB.list([0]).rooms || []).some((x) => x.code === ocode), "ca3b phòng CÔNG KHAI hiện với mọi người", err(oc));
+  asPlayer(B); CB.leave([]);
   asPlayer(A);
   check(err(CB.invite(["guild"])).indexOf("Đánh Đơn") >= 0, "ca3 phòng đánh đơn không mời được");
   check(err(CB.setDiff([6])).indexOf("Đánh Đơn chỉ mở") >= 0, "ca3 đổi lên mức 6 ⇒ từ chối");
