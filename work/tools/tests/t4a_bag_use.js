@@ -67,8 +67,9 @@ for (const it of CONF.item.filter((r) => Number(r.item_type) === 9)) {
 // bể add_exp chỉ dùng cho lượt thứ 10 khi mở 10. Bể 52003 có thêm 130201 và 160201 (state.js ~644-652).
 for (const it of CONF.item.filter((r) => Number(r.item_type) === 12 && Number(r.merge_id) > 0)) {
   const box = Number(it.merge_id);
-  const allowed = new Set((boxDrop[box] || []).map((r) => Number(r.item_id)));
-  if (box === 52003) { allowed.add(130201); allowed.add(160201); }
+  // Bể THẬT của server (state.js thêm dòng cho 52003 từ 11/11–15/11, 52001/52004 từ J446) — không phải ConfigData gốc.
+  const allowed = new Set(S.boxDropRows(box).map((r) => Number(r.item_id)));
+  check(allowed.size >= (boxDrop[box] || []).length, "bể server " + box + " chứa đủ dòng ConfigData");
   S.items[it.id] = 2;
   const r = handlers.UseItem([it.id, 0, 1]);
   check(!(r && r.error), "mở " + it.id + " (" + it.name + ", box " + box + "): thành công");

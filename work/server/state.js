@@ -963,6 +963,18 @@ pools[52003] = (pools[52003] || []).concat([
 // 16/11: BỂ BẢO ĐẢM của rương huyền thoại = các dòng TÍM gốc của 52003 (chụp TRƯỚC khi thêm xanh), giống
 // rương cao cấp 11020 có add_exp 52005 (toàn tím) cho lượt thứ 10 của "Mở 10". Item 11030 có add_exp 0 trong
 // ConfigData (trước 15/11 rương toàn tím nên không cần) ⇒ thêm xanh mà quên bảo đảm = mở 10 có ~30% không tím.
+// J446 (29/11): giày (type 4) + dây chuyền (type 6) có trong ninja_tool nhưng KHÔNG dòng box_drop nào cho
+// bản xanh lá/xanh dương ⇒ không ai có phôi để nâng sao. Rương tiêu chuẩn 11010 (bể 52001 + bảo đảm 52004)
+// thêm cùng trọng số với món cùng phẩm đã có: xanh lá 90 (= Băng đô/Kunai/Bộ đồ), xanh dương 10 (= Jonin).
+// Shinobi v2 cũng thiếu xanh lá; bản xanh dương họ để ở rương riêng 11021→52007 (451/4510 mỗi món).
+const BLUE_EXTRA_52003 = [130101, 160101];
+(function addShoesNecklaceStandard() {
+  const add = { 52001: [[130001, 90], [160001, 90], [130101, 10], [160101, 10]], 52004: [[130101, 10], [160101, 10]] };
+  for (const box of Object.keys(add)) {
+    const pool = (pools[box] = pools[box] || []);
+    for (const [id, w] of add[box]) if (!pool.some((r) => r.item_id === id)) pool.push({ box_id: Number(box), type: 13, item_id: id, amount: 1, weight: w });
+  }
+})();
 const GUARANTEE_BOX = { 52003: "g52003" };
 pools.g52003 = (pools[52003] || []).map((r) => Object.assign({}, r, { box_id: "g52003" }));
 (function addBlueTo52003() {
@@ -973,7 +985,12 @@ pools.g52003 = (pools[52003] || []).map((r) => Object.assign({}, r, { box_id: "g
   const purple52002 = src.filter((r) => q[r.item_id] === 4).reduce((a, r) => a + (r.weight || 0), 0);
   const purple52003 = (pools[52003] || []).reduce((a, r) => a + (r.weight || 0), 0);
   if (!blue.length || !purple52002) return;
-  const k = purple52003 / purple52002;
+  const blue52002 = blue.reduce((a, r) => a + (r.weight || 0), 0);
+  // J446 (29/11): 52002 không có giày/dây chuyền ⇒ bản xanh dương (130101/160101) chưa từng rơi ở rương
+  // huyền thoại. Thêm 2 dòng trọng số = Băng đô Jonin (90); hệ số co lại để TỔNG phần xanh giữ nguyên
+  // ⇒ tỉ lệ xanh:tím vẫn = 52002 (luật 15/11), tỉ lệ ra tím của rương không đổi.
+  for (const id of BLUE_EXTRA_52003) if (q[id] === 3 && !blue.some((r) => r.item_id === id)) blue.push({ type: 13, item_id: id, amount: 1, weight: 90 });
+  const k = (purple52003 / purple52002) * (blue52002 / blue.reduce((a, r) => a + (r.weight || 0), 0));
   pools[52003] = pools[52003].concat(blue.map((r) => ({ box_id: 52003, type: r.type, item_id: r.item_id, amount: r.amount || 1, weight: Math.max(1, Math.round((r.weight || 0) * k)) })));
 })();
 // J325 (19/11): "Áo choàng Kage" (ninja_tool 120201) ra ~3% ở rương Nhẫn cụ cao cấp 11020 (52002 + bảo đảm 52005)
