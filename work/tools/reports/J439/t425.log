@@ -352,7 +352,7 @@ PASS  redOf: đủ Nước ⇒ chấm đỏ
 PASS  redOf: hết Nước + đã nhận hết mốc đạt ⇒ tắt — lv=60
 PASS  mã quà dữ liệu cây chỉ 1/3/5 (không 4=KC, 10=exp đội) — 
 [xmastree] tưới pid=0 lượt=100 cấp=60 nước còn=105
-PASS  tưới 100 lượt: KC giữ nguyên, vàng +2560000, thể lực +320 — {"kc":0,"got":[{"type":1,"item_id":10190,"amount":51},{"type":1,"item_id":10020,"amount":11},{"type":3,"item_id":0,"amount":2560000},{"type":1,"item_id":10420,"amount":6},{"type":1,"item_id":10210,"amount":8},{"type":5,"item_id":0,"amount":320},{"type":1,"item_id":10410,"amount":5},{"type":1,"item_id":20190,"amount":2},{"type":1,"item_id":10430,"amount":3}]}
+PASS  tưới 100 lượt: KC giữ nguyên, vàng +1920000, thể lực +240 — {"kc":0,"got":[{"type":1,"item_id":10430,"amount":3},{"type":1,"item_id":10020,"amount":14},{"type":1,"item_id":20190,"amount":9},{"type":1,"item_id":10190,"amount":51},{"type":3,"item_id":0,"amount":1920000},{"type":5,"item_id":0,"amount":240},{"type":1,"item_id":10410,"amount":6},{"type":1,"item_id":10420,"amount":7},{"type":1,"item_id":10210,"amount":8}]}
 PASS  không đủ vàng ⇒ lỗi, không trừ
 [xmastree] mua pid=0 gold lượt=3 giá=30000000 (lượt 1-3 hôm nay)
 PASS  sang ngày mới thang vàng đếm lại: 5+5+20 triệu
@@ -376,6 +376,7 @@ PASS  bể quà hết ô TODO
 PASS  side_effects: tiêu 12 Thể lực ⇒ dayCounts.sp_spent +12 — 200→12
 PASS  danh sách tưới giúp = thành viên cùng bang trừ mình; cấp <30 đánh dấu không giúp được
 [xmastree] tưới giúp 0 → 5001 ngày 20261215
+PASS  J439: tưới giúp ghi lịch sử hb:<nhận>:<ngày>:<mình>; khoá cũ hơn 7 ngày bị dọn — ["hb:5001:20261215:0"]
 PASS  tưới giúp Bạn A: mình +1 (vào BXH), Bạn A được ghi +1 ở kho chung (offline vẫn nhận) — {"r":{"got":[],"helpedName":"Bạn A"},"w":1,"a":1,"c":1}
 PASS  cùng người lần 2 trong ngày ⇒ lỗi
 PASS  thành viên cấp 12 ⇒ không tưới giúp được
@@ -383,7 +384,10 @@ PASS  người ngoài bang ⇒ lỗi
 PASS  tự tưới giúp mình ⇒ lỗi
 PASS  được tưới giúp 2 lượt ⇒ +2 khi mở cây (helped)
 PASS  được tưới giúp: sync lại không cộng đôi
+PASS  J439: lịch sử 'ai tưới giúp mình' có Bạn A hôm nay — [{"pid":5001,"d":20261215,"name":"Bạn A"}]
 PASS  không có bang ⇒ báo vào bang để tưới giúp
+PASS  J439: rời bang vẫn xem được lịch sử được tưới giúp — [{"pid":5001,"d":20261215,"name":"Ninja #5001"}]
+PASS  J439: rời bang + offline vẫn hiện TÊN (lưu lúc tưới), mình tưới ⇒ tên mình được lưu — [[{"pid":5001,"d":20261215,"name":"Bạn A"}],"Tôi"]
 PASS  Cây Làng mốc 1: chặn khi server chưa đủ
 PASS  server đủ nhưng mình góp <200 Nước hoạt động ⇒ chặn (chống ăn theo)
 [xmastree] Cây Làng mốc 1 pid=0 tổng=9220
@@ -394,7 +398,7 @@ PASS  mốc Cây Làng không tồn tại ⇒ lỗi
 PASS  info.village: mốc 1 đã nhận, mốc 2 nhận được
 [xmastree] nhận mốc 30 pid=0 khung 909
 PASS  mốc 30 ⇒ Tất x60 + khung động 909 Đèn Thông (framesOwned)
-[xmastree] cuối mùa pid=0 tưới 3 lượt [{"type":3,"item_id":0,"amount":80000},{"type":1,"item_id":10420,"amount":2}] tự nhận: mốc10,mốc15,mốc20,mốc25,mốc30,mốc35,mốc40,mốc45,mốc50,mốc55,mốc60,vé5,vé10,vé15,vé20,vé25,vé30,vé35,vé40,vé45,vé50,vé55,vé60,làng2,làng3,làng4,làng5
+[xmastree] cuối mùa pid=0 tưới 3 lượt [{"type":1,"item_id":20190,"amount":1},{"type":1,"item_id":10420,"amount":1},{"type":3,"item_id":0,"amount":80000}] tự nhận: mốc10,mốc15,mốc20,mốc25,mốc30,mốc35,mốc40,mốc45,mốc50,mốc55,mốc60,vé5,vé10,vé15,vé20,vé25,vé30,vé35,vé40,vé45,vé50,vé55,vé60,làng2,làng3,làng4,làng5
 PASS  hết mùa: tự tưới 3 lượt, còn 5 Nước lẻ, flushed=1
 PASS  hết mùa: tự nhận mốc thường (cả mốc chọn quà), nhánh Vé, Cây Làng chưa bấm
 PASS  hết mùa: tự nhận cả khung 909 + 910
@@ -405,5 +409,4 @@ PASS  trả quà BXH chỉ 1 lần/server (sổ rankpaid)
 PASS  tự tưới chỉ 1 lần
 PASS  cây đóng ⇒ XmasInfo ẩn gói Vé
 
-TỔNG: 86/86 PASS
-EXIT 0
+TỔNG: 90/90 PASS

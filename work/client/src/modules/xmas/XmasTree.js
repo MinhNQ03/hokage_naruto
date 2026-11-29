@@ -422,7 +422,7 @@ var XmasTree = XmasHub.extend({
     },
     openSide: function (k) {
         if (k === 'buy') this.openBuy();
-        else if (k === 'help') this.openHelp();
+        else if (k === 'help') { this._helpLog = false; this.openHelp(); }
         else if (k === 'pass') this.openPass();
         else if (k === 'star') this.openStar();
         else if (k === 'rank') this.openRank();
@@ -655,7 +655,13 @@ var XmasTree = XmasHub.extend({
     },
     openHelp: function () {
         var i = this._info, self = this, h = i.help || {};
-        var L = this.popup('TƯỚI GIÚP CÙNG BANG', 720, 470, function () { this.openHelp(); });
+        var log = this._helpLog;
+        var L = this.popup(log ? 'AI ĐÃ TƯỚI GIÚP BẠN' : 'TƯỚI GIÚP CÙNG BANG', 720, 470, function () { this.openHelp(); });
+        // J439: nút chuyển Lịch sử ↔ danh sách tưới giúp (góc trái trên popup).
+        if (h.by) this.tbtn(log ? '‹ TƯỚI GIÚP' : 'LỊCH SỬ (' + h.by.length + ')', 272, 486, 140, 38, function () {
+            self._helpLog = !log; self._page.helplog = 0; self.openHelp();
+        }, 'blue', L, 14);
+        if (log) { this.helpLog(h, L); return; }
         this.label('Hôm nay đã tưới giúp ' + (h.given || 0) + '/' + (h.cap || 0) + ' · được giúp ' + (h.received || 0) + ' lượt. Mỗi lượt: CẢ HAI cùng +1 Nước (tính BXH).', 512, 446, 13, cc.color(214, 232, 255), L, 660);
         if (!h.guild) { this.label('Vào bang hội để tưới giúp thành viên cùng bang.', 512, 300, 18, cc.color(255, 220, 160), L, 600); return; }
         var list = (h.list || []).slice().sort(function (a, b) {
@@ -679,6 +685,27 @@ var XmasTree = XmasHub.extend({
                     self.request('XmasTreeHelp', [m.pid], function () { this.render(); Xmas.flash('Đã tưới giúp ' + m.name + ' · +1 Nước'); });
                 }, kind, L, 14);
             })(list[k], 392 - (k - p * per) * 52);
+        }
+    },
+    // J439: lịch sử người đã tưới giúp mình (server giữ 7 ngày gần nhất, mới nhất trước).
+    helpLog: function (h, L) {
+        var self = this, by = h.by || [];
+        var dayName = function (d) {
+            if (d === h.today) return 'Hôm nay';
+            var t = new Date(Math.floor(h.today / 10000), Math.floor(h.today / 100) % 100 - 1, h.today % 100 - 1);
+            if (d === t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate()) return 'Hôm qua';
+            return ('0' + (d % 100)).slice(-2) + '/' + ('0' + (Math.floor(d / 100) % 100)).slice(-2);
+        };
+        this.label('7 ngày gần nhất · mỗi lượt được giúp: bạn +1 Nước (tính BXH)', 512, 446, 13, cc.color(214, 232, 255), L, 660);
+        if (!by.length) { this.label('Chưa có ai tưới giúp bạn. Rủ bạn cùng bang tưới giúp nhau nhé!', 512, 300, 17, cc.color(255, 220, 160), L, 600); return; }
+        var per = 6, p = this.pager('helplog', by.length, per, 90, L);
+        for (var k = p * per; k < Math.min(by.length, p * per + per); k++) {
+            (function (r, y) {
+                self.panel(512, y, 640, 46, 2, L);
+                self.leftLabel(dayName(r.d), 210, y, 15, r.d === h.today ? cc.color(255, 230, 160) : cc.color(180, 196, 226), L, 110);
+                self.leftLabel(r.name, 330, y, 16, cc.color(236, 244, 255), L, 280);
+                self.leftLabel('+1 Nước', 690, y, 15, cc.color(140, 220, 255), L, 120);
+            })(by[k], 392 - (k - p * per) * 52);
         }
     },
     passPack: function () {

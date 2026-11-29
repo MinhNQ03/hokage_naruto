@@ -26,9 +26,9 @@ const dbBackend = () => ({
   },
 });
 const be = () => backend || dbBackend();
-const rec = (sid) => { if (!mem.has(sid)) mem.set(sid, { totals: {}, loaded: false, loading: null, local: {} }); return mem.get(sid); };
+const rec = (sid) => { if (!mem.has(sid)) mem.set(sid, { totals: {}, names: {}, loaded: false, loading: null, local: {} }); return mem.get(sid); };
 const enqueue = (fn) => { tail = tail.then(fn).catch((e) => console.log("[xmas_comm] " + (e && e.message))); };
-const persist = (sid, r) => enqueue(() => be().save(sid, { totals: r.totals }));
+const persist = (sid, r) => enqueue(() => be().save(sid, { totals: r.totals, names: r.names }));   // names: J439 tên người tưới giúp
 
 function ensureLoaded(sid) {
   const r = rec(sid);
@@ -37,6 +37,7 @@ function ensureLoaded(sid) {
   r.loading = Promise.resolve().then(() => be().load(sid)).then((d) => {
     const base = (d && d.totals) || {};
     for (const k of new Set([...Object.keys(base), ...Object.keys(r.local)])) r.totals[k] = (Number(base[k]) || 0) + (Number(r.local[k]) || 0);
+    r.names = Object.assign({}, (d && d.names) || {}, r.names);
     r.local = {}; r.loaded = true;
     if (Object.values(r.totals).some((v) => v)) persist(sid, r);
   }).catch((e) => { r.loading = null; r.failedAt = Date.now(); console.log("[xmas_comm] không nạp được: " + (e && e.message)); });
@@ -55,8 +56,34 @@ function add(stage, n) {
   r.totals[stage] = (Number(r.totals[stage]) || 0) + n;
   persist(sid, r);
 }
+// J439: khoá theo tiền tố (lịch sử "ai tưới giúp mình": hb:<nhận>:<ngày>:<người tưới>) + xoá khoá cũ.
+function keys(prefix) {
+  const sid = sidOf(), r = rec(sid);
+  if (!r.loaded) ensureLoaded(sid);
+  const out = new Set();
+  for (const k of Object.keys(r.totals)) if (k.indexOf(prefix) === 0 && Number(r.totals[k])) out.add(k);
+  if (!r.loaded) for (const k of Object.keys(r.local)) if (k.indexOf(prefix) === 0 && Number(r.local[k])) out.add(k);
+  return [...out];
+}
+// J439: tên hiển thị theo pid (người tưới giúp có thể rời bang/offline khi người nhận mở lịch sử).
+function setName(pid, name) {
+  const sid = sidOf(), r = rec(sid), k = String(pid);
+  if (!name || r.names[k] === name) return;
+  r.names[k] = String(name).slice(0, 40);
+  if (!r.loaded) { ensureLoaded(sid); return; }
+  persist(sid, r);
+}
+const nameOf = (pid) => rec(sidOf()).names[String(pid)] || "";
+function drop(pred) {
+  const sid = sidOf(), r = rec(sid);
+  let n = 0;
+  for (const k of Object.keys(r.totals)) if (pred(k)) { delete r.totals[k]; n++; }
+  for (const k of Object.keys(r.local)) if (pred(k)) { delete r.local[k]; n++; }
+  if (n && r.loaded) persist(sid, r);
+  return n;
+}
 // total() trước khi nạp = totals (chưa có DB) + local; sau khi nạp local đã gộp vào totals.
 // Test: thay kho (null = DB thật) và xoá RAM.
 function _reset(b) { backend = b || null; mem.clear(); }
 const idle = () => tail;
-module.exports = { total, add, ensureLoaded, idle, _reset };
+module.exports = { total, add, keys, drop, setName, nameOf, ensureLoaded, idle, _reset };

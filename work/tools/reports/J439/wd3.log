@@ -1,0 +1,13 @@
+[wd_check +0s] adb nối máy Waydroid sau ~3s
+[wd_check +0s] tunables xmas.enabled=1,xmas.from=today,xmas.to=+30d,xmas.shop_end=+32d,xmas.min_lv=10,xmas_tree.enabled=1,xmas_tree.from=today,xmas_tree.to=+30d,xmas_tree.min_lv=10
+[wd_check +1s] mock chạy lại (giữ dữ liệu)
+[wd_check +2s] mock: /home/minhnq03/Downloads/ninja-worktrees/master/work/server · PUBLIC_HOST=192.168.240.1:33900
+[wd_check +2s] hotfix + pm clear
+[native] lớp đè 1.0.7.29932361 đang phát — app tải ở lần mở kế tiếp
+[wd_check +9s] signin wdtest OK
+[wd_check +9s] mở app
+[wd_check +123s] đăng nhập wdtest
+[wd_check +175s] KẾT QUẢ: village=ok xmas_icon=ok tab_quale=ok tab_caythong=ok tuoi_giup=ok lich_su=ok ve_tuoi_giup=ok 
+ảnh: /home/minhnq03/Downloads/ninja-worktrees/master/work/tools/reports/wd/261129_154130
+[wd_check +175s] PASS
+[wd_check] KẾT THÚC rc=0 (0 sạch · 1 JSERR · 2 CRASH/không vào làng)

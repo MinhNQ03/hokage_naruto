@@ -220,7 +220,9 @@ COMM._reset({ async load(sid) { return commDB[sid] || {}; }, async save(sid, d) 
   check(hv.guild === 77 && hv.list.length === 2 && hv.list.find((q) => q.pid === 5002).ok === false, "danh sách tưới giúp = thành viên cùng bang trừ mình; cấp <30 đánh dấu không giúp được");
   TREE.sync(st());   // Thể lực 12 SP vừa ghi ⇒ +2 (stamina) trước, để đo riêng phần tưới giúp
   const wH = x0.water, aH = x0.active;
+  COMM.add("hb:5001:20200101:42", 1);   // J439: khoá lịch sử cũ > 7 ngày ⇒ phải bị xoá khi có lượt mới
   r = TREE.help(st(), 5001);
+  check(COMM.total("hb:5001:" + d0 + ":" + meId) === 1 && COMM.total("hb:5001:20200101:42") === 0 && COMM.keys("hb:5001:").length === 1, "J439: tưới giúp ghi lịch sử hb:<nhận>:<ngày>:<mình>; khoá cũ hơn 7 ngày bị dọn", JSON.stringify(COMM.keys("hb:5001:")));
   check(!r.err && x0.water === wH + 1 && x0.active === aH + 1 && COMM.total("help:5001:" + d0) === 1, "tưới giúp Bạn A: mình +1 (vào BXH), Bạn A được ghi +1 ở kho chung (offline vẫn nhận)", JSON.stringify({ r, w: x0.water - wH, a: x0.active - aH, c: COMM.total("help:5001:" + d0) }));
   check(/đã tưới giúp/.test(TREE.help(st(), 5001).err || ""), "cùng người lần 2 trong ngày ⇒ lỗi");
   check(/cấp 30/.test(TREE.help(st(), 5002).err || ""), "thành viên cấp 12 ⇒ không tưới giúp được");
@@ -232,8 +234,15 @@ COMM._reset({ async load(sid) { return commDB[sid] || {}; }, async save(sid, d) 
   check(x0.water === wR + 2 && x0.earnedDay.n.helped === 2, "được tưới giúp 2 lượt ⇒ +2 khi mở cây (helped)");
   TREE.sync(st());
   check(x0.water === wR + 2, "được tưới giúp: sync lại không cộng đôi");
+  COMM.add("hb:" + meId + ":" + d0 + ":5001", 1);
+  const hb = TREE.helpView(st()).by;
+  check(hb && hb.length === 1 && hb[0].name === "Bạn A" && hb[0].d === d0 && TREE.helpView(st()).today === d0, "J439: lịch sử 'ai tưới giúp mình' có Bạn A hôm nay", JSON.stringify(hb));
   G.entryOf = realEntry;
   check(/bang/.test(TREE.help(st(), 5001).err || ""), "không có bang ⇒ báo vào bang để tưới giúp");
+  const hb2 = TREE.helpView(st()).by;
+  check(hb2 && hb2.length === 1 && hb2[0].pid === 5001, "J439: rời bang vẫn xem được lịch sử được tưới giúp", JSON.stringify(hb2));
+  COMM.setName(5001, "Bạn A");
+  check(TREE.helpView(st()).by[0].name === "Bạn A" && COMM.nameOf(meId) === "Tôi", "J439: rời bang + offline vẫn hiện TÊN (lưu lúc tưới), mình tưới ⇒ tên mình được lưu", JSON.stringify([TREE.helpView(st()).by, COMM.nameOf(meId)]));
   // ---- Cây Làng ----
   const VD = D.village.milestones;
   check(!!TREE.claimMilestone(st(), 1, null, "village").err === (COMM.total("tree") < VD[0].target), "Cây Làng mốc 1: chặn khi server chưa đủ");

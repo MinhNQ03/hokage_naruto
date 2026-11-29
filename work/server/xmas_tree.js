@@ -410,15 +410,26 @@ function guildMates(st) {
   if (!ent || !ent.guild) return null;
   return { G, guild: ent.guild, me };
 }
+// J439: lịch sử "ai đã tưới giúp mình" — COMM khoá hb:<nhận>:<ngày>:<người tưới>, giữ HB_DAYS ngày gần nhất (người nhận offline vẫn thấy).
+const HB_DAYS = 7, HB_MAX = 60;
+const dayShift = (d, n) => { const t = new Date(Math.floor(d / 10000), Math.floor(d / 100) % 100 - 1, d % 100 + n); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); };
+function helpedBy(st, gm) {
+  const me = num((st.player || {}).id), mems = (gm && gm.guild.members) || {};
+  return COMM.keys("hb:" + me + ":").map((k) => { const a = k.split(":"); return { d: num(a[2]), pid: num(a[3]) }; })
+    .filter((r) => r.d && r.pid).sort((a, b) => b.d - a.d || a.pid - b.pid).slice(0, HB_MAX).map((r) => {
+      const on = S.onlineState && S.onlineState(r.pid), m = mems[r.pid] || {};
+      return { pid: r.pid, d: r.d, name: m.name || (on && on.attr && on.attr.team_name) || COMM.nameOf(r.pid) || ("Ninja #" + r.pid) };
+    });
+}
 function helpView(st) {
   const gm = guildMates(st);
-  if (!gm) return { guild: 0, list: [] };
+  if (!gm) return { guild: 0, list: [], by: helpedBy(st, null), today: X.gameDay() };
   const x = view(st), d = X.gameDay(), done = x.helped && x.helped.d === d ? x.helped.list : [];
   const list = Object.keys(gm.guild.members || {}).map(Number).filter((id) => id !== gm.me).map((id) => {
     const m = gm.guild.members[id] || {};
     return { pid: id, name: m.name || ("#" + id), lv: num(m.level), helped: done.indexOf(id) >= 0, ok: num(m.level) >= minLv() };
   });
-  return { guild: num(gm.guild.id), list };
+  return { guild: num(gm.guild.id), list, by: helpedBy(st, gm), today: d };
 }
 function help(st, target) {
   st = st || S.getState();
@@ -440,6 +451,10 @@ function help(st, target) {
   if (got <= 0) return { err: "Hôm nay đã tưới giúp đủ " + capOf("help") + " lượt" };
   x.helped.list.push(t);
   COMM.add("help:" + t + ":" + d, 1);
+  COMM.add("hb:" + t + ":" + d + ":" + gm.me, 1);
+  COMM.setName(gm.me, ((gm.guild.members || {})[gm.me] || {}).name || ((st.attr || {}).team_name));
+  const cut = dayShift(d, -HB_DAYS);
+  COMM.drop((k) => k.indexOf("hb:") === 0 && num(k.split(":")[2]) < cut);
   if (on && on !== st) { try { sync(on); } catch (e) { /* người kia nhận ở lần mở cây kế */ } }
   console.log("[xmastree] tưới giúp " + gm.me + " → " + t + " ngày " + d);
   return { got: [], helpedName: mem.name || "" };

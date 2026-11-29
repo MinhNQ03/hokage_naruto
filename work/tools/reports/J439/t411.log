@@ -1,0 +1,59 @@
+PASS  id nhiệm vụ không trùng giữa lõi và các chặng: 1,2,3,4,5,6,11,12,21,22,23
+PASS  lịch: vòng 1 = calendar cũ, vòng 2-3 đủ 14 ô
+PASS  Tất/ngày mỗi chặng ~65 ±5: 65/65/65
+PASS  loại bộ đếm chặng đều có sẵn: 11,16,boss_win,boss_help,guild_boss
+PASS  23/11 và 06/12 ⇒ chặng 1
+PASS  07/12 04:00 vẫn chặng 1, 06:00 sang chặng 2 (mốc reset 05:00)
+PASS  20/12 chặng 2, 21/12 chặng 3
+PASS  chặng 3: tên + mốc kết thúc 05:00 04/01
+PASS  chặng 1 giữ 6 nhiệm vụ cũ (id 1-6)
+PASS  chặng 2: lõi + thắng/trợ giúp Huyết Nguyệt
+PASS  chặng 3: lõi + tranh bá/cứ điểm (Boss Guild ẩn khi chưa có bang)
+PASS  id của chặng khác ⇒ không nhận được
+PASS  Boss Guild khi chưa có bang ⇒ từ chối
+PASS  dưới cấp mở Huyết Nguyệt/Tháp ⇒ ẩn nhiệm vụ boss (cấp 20)
+PASS  chưa thắng boss ⇒ chưa nhận
+PASS  thắng Huyết Nguyệt 1 lần ⇒ nhiệm vụ 11 xong
+PASS  trợ giúp 1/2
+PASS  trợ giúp 2/2 ⇒ xong
+PASS  nhận nhiệm vụ 11 ⇒ +12 Tất
+PASS  14 ngày ⇒ vòng 1 mở đủ 14 ô
+PASS  nhận đủ 14 ô đúng ngày 14: vẫn thấy vòng 1 đủ ô (tương thích)
+PASS  ngày 15: sang vòng 2, ô 1 sẵn sàng, đánh số lại 1..14
+PASS  ô 2 vòng 2 cần 16 ngày
+PASS  nhận ô 1 vòng 2, lưu x.calRound = 2
+PASS  ô 1 vòng 2 nhận lại ⇒ lỗi
+PASS  vòng 2: ô 7 +2 Băng Tinh, ô 14 +5 Băng Tinh (big), đủ 14 ô
+PASS  lịch sang vòng 3 (chặng 3), không khoá theo chặng
+PASS  ô 7 vòng 3 hiện Khung 760 khi chưa có
+PASS  đã có Khung 760 ⇒ ô 7 vòng 3 đổi sang Băng Tinh ×10
+PASS  nhận vòng 3: không thêm khung thứ 2, Băng Tinh 10 (ô 7) + 3 (ô 14) (760: 1→1, ICE +13, round 3, cal 14)
+PASS  túi cũ (x.days/x.cal/x.task, không calRound/comm) ⇒ vòng 1, ô đã nhận + nhiệm vụ đã nhận giữ nguyên
+PASS  XmasInfo vẫn là lệnh đọc (không ghi vào túi cũ)
+PASS  lệnh ghi bổ sung trường mới, giữ dữ liệu cũ
+PASS  dòng cộng đồng có tên + mốc 1/3: ❄ Người Tuyết Khổng Lồ (cả server) — mốc 1/3
+PASS  chưa đạt mốc ⇒ không nhận
+PASS  6 nhiệm vụ nhận ⇒ +6 điểm cho chặng 1 (cả server 6)
+PASS  thắng Huyết Nguyệt +3 điểm/trận (12/15)
+PASS  trần 15 điểm/người/ngày: trận thứ 5 không cộng thêm
+PASS  server đủ 800 và người này đã góp ≥10 ⇒ nhận được (state 1)
+PASS  nhận mốc 1 ⇒ +60 Tất
+PASS  không nhận 2 lần mốc 1; dòng chuyển sang mốc 2/3 (target 1600)
+PASS  dòng chuyển sang mốc 2/3
+PASS  mốc 2 chưa đủ điểm server ⇒ từ chối
+PASS  mốc 2 ⇒ +3 Chocolate
+PASS  mốc 3 ⇒ +3 Băng Tinh, dòng xong (state 2)
+PASS  đã nhận hết ⇒ không nhận lần nữa
+PASS  góp 9 điểm < 10 ⇒ từ chối (Cần góp ít nhất 10 điểm trong chặng này (bạn mới góp 9))
+PASS  đủ 10 điểm ⇒ nhận được
+PASS  sang chặng 2: điểm + mốc tính lại từ 0
+PASS  kho: điểm cộng trước khi nạp xong được GỘP với DB (105), rồi ghi 1 lần
+PASS  kho: cộng sau khi nạp ⇒ ghi bền (107)
+PASS  24/12: nhãn 'x2 Đêm Thánh' + Tất hiển thị gấp đôi
+PASS  24/12: 6 nhiệm vụ ⇒ +118 Tất (x2 từ nhiệm vụ; nhận 118)
+PASS  quà đủ nhiệm vụ không nhân đôi (+1 Chocolate)
+PASS  25/12 vẫn x2
+PASS  26/12 hết x2
+PASS  23/12 chưa x2
+
+57 PASS, 0 FAIL

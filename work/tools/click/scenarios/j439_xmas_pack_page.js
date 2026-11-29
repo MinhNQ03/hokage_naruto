@@ -53,6 +53,21 @@ const overlap = (a, b) => a && b && a[0] < b[1] && b[0] < a[1] && a[2] < b[3] &&
   await lib.shot(c, path.join(shots, "2_cay_ve.png"));
   const buy = (await lib.findNodes(c, "MUA VÉ $"))[0];
   result.check("Cây Thông > Vé: nút MUA VÉ có giá $200", buy && /\$200/.test(buy.text), JSON.stringify(buy));
+  // J439: Tưới giúp > LỊCH SỬ (ai đã tưới giúp mình). Dữ liệu lịch sử nạp sẵn (server đã test ở t425), hành vi = click thật.
+  const TR = "(function(){var s=cc.director.getRunningScene().getChildren();for(var i=0;i<s.length;i++)if(s[i] instanceof XmasTree)return s[i];return null})()";
+  const today = await ev(c, "(function(){var t=" + TR + ";return t&&t._info&&t._info.help?t._info.help.today:0})()");
+  result.check("XmasTreeInfo.help có today + by (server mới)", !!today && Array.isArray(await ev(c, "(function(){var t=" + TR + ";return t._info.help.by})()")), String(today));
+  const dShift = (d, n) => { const t = new Date(Math.floor(d / 10000), Math.floor(d / 100) % 100 - 1, d % 100 + n); return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); };
+  const fake = [{ pid: 7001, d: today, name: "Kakashi Bang" }, { pid: 7002, d: dShift(today, -1), name: "Hinata Bang" }, { pid: 7003, d: dShift(today, -3), name: "Gaara Bang" }];
+  await ev(c, "(function(){var t=" + TR + ";t.closePop&&t.closePop();t._info.help.by=" + JSON.stringify(fake) + ";t._helpLog=false;t.openHelp();return 1})()");
+  await sleep(800);
+  await act.click(c, "LỊCH SỬ (3)", { byLabel: true, wait: 1200 });
+  await lib.shot(c, path.join(shots, "3_lich_su_tuoi_giup.png"));
+  const seen = [];
+  for (const q of ["AI ĐÃ TƯỚI GIÚP BẠN", "Kakashi Bang", "Hinata Bang", "Gaara Bang", "Hôm nay", "Hôm qua"]) seen.push([q, (await node(c, q)).length]);
+  result.check("bấm LỊCH SỬ ⇒ thấy 3 người đã tưới giúp + nhãn Hôm nay/Hôm qua", seen.every((x) => x[1] >= 1), JSON.stringify(seen));
+  await act.click(c, "‹ TƯỚI GIÚP", { byLabel: true, wait: 1200 });
+  result.check("bấm ‹ TƯỚI GIÚP ⇒ về danh sách tưới giúp", (await node(c, "TƯỚI GIÚP CÙNG BANG")).length === 1);
   result.check("không lỗi JS", (await common.problems(c)).length === 0, (await common.problems(c)).join(" | "));
   await tune(c, [["xmas.enabled", 0], ["xmas_tree.enabled", 0]]);
   const s = result.summary();
