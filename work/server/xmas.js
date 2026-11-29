@@ -342,7 +342,8 @@ function info() {
       milestones: w.milestones.map((m) => ({ spins: m.spins, rewards: toRewards(m.rewards), skin: m.skin || null,
         state: x.ms.includes(m.spins) ? 2 : (num(x.spins) >= m.spins ? 1 : 0) })) },
     packs: (DATA.packs || []).filter((pk) => !pk.tree_pass || require("./xmas_tree").phase() === "open").map((pk) => ({ goods_id: pk.goods_id, name: pk.name, usd: num(pk.price_cents) / 100,
-      tag: pk.tag || "", per: pk.per, limit: num(pk.limit), left: packLeft(x, pk, e.packDayN),
+      tag: pk.tag || "", per: pk.per, limit: num(pk.limit), tree_pass: !!pk.tree_pass,   // J439: Vé chỉ bán ở tab Vé của Cây Thông, Hub QUÀ LỄ ẩn
+      left: packLeft(x, pk, e.packDayN),
       on_sale: !packDenyMsg(x, pk, e.packDayN), first_double: !num(x.packFirst), first_cap: num(DATA.first_double_cap) || 0,
       drops: packDropsOf(pk) })),
     recharge: { usd: seasonUsd(st), tiers: (DATA.recharge_tiers || []).map((t) => ({ usd: t.usd,

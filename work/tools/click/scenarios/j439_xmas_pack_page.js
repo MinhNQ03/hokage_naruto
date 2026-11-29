@@ -40,25 +40,19 @@ const overlap = (a, b) => a && b && a[0] < b[1] && b[0] < a[1] && a[2] < b[3] &&
   result.check("XmasInfo có ≥5 gói (gồm Vé Cây Thông)", names && names.length >= 5, JSON.stringify(names));
   await lib.shot(c, path.join(shots, "1_trang1.png"));
   const W = 1136;
+  const vis = names.filter((n) => n !== "Vé Cây Thông");
   const p1 = [];
-  for (const nm of names.slice(0, 4)) p1.push((await node(c, nm))[0]);
-  result.check("trang 1: 4 thẻ đầu đều hiện và nằm trọn trong màn", p1.every((n) => n && n.x - 93 > 0 && n.x + 93 < W), JSON.stringify(p1.map((n) => n && [n.text, Math.round(n.x)])));
-  result.check("trang 1: gói thứ 5 KHÔNG vẽ (không tràn ra ngoài)", (await node(c, names[4])).length === 0);
-  const pager = (await node(c, "1/" + Math.ceil(names.length / 4)))[0];
-  const title = (await lib.findNodes(c, first ? "GÓI ĐẦU TIÊN" : "GÓI LỄ HỘI"))[0];
-  const lt = (await node(c, "<"))[0], gt = (await node(c, ">"))[0];
-  result.check("có bộ chuyển trang 1/N + nút < >", pager && lt && gt, JSON.stringify({ pager, lt, gt }));
-  result.check("tiêu đề (" + (first ? "GÓI ĐẦU TIÊN dài" : "GÓI LỄ HỘI") + ") không đè nút < / nhãn trang",
-    title && !overlap(box(title), box(lt)) && !overlap(box(title), box(pager)), JSON.stringify({ title: title && box(title), lt: lt && box(lt) }));
-  const cardR = Math.max.apply(null, p1.map((n) => n.x + 93));
-  result.check("nút > nằm trong khung (không vượt mép phải thẻ cuối quá 40px)", gt && gt.x + gt.w / 2 <= cardR + 40, "gt=" + JSON.stringify(gt) + " cardR=" + cardR);
-  await act.click(c, ">", { byLabel: true, wait: 1500 });
-  await lib.shot(c, path.join(shots, "2_trang2.png"));
-  const v = (await node(c, names[4]))[0];
-  result.check("bấm > ⇒ trang 2 hiện gói thứ 5 (" + names[4] + ") ở giữa khung", v && Math.abs(v.x - (p1[0].x + p1[3].x) / 2) < 10, JSON.stringify(v));
-  result.check("trang 2: thẻ trang 1 đã ẩn", (await node(c, names[0])).length === 0);
-  await act.click(c, "<", { byLabel: true, wait: 1500 });
-  result.check("bấm < ⇒ về trang 1", (await node(c, names[0])).length === 1);
+  for (const nm of vis) p1.push((await node(c, nm))[0]);
+  result.check("QUÀ LỄ: đủ 4 gói Lễ Hội, nằm trọn trong màn", vis.length === 4 && p1.every((n) => n && n.x - 93 > 0 && n.x + 93 < W), JSON.stringify(p1.map((n) => n && [n.text, Math.round(n.x)])));
+  result.check("QUÀ LỄ: KHÔNG có Vé Cây Thông (chỉ bán trong Cây Thông)", (await node(c, "Vé Cây Thông")).length === 0);
+  result.check("QUÀ LỄ: 4 gói ⇒ không có bộ chuyển trang", (await node(c, "1/2")).length === 0 && (await node(c, ">")).length === 0);
+  // Cây Thông > tab Vé vẫn bán được (giá đọc từ XmasInfo gốc)
+  await act.click(c, "CÂY THÔNG", { byLabel: true, wait: 4000 });
+  await ev(c, "(function(){var s=cc.director.getRunningScene().getChildren();for(var i=0;i<s.length;i++)if(s[i] instanceof XmasTree){s[i].openPass();return 1}return 0})()");
+  await sleep(1500);
+  await lib.shot(c, path.join(shots, "2_cay_ve.png"));
+  const buy = (await lib.findNodes(c, "MUA VÉ $"))[0];
+  result.check("Cây Thông > Vé: nút MUA VÉ có giá $200", buy && /\$200/.test(buy.text), JSON.stringify(buy));
   result.check("không lỗi JS", (await common.problems(c)).length === 0, (await common.problems(c)).join(" | "));
   await tune(c, [["xmas.enabled", 0], ["xmas_tree.enabled", 0]]);
   const s = result.summary();

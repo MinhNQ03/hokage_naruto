@@ -1,0 +1,147 @@
+PASS  mặc định xmas.enabled=0 ⇒ off
+PASS  XmasInfo là lệnh đọc: không tạo misc.xmas
+PASS  off ⇒ không nhận được ô lịch
+PASS  11/12 ⇒ teaser
+PASS  teaser ⇒ chưa mở
+PASS  12/12 04:00 (trước reset 05:00) vẫn teaser
+PASS  12/12 06:00 ⇒ open, hiện 1 ngày mà không ghi state
+PASS  vào nhiều lần trong 1 ngày vẫn 1 ngày
+PASS  ô 1 ⇒ +40 Tất +1 Chocolate
+PASS  ô 1 nhận lại ⇒ lỗi
+PASS  ô 2 khi mới vào 1 ngày ⇒ lỗi
+PASS  ô lạ ⇒ lỗi
+PASS  lỡ 2 ngày vẫn đủ 14 ngày, 13 ô chờ nhận
+PASS  ô 14 ⇒ khung Tuyết Hoa 100
+PASS  đủ 14 ô đã nhận
+PASS  nhiệm vụ 'vào Lễ Hội' xong, Đấu trường chưa
+PASS  chưa đánh đủ ⇒ không nhận
+PASS  6 nhiệm vụ (chặng 3, không bang) ⇒ +59 Tất (nhận 59)
+PASS  nhận lại nhiệm vụ ⇒ lỗi
+PASS  quà đủ nhiệm vụ +1 Chocolate, 1 lần/ngày
+PASS  cùng ngày game: nhiệm vụ giữ trạng thái đã nhận
+PASS  sang ngày ⇒ nhiệm vụ làm mới, tiến độ cũ không tính
+PASS  đổi khung 760 = 1.200 Tất
+PASS  khung 760 giới hạn 1
+PASS  Chocolate: giá đầu 60, 20 viên/ngày
+PASS  5 viên đầu = 5×60
+PASS  viên thứ 6 hiện giá 150 (client đọc it.cost)
+PASS  viên 6–7 = 2×150
+PASS  tới viên 20
+PASS  viên 21 ⇒ hết lượt hôm nay
+PASS  sang ngày: giá về 60; thiếu Tất cho 3 viên (180) ⇒ lỗi, không trừ
+PASS  Chìa vàng: 5 lần/tuần, tên ghi (mỗi tuần)
+PASS  mua đủ 5 lần trong tuần
+PASS  lần 6 ⇒ 'Tuần này đã đổi hết… thứ Hai làm mới'
+PASS  04:00 thứ Hai (trước 5:00) vẫn tuần cũ
+PASS  06:00 thứ Hai: tuần mới, đổi lại được
+PASS  tuần 23/11: đã mua 8 chìa (mùa cũ) ⇒ tuần này còn 0; Mật Quyển 1/2 ⇒ còn 1; XmasInfo không ghi state
+PASS  tuần sau: không mang lượt mùa cũ sang
+PASS  mua quá giới hạn tuần ⇒ lỗi
+PASS  thiếu Tất ⇒ lỗi, không trừ
+PASS  tiêu Tất ở tiệm không cộng điểm Tất đã kiếm
+PASS  info choco_buy: viên đầu 50, 10 viên = 990, trần 100
+PASS  viên đầu = 50 KC
+PASS  viên 2-3 = 50, viên 4 = 120 (đúng tổng qua ranh giới bậc)
+PASS  info: đã mua 4, viên kế 120
+PASS  mua tới viên 20 = 3×50 + 7×120 + 10×200
+PASS  info: bậc 4, 10 viên nữa = 5.000
+PASS  vượt trần 100 ⇒ lỗi rõ, không trừ KC
+PASS  đủ 100 viên ⇒ tổng ngày = 150+840+2.000+15.000+50.000 = 68.000 KC
+PASS  đạt trần ⇒ không mua nữa, giá kế = 0
+PASS  info choco_buy_gold: 2tr/viên, 10 viên = 35tr, trần 20
+PASS  7 viên vàng = 5×2tr + 2×5tr (đếm riêng với KC đã đạt trần)
+PASS  đủ 20 viên vàng = 135tr
+PASS  vượt trần vàng 20 ⇒ lỗi
+PASS  thiếu vàng ⇒ lỗi vàng, không trừ
+PASS  admin xmas.choco_gold_sell=0 ⇒ ngừng bán vàng, KC vẫn bán
+PASS  admin xmas.choco_sell=0 ⇒ ngừng bán KC
+PASS  thiếu KC ⇒ lỗi
+PASS  đã bỏ món Tất → vàng (id 7)
+PASS  tiệm + vòng quay không có ô trả vàng/KC ⇒ Tất không thành vàng
+PASS  info: giá vàng kế 100.000, 3/ngày
+PASS  lần 1 = 100.000 vàng → 10 Tất
+PASS  lần 2 = 200.000 (giá tăng)
+PASS  info: giá kế 300.000
+PASS  lần 3 = 300.000
+PASS  lần 4 trong ngày ⇒ hết lượt, không trừ vàng
+PASS  mua Tất bằng vàng không tính Tất đã kiếm
+PASS  sang ngày: reset lượt; mua 2 cùng lúc = 100.000 + 200.000
+PASS  thiếu vàng (lần 3 cần 300.000) ⇒ lỗi vàng, không trừ
+PASS  LuckyInfo vòng GS: chỉ tab vật phẩm, 12 ô, giá Chocolate
+PASS  LuckyInfo thường không lẫn vòng GS (không chiếm icon làng)
+PASS  vòng GS quay tab KC ⇒ lỗi
+PASS  x10 = trừ 9 Chocolate, 10 ô trúng thuộc vòng GS
+PASS  đếm 10 lượt ⇒ mốc 10 mở
+PASS  hết Chocolate ⇒ lỗi
+PASS  mốc 10 ⇒ 100 Tất, 1 lần
+PASS  mốc 30 chưa đủ ⇒ lỗi
+PASS  mốc 150 khi skin tắt ⇒ giữ chỗ (pending)
+PASS  mốc 150 không nhận 2 lần
+PASS  Duyên: khung động (903) trong framesOwned được tính
+PASS  Duyên: chưa có khung động ⇒ không tính
+PASS  gói 3301 giá $40 = 10.000đ (kind xmas)
+PASS  ví 0 ⇒ trả cú pháp CK/QR, không lỗi
+PASS  chưa mua gói nào ⇒ hiện ×2 Chocolate lần đầu
+PASS  mua Túi Tuần Lộc lần đầu ⇒ 8 Chocolate (×2) + 60 Tất + 4.000 KC (nhận 8/60/4000)
+PASS  Túi Tuần Lộc 2 lần/ngày ⇒ lỗi, KHÔNG trừ ví
+PASS  ngày sau mua lại được, hết ×2 (4 Chocolate)
+PASS  Gói Đêm Thánh trước 24/12 ⇒ chưa bán (Gói Đêm Thánh mở bán từ 24/12)
+PASS  24/12 mua Gói Đêm Thánh ⇒ khung 540
+PASS  Gói Đêm Thánh 1 lần/mùa
+PASS  26/12 Gói Đêm Thánh hết bán
+PASS  Tích Nạp mùa = $160 (40+40+80) ⇒ mốc $100 mở, $400 chưa (160)
+PASS  Hộp Quà Ông Già Noel tối đa 3 lần/mùa
+PASS  Tích Nạp $760 ⇒ mốc $400 mở, $1.000 chưa
+PASS  nhận mốc $100 một lần; $1.000 chưa đủ
+PASS  đã mua gói ⇒ Rương không còn ×2 (120 Chocolate)
+PASS  gói đầu ×2 có trần +20 ⇒ Rương 120+20 = 140
+PASS  đơn trước mùa không tính vào Tích Nạp
+PASS  mốc $2.000 khi Skin tắt ⇒ nợ skin = 2 (2)
+PASS  6 tuần Đua Tuyết liền nhau, mỗi tuần 7 ngày
+PASS  tuần 1 bắt đầu T2 23/11 00:00 giờ VN (mở sớm 23/11)
+PASS  22/11 (trước tuần 1) quay không tính điểm Đua Tuyết
+PASS  29/12 thuộc tuần 28/12; đếm 10+25 = 35
+PASS  XmasInfo.race_me: lượt tuần này
+PASS  Lucky vòng Giáng sinh ⇒ +1 điểm Đua Tuyết
+PASS  mốc 30 ⇒ Chocolate ×2, nhận một lần
+PASS  mốc 60 chưa đủ / mốc lạ / tuần lạ ⇒ lỗi
+PASS  mốc 60 ⇒ Tất ×80
+PASS  mốc 100 ⇒ Chìa vàng ×5, một lần
+PASS  info: 3 mốc đã nhận
+PASS  xếp hạng 4,2,1,5; hòa 50 lượt: id2 đạt trước; 29 lượt không hạng
+PASS  quà hạng: 1 = 8.000 KC (active 4) + chìa + mật quyển; 6-10 = 1.000 KC; hạng 11 không có
+PASS  khung 904 là khung động (lb_ids)
+PASS  22/12: chốt bù 4 tuần đã hết (23/11→20/12), mỗi tuần 4 người có hạng nhận thư, hạng 1-3 khung 904 (hạng 1 = id12 đạt trước)
+PASS  chốt lại 2 lần (có cả 'khởi động lại') ⇒ không phát thêm
+PASS  05/01: chốt nốt 2 tuần cuối, mỗi tuần một lần (6 khoá thư)
+PASS  lượt thứ 50 (vị trí 5 trong x10 từ 45) ra ô lớn — seq 310
+PASS  sau 55 lượt còn 45 lượt tới bảo hiểm kế
+PASS  xmas.min_lv mặc định 10
+PASS  cấp 9 ⇒ XmasInfo phase off + min_lv 10, không lộ dữ liệu (client ẩn biểu tượng)
+PASS  cấp 9 ⇒ XmasClaimDay bị từ chối 'Đạt cấp 10…' (Đạt cấp 10 để tham gia Lễ Hội Tuyết Trắng)
+PASS  cấp 9 ⇒ XmasClaimTask bị từ chối 'Đạt cấp 10…' (Đạt cấp 10 để tham gia Lễ Hội Tuyết Trắng)
+PASS  cấp 9 ⇒ XmasClaimTask0 bị từ chối 'Đạt cấp 10…' (Đạt cấp 10 để tham gia Lễ Hội Tuyết Trắng)
+PASS  cấp 9 ⇒ XmasShopBuy bị từ chối 'Đạt cấp 10…' (Đạt cấp 10 để tham gia Lễ Hội Tuyết Trắng)
+PASS  cấp 9 ⇒ XmasBuyChoco bị từ chối 'Đạt cấp 10…' (Đạt cấp 10 để tham gia Lễ Hội Tuyết Trắng)
+PASS  cấp 9 ⇒ XmasBuyChocoG bị từ chối 'Đạt cấp 10…' (Đạt cấp 10 để tham gia Lễ Hội Tuyết Trắng)
+PASS  cấp 9 ⇒ XmasClaimSpin bị từ chối 'Đạt cấp 10…' (Đạt cấp 10 để tham gia Lễ Hội Tuyết Trắng)
+PASS  cấp 9 ⇒ XmasRaceClaim bị từ chối 'Đạt cấp 10…' (Đạt cấp 10 để tham gia Lễ Hội Tuyết Trắng)
+PASS  cấp 9 ⇒ XmasClaimRecharge bị từ chối 'Đạt cấp 10…' (Đạt cấp 10 để tham gia Lễ Hội Tuyết Trắng)
+PASS  cấp 9 ⇒ quay vòng GS bị từ chối, không trừ Chocolate (Đạt cấp 10 để tham gia Lễ Hội Tuyết Trắng)
+PASS  cấp 9 ⇒ gói nạp Lễ Hội bị từ chối TRƯỚC khi trừ ví
+PASS  cấp 9: không lệnh nào đổi túi/tiền/trạng thái mùa
+PASS  cấp 9 đăng nhập ngày mới ⇒ chưa đếm ngày lịch
+PASS  lên cấp 10 ⇒ XmasInfo open ngay (về làng sau trận = MainScene mới hỏi lại)
+PASS  xmas.min_lv=0 ⇒ cấp 1 vẫn tham gia (công tắc tắt giới hạn)
+PASS  nhiệm vụ hiện theo cấp mở: 10→1,2,3 · 30→+5,6 · 60→+4 (1,2,3 | 1,2,3,21,22 | 1,2,3,4,21,22)
+PASS  cấp 10 nhận nhiệm vụ Tháp vô tận (ẩn) ⇒ 'mở ở cấp 60'
+PASS  chưa nhận đủ nhiệm vụ đang hiện ⇒ chưa nhận quà đủ
+PASS  cấp 10: 3 nhiệm vụ đang hiện ⇒ +35 Tất, quà đủ nhiệm vụ SẴN SÀNG
+PASS  cấp 10 nhận quà đủ nhiệm vụ +1 Chocolate (trước đây chỉ cấp 60+)
+PASS  04/01 ⇒ chỉ còn tiệm, vòng quay đóng
+PASS  04/01 vẫn đổi tiệm được
+PASS  04/01 (pha tiệm) vẫn nhận ô lịch đã đủ ngày chưa bấm
+PASS  05/01 06:00 ⇒ đóng hẳn
+PASS  mã mùa khác ⇒ làm mới misc.xmas
+ALL PASS
+EXIT 0

@@ -1,0 +1,409 @@
+PASS  mặc định xmas_tree.enabled=0 ⇒ off
+PASS  XmasTreeInfo là lệnh đọc: không tạo misc.xmasTree
+PASS  off ⇒ tưới bị từ chối
+PASS  11/12 ⇒ teaser
+PASS  teaser ⇒ không cộng được Nước
+PASS  12/12 06:00 ⇒ open
+PASS  đăng nhập: 5 đơn vị × 20 nhưng trần 20/ngày ⇒ +20
+PASS  đăng nhập lần 2 trong ngày ⇒ 0 (đã chạm trần)
+PASS  nhiệm vụ: 20 đơn vị × 5 nhưng trần 40 ⇒ +40 (tổng 60)
+PASS  nhiệm vụ đã đủ trần ⇒ 0
+PASS  Thể lực: trần 30/ngày ⇒ +30
+PASS  nguồn không hợp lệ ⇒ 0
+PASS  sang ngày game mới: trần đếm lại ⇒ đăng nhập +20
+PASS  giá cấp L = 1+L, tổng tới cấp 60 = 1.829 EXP
+[xmastree] tưới pid=0 lượt=1 cấp=4 nước còn=490
+PASS  tưới x1: trừ 10 Nước, +10 EXP ⇒ cấp 4 (cum4=9)
+[xmastree] tưới pid=0 lượt=1 cấp=6 nước còn=480
+PASS  tưới lần 2: xp 20 ⇒ cấp 6 (cum6=20), levelUps 2
+[xmastree] tưới pid=0 lượt=10 cấp=15 nước còn=380
+PASS  tưới x10: +100 EXP, trừ 100 Nước
+[xmastree] tưới pid=0 lượt=38 cấp=31 nước còn=0
+PASS  tưới xMax: dùng hết 380 Nước còn lại (38 lượt)
+PASS  không đủ Nước ⇒ lỗi, không trừ
+[xmastree] tưới pid=0 lượt=1 cấp=15 nước còn=99990
+PASS  pity 24 ⇒ lượt thứ 25 chắc chắn ra quà hiếm, reset bộ đếm về 0
+[xmastree] tưới pid=0 lượt=1 cấp=16 nước còn=99980
+[xmastree] tưới pid=0 lượt=1 cấp=16 nước còn=99970
+[xmastree] tưới pid=0 lượt=1 cấp=17 nước còn=99960
+[xmastree] tưới pid=0 lượt=1 cấp=17 nước còn=99950
+[xmastree] tưới pid=0 lượt=1 cấp=18 nước còn=99940
+[xmastree] tưới pid=0 lượt=1 cấp=19 nước còn=99930
+[xmastree] tưới pid=0 lượt=1 cấp=19 nước còn=99920
+[xmastree] tưới pid=0 lượt=1 cấp=20 nước còn=99910
+[xmastree] tưới pid=0 lượt=1 cấp=20 nước còn=99900
+[xmastree] tưới pid=0 lượt=1 cấp=20 nước còn=99890
+[xmastree] tưới pid=0 lượt=1 cấp=21 nước còn=99880
+[xmastree] tưới pid=0 lượt=1 cấp=21 nước còn=99870
+[xmastree] tưới pid=0 lượt=1 cấp=22 nước còn=99860
+[xmastree] tưới pid=0 lượt=1 cấp=22 nước còn=99850
+[xmastree] tưới pid=0 lượt=1 cấp=23 nước còn=99840
+[xmastree] tưới pid=0 lượt=1 cấp=23 nước còn=99830
+[xmastree] tưới pid=0 lượt=1 cấp=24 nước còn=99820
+[xmastree] tưới pid=0 lượt=1 cấp=24 nước còn=99810
+[xmastree] tưới pid=0 lượt=1 cấp=24 nước còn=99800
+[xmastree] tưới pid=0 lượt=1 cấp=25 nước còn=99790
+[xmastree] tưới pid=0 lượt=1 cấp=25 nước còn=99780
+[xmastree] tưới pid=0 lượt=1 cấp=25 nước còn=99770
+[xmastree] tưới pid=0 lượt=1 cấp=26 nước còn=99760
+[xmastree] tưới pid=0 lượt=1 cấp=26 nước còn=99750
+[xmastree] tưới pid=0 lượt=1 cấp=27 nước còn=99740
+[xmastree] tưới pid=0 lượt=1 cấp=27 nước còn=99730
+[xmastree] tưới pid=0 lượt=1 cấp=27 nước còn=99720
+[xmastree] tưới pid=0 lượt=1 cấp=28 nước còn=99710
+[xmastree] tưới pid=0 lượt=1 cấp=28 nước còn=99700
+[xmastree] tưới pid=0 lượt=1 cấp=28 nước còn=99690
+[xmastree] tưới pid=0 lượt=1 cấp=29 nước còn=99680
+[xmastree] tưới pid=0 lượt=1 cấp=29 nước còn=99670
+[xmastree] tưới pid=0 lượt=1 cấp=29 nước còn=99660
+[xmastree] tưới pid=0 lượt=1 cấp=30 nước còn=99650
+[xmastree] tưới pid=0 lượt=1 cấp=30 nước còn=99640
+[xmastree] tưới pid=0 lượt=1 cấp=30 nước còn=99630
+[xmastree] tưới pid=0 lượt=1 cấp=31 nước còn=99620
+[xmastree] tưới pid=0 lượt=1 cấp=31 nước còn=99610
+[xmastree] tưới pid=0 lượt=1 cấp=31 nước còn=99600
+[xmastree] tưới pid=0 lượt=1 cấp=32 nước còn=99590
+[xmastree] tưới pid=0 lượt=1 cấp=32 nước còn=99580
+[xmastree] tưới pid=0 lượt=1 cấp=32 nước còn=99570
+[xmastree] tưới pid=0 lượt=1 cấp=32 nước còn=99560
+[xmastree] tưới pid=0 lượt=1 cấp=33 nước còn=99550
+[xmastree] tưới pid=0 lượt=1 cấp=33 nước còn=99540
+[xmastree] tưới pid=0 lượt=1 cấp=33 nước còn=99530
+[xmastree] tưới pid=0 lượt=1 cấp=34 nước còn=99520
+[xmastree] tưới pid=0 lượt=1 cấp=34 nước còn=99510
+[xmastree] tưới pid=0 lượt=1 cấp=34 nước còn=99500
+[xmastree] tưới pid=0 lượt=1 cấp=35 nước còn=99490
+[xmastree] tưới pid=0 lượt=1 cấp=35 nước còn=99480
+[xmastree] tưới pid=0 lượt=1 cấp=35 nước còn=99470
+[xmastree] tưới pid=0 lượt=1 cấp=35 nước còn=99460
+[xmastree] tưới pid=0 lượt=1 cấp=36 nước còn=99450
+[xmastree] tưới pid=0 lượt=1 cấp=36 nước còn=99440
+[xmastree] tưới pid=0 lượt=1 cấp=36 nước còn=99430
+[xmastree] tưới pid=0 lượt=1 cấp=36 nước còn=99420
+[xmastree] tưới pid=0 lượt=1 cấp=37 nước còn=99410
+[xmastree] tưới pid=0 lượt=1 cấp=37 nước còn=99400
+[xmastree] tưới pid=0 lượt=1 cấp=37 nước còn=99390
+[xmastree] tưới pid=0 lượt=1 cấp=37 nước còn=99380
+[xmastree] tưới pid=0 lượt=1 cấp=38 nước còn=99370
+[xmastree] tưới pid=0 lượt=1 cấp=38 nước còn=99360
+[xmastree] tưới pid=0 lượt=1 cấp=38 nước còn=99350
+[xmastree] tưới pid=0 lượt=1 cấp=39 nước còn=99340
+[xmastree] tưới pid=0 lượt=1 cấp=39 nước còn=99330
+[xmastree] tưới pid=0 lượt=1 cấp=39 nước còn=99320
+[xmastree] tưới pid=0 lượt=1 cấp=39 nước còn=99310
+[xmastree] tưới pid=0 lượt=1 cấp=40 nước còn=99300
+[xmastree] tưới pid=0 lượt=1 cấp=40 nước còn=99290
+[xmastree] tưới pid=0 lượt=1 cấp=40 nước còn=99280
+[xmastree] tưới pid=0 lượt=1 cấp=40 nước còn=99270
+[xmastree] tưới pid=0 lượt=1 cấp=40 nước còn=99260
+[xmastree] tưới pid=0 lượt=1 cấp=41 nước còn=99250
+[xmastree] tưới pid=0 lượt=1 cấp=41 nước còn=99240
+[xmastree] tưới pid=0 lượt=1 cấp=41 nước còn=99230
+[xmastree] tưới pid=0 lượt=1 cấp=41 nước còn=99220
+[xmastree] tưới pid=0 lượt=1 cấp=42 nước còn=99210
+[xmastree] tưới pid=0 lượt=1 cấp=42 nước còn=99200
+[xmastree] tưới pid=0 lượt=1 cấp=42 nước còn=99190
+[xmastree] tưới pid=0 lượt=1 cấp=42 nước còn=99180
+[xmastree] tưới pid=0 lượt=1 cấp=43 nước còn=99170
+[xmastree] tưới pid=0 lượt=1 cấp=43 nước còn=99160
+[xmastree] tưới pid=0 lượt=1 cấp=43 nước còn=99150
+[xmastree] tưới pid=0 lượt=1 cấp=43 nước còn=99140
+[xmastree] tưới pid=0 lượt=1 cấp=44 nước còn=99130
+[xmastree] tưới pid=0 lượt=1 cấp=44 nước còn=99120
+[xmastree] tưới pid=0 lượt=1 cấp=44 nước còn=99110
+[xmastree] tưới pid=0 lượt=1 cấp=44 nước còn=99100
+[xmastree] tưới pid=0 lượt=1 cấp=44 nước còn=99090
+[xmastree] tưới pid=0 lượt=1 cấp=45 nước còn=99080
+[xmastree] tưới pid=0 lượt=1 cấp=45 nước còn=99070
+[xmastree] tưới pid=0 lượt=1 cấp=45 nước còn=99060
+[xmastree] tưới pid=0 lượt=1 cấp=45 nước còn=99050
+[xmastree] tưới pid=0 lượt=1 cấp=45 nước còn=99040
+[xmastree] tưới pid=0 lượt=1 cấp=46 nước còn=99030
+[xmastree] tưới pid=0 lượt=1 cấp=46 nước còn=99020
+[xmastree] tưới pid=0 lượt=1 cấp=46 nước còn=99010
+[xmastree] tưới pid=0 lượt=1 cấp=46 nước còn=99000
+[xmastree] tưới pid=0 lượt=1 cấp=47 nước còn=98990
+[xmastree] tưới pid=0 lượt=1 cấp=47 nước còn=98980
+[xmastree] tưới pid=0 lượt=1 cấp=47 nước còn=98970
+[xmastree] tưới pid=0 lượt=1 cấp=47 nước còn=98960
+[xmastree] tưới pid=0 lượt=1 cấp=47 nước còn=98950
+[xmastree] tưới pid=0 lượt=1 cấp=48 nước còn=98940
+[xmastree] tưới pid=0 lượt=1 cấp=48 nước còn=98930
+[xmastree] tưới pid=0 lượt=1 cấp=48 nước còn=98920
+[xmastree] tưới pid=0 lượt=1 cấp=48 nước còn=98910
+[xmastree] tưới pid=0 lượt=1 cấp=48 nước còn=98900
+[xmastree] tưới pid=0 lượt=1 cấp=49 nước còn=98890
+[xmastree] tưới pid=0 lượt=1 cấp=49 nước còn=98880
+[xmastree] tưới pid=0 lượt=1 cấp=49 nước còn=98870
+[xmastree] tưới pid=0 lượt=1 cấp=49 nước còn=98860
+[xmastree] tưới pid=0 lượt=1 cấp=49 nước còn=98850
+[xmastree] tưới pid=0 lượt=1 cấp=50 nước còn=98840
+[xmastree] tưới pid=0 lượt=1 cấp=50 nước còn=98830
+[xmastree] tưới pid=0 lượt=1 cấp=50 nước còn=98820
+[xmastree] tưới pid=0 lượt=1 cấp=50 nước còn=98810
+[xmastree] tưới pid=0 lượt=1 cấp=50 nước còn=98800
+[xmastree] tưới pid=0 lượt=1 cấp=51 nước còn=98790
+[xmastree] tưới pid=0 lượt=1 cấp=51 nước còn=98780
+[xmastree] tưới pid=0 lượt=1 cấp=51 nước còn=98770
+[xmastree] tưới pid=0 lượt=1 cấp=51 nước còn=98760
+[xmastree] tưới pid=0 lượt=1 cấp=51 nước còn=98750
+[xmastree] tưới pid=0 lượt=1 cấp=52 nước còn=98740
+[xmastree] tưới pid=0 lượt=1 cấp=52 nước còn=98730
+[xmastree] tưới pid=0 lượt=1 cấp=52 nước còn=98720
+[xmastree] tưới pid=0 lượt=1 cấp=52 nước còn=98710
+[xmastree] tưới pid=0 lượt=1 cấp=52 nước còn=98700
+[xmastree] tưới pid=0 lượt=1 cấp=52 nước còn=98690
+[xmastree] tưới pid=0 lượt=1 cấp=53 nước còn=98680
+[xmastree] tưới pid=0 lượt=1 cấp=53 nước còn=98670
+[xmastree] tưới pid=0 lượt=1 cấp=53 nước còn=98660
+[xmastree] tưới pid=0 lượt=1 cấp=53 nước còn=98650
+[xmastree] tưới pid=0 lượt=1 cấp=53 nước còn=98640
+[xmastree] tưới pid=0 lượt=1 cấp=54 nước còn=98630
+[xmastree] tưới pid=0 lượt=1 cấp=54 nước còn=98620
+[xmastree] tưới pid=0 lượt=1 cấp=54 nước còn=98610
+[xmastree] tưới pid=0 lượt=1 cấp=54 nước còn=98600
+[xmastree] tưới pid=0 lượt=1 cấp=54 nước còn=98590
+[xmastree] tưới pid=0 lượt=1 cấp=55 nước còn=98580
+[xmastree] tưới pid=0 lượt=1 cấp=55 nước còn=98570
+[xmastree] tưới pid=0 lượt=1 cấp=55 nước còn=98560
+[xmastree] tưới pid=0 lượt=1 cấp=55 nước còn=98550
+[xmastree] tưới pid=0 lượt=1 cấp=55 nước còn=98540
+[xmastree] tưới pid=0 lượt=1 cấp=55 nước còn=98530
+[xmastree] tưới pid=0 lượt=1 cấp=56 nước còn=98520
+[xmastree] tưới pid=0 lượt=1 cấp=56 nước còn=98510
+[xmastree] tưới pid=0 lượt=1 cấp=56 nước còn=98500
+[xmastree] tưới pid=0 lượt=1 cấp=56 nước còn=98490
+[xmastree] tưới pid=0 lượt=1 cấp=56 nước còn=98480
+[xmastree] tưới pid=0 lượt=1 cấp=56 nước còn=98470
+[xmastree] tưới pid=0 lượt=1 cấp=57 nước còn=98460
+[xmastree] tưới pid=0 lượt=1 cấp=57 nước còn=98450
+[xmastree] tưới pid=0 lượt=1 cấp=57 nước còn=98440
+[xmastree] tưới pid=0 lượt=1 cấp=57 nước còn=98430
+[xmastree] tưới pid=0 lượt=1 cấp=57 nước còn=98420
+[xmastree] tưới pid=0 lượt=1 cấp=57 nước còn=98410
+[xmastree] tưới pid=0 lượt=1 cấp=58 nước còn=98400
+[xmastree] tưới pid=0 lượt=1 cấp=58 nước còn=98390
+[xmastree] tưới pid=0 lượt=1 cấp=58 nước còn=98380
+[xmastree] tưới pid=0 lượt=1 cấp=58 nước còn=98370
+[xmastree] tưới pid=0 lượt=1 cấp=58 nước còn=98360
+[xmastree] tưới pid=0 lượt=1 cấp=59 nước còn=98350
+[xmastree] tưới pid=0 lượt=1 cấp=59 nước còn=98340
+[xmastree] tưới pid=0 lượt=1 cấp=59 nước còn=98330
+[xmastree] tưới pid=0 lượt=1 cấp=59 nước còn=98320
+[xmastree] tưới pid=0 lượt=1 cấp=59 nước còn=98310
+[xmastree] tưới pid=0 lượt=1 cấp=59 nước còn=98300
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98290
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98280
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98270
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98260
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98250
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98240
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98230
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98220
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98210
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98200
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98190
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98180
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98170
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98160
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98150
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98140
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98130
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98120
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98110
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98100
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98090
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98080
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98070
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98060
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98050
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98040
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98030
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98020
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98010
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=98000
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97990
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97980
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97970
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97960
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97950
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97940
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97930
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97920
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97910
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97900
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97890
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97880
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97870
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97860
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97850
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97840
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97830
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97820
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97810
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97800
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97790
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97780
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97770
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97760
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97750
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97740
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97730
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97720
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97710
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97700
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97690
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97680
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97670
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97660
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97650
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97640
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97630
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97620
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97610
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97600
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97590
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97580
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97570
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97560
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97550
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97540
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97530
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97520
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97510
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97500
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97490
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97480
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97470
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97460
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97450
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97440
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97430
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97420
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97410
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97400
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97390
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97380
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97370
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97360
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97350
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97340
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97330
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97320
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97310
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97300
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97290
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97280
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97270
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97260
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97250
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97240
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97230
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97220
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97210
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97200
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97190
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97180
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97170
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97160
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97150
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97140
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97130
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97120
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97110
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97100
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97090
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97080
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97070
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97060
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97050
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97040
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97030
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97020
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97010
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=97000
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=96990
+PASS  300 lượt liên tiếp: không bao giờ có 25 lượt không hiếm (max chuỗi 24)
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=90
+PASS  reqId gửi lại: water và xp không đổi lần 2
+PASS  reqId gửi lại: kết quả y hệt lần đầu
+[xmastree] tưới pid=0 lượt=1 cấp=60 nước còn=80
+PASS  reqId khác ⇒ tưới bình thường
+PASS  handler XmasTreeWater trả info (không lỗi)
+[xmastree] nhận mốc 5 pid=0
+PASS  mốc 5 (cấp 5): nhận Chìa sắt x3
+PASS  mốc 5 nhận lại ⇒ lỗi
+PASS  mốc 10 khi mới cấp 5 ⇒ lỗi chưa đạt cấp
+PASS  mốc 25 (chọn ngọc) không kèm lựa chọn ⇒ lỗi
+PASS  mốc 30 chưa có id vật phẩm ⇒ báo chưa cấu hình (TODO)
+PASS  handler: mốc đã nhận ⇒ lỗi chuẩn
+[xmastree] tưới pid=0 lượt=2 cấp=60 nước còn=80
+PASS  cấp 60: tưới x2 ⇒ +2 Điểm Ước Nguyện, EXP không tăng
+PASS  info: cấp 60, xpNext 0, wishPts 2
+PASS  sync: suy ra login 20 · nhiệm vụ 3×5 · Thể lực min(200/6,30)=30 · trận 5×2 — {"login":20,"quest":15,"stamina":30,"battle":10}
+PASS  sync: Nước hoạt động +75, active +75
+PASS  sync gọi lại (Info) ⇒ KHÔNG cộng đôi
+PASS  đánh thêm ⇒ chỉ cộng phần chênh, kẹp trần trận 20
+[xmastree] mua pid=0 kc lượt=2 giá=500 (lượt 1-2 hôm nay)
+PASS  KC: 2 lượt đầu 200+300 ⇒ +20 Nước, KHÔNG vào BXH (active giữ nguyên)
+PASS  thang KC lượt 3–10 = 63.600 (J432)
+PASS  vượt 10 lượt/ngày ⇒ lỗi, không trừ KC
+PASS  redOf: đủ Nước ⇒ chấm đỏ
+PASS  redOf: hết Nước + đã nhận hết mốc đạt ⇒ tắt — lv=60
+PASS  mã quà dữ liệu cây chỉ 1/3/5 (không 4=KC, 10=exp đội) — 
+[xmastree] tưới pid=0 lượt=100 cấp=60 nước còn=105
+PASS  tưới 100 lượt: KC giữ nguyên, vàng +2560000, thể lực +320 — {"kc":0,"got":[{"type":1,"item_id":10190,"amount":51},{"type":1,"item_id":10020,"amount":11},{"type":3,"item_id":0,"amount":2560000},{"type":1,"item_id":10420,"amount":6},{"type":1,"item_id":10210,"amount":8},{"type":5,"item_id":0,"amount":320},{"type":1,"item_id":10410,"amount":5},{"type":1,"item_id":20190,"amount":2},{"type":1,"item_id":10430,"amount":3}]}
+PASS  không đủ vàng ⇒ lỗi, không trừ
+[xmastree] mua pid=0 gold lượt=3 giá=30000000 (lượt 1-3 hôm nay)
+PASS  sang ngày mới thang vàng đếm lại: 5+5+20 triệu
+PASS  chưa có Vé ⇒ không nhận nhánh Vé
+PASS  gói Vé 3310 bán được khi cây mở + chưa có vé — 
+PASS  XmasInfo có gói Vé khi cây mở
+[xmastree] Vé Cây Thông pid=0
+PASS  mua Vé (notePack) ⇒ pass=1, +20 Nước Vé hôm nay
+PASS  đã có Vé ⇒ không bán lần 2
+[xmastree] nhận vé 5 pid=0
+PASS  nhánh Vé mốc 5 (truy lĩnh) ⇒ Chìa bạc x3
+PASS  nhánh Vé mốc 5 nhận lại ⇒ lỗi
+PASS  loại nhận lạ ⇒ lỗi
+PASS  cấp 20 < 30 ⇒ không cộng Nước, báo cần cấp 30
+[xmastree] hái sao pid=0 món=2 x1 điểm còn=2
+PASS  Hái Sao: Chìa vàng x1 = 8 điểm
+PASS  thiếu điểm ⇒ lỗi
+PASS  vượt trần tuần (còn 4) ⇒ lỗi, không trừ điểm
+PASS  bể quà: vàng = type 3, không còn type 4 (=KC) / 10 (=exp đội)
+PASS  bể quà hết ô TODO
+PASS  side_effects: tiêu 12 Thể lực ⇒ dayCounts.sp_spent +12 — 200→12
+PASS  danh sách tưới giúp = thành viên cùng bang trừ mình; cấp <30 đánh dấu không giúp được
+[xmastree] tưới giúp 0 → 5001 ngày 20261215
+PASS  tưới giúp Bạn A: mình +1 (vào BXH), Bạn A được ghi +1 ở kho chung (offline vẫn nhận) — {"r":{"got":[],"helpedName":"Bạn A"},"w":1,"a":1,"c":1}
+PASS  cùng người lần 2 trong ngày ⇒ lỗi
+PASS  thành viên cấp 12 ⇒ không tưới giúp được
+PASS  người ngoài bang ⇒ lỗi
+PASS  tự tưới giúp mình ⇒ lỗi
+PASS  được tưới giúp 2 lượt ⇒ +2 khi mở cây (helped)
+PASS  được tưới giúp: sync lại không cộng đôi
+PASS  không có bang ⇒ báo vào bang để tưới giúp
+PASS  Cây Làng mốc 1: chặn khi server chưa đủ
+PASS  server đủ nhưng mình góp <200 Nước hoạt động ⇒ chặn (chống ăn theo)
+[xmastree] Cây Làng mốc 1 pid=0 tổng=9220
+PASS  góp đủ 250 ⇒ nhận Cây Làng mốc 1 (Tất x60)
+PASS  Cây Làng mốc 1 nhận lại ⇒ lỗi
+PASS  server đủ mốc 3 nhưng mình mới 250 ⇒ cần 600 Nước hoạt động
+PASS  mốc Cây Làng không tồn tại ⇒ lỗi
+PASS  info.village: mốc 1 đã nhận, mốc 2 nhận được
+[xmastree] nhận mốc 30 pid=0 khung 909
+PASS  mốc 30 ⇒ Tất x60 + khung động 909 Đèn Thông (framesOwned)
+[xmastree] cuối mùa pid=0 tưới 3 lượt [{"type":3,"item_id":0,"amount":80000},{"type":1,"item_id":10420,"amount":2}] tự nhận: mốc10,mốc15,mốc20,mốc25,mốc30,mốc35,mốc40,mốc45,mốc50,mốc55,mốc60,vé5,vé10,vé15,vé20,vé25,vé30,vé35,vé40,vé45,vé50,vé55,vé60,làng2,làng3,làng4,làng5
+PASS  hết mùa: tự tưới 3 lượt, còn 5 Nước lẻ, flushed=1
+PASS  hết mùa: tự nhận mốc thường (cả mốc chọn quà), nhánh Vé, Cây Làng chưa bấm
+PASS  hết mùa: tự nhận cả khung 909 + 910
+[xmastree] trả quà BXH server 1: 7001,0,7003
+PASS  BXH cuối mùa: thư cho top (TOP 1 kèm 3 món)
+PASS  BXH: TOP 1 khung 910, TOP 2–3 khung 909
+PASS  trả quà BXH chỉ 1 lần/server (sổ rankpaid)
+PASS  tự tưới chỉ 1 lần
+PASS  cây đóng ⇒ XmasInfo ẩn gói Vé
+
+TỔNG: 86/86 PASS
+EXIT 0

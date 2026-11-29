@@ -697,7 +697,7 @@ var XmasTree = XmasHub.extend({
             var pk = this.passPack();
             this.tbtn(pk ? 'MUA VÉ $' + pk.usd : 'MUA VÉ', 262, 152, 190, 54, function () {
                 var p2 = self.passPack();
-                if (!p2) { self.setMsg('Vé bán ở Lễ Hội > QUÀ LỄ (mở lại Lễ Hội để tải giá)'); return; }
+                if (!p2) { self.setMsg('Chưa tải được giá Vé — đóng rồi mở lại Lễ Hội'); return; }
                 self.buyPass(p2);
             }, 'gold', L, 18);
         }

@@ -1031,13 +1031,15 @@ var XmasHub = BaseLayer.extend({
     renderGift: function () {
         var i = this._info, self = this;
         var first = i.packs.length && i.packs[0].first_double;
-        // Khung vừa 4 thẻ (x 306..906, mép khung ~1010); J425 thêm gói thứ 5 (Vé Cây Thông 3310) từng tràn ra x=1106 ngoài màn ⇒ chia trang, giữ cỡ gốc.
-        var PER = 4, pages = Math.max(1, Math.ceil(i.packs.length / PER));
+        // Khung vừa 4 thẻ (x 306..906, mép khung ~1010); gói thứ 5 từng tràn ra x=1106 ngoài màn ⇒ chia trang, giữ cỡ gốc.
+        // J439: Vé Cây Thông (tree_pass) là battle-pass của Cây Thông ⇒ chỉ bán ở tab Vé trong XmasTree (passPack đọc i.packs gốc), không chen vào Gói Lễ Hội.
+        var list = i.packs.filter(function (pk) { return !pk.tree_pass; });
+        var PER = 4, pages = Math.max(1, Math.ceil(list.length / PER));
         var tx = pages > 1 ? 520 : 606, tw = pages > 1 ? 440 : 600;   // chừa chỗ bộ chuyển trang bên phải tiêu đề
         if (first) this.pulse(this.label('★ GÓI ĐẦU TIÊN: ×2 CHOCOLATE (tặng tối đa +' + (i.packs[0].first_cap || 0) + ') ★', tx, 466, 19, cc.color(255, 214, 100), null, tw), 1.04);
         else this.label('GÓI LỄ HỘI', tx, 466, 19, cc.color(255, 236, 190), null, tw);
         this._packPage = Math.max(0, Math.min(pages - 1, this._packPage || 0));
-        var pg = this._packPage, shown = i.packs.slice(pg * PER, pg * PER + PER);
+        var pg = this._packPage, shown = list.slice(pg * PER, pg * PER + PER);
         if (pages > 1) {
             this.label((pg + 1) + '/' + pages, 906, 466, 15, cc.color(220, 235, 255), null, 80);
             this.button('<', 846, 466, 56, 34, function () { this._packPage = (pg + pages - 1) % pages; this.render(); }, 'gray');
