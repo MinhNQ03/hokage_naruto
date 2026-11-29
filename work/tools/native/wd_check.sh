@@ -49,6 +49,11 @@ while [ $# -gt 0 ]; do case "$1" in
     arena) TUNE="$TUNE,skin.enabled=1"; SKIN=${SKIN:-10190:1}; ARENA_RESET=1
       TAPS+=("village:0,0:1" "dau_truong:1660,380:3" "vao_dau_truong:609,924:3" "ok_dat_ten_doi:1090,368:2" "khieu_chien:708,894:3" "nut_chien:1665,915:2"
              "ok_thieu_nguoi:1089,651:3" "tran_3s:0,0:3" "tran_6s:0,0:3" "tran_9s:0,0:0");;
+    # J443: 6P Naruto 10810 phẩm 15 + thức tỉnh, thiên phú Kekkai 40811 (như id32 s1) đứng đầu đội tấn công Đấu trường ⇒
+    # lượt 0 Kekkai, lượt 1 đòn chung Minato 20817 (Rasengan 30814 + hurt 1086, choáng 4,5s). Chụp dày 2 s/ảnh đầu trận.
+    naruto6p) ARENA_RESET=1; NARUTO6P=1
+      TAPS+=("village:0,0:1" "dau_truong:1660,380:3" "vao_dau_truong:609,924:3" "ok_dat_ten_doi:1090,368:2" "khieu_chien:708,894:3" "nut_chien:1665,915:2"
+             "ok_thieu_nguoi:1089,651:1" "tran_2s:0,0:2" "tran_4s:0,0:2" "tran_6s:0,0:2" "tran_8s:0,0:2" "tran_10s:0,0:3" "tran_13s:0,0:0");;
     *) echo "preset lạ: $2"; exit 3;; esac; shift;;
   *) echo "tham số lạ: $1"; exit 3;; esac; shift; done
 TS=$(date +%y%m%d_%H%M%S); DIR=$W/tools/reports/wd/$TS; mkdir -p "$DIR" /tmp/claude-1001
@@ -122,6 +127,17 @@ fi
 # J391: tài khoản test hết 5 lượt/ngày ("0/5") ⇒ bấm Khiêu chiến không vào trận ⇒ cổng FAIL oan. Đặt lại lượt + chờ.
 if [ "${ARENA_RESET:-0}" = 1 ]; then say "đặt lại lượt Đấu trường cho $USER_"
   nodedb "await q(\"update characters set data=jsonb_set(jsonb_set(data,'{arena,fight_count}','0'::jsonb,true),'{misc,chargesCd}',coalesce(data->'misc'->'chargesCd','{}'::jsonb)-'arena') where account_id=(select id from accounts where username=\$1)\",['$USER_'])"; fi
+if [ "${NARUTO6P:-0}" = 1 ]; then say "6P Naruto q15 + Kekkai 40811 vào đội tấn công Đấu trường của $USER_"
+  nodedb "const c=(await q(\"select c.id from characters c join accounts a on a.id=c.account_id where a.username=\$1\",['$USER_']))[0].id;
+    const base=(await q('select data from character_heroes where character_id=\$1 and hero_id<>10810 order by hero_id limit 1',[c]))[0].data;
+    const d=Object.assign({},base,{hero_id:10810,quality:15,has_awake:1,sel_tf_skill:40811,skill_1_lv:80,skill_2_lv:80,skill_3_lv:60,skill_4_lv:40,skill_5_lv:40,skill_6_lv:75,skill_7_lv:80,skill_8_lv:60,skill_11_lv:2,skill_12_lv:1});
+    await q('delete from character_heroes where character_id=\$1 and hero_id=10810',[c]);
+    await q('insert into character_heroes(character_id,hero_id,data) values(\$1,10810,\$2::jsonb)',[c,JSON.stringify(d)]);
+    const a=(await q('select data->\'arena\'->\'lineups\' l from characters where id=\$1',[c]))[0].l||{};
+    const t=((a['1']||[[]])[0]||[]).filter(x=>x!==10810).slice(0,4); a['1']=[[10810].concat(t)];
+    await q(\"update characters set data=jsonb_set(data,'{arena,lineups}',\$2::jsonb,true) where id=\$1\",[c,JSON.stringify(a)]);
+    console.log('naruto6p ok char',c,'lineup',JSON.stringify(a['1']));"
+fi
 if [ -n "$SKIN" ]; then h=${SKIN%%:*}; s=${SKIN##*:}; say "skin $h:$s mặc cho $USER_"
   nodedb "await q(\"update characters set data=jsonb_set(data,'{misc,skins}',coalesce(data->'misc'->'skins','{}'::jsonb)||jsonb_build_object('$h',jsonb_build_object('lv',0,'owned',jsonb_build_array($s),'stars',jsonb_build_object('$s',1),'wear',$s))) where account_id=(select id from accounts where username=\$1)\",['$USER_'])"; fi
 say "mock chạy lại (giữ dữ liệu)"; bash "$HERE/waydroid.sh" down >/dev/null 2>&1; sleep 1; ip=$(hostip)
