@@ -231,10 +231,10 @@ async function setLineup(call, heroes, best) {
   await call("SetArenaLineup", [2, top.join(",")]);
 }
 
-// LUYỆN ĐỘI HÌNH (người dùng 29/11): mỗi ngày một lần, thử ≤ 16 đội (5 trong 8 ninja mạnh nhất, đủ thứ tự vị trí)
+// LUYỆN ĐỘI HÌNH (người dùng 29/11): mỗi ngày một lần, thử ≤ 8 đội (5 trong 8 ninja mạnh nhất, đủ thứ tự vị trí)
 // đánh với ĐỘI THỦ thật của acc chủ (ưu tiên DimSum191: thẻ đội thủ ở server_state 'arena', như người khiêu chiến
 // thấy) bằng ENGINE TRẬN THẬT (battle/pool, worker riêng trong tiến trình bot — không chiếm engine của game server),
-// 3 hạt giống/đội ⇒ chọn đội thắng nhiều nhất. Trần 60 s; xong tắt engine để trả RAM. Chỉ SELECT.
+// 2 hạt giống/đội ⇒ chọn đội thắng nhiều nhất. VPS (CPUQuota 25%) 1 trận 5v5 có thể > 10 s ⇒ trần/trận 30 s, trần tổng 120 s; xong tắt engine để trả RAM. Chỉ SELECT.
 async function trainLineup(p, botCharId) {
   const SNAP = require("../hero_snapshot"), SIM = require("../battle/pool"), C = require("../db/characters");
   const t0 = Date.now();
@@ -252,20 +252,25 @@ async function trainLineup(p, botCharId) {
     const pool8 = Object.values(bot.heroes).sort((a, b) => SNAP.heroPower(b, bot) - SNAP.heroPower(a, bot)).slice(0, 8).map((h) => Number(h.hero_id));
     if (!pool8.length || !def.length) return null;
     const cands = new Map([[pool8.slice(0, 5).join(","), pool8.slice(0, 5)]]);
-    for (let i = 0; cands.size < 16 && i < 200; i++) {
+    for (let i = 0; cands.size < 8 && i < 200; i++) {
       const c = pool8.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(5, pool8.length));
       cands.set(c.join(","), c);
     }
     let best = null;
     for (const ids of cands.values()) {
-      if (Date.now() - t0 > 60e3 || stopping) break;
+      if (Date.now() - t0 > 120e3 || stopping) break;
       const atk = SNAP.snapshotTeam(ids.map((id) => bot.heroes[id]), bot.misc.secrets || [], bot);
       let win = 0;
-      for (let k = 0; k < 3; k++) { const r = await SIM.simulate({ atk, def, seed: 1 + Math.floor(Math.random() * 2147483646) }); if (r && r.result) win++; }
+      let ran = 0;
+      for (let k = 0; k < 2; k++) {
+        try { const r = await SIM.simulate({ atk, def, seed: 1 + Math.floor(Math.random() * 2147483646) }, { timeoutMs: 30e3, kind: "bot_train" }); ran++; if (r && r.result) win++; }
+        catch (e) { log(p.key, "luyện: bỏ 1 trận:", e.message); }
+      }
+      if (!ran) continue;
       if (!best || win > best.win) best = { ids, win };
-      if (win === 3) break;
+      if (win === 2) break;
     }
-    if (best) log(`${p.key} luyện đội với đội thủ #${ownerId}: ${cands.size} đội thử, tốt nhất thắng ${best.win}/3 [${best.ids}] (${Math.round((Date.now() - t0) / 1000)} s)`);
+    if (best) log(`${p.key} luyện đội với đội thủ #${ownerId}: ${cands.size} đội thử, tốt nhất thắng ${best.win}/2 [${best.ids}] (${Math.round((Date.now() - t0) / 1000)} s)`);
     return best && best.ids;
   } catch (e) { log(p.key, "luyện đội lỗi:", e.message); return null; }
   finally { await SIM.shutdown().catch(() => {}); }
