@@ -217,7 +217,7 @@ async function session(p, acc, opt = {}) {
 //    (mỗi bản giữ 20 dòng). Hết 5 lượt miễn phí ⇒ mua lượt như họ (LimitedArenaBuyFights). Đang hồi 10 phút ⇒ phiên sau.
 //  · Lôi Đài: người đó có hạng + điểm ở bản chụp ngày D ⇒ dùng hết lượt miễn phí trong ngày (sau 8h, đủ cấp/ninja
 //    — server tự chặn như với người thật). Ưu tiên đối thủ là nhân vật của chủ.
-//  · st.pvpLeft > 0 ⇒ vòng dịch vụ hẹn thêm một lượt vào sau 11–25 phút (người thật cũng quay lại khi hết hồi).
+//  · st.pvpLeft > 0 ⇒ vòng dịch vụ hẹn thêm một lượt vào sau 10–11 phút (người thật cũng quay lại khi hết hồi).
 function followSnaps(p) {
   const dir = path.join(STATE_DIR, "snap", String(p.follow));
   let files = [];
@@ -234,11 +234,11 @@ function snapMisc(dir, f) {
   }
   return snapCache.get(k);
 }
-async function followDayDate(p, acc) {
+async function followDayDate(p, acc, day = botDay(acc)) {
   const info = await followInfo(p.follow);
   if (!info) return null;
   const born = vnDate(info.created);
-  return new Date(Date.parse(born) + (botDay(acc) - 1) * 86400e3).toISOString().slice(0, 10);
+  return new Date(Date.parse(born) + (day - 1) * 86400e3).toISOString().slice(0, 10);
 }
 async function limitedTarget(p, acc) {
   if (!p.follow) return 0;
@@ -266,29 +266,28 @@ async function darkOn(p, acc) {
   return Number(d.rank) > 0;                         // có hạng = đã vào Lôi Đài (#176 ngày 2: hạng 3, 0 điểm)
 }
 // Hạng Giới Hạn của người theo ở bản chụp ngày D (0 = không có).
-async function limitedRankGoal(p, acc) {
+async function limitedRankGoal(p, acc, day) {
   const { dir, files } = followSnaps(p);
-  const date = await followDayDate(p, acc);
-  if (!date) return 0;
-  const want = new Date(Date.parse(date) + 86400e3).toISOString().slice(0, 10);
+  const want = await followWant(p, acc, day);
+  if (!want) return 0;
   const f = files.filter((x) => x.slice(0, 10) <= want).pop();
   return f ? Number(snapMisc(dir, f).limitedArena.rank) || 0 : 0;
 }
 // Hạng Đấu trường / Lôi Đài của người theo ở cuối ngày D (bản chụp dump ngày D+1; chưa có ⇒ gần nhất trước đó).
-async function followWant(p, acc) {
-  const date = await followDayDate(p, acc);
+async function followWant(p, acc, day) {
+  const date = await followDayDate(p, acc, day);
   return date ? new Date(Date.parse(date) + 86400e3).toISOString().slice(0, 10) : null;
 }
-async function arenaRankGoal(p, acc) {
-  const want = await followWant(p, acc);
+async function arenaRankGoal(p, acc, day) {
+  const want = await followWant(p, acc, day);
   if (!want) return 0;
   let m = {};
   try { m = JSON.parse(fs.readFileSync(path.join(STATE_DIR, "snap", String(p.follow), "arena_rank.json"), "utf8")); } catch (_) {}
   const k = Object.keys(m).filter((d) => d <= want && Number(m[d]) > 0).sort().pop();
   return k ? Number(m[k]) : 0;
 }
-async function darkRankGoal(p, acc) {
-  const want = await followWant(p, acc);
+async function darkRankGoal(p, acc, day) {
+  const want = await followWant(p, acc, day);
   if (!want) return 0;
   const { dir, files } = followSnaps(p);
   const f = files.filter((x) => x.slice(0, 10) <= want).pop();
@@ -627,9 +626,10 @@ async function service() {
           // Chép mẫu ở phiên đầu ngày VÀ phiên có nạp (nạp sau 5h ⇒ mẫu theo tổng nạp mới).
           session(p, acc, { pay, payDay: sd, firstOfDay: plan.done === 1 || pay.length > 0 })
             .then((st) => {
-              // J448k: còn trận Giới hạn/Lôi Đài mà đang hồi ⇒ hẹn thêm lượt vào sau 11–25 phút (≤ 12 lượt thêm/ngày).
-              if (!st || !st.pvpLeft || plan.day !== vnDay() || (plan.extra || 0) >= 12) return;
-              const m = Math.floor(((Date.now() + VN) % 86400e3) / 60e3) + Math.round(rnd(11, 25));
+              // J448k: còn trận mà đang hồi (10 phút) ⇒ quay lại ĐÚNG 10–11 phút sau (người dùng 30/11: "nghiêm cấm lâu hơn"),
+              // ≤ 40 lượt thêm/ngày.
+              if (!st || !st.pvpLeft || plan.day !== vnDay() || (plan.extra || 0) >= 40) return;
+              const m = Math.floor(((Date.now() + VN) % 86400e3) / 60e3) + 10;   // vòng kiểm 60 s ⇒ thực tế vào lại sau 10–11 phút
               if (m >= 1440) return;
               plan.extra = (plan.extra || 0) + 1;
               plan.starts.splice(plan.done, 0, m);
@@ -662,4 +662,4 @@ if (require.main === module) {
   } else service();
 }
 
-module.exports = { planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn };
+module.exports = { planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };

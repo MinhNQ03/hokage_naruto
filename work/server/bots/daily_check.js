@@ -83,6 +83,17 @@ async function main() {
       lines.push(`  ${k} ${a.username}: ${sessions} phiên | lực chiến ${m.power} | nạp hôm nay $${m.usd_day} (${m.n_day}/${want} gói như #${prof.follow} ngày ${D}), tổng $${m.usd_all} | ${growTxt}`);
       if (!sessions) warn.push(`${k}: không vào game phiên nào`);
       if (m.n_day < want) warn.push(`${k}: mới mua ${m.n_day}/${want} gói như người thật #${prof.follow} ngày ${D}` + (buyFail ? ` (${buyFail} lần mua hỏng)` : ""));
+      // J448k10: hạng PK cuối ngày so với người thật bot theo ở ngày D (bot leo top phải sát hạng họ; DimSum chặn ⇒ ±3).
+      const { rows: rk } = await c.query(`
+        SELECT (SELECT s.data->'cards'->(c.id::text)->>'rank' FROM server_state s WHERE s.name='arena' AND s.server_id=c.server_id)::int AS dt,
+               (c.data#>>'{misc,limitedArena,rank}')::int AS gh, (c.data#>>'{misc,darkArena,rank}')::int AS ld
+          FROM accounts ac JOIN characters c ON c.account_id = ac.id WHERE ac.username = $1 LIMIT 1`, [a.username]);
+      const r0 = rk[0] || {};
+      const g = { dt: await R.arenaRankGoal(prof, a, D), gh: await R.limitedRankGoal(prof, a, D), ld: await R.darkRankGoal(prof, a, D) };
+      lines.push(`     hạng: Đấu trường ${r0.dt || "-"} (người thật ${g.dt || "-"}) | Giới Hạn ${r0.gh || "-"} (${g.gh || "-"}) | Lôi Đài ${r0.ld || "-"} (${g.ld || "-"})`);
+      if (prof.climb) for (const [kk, name] of [["dt", "Đấu trường"], ["gh", "Giới Hạn"], ["ld", "Lôi Đài"]]) {
+        if (g[kk] && (!r0[kk] || r0[kk] > g[kk] + 3)) warn.push(`${k}: ${name} hạng ${r0[kk] || "chưa có"}, người thật #${prof.follow} ngày ${D} hạng ${g[kk]}`);
+      }
       if (sessions && !grow) warn.push(`${k}: có vào nhưng không chép mẫu (mẫu không mạnh hơn hoặc lỗi BotGrow)`);
     }
     await c.query("ROLLBACK");
