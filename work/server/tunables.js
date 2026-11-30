@@ -613,6 +613,12 @@ const DEFS = {
     src: "work/server/handlers/zz_modes.js towerExRows; luật người dùng 13/11",
     warn: null,
   },
+  "tower_vc.refresh_kc": {
+    def: 800, min: 0, max: 1000000, step: 100, unit: "Kim cương / lần",
+    desc: "Tháp Vô Cực (tháp 10, goods2 17001): mỗi tháng lượt làm mới 1 MIỄN PHÍ, lượt 2 tốn số KC này; hết 2 lượt thì chờ tháng sau (không cộng dồn).",
+    src: "J452 luật bản gốc Ninja Rebirth (người dùng 30/11); work/server/tower_refresh.js limitOf/priceOf",
+    warn: null,
+  },
   "tower_ex.refresh_kc": {
     def: 5000, min: 0, max: 1000000, step: 100, unit: "Kim cương / lần",
     desc: "Giá MỘT lần làm mới tháp của Tháp mở rộng (độ khó 11-14, goods2 19001-19004). Tháp Vô Cực (tháp 10, 17001) vẫn miễn phí. Thiếu kim cương ⇒ từ chối, KHÔNG mất lượt tháng.",

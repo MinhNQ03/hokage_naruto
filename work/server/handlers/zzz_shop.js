@@ -141,7 +141,8 @@ module.exports = {
     // tháng trước còn nằm trong state nên đọc thô sẽ bán dòng 15000 cho lượt miễn phí.
     const monthly = TR.isMonthly(id);
     const used = monthly ? TR.usedInMonth(S.getState(), id) : 0;
-    if (monthly && used >= 1) return E.buyLimit(); // client chặn y hệt: left <= 0 (NOEndTowerView.js:497)
+    // J452: Tháp Vô Cực 2 lượt/tháng (miễn phí + KC), Tháp Mở rộng 1 — TR.limitOf; client chặn y hệt.
+    if (monthly && used >= TR.limitOf(id)) return E.buyLimit();
     const row = monthly ? (goodsRows[id] || [])[used] : goodsRow(id);
     if (!row) return (goodsRows[id] || []).length ? E.buyLimit() : E.shopItemMissing();
     if (Number(row.need_vip_lv) > (Number(S.attr.vip_lv) || 0)) return E.noVip("VIP " + row.need_vip_lv);
@@ -164,7 +165,7 @@ module.exports = {
     let price = row.price;
     if (monthly) {
       priceType = 2; // kim cương (currency["stone"]) — cùng price_type của goods2 dòng 2
-      price = TR.towerOf(id) === 10 ? 0 : TUNE.get("tower_ex.refresh_kc");
+      price = TR.priceOf(id, used); // J452: tháp 10 lượt 1 = 0, lượt 2 = tower_vc.refresh_kc
     }
     const fail = S.charge(priceType, price);
     if (fail) return fail;
@@ -201,7 +202,7 @@ module.exports = {
     else { rerollShop(REFRESH_SHOP[id]); refreshed()[REFRESH_SHOP[id]] = (refreshed()[REFRESH_SHOP[id]] || 0) + 1; }
     if (monthly) {
       TR.markUsed(S.getState(), id);
-      return { value: 0, count: 1 };
+      return { value: 0, count: TR.usedInMonth(S.getState(), id) };
     }
     S.goods2Count[id] = (S.goods2Count[id] || 0) + 1;
     return { value: n, count: S.goods2Count[id] };

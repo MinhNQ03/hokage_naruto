@@ -207,17 +207,22 @@ var NOEndTowerView = BaseLayer.extend({
 
             }
 
-            this.left = 1 - count
+            // J452 (luật bản gốc): Tháp Vô Cực mỗi tháng 2 lượt — lượt 1 miễn phí, lượt 2 trả
+            // {tower_vc_refresh_kc} KC; Tháp Mở rộng 1 lượt. Tháng mới về 0, không cộng dồn.
+            var isVc = this._difficult == Chapter.DIFFICULT_NOENDTOWER_10;
+            this._count = count;
+            this.left = (isVc ? 2 : 1) - count
             this.left = this.left < 0 ? 0 : this.left
             // J338b: Tháp Mở rộng (11-14) TỐN `tower_ex.refresh_kc` Kim cương MỖI lần làm mới — RuleText.js:137
             // "Tháp mở rộng chỉ làm mới bằng kim cương … (không có lượt làm mới miễn phí)" + người dùng 19/11.
             // Số đọc từ RuleVars (server/rule_vars.js tower_ex_refresh_kc); chưa có vars ⇒ RuleText.DEFAULTS.
             // Tháp Vô Cực (10) KHÔNG đổi: giá theo dòng ConfigData (0) + hộp xác nhận miễn phí ở onRefresh.
-            if (this._difficult == Chapter.DIFFICULT_NOENDTOWER_10) {
-                var baseGood = Config.goods2[refreshId][count === 0 ? 1 : 2];
-                this._good = { price_type: baseGood.price_type,
-                    price: count === 0 ? baseGood.price : baseGood.price * count };
-                this.refresh_txt.setString(LANSTR.LostTowerView_Refresh_Text + this.left)
+            if (isVc) {
+                var vk = Number(RuleText.fmt("{tower_vc_refresh_kc}"));
+                if (isNaN(vk)) vk = Number(RuleText.DEFAULTS.tower_vc_refresh_kc);
+                this._good = { price_type: 2, price: count === 0 ? 0 : vk, note: "Lượt trả KC: tối đa 1 lần/tháng (sau lượt miễn phí)" };
+                if (count === 0) this.refresh_txt.setString(LANSTR.LostTowerView_Refresh_Text + 1) // còn 1 lượt miễn phí (+1 lượt KC ở hộp giá)
+                else this.refresh_txt.setString("Làm mới " + vk + " KC tháng này: " + this.left)
             } else {
                 var kc = Number(RuleText.fmt("{tower_ex_refresh_kc}"));
                 if (isNaN(kc)) kc = Number(RuleText.DEFAULTS.tower_ex_refresh_kc);
@@ -510,7 +515,11 @@ var NOEndTowerView = BaseLayer.extend({
     },
 
     onRefresh : function(){
-        if (this.left <= 0) { NumUnit.prompts("Mỗi tháp chỉ được làm mới 1 lần mỗi tháng!"); return; }
+        if (this.left <= 0) {
+            if (this._difficult == Chapter.DIFFICULT_NOENDTOWER_10) NumUnit.prompts("Tháng này đã hết lượt: Tháp Vô Cực mỗi tháng 1 lần miễn phí + 1 lần trả KC!");
+            else NumUnit.prompts("Mỗi tháp chỉ được làm mới 1 lần mỗi tháng!");
+            return;
+        }
         if(!this._good) {
             NumUnit.prompts(LANSTR.LostTowerNotFresh)
             return ;
@@ -538,7 +547,8 @@ var NOEndTowerView = BaseLayer.extend({
         // J338b: Tháp Mở rộng (11-14) luôn đi đường TRẢ KIM CƯƠNG (hộp NOEndTowerRefreshDlg hiện giá
         // `tower_ex.refresh_kc`), KHÔNG dùng hộp xác nhận miễn phí của Tháp Vô Cực (tháp 10).
         var isExTower = this._difficult != Chapter.DIFFICULT_NOENDTOWER_10;
-        if(this.left > 0 && !isExTower) {
+        // J452: hộp miễn phí CHỈ cho lượt 1 của Tháp Vô Cực; lượt 2 đi hộp giá KC bên dưới.
+        if(this.left > 0 && !isExTower && !this._count) {
 
             NumUnit.confirmNew(LANSTR.LostTowerView_Remind_Tips, function() {
                 callBack();

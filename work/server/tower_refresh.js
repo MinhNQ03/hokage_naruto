@@ -42,20 +42,33 @@ function monthKey(sec) {
 
 const timeOf = (st, id) => Number((((st && st.misc) || {}).goods2CountTime || {})[id]) || 0;
 
-// Số lượt ĐÃ DÙNG trong THÁNG hiện tại (0 hoặc 1). CHỈ ĐỌC — không tạo khoá, không sửa state.
+// J452 (người dùng 30/11, luật bản gốc Ninja Rebirth): Tháp Vô Cực (10, 17001) mỗi tháng ĐÚNG 2 lượt —
+// lượt 1 MIỄN PHÍ, lượt 2 trả `tower_vc.refresh_kc` KC (goods2 17001 có 2 dòng giá). Không cộng dồn
+// tháng trước. Tháp Mở rộng (11-14) giữ 1 lượt/tháng trả `tower_ex.refresh_kc` (J338b).
+const limitOf = (id) => (towerOf(id) === 10 ? 2 : 1);
+// Giá lượt thứ (used+1) trong tháng — kim cương (price_type 2). Chỉ đọc tunable, không hardcode.
+function priceOf(id, used) {
+  const TUNE = require("./tunables");
+  if (towerOf(id) === 10) return used > 0 ? TUNE.get("tower_vc.refresh_kc") : 0;
+  return TUNE.get("tower_ex.refresh_kc");
+}
+
+// Số lượt ĐÃ DÙNG trong THÁNG hiện tại (0..limitOf). CHỈ ĐỌC — không tạo khoá, không sửa state.
 function usedInMonth(st, id, now) {
   const raw = Number(((st && st.goods2Count) || {})[id]) || 0;
   if (raw <= 0) return 0;
   const at = timeOf(st, id);
-  // Bản ghi CŨ (trước J338: có count, chưa có thời điểm) ⇒ coi như đã dùng trong tháng này.
+  // Bản ghi CŨ (trước J338: có count, chưa có thời điểm) ⇒ coi như đã dùng 1 lượt trong tháng này.
   if (!at) return 1;
-  return monthKey(at) === monthKey(now === undefined ? nowSec() : now) ? 1 : 0;
+  if (monthKey(at) !== monthKey(now === undefined ? nowSec() : now)) return 0;
+  return Math.min(raw, limitOf(id));
 }
 
-// Ghi nhận đã dùng lượt: count = 1 + thời điểm mua (giây) để sang tháng tự trả lại lượt.
+// Ghi nhận đã dùng thêm 1 lượt: count = số lượt trong tháng + thời điểm mua (giây) để sang tháng tự
+// về 0 (tháng mới luôn bắt đầu lại từ lượt miễn phí, không cộng dồn).
 function markUsed(st, id, now) {
   const t = now === undefined ? nowSec() : now;
-  st.goods2Count[Number(id)] = 1;
+  st.goods2Count[Number(id)] = usedInMonth(st, id, t) + 1;
   st.misc.goods2CountTime = st.misc.goods2CountTime || {};
   st.misc.goods2CountTime[Number(id)] = t;
 }
@@ -98,5 +111,5 @@ function playerInfoKeys(st, now) {
 
 module.exports = {
   TOWER_BY_ID, RESET_TYPE_MONTH, nowSec, monthlyIds, isMonthly, towerOf, monthKey, timeOf,
-  usedInMonth, markUsed, refreshTower, adoptLegacy, playerInfoKeys,
+  usedInMonth, markUsed, limitOf, priceOf, refreshTower, adoptLegacy, playerInfoKeys,
 };

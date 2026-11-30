@@ -34,6 +34,7 @@ var RuleText = (function () {
         // J338b: giá 1 lần làm mới Tháp mở rộng (11-14) — gương của tunables tower_ex.refresh_kc
         // (server/rule_vars.js tower_ex_refresh_kc); dùng khi chưa nhận được RuleVars.
         tower_ex_refresh_kc: 5000,
+        tower_vc_refresh_kc: 800, // J452: gương tunables tower_vc.refresh_kc
         tower_vc_pumpkin_base: 1, tower_vc_pumpkin_step: 5, tower_vc_pumpkin_cap: 15, tower_vc_cap_layer: 71,
         tower_vc_pumpkin_mul_from: 30, tower_vc_pumpkin_mul: 2, tower_vc_reward_step: 10, tower_vc_reward_pct: 25, tower_vc_reward_cap: 3, tower_vc_key_from: 30, tower_vc_key_base: 1, tower_vc_key_step: 20, tower_vc_key_cap: 5,
         // J274 — Liên server 3v3 (server/rule_vars.js: cs3_*)
