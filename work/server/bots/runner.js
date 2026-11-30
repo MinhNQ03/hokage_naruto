@@ -28,6 +28,13 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const pickW = (rows) => { let t = rows.reduce((s, r) => s + r.w, 0) * Math.random(); for (const r of rows) if ((t -= r.w) <= 0) return r; return rows[rows.length - 1]; };
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const vnDay = (ms = Date.now()) => Math.floor((ms + VN) / 86400e3);
+// NGÀY SERVER cho việc nạp: gói KC mua 1 lần/ngày tính theo reset_hour (data/events.json, prod = 5h), không phải 0h.
+// 30/11: b1 mua 3008 lúc 23:54, 01:12 mua lại bị "hôm nay đã mua" mà vẫn ghi paidDay ⇒ mất lượt nạp cả ngày.
+const EVENTS_FILE = process.env.GAME_EVENTS_FILE || path.join(__dirname, "../data/events.json");
+function resetHour() {
+  try { return Number(JSON.parse(fs.readFileSync(EVENTS_FILE, "utf8")).reset_hour) || 0; } catch (_) { return 0; }
+}
+const srvDay = (ms = Date.now()) => Math.floor((ms + VN - resetHour() * 3600e3) / 86400e3);
 
 
 // ---------------- tài khoản bot (mật khẩu lưu ở STATE_DIR, quyền 600)
@@ -142,7 +149,7 @@ async function session(p, acc, opt = {}) {
       const tpl = await templateFor(p, acc);
       if (tpl) {
         const g = await call("BotGrow", [tpl.id]);
-        if (g.data && g.data.grown) { log(`${p.key} ngày ${tpl.day}: theo mẫu #${tpl.id} (${tpl.days} ngày chơi) — cấp ${g.data.team_lv}, lực chiến ${g.data.power_before} → ${g.data.power}`); await say("levelup"); }
+        if (g.data && g.data.grown) { log(`${p.key} ngày ${tpl.day}: theo mẫu #${tpl.id} (${tpl.days} ngày chơi, nạp $${tpl.usd} trong ${tpl.day} ngày đầu ~ bot $${tpl.my_usd}) — cấp ${g.data.team_lv}, lực chiến ${g.data.power_before} → ${g.data.power}`); await say("levelup"); }
       }
     }
     const heroes = ((await call("GetHeros")).data || {}).heros || {};
@@ -163,29 +170,59 @@ async function session(p, acc, opt = {}) {
 }
 
 // Mẫu người thật cho bot (người dùng 29/11: "cộng tài nguyên/cấp cho giống"). Chỉ SELECT.
-// Ngày chơi của bot D = số ngày từ lúc tạo tài khoản bot. Ứng viên = nhân vật S1/S2 của người chơi thường (không bot,
-// không chủ, không tester), đã chơi D±1 ngày (thiếu thì lấy ngày gần nhất ≤ D, rồi ngày gần nhất bất kỳ).
-// Theo kiểu nạp: nạp nhiều = mạnh nhất, nạp vừa = phân vị 60%, nạp ít = phân vị 30%. Mỗi bot một mẫu khác nhau trong ngày.
+// Người dùng 30/11: chép theo ĐÚNG MỨC NẠP của bot, không theo nhãn style. DB không lưu lực chiến theo ngày, nên:
+//  · Ngày chơi của bot D = số ngày LỊCH (giờ VN) từ lúc tạo tài khoản (trước tính theo 24 h ⇒ bot tạo 23:54 thì
+//    sáng hôm sau vẫn "ngày 1", chép lại mẫu cũ).
+//  · Ứng viên: tài khoản thường S1/S2 (không bot/chủ/tester), mỗi tài khoản lấy nhân vật MẠNH NHẤT (người nạp có nick
+//    phụ 185–800 lực chiến), bỏ người chơi < 1 giờ rồi bỏ (prod 30/11: cả 135 người "1 ngày" là vậy, 185 = đội đầu).
+//  · Bot đã nạp U$ (đơn bot_wallet, gồm gói vừa mua phiên này) ⇒ người thật đã nạp gần U$ TRONG D NGÀY ĐẦU của họ
+//    (±25%, tối thiểu ±50$, chỉ người chơi ≤ D+4 ngày; nhiều người ⇒ người ít ngày chơi nhất).
+//  · Không ai khớp / bot chưa nạp ⇒ người chưa nạp trong D ngày đầu, đã chơi D..D+1 ngày (thiếu thì gần D nhất):
+//    bot đã nạp lấy người mạnh nhất nhóm, chưa nạp lấy trung vị lực chiến.
+// growFrom CHỈ TĂNG nên mẫu yếu hơn bot thì không làm gì. Mỗi bot một mẫu khác nhau trong ngày.
 const usedToday = new Map();   // day → Set(id)
 async function templateFor(p, acc) {
-  const day = Math.floor((Date.now() - (Number(acc.created) || Date.now())) / 86400e3) + 1;
+  const day = vnDay() - vnDay(Number(acc.created) || Date.now()) + 1;
   const { rows } = await pool.query(`
-    SELECT c.id, c.power_top5::bigint AS power,
-           GREATEST(1, CEIL(EXTRACT(EPOCH FROM (COALESCE(c.last_seen_at, now()) - c.created_at)) / 86400))::int AS days
+    SELECT DISTINCT ON (a.id) c.id, c.power_top5::float AS power,
+           COALESCE((SELECT SUM(COALESCE((o.raw->>'usd')::numeric, 0)) FROM recharge_orders o
+                      WHERE o.account_id = a.id AND o.status = 'paid' AND o.paid_at < c.created_at + $2 * interval '1 day'), 0)::float AS usd,
+           ((COALESCE(c.last_seen_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+             - (c.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 1)::int AS days
       FROM characters c JOIN accounts a ON a.id = c.account_id
      WHERE c.server_id <> $1 AND NOT a.is_bot AND NOT a.bot_owner AND NOT a.is_tester AND a.deleted_at IS NULL
-       AND COALESCE(c.power_top5, 0) > 0`, [SERVER_ID]);
-  if (!rows.length) return null;
+       AND COALESCE(c.power_top5, 0) > 0
+       AND COALESCE(c.last_seen_at, now()) - c.created_at > interval '1 hour'
+     ORDER BY a.id, c.power_top5 DESC`, [SERVER_ID, day]);
+  const { rows: me } = await pool.query(`SELECT COALESCE(SUM(COALESCE((o.raw->>'usd')::numeric, 0)), 0)::float AS usd
+      FROM recharge_orders o JOIN accounts a ON a.id = o.account_id WHERE a.username = $1 AND o.status = 'paid'`, [acc.username]);
+  const myUsd = Number(me[0] && me[0].usd) || 0;
   const used = usedToday.get(vnDay()) || new Set(); usedToday.clear(); usedToday.set(vnDay(), used);
-  let pool1 = rows.filter((r) => Math.abs(r.days - day) <= 1 && !used.has(Number(r.id)));
-  if (!pool1.length) { const le = rows.filter((r) => r.days <= day && !used.has(Number(r.id))); const best = Math.max(...le.map((r) => r.days)); pool1 = le.filter((r) => r.days === best); }
-  if (!pool1.length) pool1 = rows.filter((r) => !used.has(Number(r.id)));
-  if (!pool1.length) return null;
-  pool1.sort((a, b) => Number(a.power) - Number(b.power));
-  const q = p.style === "whale" ? 1 : p.style === "dolphin" ? 0.6 : 0.3;
-  const r = pool1[Math.min(pool1.length - 1, Math.floor(q * (pool1.length - 1) + 0.5))];
+  const free = rows.filter((r) => !used.has(Number(r.id)));
+  if (!free.length) return null;
+  let r = null;
+  if (myUsd > 0) {
+    // Chỉ người chơi ≤ D+4 ngày: trạng thái hiện tại của người chơi 19 ngày gồm 17 ngày cày thêm (chạy thử 30/11:
+    // bot $148 ngày 2 chép phải 937k lực chiến).
+    const payers = free.filter((x) => x.usd > 0 && x.days <= day + 4);
+    const tol = Math.max(50, 0.25 * myUsd);
+    const near = payers.filter((x) => Math.abs(x.usd - myUsd) <= tol)
+      .sort((a, b) => a.days - b.days || b.power - a.power);
+    r = near[0] || null;
+  }
+  if (!r) {
+    const free0 = free.filter((x) => x.usd === 0);
+    const src = free0.length ? free0 : free;
+    let pool1 = src.filter((x) => x.days >= day && x.days <= day + 1);
+    if (!pool1.length) { const ge = src.filter((x) => x.days >= day); const m = Math.min(...ge.map((x) => x.days)); pool1 = ge.filter((x) => x.days === m); }
+    if (!pool1.length) { const le = src.filter((x) => x.days <= day); const m = Math.max(...le.map((x) => x.days)); pool1 = le.filter((x) => x.days === m); }
+    if (!pool1.length) return null;
+    pool1.sort((a, b) => a.power - b.power);
+    // Đã nạp mà không có người nạp khớp ⇒ người mạnh nhất nhóm cùng ngày; chưa nạp ⇒ trung vị.
+    r = myUsd > 0 ? pool1[pool1.length - 1] : pool1[Math.floor((pool1.length - 1) / 2)];
+  }
   used.add(Number(r.id));
-  return { id: Number(r.id), days: r.days, power: Number(r.power), day };
+  return { id: Number(r.id), days: r.days, power: r.power, usd: r.usd, my_usd: myUsd, day };
 }
 
 // NẠP THEO NGƯỜI THẬT (người dùng 29/11): mỗi bot đi theo CỐ ĐỊNH một tài khoản nạp thật (không bot/chủ/tester),
@@ -215,8 +252,9 @@ async function mirrorOrders(p, acc, accs) {
   const id = await mirrorOf(p, acc, accs);
   if (!id) return [];
   const { rows } = await pool.query(`SELECT COALESCE((o.raw->>'goods_id')::int, o.package_id) AS g ${PAID_REAL} AND a.id = $1
-       AND (o.paid_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date - 1
-     ORDER BY o.paid_at`, [id]);
+       AND ((o.paid_at AT TIME ZONE 'Asia/Ho_Chi_Minh') - $2 * interval '1 hour')::date
+         = ((now() AT TIME ZONE 'Asia/Ho_Chi_Minh') - $2 * interval '1 hour')::date - 1
+     ORDER BY o.paid_at`, [id, resetHour()]);
   return rows.map((r) => Number(r.g)).filter(Boolean);
 }
 
@@ -348,17 +386,20 @@ async function service() {
           plan.done++;
           // Thẻ ngày đầu (lần đầu chơi) + gói theo ngày, chỉ ở phiên đầu tiên có nạp của ngày.
           let pay = [];
-          if (!plan.firstPaid) {
+          // Ngày đã nạp ghi xuống file (không chỉ RAM): dịch vụ khởi động lại (deploy, RuntimeMaxSec=1d) không mua lại.
+          // Theo NGÀY SERVER (srvDay): phiên 0h–5h vẫn là ngày server hôm trước ⇒ chưa nạp, để phiên sau 5h nạp.
+          const sd = srvDay(now);
+          if (!plan.firstPaid && Number(acc.paidDay) !== sd) {
             plan.firstPaid = true;
-            // Ngày đã nạp ghi xuống file (không chỉ RAM): dịch vụ khởi động lại (deploy, RuntimeMaxSec=1d) không mua lại.
-            if (Number(acc.paidDay) === day) { pay = []; } else {
-              const a = loadAccounts(); if (a[p.key]) { a[p.key].paidDay = day; saveAccounts(a); } acc.paidDay = day;
+            {
+              const a = loadAccounts(); if (a[p.key]) { a[p.key].paidDay = sd; saveAccounts(a); } acc.paidDay = sd;
             try { pay = await mirrorOrders(p, acc, accs); } catch (e) { log(p.key, "đọc đơn người thật lỗi:", e.message); }
             if (pay.length) log(`${p.key} mua theo #${acc.mirror} hôm qua: ${pay.join(",")}`);
             }
           }
           running.add(p.key);
-          session(p, acc, { pay, firstOfDay: plan.done === 1 }).catch((e) => log("phiên", p.key, "lỗi:", e.message)).finally(() => running.delete(p.key));
+          // Chép mẫu ở phiên đầu ngày VÀ phiên có nạp (nạp sau 5h ⇒ mẫu theo tổng nạp mới).
+          session(p, acc, { pay, firstOfDay: plan.done === 1 || pay.length > 0 }).catch((e) => log("phiên", p.key, "lỗi:", e.message)).finally(() => running.delete(p.key));
           await sleep(rnd(5e3, 30e3));              // không vào cùng lúc
         }
       }
@@ -385,4 +426,4 @@ if (require.main === module) {
   } else service();
 }
 
-module.exports = { planDay, PROFILES };
+module.exports = { planDay, PROFILES, templateFor, mirrorOrders, srvDay, vnDay };
