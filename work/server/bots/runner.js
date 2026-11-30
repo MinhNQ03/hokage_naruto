@@ -14,7 +14,10 @@ const { HOUR_W, PROFILES, CHAT } = require("./profiles");
 
 const PORT = Number(process.env.MOCK_PORT) || 8899;
 const SERVER_ID = Number(process.env.BOTS_SERVER) || 3;
-const STATE_DIR = process.env.STATE_DIRECTORY || process.env.BOTS_STATE_DIR || path.join(__dirname, "../data");
+// Chạy tay ngoài systemd (--once) không có STATE_DIRECTORY ⇒ vẫn phải dùng file trạng thái THẬT của prod, nếu không sẽ
+// tạo tài khoản bot mới (30/11 lỡ tạo #383) + đọc sai thư mục bản chụp.
+const STATE_DIR = process.env.STATE_DIRECTORY || process.env.BOTS_STATE_DIR ||
+  (fs.existsSync("/var/lib/ninja-bots/bots_accounts.json") ? "/var/lib/ninja-bots" : path.join(__dirname, "../data"));
 const ACC_FILE = path.join(STATE_DIR, "bots_accounts.json");   // mật khẩu bot — KHÔNG nằm trong repo
 const CAP = { sessionMs: 5 * 60e3, cmds: 120, errStreak: 25, chatPerSession: 3, chatGapMs: 6 * 60e3 };
 const VN = 7 * 3600e3;
