@@ -169,12 +169,146 @@ async function session(p, acc, opt = {}) {
       const res = await pk(call, owners, st, p);
       if (res === "win") await say("pk_win"); else if (res === "lose") await say("pk_lose");
     }
+    // J448k: Đấu Trường Giới Hạn (cấm chọn) + Lôi Đài như người thật bot theo (người dùng 30/11).
+    if (alive()) { try { await limitedArena(call, p, acc, st, heroes, alive); } catch (e) { log(p.key, "giới hạn lỗi:", e.message); } }
+    if (alive()) { try { await darkArena(call, p, acc, st, heroes, owners, alive); } catch (e) { log(p.key, "lôi đài lỗi:", e.message); } }
     if (alive() && Math.random() < p.chat_w / 20) await say("idle");
   } finally {
     c.close();
   }
-  log(`phiên ${p.key} xong: ${Math.round((Date.now() - t0) / 60e3)}p, ${st.cmds} lệnh, ${st.err} lỗi, ${st.pk} PK, ${st.chat} chat, nạp $${st.usd}` + (st.err ? " | lỗi theo lệnh " + JSON.stringify(st.errs) : ""));
+  log(`phiên ${p.key} xong: ${Math.round((Date.now() - t0) / 60e3)}p, ${st.cmds} lệnh, ${st.err} lỗi, ${st.pk} PK` +
+    `, giới hạn ${st.la || 0}, lôi đài ${st.dark || 0}${st.pvpLeft ? " (còn " + st.pvpLeft + " trận, quay lại sau)" : ""}, ${st.chat} chat, nạp $${st.usd}` +
+    (st.err ? " | lỗi theo lệnh " + JSON.stringify(st.errs) : ""));
   return st;
+}
+
+// ---------------- J448k: PK Đấu Trường Giới Hạn (cấm chọn) + Lôi Đài — người dùng 30/11: "acc chủ thấy được mà sao bot
+// không làm". Đánh như người thật bot theo ở NGÀY D của họ (bản chụp sao lưu, xem templateFor):
+//  · Giới hạn: số trận = số trận người đó TỰ đánh (atk_id = họ) có day = ngày D của họ, gộp history mọi bản chụp
+//    (mỗi bản giữ 20 dòng). Hết 5 lượt miễn phí ⇒ mua lượt như họ (LimitedArenaBuyFights). Đang hồi 10 phút ⇒ phiên sau.
+//  · Lôi Đài: người đó có hạng + điểm ở bản chụp ngày D ⇒ dùng hết lượt miễn phí trong ngày (sau 8h, đủ cấp/ninja
+//    — server tự chặn như với người thật). Ưu tiên đối thủ là nhân vật của chủ.
+//  · st.pvpLeft > 0 ⇒ vòng dịch vụ hẹn thêm một lượt vào sau 11–25 phút (người thật cũng quay lại khi hết hồi).
+function followSnaps(p) {
+  const dir = path.join(STATE_DIR, "snap", String(p.follow));
+  let files = [];
+  try { files = fs.readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort(); } catch (_) {}
+  return { dir, files };
+}
+const snapCache = new Map();   // "id/date" → misc (đọc 1 lần)
+function snapMisc(dir, f) {
+  const k = dir + "/" + f;
+  if (!snapCache.has(k)) {
+    let m = {};
+    try { m = (JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")).row.data || {}).misc || {}; } catch (_) {}
+    snapCache.set(k, { limitedArena: m.limitedArena || {}, darkArena: m.darkArena || {} });
+  }
+  return snapCache.get(k);
+}
+async function followDayDate(p, acc) {
+  const info = await followInfo(p.follow);
+  if (!info) return null;
+  const born = vnDate(info.created);
+  return new Date(Date.parse(born) + (botDay(acc) - 1) * 86400e3).toISOString().slice(0, 10);
+}
+async function limitedTarget(p, acc) {
+  if (!p.follow) return 0;
+  const date = await followDayDate(p, acc);
+  if (!date) return 0;
+  const { dir, files } = followSnaps(p);
+  const seen = new Set();
+  for (const f of files) {
+    for (const h of snapMisc(dir, f).limitedArena.history || []) {
+      if (h && Number(h.atk_id) === p.follow && h.day === date) seen.add(String(h.id));
+    }
+  }
+  return seen.size;
+}
+async function darkOn(p, acc) {
+  if (!p.follow) return false;
+  const { dir, files } = followSnaps(p);
+  const date = await followDayDate(p, acc);
+  if (!date) return false;
+  // bản chụp ngày D = file có ngày dump = ngày D + 1 (cuối ngày D); chưa có ⇒ bản gần nhất trước đó
+  const want = new Date(Date.parse(date) + 86400e3).toISOString().slice(0, 10);
+  const f = files.filter((x) => x.slice(0, 10) <= want).pop();
+  if (!f) return false;
+  const d = snapMisc(dir, f).darkArena;
+  return Number(d.rank) > 0 && Number(d.totalPoint) > 0;
+}
+// 5 tướng mạnh nhất trong danh sách được phép của kỳ (heroIds) mà bot sở hữu.
+function topAllowed(heroes, allowedIds) {
+  const ok = new Set((allowedIds || []).map(Number));
+  return Object.values(heroes).filter((h) => ok.has(Number(h.hero_id)))
+    .sort((a, b) => (b.lv || 0) - (a.lv || 0) || (b.quality || 0) - (a.quality || 0) || (b.star || 0) - (a.star || 0))
+    .slice(0, 5).map((h) => Number(h.hero_id));
+}
+async function limitedArena(call, p, acc, st, heroes, alive) {
+  const target = await limitedTarget(p, acc);
+  if (!target) return;
+  let info = (await call("LimitedArenaInfo")).data;
+  if (!info) return;
+  if (!(info.attack || []).length || !(info.defense || []).length) {
+    const team = topAllowed(heroes, info.heroIds);
+    if (!team.length) return;
+    await call("LimitedArenaLineup", ["defense", team.join(","), info.day, info.revision]);
+    const r = await call("LimitedArenaLineup", ["attack", team.join(","), info.day, info.revision]);
+    if (r.data) info = r.data;
+  }
+  while (alive() && Number(info.fightCount) < target) {
+    const used = Number(info.fightCount) || 0;
+    if (used >= Number(info.dailyFights)) {             // hết lượt ⇒ mua như người thật (nếu được)
+      if (!info.buyAvailable) break;
+      const b = await call("LimitedArenaBuyFights", [info.day, info.revision]);
+      if (!b.data) break;
+      info = b.data;
+      continue;
+    }
+    const cdLeft = used < Number(info.freeFights) && Number(info.lastFightTime) ? Number(info.cooldown) - (Math.floor(Date.now() / 1000) - Number(info.lastFightTime)) : 0;
+    if (cdLeft > 0) break;                              // đang hồi ⇒ phiên sau
+    const foes = ((await call("LimitedArenaOpponents")).data || {}).fighters || [];
+    const foe = pick(foes.filter((f) => f && Number(f.fighter_id || f.player_id)));
+    if (!foe) break;
+    await sleep(rnd(2e3, 6e3));
+    const r = await call("LimitedArenaFight", [Number(foe.fighter_id || foe.player_id), info.day, info.revision]);
+    if (!r.data) break;
+    st.la = (st.la || 0) + 1;
+    await sleep(rnd(3e3, 8e3));
+    info = (await call("LimitedArenaInfo")).data || info;
+  }
+  const left = target - (Number(info.fightCount) || 0);
+  if (left > 0) st.pvpLeft = (st.pvpLeft || 0) + left;
+}
+async function darkArena(call, p, acc, st, heroes, owners, alive) {
+  if (!(await darkOn(p, acc))) return;
+  const owned = Object.values(heroes);
+  if (owned.length < 15) return;
+  let info = (await call("DarkArenaInfo")).data;
+  if (!info || !info.rank) return;
+  const daily = 5;   // tunable dark_arena.daily_fights (mặc định 5); server vẫn tự chặn khi hết lượt
+  if (!info.rank.atk_heros_1 || !String(info.rank.atk_heros_1).length || info.rank.atk_heros_1 === "[]") {
+    const top = owned.sort((a, b) => (b.lv || 0) - (a.lv || 0) || (b.quality || 0) - (a.quality || 0)).slice(0, 15).map((h) => Number(h.hero_id));
+    const cols = [top.slice(0, 5).join(","), top.slice(5, 10).join(","), top.slice(10, 15).join(",")];
+    await call("SetDarkArenaLineup", [2, ...cols]);
+    await call("SetDarkArenaLineup", [1, ...cols]);
+  }
+  while (alive() && (Number(info.fightCount) || 0) < daily) {
+    const mf = (await call("MatcDarkhFighters")).data || {};
+    const foes = Object.values(mf).filter((x) => x && Number(x.player_id || x.fighter_id));
+    if (!foes.length) break;
+    const mine = foes.filter((f) => owners.has(Number(f.player_id)) || owners.has(Number(f.fighter_id)));
+    const foe = mine.length ? pick(mine) : pick(foes);
+    await sleep(rnd(3e3, 8e3));
+    const r = await call("DarkArenaFight", [Number(foe.player_id || foe.fighter_id)]);
+    if (!r.data) {
+      const msg = String((r.error && r.error.msg) || "");
+      if (/giây|hồi|CD/i.test(msg)) st.pvpLeft = (st.pvpLeft || 0) + (daily - (Number(info.fightCount) || 0));
+      break;                                            // 0h–8h đóng / thiếu cấp / hết lượt / đang hồi
+    }
+    st.dark = (st.dark || 0) + 1;
+    await sleep(rnd(3e3, 8e3));
+    info = (await call("DarkArenaInfo")).data || info;
+  }
 }
 
 // THEO MỘT NGƯỜI THẬT (người dùng 30/11: "bot ngày 2 phải giống đúng người nó học theo ở ngày 2 của họ").
@@ -377,7 +511,17 @@ async function service() {
           }
           running.add(p.key);
           // Chép mẫu ở phiên đầu ngày VÀ phiên có nạp (nạp sau 5h ⇒ mẫu theo tổng nạp mới).
-          session(p, acc, { pay, payDay: sd, firstOfDay: plan.done === 1 || pay.length > 0 }).catch((e) => log("phiên", p.key, "lỗi:", e.message)).finally(() => running.delete(p.key));
+          session(p, acc, { pay, payDay: sd, firstOfDay: plan.done === 1 || pay.length > 0 })
+            .then((st) => {
+              // J448k: còn trận Giới hạn/Lôi Đài mà đang hồi ⇒ hẹn thêm lượt vào sau 11–25 phút (≤ 12 lượt thêm/ngày).
+              if (!st || !st.pvpLeft || plan.day !== vnDay() || (plan.extra || 0) >= 12) return;
+              const m = Math.floor(((Date.now() + VN) % 86400e3) / 60e3) + Math.round(rnd(11, 25));
+              if (m >= 1440) return;
+              plan.extra = (plan.extra || 0) + 1;
+              plan.starts.splice(plan.done, 0, m);
+              plan.starts = plan.starts.slice(0, plan.done).concat(plan.starts.slice(plan.done).sort((a, b) => a - b));
+            })
+            .catch((e) => log("phiên", p.key, "lỗi:", e.message)).finally(() => running.delete(p.key));
           await sleep(rnd(5e3, 30e3));              // không vào cùng lúc
         }
       }
@@ -404,4 +548,4 @@ if (require.main === module) {
   } else service();
 }
 
-module.exports = { planDay, PROFILES, templateFor, followOrders, srvDay, vnDay };
+module.exports = { planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn };
