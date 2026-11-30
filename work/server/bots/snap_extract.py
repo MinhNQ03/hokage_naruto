@@ -71,4 +71,48 @@ for dump in sorted(glob.glob(os.path.join(bdir, "ninja-*.dump"))):
             json.dump({"row": rows[i], "heroes": heroes.get(i, []), "dump": os.path.basename(dump)}, f, ensure_ascii=False)
         made += 1
     print(day, "→", sorted(i for i in todo if i in rows), flush=True)
+# J448k8 — hạng ĐẤU TRƯỜNG nằm ở server_state 'arena' (cards[id].rank), không trong characters ⇒ trích riêng
+# vào <STATE>/snap/<id>/arena_rank.json = {ngày dump: hạng} (bot leo top tới đúng hạng người thật ngày D).
+def arena_ranks(dump):
+    out = subprocess.Popen(["pg_restore", "-a", "-t", "server_state", "-f", "-", dump],
+                           stdout=subprocess.PIPE, text=True, errors="replace")
+    ranks = {}
+    for line in out.stdout:
+        p = line.rstrip("\n").split("\t")
+        if len(p) >= 3 and p[1] == "arena":
+            try:
+                cards = json.loads(unescape(p[2])).get("cards", {})
+            except Exception:
+                continue
+            for i in ids:
+                c = cards.get(str(i))
+                if c and c.get("rank"):
+                    ranks[i] = int(c["rank"])
+    out.wait(timeout=600)
+    return ranks
+
+def rank_file(i):
+    return os.path.join(state, "snap", str(i), "arena_rank.json")
+
+def load_ranks(i):
+    try:
+        return json.load(open(rank_file(i)))
+    except Exception:
+        return {}
+
+for dump in sorted(glob.glob(os.path.join(bdir, "ninja-*.dump"))):
+    m = re.search(r"ninja-(\d{4})(\d{2})(\d{2})-", dump)
+    if not m:
+        continue
+    day = "%s-%s-%s" % m.groups()
+    todo = [i for i in ids if os.path.isdir(os.path.join(state, "snap", str(i))) and day not in load_ranks(i)]
+    if not todo:
+        continue
+    ranks = arena_ranks(dump)
+    for i in todo:
+        r = load_ranks(i)
+        r[day] = ranks.get(i, 0)
+        with open(rank_file(i), "w") as f:
+            json.dump(r, f, sort_keys=True)
+    print(day, "hạng đấu trường", {i: ranks.get(i, 0) for i in todo}, flush=True)
 print("xong, ghi", made, "file")

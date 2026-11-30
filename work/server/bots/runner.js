@@ -174,9 +174,21 @@ async function session(p, acc, opt = {}) {
       st.myPow = myPow;
       st.myRank = Number((ai.rank || {}).rank) || 0;
       const daily = Number(ai.dailyFights) || 5;     // tunable arena.daily_fights (mặc định 5, PkView DAILY_FIGHTS)
-      let used = Number(ai.fightCount) || 0, skips = 0;
-      while (alive() && used < daily && Date.now() >= st.pkReadyAt) {
-        const res = await pk(call, owners, st, p, myPow);
+      let used = Number(ai.fightCount) || 0, skips = 0, buys = 0;
+      const goal = p.climb ? await arenaRankGoal(p, acc) : 0;    // bot leo top: hạng người theo ở ngày D
+      const needUp = () => goal > 0 && st.myRank > goal;
+      for (;;) {
+        // Hết lượt mà chưa tới hạng người theo ⇒ MUA lượt như người nạp (goods2 3001: +5 lượt, 50 KC, cần VIP; ≤6 lần/ngày).
+        if (used >= daily && needUp() && buys < 6 && alive()) {
+          buys++;
+          const b = await call("BuyGoods2", [3001]);
+          if (b.error) break;
+          used = Number(((await call("ArenaInfo")).data || {}).fightCount) || 0;
+          continue;
+        }
+        if (!(alive() && used < daily && Date.now() >= st.pkReadyAt)) break;
+        const res = await pk(call, owners, st, p, myPow, needUp() && used >= Number(ai.fightCount || 0) && buys > 0);
+        if (res === "stuck") break;                    // không còn ai hạng cao hơn đánh được (vd DimSum) ⇒ đứng đây
         if (res === "skip") { if (++skips <= 3) continue; break; }   // vừa trả KC xoá chờ ⇒ đánh tiếp (≤3 lần/phiên)
         if (!res) break;
         used++;
@@ -184,6 +196,7 @@ async function session(p, acc, opt = {}) {
         if (res === "win") await say("pk_win"); else if (res === "lose") await say("pk_lose");
       }
       if (used < daily) st.pvpLeft = (st.pvpLeft || 0) + (daily - used);
+      if (buys) log(`${p.key} Đấu trường: mua ${buys} lần lượt, hạng ${st.myRank} (mục tiêu ${goal})`);
     }
     // J448k: Đấu Trường Giới Hạn (cấm chọn) + Lôi Đài như người thật bot theo (người dùng 30/11).
     if (alive()) { try { await limitedArena(call, p, acc, st, heroes, alive); } catch (e) { log(p.key, "giới hạn lỗi:", e.message); } }
@@ -260,6 +273,26 @@ async function limitedRankGoal(p, acc) {
   const want = new Date(Date.parse(date) + 86400e3).toISOString().slice(0, 10);
   const f = files.filter((x) => x.slice(0, 10) <= want).pop();
   return f ? Number(snapMisc(dir, f).limitedArena.rank) || 0 : 0;
+}
+// Hạng Đấu trường / Lôi Đài của người theo ở cuối ngày D (bản chụp dump ngày D+1; chưa có ⇒ gần nhất trước đó).
+async function followWant(p, acc) {
+  const date = await followDayDate(p, acc);
+  return date ? new Date(Date.parse(date) + 86400e3).toISOString().slice(0, 10) : null;
+}
+async function arenaRankGoal(p, acc) {
+  const want = await followWant(p, acc);
+  if (!want) return 0;
+  let m = {};
+  try { m = JSON.parse(fs.readFileSync(path.join(STATE_DIR, "snap", String(p.follow), "arena_rank.json"), "utf8")); } catch (_) {}
+  const k = Object.keys(m).filter((d) => d <= want && Number(m[d]) > 0).sort().pop();
+  return k ? Number(m[k]) : 0;
+}
+async function darkRankGoal(p, acc) {
+  const want = await followWant(p, acc);
+  if (!want) return 0;
+  const { dir, files } = followSnaps(p);
+  const f = files.filter((x) => x.slice(0, 10) <= want).pop();
+  return f ? Number(snapMisc(dir, f).darkArena.rank) || 0 : 0;
 }
 // Đấm acc chủ 1–2 trận/ngày (lưu file trạng thái để không quá tay qua nhiều phiên).
 function ownerLeft(p) {
@@ -339,11 +372,24 @@ async function darkArena(call, p, acc, st, heroes, owners, alive) {
     await call("SetDarkArenaLineup", [2, ...cols]);
     await call("SetDarkArenaLineup", [1, ...cols]);
   }
-  while (alive() && (Number(info.fightCount) || 0) < daily) {
+  const dGoal = p.climb ? await darkRankGoal(p, acc) : 0;
+  const dRank = () => Number((info.rank || {}).rank) || 1e9;
+  let dBuys = 0;
+  for (;;) {
+    // Hết lượt mà chưa tới hạng Lôi Đài người theo ⇒ mua lượt (goods2 12001: +3 lượt, 100 KC, cần VIP; ≤5 lần/ngày).
+    if ((Number(info.fightCount) || 0) >= daily && dGoal && dRank() > dGoal && dBuys < 5 && alive()) {
+      dBuys++;
+      const b = await call("BuyGoods2", [12001]);
+      if (b.error) break;
+      info = (await call("DarkArenaInfo")).data || info;
+      continue;
+    }
+    if (!(alive() && (Number(info.fightCount) || 0) < daily)) break;
     const mf = (await call("MatcDarkhFighters")).data || {};
     const foes = Object.values(mf).filter((x) => x && Number(x.player_id || x.fighter_id));
     if (!foes.length) break;
     const foe = climbPick(foes, Number((info.rank || {}).fight_value) || st.myPow * 3 || 0);
+    if (dBuys && (!foe || Number(foe.rank) >= dRank())) break;   // lượt mua chỉ để leo; hết người cao hơn đánh được ⇒ đứng
     await sleep(rnd(3e3, 8e3));
     const r = await call("DarkArenaFight", [Number(foe.player_id || foe.fighter_id)]);
     if (r.error || !r.data) {
@@ -465,7 +511,7 @@ async function trainLineup(p, botCharId) {
 
 // PK: đối thủ hạng cao nhất (khoá MatchFighters = hạng) có lực chiến ≤ mình ×1.1 — leo hạng như người thật; không có
 // thì người yếu nhất. Server tự mô phỏng trận (engine thật). Gói lỗi VẪN có data ⇒ xét r.error trước.
-async function pk(call, owners, st, p, myPow = 0) {
+async function pk(call, owners, st, p, myPow = 0, onlyUp = false) {
   const mf = await call("MatchFighters");
   const foes = Object.entries(mf.data || {}).filter(([, x]) => x && Number(x.fighter_id))
     .map(([k, x]) => ({ ...x, rank: Number(x.rank) || Number(k) })).sort((a, b) => a.rank - b.rank);
@@ -485,6 +531,8 @@ async function pk(call, owners, st, p, myPow = 0) {
     if (!more.length) break;
     foe = climbPick(more, myPow);
   }
+  // Lượt MUA chỉ dùng để leo: đối thủ tốt nhất không cao hạng hơn mình (hoặc mạnh hơn hẳn) ⇒ thôi, không phí KC.
+  if (onlyUp && !hitOwner && (!foe || foe.rank >= st.myRank || (myPow && Number(foe.fight_value) > myPow * 1.1))) return "stuck";
   await sleep(rnd(2e3, 6e3));
   const r = await call("ArenaFight", [Number(foe.fighter_id)]);
   if (hitOwner && !r.error && r.data) ownerHit(p);
