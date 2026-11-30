@@ -12,5 +12,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const M = fs.readFileSync(path.join(__dirname, "..", "logs", String(c.slot), "mock.log"), "utf8");
   const hit = (M.match(/\[diag\].*"k":"slow"/g) || []);
   console.log("DIAG_SLOW=" + hit.length + (hit.length ? " | " + hit[hit.length - 1].slice(0, 180) : ""));
+  // J451: tên màn + FPS theo màn
+  console.log("WHERE=" + (await ev("Game.perf.where()")) + " protos=" + (await ev("Game.perf._protos&&Game.perf._protos.length")));
+  await ev("(function(){var P=Game.perf;P.acc={'MainScene>X':{f:1200,ms:25000,sl:2}};P.accN=1;P._sendFps();return 1;})()");
+  await sleep(600);
+  const M2 = fs.readFileSync(path.join(__dirname, "..", "logs", String(c.slot), "mock.log"), "utf8");
+  const f = (M2.match(/\[diag\].*"k":"fps".*/g) || []);
+  console.log("DIAG_FPS=" + f.length + (f.length ? " | " + f[f.length - 1].slice(0, 300) : ""));
+  const s2 = (M2.match(/\[diag\].*"k":"slow".*/g) || []);
+  console.log("SLOW_SCENE=" + (s2.length ? s2[s2.length - 1].slice(0, 220) : "none"));
   process.exit(0);
 })().catch((e) => { console.log("FAIL " + (e && e.stack || e)); process.exit(1); });

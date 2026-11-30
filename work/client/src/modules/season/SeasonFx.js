@@ -152,6 +152,7 @@ var SeasonFx = {
             if (err || !list || !list.length) { self._atlState = 0; return; }
             var files = [], i;
             for (i = 0; i < list.length; i++) files.push(D + "texture_" + list[i] + ".json", D + "texture_" + list[i] + ".png");
+            try { if (typeof DragonBonesNode !== "undefined" && DragonBonesNode.preLowMem) DragonBonesNode.preLowMem(files); } catch (e) {}   // J451: atlas lớn 1 lần đọc
             cc.loader.load(files, function () {
                 for (var j = 0; j < list.length; j++) self._atlReady[list[j]] = 1;
                 self._atlState = 2;

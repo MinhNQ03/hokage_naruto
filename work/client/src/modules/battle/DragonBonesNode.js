@@ -173,6 +173,21 @@ DragonBonesNode.create = function(skeletonFile, textureFile, dragonBonesName, ar
 // trận nạp ~93 MB texture ⇒ iOS giật (đo J424b: draw call bằng nhau, chỉ khác bộ nhớ texture). Tạo lại đúng các
 // atlas đó ở RGBA4444 (8 MB): giữ nguyên kích thước, toạ độ, model, đội quái — chỉ giảm bộ nhớ.
 // An toàn: chỉ native; chỉ thay khi chưa ai dùng texture (vừa tạo, hoặc cache giữ 1 ref); thiếu API ⇒ bỏ qua.
+// BIG-ATLAS-BEGIN
+DragonBonesNode.BIG = "character/texture_10011|character/texture_10020|character/texture_10021|character/texture_10031|character/texture_10051|character/texture_10070|character/texture_10071|character/texture_10080|character/texture_10081|character/texture_10100|character/texture_10101|character/texture_10120|character/texture_10121|character/texture_10141|character/texture_10150|character/texture_10151|character/texture_10161|character/texture_10170|character/texture_10171|character/texture_10211|character/texture_10220|character/texture_10221|character/texture_10250|character/texture_10251|character/texture_10261|character/texture_10291|character/texture_10310|character/texture_10311|character/texture_10320|character/texture_10321|character/texture_10331|character/texture_10340|character/texture_10341|character/texture_10370|character/texture_10371|character/texture_10381|character/texture_10400|character/texture_10401|character/texture_10420|character/texture_10421|character/texture_10440|character/texture_10441|character/texture_10451|character/texture_10460|character/texture_10461|character/texture_10470|character/texture_10471|character/texture_10481|character/texture_10490|character/texture_10491|character/texture_10501|character/texture_10520|character/texture_10521|character/texture_10530|character/texture_10531|character/texture_10560|character/texture_10560s1|character/texture_10560s2|character/texture_10560s3|character/texture_10561|character/texture_10561s1|character/texture_10561s2|character/texture_10561s3|character/texture_10570|character/texture_10571|character/texture_10601|character/texture_10610|character/texture_10611|character/texture_10631|character/texture_10640|character/texture_10641|character/texture_10650|character/texture_10650s1|character/texture_10651|character/texture_10651s1|character/texture_10660|character/texture_10661|character/texture_10680|character/texture_10681|character/texture_10690|character/texture_10691|character/texture_10710|character/texture_10711|character/texture_10711s1|character/texture_10720|character/texture_10721|character/texture_10731|character/texture_10740|character/texture_10741|character/texture_10750|character/texture_10751|character/texture_10760|character/texture_10761|character/texture_10770|character/texture_10771|character/texture_10780|character/texture_10781|character/texture_10790|character/texture_10791|character/texture_10800|character/texture_10801|character/texture_10820|character/texture_10821|character/texture_10840|character/texture_10841|character/texture_10851|character/texture_10860|character/texture_10861|character/texture_10890|character/texture_10891|character/texture_10900|character/texture_10901|character/texture_10910|character/texture_10911|character/texture_10930|character/texture_10931|character/texture_10940|character/texture_10941|character/texture_10950|character/texture_10951|character/texture_10960|character/texture_10960s1|character/texture_10961|character/texture_10961s1|character/texture_10980|character/texture_10981|character/texture_10990|character/texture_10991|character/texture_11000|character/texture_11000s1|character/texture_11001|character/texture_11001s1|character/texture_11010|character/texture_11011|character/texture_11020|character/texture_11021|character/texture_11030|character/texture_11031|character/texture_11050|character/texture_11051|character/texture_11060|character/texture_11061|character/texture_11070|character/texture_11071|character/texture_15313|character/texture_16101|character/texture_16201|character/texture_16301|character/texture_16401|character/texture_16501|character/texture_18004|character/texture_effect_1005|character/texture_effect_1020|character/texture_effect_1021|character/texture_effect_1024|character/texture_effect_1025|character/texture_effect_1036|character/texture_effect_1036s1|character/texture_effect_1054|character/texture_effect_1098|character/texture_effect_1104|character/texture_effect_1117|character/texture_effect_1140|character/texture_effect_1142|character/texture_effect_1143|character/texture_effect_1156|character/texture_effect_1158|character/texture_effect_1172|character/texture_effect_1173|character/texture_effect_1174|character/texture_effect_1175|character/texture_effect_1176|character/texture_effect_1177|character/texture_effect_1183|character/texture_effect_1190|character/texture_effect_1192|character/texture_effect_1196|character/texture_effect_1201|character/texture_effect_1203|character/texture_effect_1211|character/texture_effect_1212|character/texture_effect_1213|character/texture_effect_1214|character/texture_effect_1215|character/texture_effect_1216|character/texture_effect_1217|character/texture_effect_1219|character/texture_effect_1222|character/texture_effect_1229|character/texture_effect_1233|character/texture_effect_1237|character/texture_effect_1238|character/texture_effect_1241|character/texture_effect_18001|character/texture_effect_3012|character/texture_effect_3015|character/texture_effect_3016|character/texture_effect_3017|character/texture_effect_3018|character/texture_effect_3019|character/texture_effect_3030|character/texture_effect_3031|character/texture_effect_3032|character/texture_effect_3033|character/texture_effect_3035|character/texture_effect_30375|character/texture_effect_3043|character/texture_effect_30431|character/texture_effect_30441|character/texture_effect_3045|character/texture_effect_3046|character/texture_effect_30461|character/texture_effect_3053|character/texture_effect_30626|character/texture_effect_30627|character/texture_effect_30635|character/texture_effect_30653|character/texture_effect_30661|character/texture_effect_30662|character/texture_effect_30682|character/texture_effect_30700|character/texture_effect_30721|character/texture_effect_30753|character/texture_effect_30815|character/texture_effect_30822|character/texture_effect_30834|character/texture_effect_30904|character/texture_effect_30912|character/texture_effect_30943|character/texture_effect_30972|character/texture_effect_30974|character/texture_effect_30975|character/texture_effect_31002|character/texture_effect_31003|character/texture_effect_31004|character/texture_effect_31006|character/texture_effect_31022|character/texture_effect_31023|character/texture_effect_31026|character/texture_effect_31027|character/texture_effect_31051|character/texture_effect_3106|character/texture_effect_3108|character/texture_effect_3110|character/texture_effect_3111|character/texture_effect_3644|character/texture_effect_3645|character/texture_fight_end_light|character/texture_fight_scene|character/texture_guochang|character/texture_hero_new_down|character/texture_lottery_tree|character/texture_mainscene_losttower|character/texture_mainscene_tails|character/texture_tails_5|character/texture_tails_new_open|season/xmas/texture_mainscene_losttower|season/xmas/texture_mainscene_tails".split("|").reduce(function (o, k) { o[k] = 1; return o; }, {});
+// BIG-ATLAS-END
+DragonBonesNode.isBig = function (png) {
+    var m = /res\/(.*)\.png$/.exec(png || "");
+    return !!(m && DragonBonesNode.BIG && DragonBonesNode.BIG[m[1]]);
+};
+// J451: gọi TRƯỚC cc.loader.load — atlas lớn chưa có trong cache được nạp sẵn ở 4444 ⇒ loader thấy có rồi, bỏ qua.
+DragonBonesNode.preLowMem = function (list) {
+    if (!cc.sys.isNative || !list) return;
+    for (var i = 0; i < list.length; i++) {
+        var p = list[i];
+        if (typeof p === "string" && DragonBonesNode.isBig(p)) DragonBonesNode.lowMem(p);
+    }
+};
 DragonBonesNode.lowMem = function (png) {
     if (!cc.sys.isNative || !png) return;
     var L = DragonBonesNode._lowMem || (DragonBonesNode._lowMem = { done: {}, n: 0 });
@@ -186,8 +201,20 @@ DragonBonesNode.lowMem = function (png) {
             L.done[png] = 1;
             return;
         }
-        var tc = cc.textureCache, t = tc.getTextureForKey(png), fresh = !t;
+        var t0 = Date.now(), tc = cc.textureCache, t = tc.getTextureForKey(png), fresh = !t;
+        if (!t && DragonBonesNode.isBig(png)) {
+            // J451: biết trước là atlas lớn ⇒ nạp thẳng 4444, CHỈ ĐỌC 1 LẦN (trước đây: 8888 rồi xoá, đọc lại 4444)
+            var old1 = T.getDefaultAlphaPixelFormat();
+            T.setDefaultAlphaPixelFormat(F);
+            try { t = tc.addImage(png); } finally { T.setDefaultAlphaPixelFormat(old1); }
+            if (!t) { dbg("addImage null ⇒ sai path?"); return; }
+            L.done[png] = 1; L.n++; L.one = (L.one || 0) + 1;
+            var a1 = Date.now() - t0; L.ms = (L.ms || 0) + a1; if (a1 > (L.max || 0)) L.max = a1;
+            cc.log("J424 lowMem: " + png + " -> RGBA4444 1 lần (#" + L.n + ") " + a1 + "ms");
+            return;
+        }
         if (!t) t = tc.addImage(png);
+        var t1 = Date.now();
         if (!t) { dbg("addImage null ⇒ sai path?"); return; }
         L.done[png] = 1;
         var w = t.getPixelsWide(), h = t.getPixelsHigh();
@@ -202,7 +229,10 @@ DragonBonesNode.lowMem = function (png) {
         T.setDefaultAlphaPixelFormat(F);
         try { tc.removeTextureForKey(png); tc.addImage(png); } finally { T.setDefaultAlphaPixelFormat(old); }
         L.n++;
-        cc.log("J424 lowMem: " + png + " " + w + "x" + h + " -> RGBA4444 (#" + L.n + ")");
+        // J451: đo chi phí — đọc lần 1 (8888, nếu chưa có) + đọc lại 4444; Game.perf gửi tổng lên server (k:"fps" lm)
+        var a = t1 - t0, b = Date.now() - t1;
+        L.ms = (L.ms || 0) + a + b; if (a + b > (L.max || 0)) L.max = a + b;
+        cc.log("J424 lowMem: " + png + " " + w + "x" + h + " -> RGBA4444 (#" + L.n + ") doc1=" + a + "ms doclai=" + b + "ms fresh=" + (fresh ? 1 : 0));
     } catch (e) { cc.log("J424 lowMem lỗi: " + e); }
 };
 

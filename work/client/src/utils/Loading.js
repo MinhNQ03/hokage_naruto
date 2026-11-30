@@ -202,6 +202,8 @@ Loading.loadingScene = cc.Scene.extend({
         self._length = res.length;
         self._count = 0;
         if (!res.length) { self.cb(); return; }
+        // J451: atlas lớn nạp thẳng 4444 trước loader (1 lần đọc thay vì 2)
+        try { if (cc.sys.isNative && typeof DragonBonesNode !== "undefined" && DragonBonesNode.preLowMem) DragonBonesNode.preLowMem(res); } catch (e) {}
         cc.loader.load(self.resources, function(result, count) {
             self._count = count;
         }, function() {

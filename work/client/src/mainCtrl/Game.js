@@ -375,6 +375,63 @@ Game.perf = {
     SLOW: 80,        // ms — khung > 80 ms coi là giật (bình thường ~16 ms @60fps)
     REPORT_N: 3,     // >= 3 khung giật trong cửa sổ WIN ⇒ đáng báo
     WIN: 2000,       // ms cửa sổ gộp
+    PAUSE: 1500,     // J451: khung > 1,5 s = app nền/khoá máy ⇒ không tính vào giật/FPS (đếm riêng "st")
+    FPS_EVERY: 180000,   // J451: 3 phút gửi 1 bản FPS theo màn (server giới hạn 20/giờ/loại)
+    winF: 0, winMs: 0, winSlow: 0, acc: {}, accN: 0, fpsAt: 0, stalls: 0, _where: "",
+    _protos: null,
+    // J451: JSB không có __className (mọi màn đều "Scene") ⇒ dựng 1 lần bảng prototype → tên biến toàn cục
+    // của mọi lớp con cc.Node (MainScene, FightScene, BagView...), tra ngược theo chuỗi prototype.
+    _scan: function() {
+        var P = Game.perf, out = [];
+        P._protos = out;
+        try {
+            var G = (typeof window !== "undefined" && window) || (function() { return this; })();
+            var keys = Object.getOwnPropertyNames(G), NP = cc.Node.prototype;
+            for (var i = 0; i < keys.length; i++) {
+                var k = keys[i];
+                if (!/^[A-Z]\w{2,}$/.test(k)) continue;
+                try {
+                    var v = G[k];
+                    if (typeof v === "function" && v.prototype && v.prototype !== NP && v.prototype instanceof cc.Node) out.push([v.prototype, k]);
+                } catch (e) {}
+            }
+        } catch (e) {}
+    },
+    nameOf: function(node) {
+        try {
+            if (node.__pn !== undefined) return node.__pn;
+            var P = Game.perf, L = P._protos || (P._scan(), P._protos), NP = cc.Node.prototype, nm = "";
+            for (var p = Object.getPrototypeOf(node), d = 0; p && p !== NP && d < 8 && !nm; p = Object.getPrototypeOf(p), d++)
+                for (var i = 0; i < L.length; i++) if (L[i][0] === p) { nm = L[i][1]; break; }
+            try { node.__pn = nm; } catch (e) {}
+            return nm;
+        } catch (e) { return ""; }
+    },
+    // Tên màn = Scene + tối đa 3 lớp có tên đang hiện (con/cháu của scene, z cao trước) — popup trên cùng hiện ra ở đây.
+    where: function() {
+        try {
+            var P = Game.perf, sc = cc.director.getRunningScene();
+            if (!sc) return "";
+            var found = [], lv1 = sc.getChildren() || [];
+            for (var i = 0; i < lv1.length; i++) {
+                var c = lv1[i];
+                if (!c || !c.isVisible()) continue;
+                var z = c.getLocalZOrder(), nm = P.nameOf(c);
+                if (nm) found.push([z * 10000, nm]);
+                var lv2 = c.getChildren() || [];
+                for (var j = 0; j < lv2.length; j++) {
+                    var g = lv2[j];
+                    if (!g || !g.isVisible()) continue;
+                    var n2 = P.nameOf(g);
+                    if (n2) found.push([z * 10000 + g.getLocalZOrder(), n2]);
+                }
+            }
+            found.sort(function(a, b) { return b[0] - a[0]; });
+            var parts = [], seen = {};
+            for (var k = 0; k < found.length && parts.length < 3; k++) if (!seen[found[k][1]]) { seen[found[k][1]] = 1; parts.push(found[k][1]); }
+            return ((P.nameOf(sc) || "Scene") + (parts.length ? ">" + parts.join(",") : "")).slice(0, 100);
+        } catch (e) { return ""; }
+    },
     _wrap: function() {
         var P = Game.perf;
         try {
@@ -391,26 +448,56 @@ Game.perf = {
     tick: function() {
         var P = Game.perf, now = Date.now();
         if (!P.wrapped) P._wrap();
-        if (!P.last) { P.last = now; P.winStart = now; return; }
+        if (!P.last) { P.last = now; P.winStart = now; P.fpsAt = now; return; }
         var d = now - P.last; P.last = now;
-        if (d > P.SLOW) { P.slowN++; P.slowMs += d; if (d > P.worst) P.worst = d; }
-        if (now - P.winStart >= P.WIN) {
-            if (P.slowN >= P.REPORT_N && now - P.sentAt > 30000) { P.sentAt = now; P._send(); }
-            P.slowN = 0; P.slowMs = 0; P.worst = 0; P.winStart = now;
+        if (d > P.PAUSE) {                               // nền/khoá máy: bỏ cả cửa sổ đang dở
+            P.stalls++; P.slowN = 0; P.slowMs = 0; P.worst = 0; P.winF = 0; P.winMs = 0; P.winSlow = 0; P.winStart = now;
+            return;
         }
+        P.winF++; P.winMs += d;
+        if (d > P.SLOW) { P.slowN++; P.slowMs += d; P.winSlow++; if (d > P.worst) P.worst = d; }
+        if (now - P.winStart >= P.WIN) {
+            var w = P._where = P.where();
+            var a = P.acc[w];
+            if (!a) { if (P.accN >= 40) w = "other"; a = P.acc[w] || (P.acc[w] = { f: 0, ms: 0, sl: 0 }); P.accN++; }
+            a.f += P.winF; a.ms += P.winMs; a.sl += P.winSlow;
+            if (P.slowN >= P.REPORT_N && now - P.sentAt > 30000) { P.sentAt = now; P._send(); }
+            P.slowN = 0; P.slowMs = 0; P.worst = 0; P.winF = 0; P.winMs = 0; P.winSlow = 0; P.winStart = now;
+            if (now - P.fpsAt >= P.FPS_EVERY) { P.fpsAt = now; P._sendFps(); }
+        }
+    },
+    _ver: function() {
+        var v = (cc.sys && cc.sys.os) + " " + ((cc.game && cc.game.config && cc.game.config.version) || (cc.sys && cc.sys.browserType));
+        try { var hf = EventDispatcher.hfVersion && EventDispatcher.hfVersion(); if (hf) v += " hf" + hf; } catch (e) {}
+        return v;
     },
     _send: function() {
         try {
             if (typeof Netty === "undefined" || !Netty || !Netty.shared) return;
-            var P = Game.perf, scene = cc.director.getRunningScene();
+            var P = Game.perf;
             Netty.shared().sendPackage("ClientDiag", {
                 k: "slow",
-                scene: (scene && scene.__className) || "",
+                scene: P._where || P.where(),
                 cmd: P.lastCmd, cmdAgo: Date.now() - (P.lastCmdAt || Date.now()),
                 n: P.slowN, worst: P.worst | 0, ms: P.slowMs | 0,
                 native: cc.sys.isNative ? 1 : 0,
-                ver: (cc.sys && cc.sys.os) + " " + ((cc.game && cc.game.config && cc.game.config.version) || (cc.sys && cc.sys.browserType))
+                ver: P._ver()
             });
+        } catch (e) {}
+    },
+    // J451: FPS trung bình theo màn trong 3 phút qua — 6 màn tốn thời gian nhất. fps<40 kéo dài = chậm đều
+    // (đầu đo "slow" không bắt được vì không có khung nào > 80 ms).
+    _sendFps: function() {
+        try {
+            var P = Game.perf, rows = [], tot = 0;
+            for (var k in P.acc) { var a = P.acc[k]; tot += a.ms; rows.push({ w: k, fps: Math.round(a.f * 10000 / Math.max(1, a.ms)) / 10, s: Math.round(a.ms / 1000), sl: a.sl }); }
+            P.acc = {}; P.accN = 0;
+            var st = P.stalls; P.stalls = 0;
+            if (tot < 20000 || typeof Netty === "undefined" || !Netty || !Netty.shared) return;
+            rows.sort(function(x, y) { return y.s - x.s; });
+            var pk = { k: "fps", rows: rows.slice(0, 6), st: st, native: cc.sys.isNative ? 1 : 0, ver: P._ver() };
+            try { var L = DragonBonesNode._lowMem; if (L && L.n) pk.lm = { n: L.n, one: L.one | 0, ms: L.ms | 0, max: L.max | 0 }; } catch (e) {}   // J424 tổng chi phí 4444
+            Netty.shared().sendPackage("ClientDiag", pk);
         } catch (e) {}
     },
     start: function() {
