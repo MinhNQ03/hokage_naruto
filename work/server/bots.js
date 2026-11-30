@@ -2,8 +2,7 @@
 //  · Login đọc accounts.is_bot ⇒ mark(state): cờ chỉ nằm trong RAM (WeakSet), không ghi vào state/DB.
 //  · BotWalletTopUp: chỉ phiên bot được nạp ví (dòng sổ ví kind "bot_topup"), trần $/ngày = tunable
 //    bots.daily_usd_cap. Sau đó bot mua gói bằng CreateOrder như người thật (VIP, quà nạp, BXH nạp).
-//  · OUTSIDER_SQL: "server có người lạ" = nhân vật của tài khoản không phải bot, không phải chủ ⇒
-//    leaderboard.js loại bot khỏi BXH nạp + quà hạng; runner thôi chat.
+//  · Bot hiện + nhận quà trên BXH nạp/lực chiến như người chơi (J448j 30/11: bỏ luật "người lạ" — mọi tài khoản S3 do chủ tạo).
 const W = require("./wallet");
 const TUN = require("./tunables");
 
@@ -58,8 +57,4 @@ function growFrom(st, tpl) {
   return { grown: 1, power_before: before, power: power(st), team_lv: st.attr.team_lv, heroes: Object.keys(st.heroes).length };
 }
 
-// Một câu SQL dùng chung: $1 = server_id. true khi server có "người lạ".
-const OUTSIDER_SQL = `EXISTS (SELECT 1 FROM characters oc JOIN accounts oa ON oa.id = oc.account_id
-   WHERE oc.server_id = $1 AND NOT oa.is_bot AND NOT oa.bot_owner AND oa.deleted_at IS NULL)`;
-
-module.exports = { mark, isBot, topUp, toppedToday, growFrom, OUTSIDER_SQL };
+module.exports = { mark, isBot, topUp, toppedToday, growFrom };

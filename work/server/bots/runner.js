@@ -4,14 +4,12 @@
 //   node bots/runner.js --once b1  # chạy NGAY một phiên của bot b1 rồi thoát (test)
 // Không dùng AI ⇒ không tốn token. Trần cứng: phiên ≤ 60 phút, ≤ 900 lệnh, 25 lỗi liên tiếp ⇒ dừng phiên;
 // tunable bots.enabled = 0 ⇒ mọi phiên dừng sau lệnh đang chạy; trần nạp ví/ngày ở server (bots.daily_usd_cap).
-// CHỐT AN TOÀN: server có "người lạ" (không bot, không chủ) ⇒ bot thôi chat (BXH nạp/quà do leaderboard.js lo).
 "use strict";
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const WebSocket = require("ws");
 const { pool } = require("../db/config");
-const BOTS = require("../bots");
 const { HOUR_W, PROFILES, CHAT } = require("./profiles");
 
 const PORT = Number(process.env.MOCK_PORT) || 8899;
@@ -85,14 +83,10 @@ function connect() {
   });
 }
 
-// ---------------- nút bật/tắt + chốt người lạ (đọc DB, chỉ SELECT)
+// ---------------- nút bật/tắt (đọc DB, chỉ SELECT)
 async function enabled() {
   const r = await pool.query("SELECT value FROM server_tunables WHERE server_id = 0 AND key = 'bots.enabled'").catch(() => ({ rows: [] }));
   return r.rows[0] ? Number(r.rows[0].value) === 1 : false;
-}
-async function outsider() {
-  const r = await pool.query("SELECT " + BOTS.OUTSIDER_SQL + " AS x", [SERVER_ID]);
-  return !!r.rows[0].x;
 }
 async function ownerCharIds() {
   const r = await pool.query(`SELECT c.id FROM characters c JOIN accounts a ON a.id = c.account_id
@@ -128,10 +122,9 @@ async function session(p, acc, opt = {}) {
       for (let i = 0; cr.error && i < 3; i++) cr = await call("CreateRole", [p.name + pick(["", "", "x"]) + Math.floor(rnd(1, 999))]);   // tên trùng: thêm số như người thật
       if (!cr.error) { acc.named = true; const a = loadAccounts(); a[p.key] = acc; saveAccounts(a); }
     }
-    const quiet = await outsider();          // có người lạ ⇒ không chat
     const owners = await ownerCharIds();
     const say = async (kind) => {
-      if (!CHAT_ON || quiet || st.chat >= CAP.chatPerSession || Date.now() - st.lastChat < CAP.chatGapMs) return;
+      if (!CHAT_ON || st.chat >= CAP.chatPerSession || Date.now() - st.lastChat < CAP.chatGapMs) return;
       if (Math.random() > 0.5) return;
       await think(3000, 9000);
       await call("Chat", [0, "", 0, pick(CHAT[kind])]);

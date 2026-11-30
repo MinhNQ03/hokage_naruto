@@ -30,7 +30,6 @@
 // ★ Bộ đệm KẾT QUẢ trong RAM: 60 s/server/tab. Trúng bộ đệm ⇒ KHÔNG truy vấn DB (0 câu), nên
 //   mở bảng không tạo tải; hạng của chính mình nằm sẵn trong bảng hạng đã tính lúc làm mới.
 const { pool } = require("./db/config");
-const BOTS = require("./bots");   // J448: chốt bot khi server có người lạ
 const S = require("./state");
 const SNAP = require("./hero_snapshot");
 // J290: kỳ của BXH (chu kỳ tunable lb_reward.cycle, cắt 00:00 VN) — dùng CHUNG với lb_reward khi chốt quà.
@@ -107,11 +106,10 @@ const SQL_RECHARGE = `
         FROM jsonb_array_elements(COALESCE(c.data#>'{misc,recharge,log}', '[]'::jsonb)) e
        WHERE COALESCE((e->>'t')::bigint, 0) >= $2
     ) l ON true
-    JOIN accounts ba ON ba.id = c.account_id
    WHERE c.server_id = $1
-     -- J448: bot rút khỏi BXH nạp (và quà hạng nạp) khi server có người lạ (không bot, không chủ).
-     AND NOT (ba.is_bot AND ${BOTS.OUTSIDER_SQL})
    ORDER BY value DESC, c.id ASC`;
+// J448j (người dùng 30/11): bot LUÔN hiện + tính quà trên BXH nạp và lực chiến như người chơi — bỏ luật "người lạ"
+// (mọi tài khoản S3 do chủ tạo; luật cũ giấu 5 bot chỉ vì có tài khoản apk01test).
 
 // Bảng lực chiến: chỉ đọc cột đệm (đã tính lúc LƯU nhân vật).
 const SQL_POWER = `
@@ -119,16 +117,6 @@ const SQL_POWER = `
     FROM characters c
    WHERE c.server_id = $1
    ORDER BY value DESC, c.id ASC`;
-// J448: CHỐT QUÀ hạng lực chiến — bot vẫn hiện trên bảng (đối thủ để đua) nhưng không nhận quà khi server
-// có người lạ, để quà về người chơi thật.
-const SQL_POWER_REWARD = `
-  SELECT c.id, COALESCE(c.power_top5, 0)::bigint AS value
-    FROM characters c
-    JOIN accounts ba ON ba.id = c.account_id
-   WHERE c.server_id = $1
-     AND NOT (ba.is_bot AND ${BOTS.OUTSIDER_SQL})
-   ORDER BY value DESC, c.id ASC`;
-
 const SQL_INFO = `
   SELECT c.id, c.name, c.level, c.data->'attr'->>'icon' AS icon
     FROM characters c
@@ -188,7 +176,7 @@ async function topRanked(serverId, tab, n, atSec) {
   const at = atSec === undefined ? Math.floor(Date.now() / 1000) : Number(atSec);
   const start = PERIOD.periodStart(at, PERIOD.cycleDays());
   const params = tab === "power" ? [serverId] : [serverId, start];
-  const all = (await q(pool, tab === "power" ? SQL_POWER_REWARD : SQL_RECHARGE, params)).rows;
+  const all = (await q(pool, tab === "power" ? SQL_POWER : SQL_RECHARGE, params)).rows;
   const out = [];
   const want = Math.max(1, Math.floor(Number(n) || 10));
   for (const r of all) {

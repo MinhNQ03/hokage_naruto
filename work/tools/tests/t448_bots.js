@@ -1,6 +1,6 @@
 'use strict';
 // J448 — phía server của bot chơi cùng: chỉ phiên bot nạp ví được, trần $/ngày, đơn bot ghi source riêng,
-// chốt "người lạ" ở BXH nạp + quà hạng. CHỈ chạy trên schema test (PGOPTIONS search_path) — test GHI accounts.
+// bot LUÔN có trên BXH nạp + quà hạng (J448j 30/11: bỏ luật "người lạ"). CHỈ chạy trên schema test (PGOPTIONS search_path) — test GHI accounts.
 //   PGOPTIONS="-c search_path=j448" MOCK_PORT=8948 node work/tools/tests/t448_bots.js
 const path = require('path');
 if (!/search_path=/.test(process.env.PGOPTIONS || '')) { console.log('FAIL cần PGOPTIONS="-c search_path=<schema test>" (test ghi DB)'); process.exit(2); }
@@ -69,13 +69,13 @@ async function player(name, bot) {
   check(Number(saved.rows[0].lv) === 60, 'BotGrow đã ghi xuống DB (cấp ninja đã lưu = ' + saved.rows[0].lv + ')');
 
   let top = await LB.topRanked(3, 'recharge', 50);
-  check(top.some((r) => r.id === bot.id), 'chưa có người lạ ⇒ bot CÓ trong BXH nạp S3');
+  check(top.some((r) => r.id === bot.id), 'bot CÓ trong BXH nạp S3');
   const outsider = await player('t448o' + tag, false);
   await new Promise((r) => setTimeout(r, 500));
   top = await LB.topRanked(3, 'recharge', 50);
-  check(!top.some((r) => r.id === bot.id), 'có người lạ ⇒ bot RÚT khỏi BXH nạp / quà hạng nạp');
+  check(top.some((r) => r.id === bot.id), 'có tài khoản khác ⇒ bot VẪN có trong BXH nạp / quà hạng nạp (J448j)');
   const pw = await LB.topRanked(3, 'power', 50);
-  check(!pw.some((r) => r.id === bot.id), 'có người lạ ⇒ bot không nhận quà hạng lực chiến');
+  check(pw.some((r) => r.id === bot.id), 'có tài khoản khác ⇒ bot VẪN nhận quà hạng lực chiến (J448j)');
   outsider.c.close();
   await pool.query('UPDATE accounts SET bot_owner = true WHERE id = $1', [outsider.uid]);   // dọn: không để người lạ treo
   console.log(fails ? 'FAIL ' + fails : 'ALL PASS');
