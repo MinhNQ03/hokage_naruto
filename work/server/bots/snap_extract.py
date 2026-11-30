@@ -27,13 +27,13 @@ def conv(k, v):
     return v
 
 def tables(dump):
-    out = subprocess.Popen(["pg_restore", "-a", "-t", "characters", "-t", "character_heroes", "-f", "-", dump],
+    out = subprocess.Popen(["pg_restore", "-a", "-t", "characters", "-t", "character_heroes", "-t", "character_items", "-f", "-", dump],
                            stdout=subprocess.PIPE, text=True, errors="replace")
     cur, cols = None, None
-    rows, heroes = {}, {}
+    rows, heroes, items = {}, {}, {}
     for line in out.stdout:
         if line.startswith("COPY "):
-            m = re.match(r"COPY [\w.]*?(characters|character_heroes) \(([^)]*)\) FROM stdin;", line)
+            m = re.match(r"COPY [\w.]*?(characters|character_heroes|character_items) \(([^)]*)\) FROM stdin;", line)
             cur, cols = (m.group(1), [c.strip().strip('"') for c in m.group(2).split(",")]) if m else (None, None)
             continue
         if line.startswith("\\."):
@@ -49,8 +49,10 @@ def tables(dump):
             rows[int(rec["id"])] = rec
         elif cur == "character_heroes" and int(rec["character_id"]) in ids:
             heroes.setdefault(int(rec["character_id"]), []).append({"hero_id": rec["hero_id"], "data": rec["data"]})
+        elif cur == "character_items" and int(rec["character_id"]) in ids:
+            items.setdefault(int(rec["character_id"]), []).append({"item_id": int(rec["item_id"]), "amount": int(float(rec.get("amount") or 0))})
     out.wait(timeout=600)
-    return rows, heroes
+    return rows, heroes, items
 
 made = 0
 for dump in sorted(glob.glob(os.path.join(bdir, "ninja-*.dump"))):
@@ -58,17 +60,26 @@ for dump in sorted(glob.glob(os.path.join(bdir, "ninja-*.dump"))):
     if not m:
         continue
     day = "%s-%s-%s" % m.groups()
-    todo = [i for i in ids if not os.path.exists(os.path.join(state, "snap", str(i), day + ".json"))]
+    # J448k11: bản chụp cũ thiếu "items" (vật phẩm — đồ tính duyên/lực chiến) ⇒ trích lại
+    def need(i):
+        f = os.path.join(state, "snap", str(i), day + ".json")
+        if not os.path.exists(f):
+            return True
+        try:
+            return "items" not in json.load(open(f))
+        except Exception:
+            return True
+    todo = [i for i in ids if need(i)]
     if not todo:
         continue
-    rows, heroes = tables(dump)
+    rows, heroes, items = tables(dump)
     for i in todo:
         if i not in rows:
             continue
         d = os.path.join(state, "snap", str(i))
         os.makedirs(d, mode=0o700, exist_ok=True)
         with open(os.path.join(d, day + ".json"), "w") as f:
-            json.dump({"row": rows[i], "heroes": heroes.get(i, []), "dump": os.path.basename(dump)}, f, ensure_ascii=False)
+            json.dump({"row": rows[i], "heroes": heroes.get(i, []), "items": items.get(i, []), "dump": os.path.basename(dump)}, f, ensure_ascii=False)
         made += 1
     print(day, "→", sorted(i for i in todo if i in rows), flush=True)
 # J448k8 — hạng ĐẤU TRƯỜNG nằm ở server_state 'arena' (cards[id].rank), không trong characters ⇒ trích riêng

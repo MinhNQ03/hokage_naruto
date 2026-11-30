@@ -15,11 +15,11 @@ const PROFILES = [
     pay: { day_p: 0.8, first: CARDS, daily: [[3008, 0.9], [3004, 0.35], [3009, 0.2]] } },
   { key: "b2", name: "lis",          follow: 176, climb: true, style: "dolphin", sessions: [2, 4], minutes: [20, 40], pk_w: 22, chat_w: 5,
     pay: { day_p: 0.65, first: [3101, 3104, 3105], daily: [[3004, 0.6], [3008, 0.45], [3104, 0.3]] } },
-  { key: "b3", name: "bưởi cá",       follow: 178, style: "dolphin", sessions: [2, 4], minutes: [15, 35], pk_w: 18, chat_w: 7,
+  { key: "b3", name: "bưởi cá",       follow: 178, climb: true, style: "dolphin", sessions: [2, 4], minutes: [15, 35], pk_w: 18, chat_w: 7,
     pay: { day_p: 0.6, first: [3101, 3103], daily: [[3008, 0.5], [3002, 0.4], [3105, 0.25]] } },
-  { key: "b4", name: "easelove",     follow: 159, style: "minnow", sessions: [2, 3], minutes: [12, 30], pk_w: 20, chat_w: 4,
+  { key: "b4", name: "easelove",     follow: 159, climb: true, style: "minnow", sessions: [2, 3], minutes: [12, 30], pk_w: 20, chat_w: 4,
     pay: { day_p: 0.45, first: [3104], daily: [[3001, 0.7], [3002, 0.25]] } },
-  { key: "b5", name: "tũn béo",      follow: 173, style: "minnow", sessions: [1, 3], minutes: [10, 25], pk_w: 14, chat_w: 6,
+  { key: "b5", name: "tũn béo",      follow: 173, climb: true, style: "minnow", sessions: [1, 3], minutes: [10, 25], pk_w: 14, chat_w: 6,
     pay: { day_p: 0.35, first: [3101], daily: [[3001, 0.8], [3104, 0.2]] } },
 ];
 

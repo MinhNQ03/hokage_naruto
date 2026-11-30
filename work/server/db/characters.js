@@ -226,7 +226,7 @@ async function loadManyReadOnly(ids) {
 // cùng cách loadManyReadOnly dựng từ DB, để bot chép đúng trạng thái người thật ở ngày D của họ.
 function fromSnapshot(snap) {
   const row = (snap && snap.row) || {};
-  const st = applyData(buildState(row.account_id, ""), row, (snap && snap.heroes) || [], [], []);
+  const st = applyData(buildState(row.account_id, ""), row, (snap && snap.heroes) || [], (snap && snap.items) || [], []);   // J448k11: + vật phẩm (duyên)
   st.server_id = Number(row.server_id) || 1;
   return st;
 }

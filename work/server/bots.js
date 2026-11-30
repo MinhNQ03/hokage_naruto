@@ -38,13 +38,53 @@ function topUp(st, usd, nowSec) {
 // growFrom: chép đội hình của một nhân vật THẬT làm mẫu (runner chọn: cùng số ngày chơi + cùng kiểu nạp, S1/S2)
 // — ninja (cấp, phẩm, sao, kỹ năng, trang bị, nhẫn cụ nằm trong data hero), bí kíp, cấp đội. CHỈ TĂNG: mẫu yếu
 // hơn bot (lực chiến top 5) ⇒ không làm gì. Không chép ví, túi, thư, bang, sổ nạp… của người mẫu.
+function syncExtras(st, tpl) {
+  let n = 0;
+  const tm = tpl.misc || {}, sm = st.misc || (st.misc = {});
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  // vĩ thú: theo hero_id; giữ bản của mẫu nếu bot chưa có hoặc cấp mẫu cao hơn
+  for (const [hid, b] of Object.entries(tm.beasts || {})) {
+    const cur = (sm.beasts || {})[hid];
+    if (!cur || JSON.stringify(b).length > JSON.stringify(cur).length || (Number(b.lv || b.level) || 0) > (Number(cur.lv || cur.level) || 0)) {
+      (sm.beasts = sm.beasts || {})[hid] = clone(b); n++;
+    }
+  }
+  // skin: hợp owned, sao lấy max
+  for (const [hid, r] of Object.entries(tm.skins || {})) {
+    const cur = (sm.skins = sm.skins || {})[hid] || (sm.skins[hid] = {});
+    const owned = new Set((cur.owned || []).map(Number));
+    for (const x of (r.owned || []).map(Number)) if (!owned.has(x)) { owned.add(x); n++; }
+    cur.owned = [...owned];
+    cur.stars = cur.stars || {};
+    for (const [sid, v] of Object.entries(r.stars || {})) if ((Number(v) || 0) > (Number(cur.stars[sid]) || 0)) { cur.stars[sid] = Number(v); n++; }
+    if (cur.wear === undefined && r.wear !== undefined) cur.wear = r.wear;
+  }
+  for (const key of ["framesOwned", "headsOwned"]) {
+    const set = new Set((sm[key] || []).map(Number));
+    for (const x of (tm[key] || []).map(Number)) if (!set.has(x)) { set.add(x); n++; }
+    if (set.size) sm[key] = [...set];
+  }
+  // vật phẩm: số lượng lấy max (tài nguyên/mảnh/đồ duyên như người thật đang có)
+  st.items = st.items || {};
+  for (const [id, c] of Object.entries(tpl.items || {})) {
+    if ((Number(c) || 0) > (Number(st.items[id]) || 0)) { st.items[id] = Number(c); n++; }
+  }
+  return n;
+}
+
 function growFrom(st, tpl) {
   if (!isBot(st)) return { error: "not_bot" };
   if (!tpl || !tpl.heroes) return { error: "no_template" };
   const LB = require("./leaderboard");
   const power = (s) => Math.floor(LB.top5Power(s.heroes, s.misc && s.misc.secrets, s));
   const before = power(st), cand = power(tpl);
-  if (cand <= before) return { grown: 0, power: before, template_power: cand };
+  // J448k11: ngoài ninja + bí kíp còn chép phần lực chiến nằm ở NHÂN VẬT (state.withFriendship): vĩ thú (misc.beasts),
+  // skin (misc.skins), vật phẩm tính duyên (items, framesOwned/headsOwned). CHỈ TĂNG: lấy max từng món, không xoá gì.
+  const extra = syncExtras(st, tpl);
+  if (cand <= before) {
+    if (!extra) return { grown: 0, power: before, template_power: cand };
+    return { grown: 1, power_before: before, power: power(st), team_lv: st.attr.team_lv, heroes: Object.keys(st.heroes).length, extra };
+  }
   const S = require("./state");
   // Ghi đè TẠI CHỖ (giữ nguyên object heroes — nơi khác đang giữ tham chiếu).
   for (const k of Object.keys(st.heroes)) delete st.heroes[k];

@@ -319,7 +319,8 @@ function topAllowed(heroes, allowedIds) {
 }
 async function limitedArena(call, p, acc, st, heroes, alive) {
   const target = await limitedTarget(p, acc);
-  if (!target) return;
+  const goal0 = p.climb ? await limitedRankGoal(p, acc) : 0;   // người theo CÓ hạng ở ngày D ⇒ bot cũng phải vào bảng
+  if (!target && !goal0) return;
   let info = (await call("LimitedArenaInfo")).data;
   if (!info) return;
   if (!(info.attack || []).length || !(info.defense || []).length) {
@@ -329,7 +330,7 @@ async function limitedArena(call, p, acc, st, heroes, alive) {
     const r = await call("LimitedArenaLineup", ["attack", team.join(","), info.day, info.revision]);
     if (r.data) info = r.data;
   }
-  const goal = p.climb ? await limitedRankGoal(p, acc) : 0;     // bot leo top: hạng người theo ở ngày D
+  const goal = goal0;                                        // bot leo top: hạng người theo ở ngày D
   const myRank = () => Number(((info.rank && typeof info.rank === "object") ? info.rank.rank : info.rank)) || 1e9;
   let buys = 0;
   while (alive() && (Number(info.fightCount) < target || (goal && myRank() > goal && buys <= 10))) {
