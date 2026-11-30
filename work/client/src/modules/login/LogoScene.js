@@ -476,6 +476,23 @@ var LogoScene = cc.Scene.extend({
 
         this._layer = new LogoLayer();
         this.addChild(this._layer);
+        this.j456Resume();
+    },
+
+    // J456: WebMem.safeReload (web tự tải lại để giải phóng bộ nhớ / gỡ đen màn) trước đây thả người chơi về màn đăng
+    // nhập (30/11 pid 157 S2 "đang chơi bị văng ra"). Cờ j456_resume (sessionStorage, ≤3 phút, dùng 1 lần) ⇒ tự đăng nhập
+    // bằng tài khoản đã lưu rồi ServerListView tự vào lại server cũ. Thiếu tài khoản/lỗi ⇒ đứng ở màn đăng nhập như cũ.
+    j456Resume: function() {
+        if (cc.sys.isNative || typeof window === "undefined") return;
+        var layer = this._layer;
+        try {
+            var ss = window.sessionStorage, t = +(ss && ss.getItem("j456_resume") || 0);
+            if (!t) return;
+            ss.removeItem("j456_resume");
+            if (Date.now() - t > 180000 || !cc.sys.localStorage.getItem("text") || !cc.sys.localStorage.getItem("password")) return;
+            Cache.j456Resume = true;
+            this.scheduleOnce(function() { try { layer.onAutoLogin(); } catch (e) { Cache.j456Resume = false; } }, 0.3);
+        } catch (e) { /* */ }
     },
 
     onExit: function() {

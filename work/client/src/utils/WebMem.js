@@ -53,9 +53,11 @@ var WebMem = {
         for (k in T) { if (T.hasOwnProperty(k) && T[k] && T[k].getPixelsWide) tex += T[k].getPixelsWide() * T[k].getPixelsHigh() * 4; }
         return { heap: m ? Math.round(m.usedJSHeapSize / 1048576) : 0, tex: Math.round(tex / 1048576) };
     },
-    hardCollect: function () {
+    // J456: force = bỏ mốc "vừa dùng 90 s" của texGC (chỉ khi KHÔNG trong trận). 30/11 pid 157/38/178 bị đá về màn đăng nhập
+    // ngay sau trận: ảnh model của trận vừa xong còn <90 s nên collect(0) không bỏ được gì ⇒ tot 1500–1700 ⇒ tải lại.
+    hardCollect: function (force) {
         try { this.collectFx(0); } catch (e) { /* */ }
-        try { if (typeof DragonBonesNode !== "undefined" && DragonBonesNode.texGC) DragonBonesNode.texGC.collect(0); } catch (e2) { /* */ }
+        try { if (typeof DragonBonesNode !== "undefined" && DragonBonesNode.texGC) DragonBonesNode.texGC.collect(0, !!force); } catch (e2) { /* */ }
     },
     diag: function (k, extra) {
         try {
@@ -72,6 +74,7 @@ var WebMem = {
             var ss = window.sessionStorage, last = +(ss && ss.getItem("j403_reload") || 0);
             if (Date.now() - last < 120000) return false;   // vừa tải lại mà vẫn hỏng ⇒ thôi, tránh vòng lặp
             if (ss) ss.setItem("j403_reload", String(Date.now()));
+            if (ss) ss.setItem("j456_resume", String(Date.now()));   // J456: tải lại xong tự đăng nhập + vào lại server cũ
         } catch (e) { /* */ }
         this._reloading = true;
         try { NumUnit.prompts("Đang làm mới trò chơi để giải phóng bộ nhớ..."); } catch (e2) { /* */ }
@@ -87,8 +90,23 @@ var WebMem = {
         var now = Date.now();
         // khung đứng
         var fr = cc.director.getTotalFrames();
-        if (fr !== this._lastFr || !this._frAt) { this._lastFr = fr; this._frAt = now; }
-        else if (now - this._frAt > this.STALL_MS) { this.diag("stall", { fr: fr }); this._frAt = now; this.safeReload("stall"); return; }
+        if (fr !== this._lastFr || !this._frAt) { this._lastFr = fr; this._frAt = now; this._stallN = 0; }
+        else if (now - this._frAt > this.STALL_MS) {
+            // J456: JS còn chạy (guard đang chạy được) mà số khung đứng ⇒ thử cứu vòng lặp; chỉ tải lại khi đứng liên tục
+            // ≥ 3 lần (≥ 60 s) dù đã cứu. Ticker canh rAF (Game.bgWatchStart) đã lo rAF ngừng khi tab vẫn hiện.
+            this._stallN = (this._stallN || 0) + 1;
+            this.diag("stall", { fr: fr, n: this._stallN, paused: !!(cc.game && cc.game._paused) });
+            try { if (cc.game && cc.game._paused) cc.game.resume(); } catch (e0) { /* */ }
+            try { if (typeof Game !== "undefined" && Game.bgWatchStart) Game.bgWatchStart(); } catch (e1) { /* */ }
+            this._frAt = now;
+            if (this._stallN >= 3) this.safeReload("stall");
+            return;
+        }
+        // J456: engine vừa gỡ save/clip rò ở đầu khung (RendererCanvas.clear) ⇒ báo để đo trên prod (1 lần / 5 phút)
+        if ((cc._ctxLeak || 0) > (this._ctxLeakSent || 0) && now - (this._ctxLeakAt || 0) > 300000) {
+            this.diag("ctxleak", { n: cc._ctxLeak, last: cc._ctxLeakLast });
+            this._ctxLeakSent = cc._ctxLeak; this._ctxLeakAt = now;
+        }
         // canvas trống
         var blank = false;
         try { blank = this.blankCanvas(); } catch (e) { blank = false; }   // canvas bị taint ⇒ bỏ qua
@@ -102,10 +120,16 @@ var WebMem = {
             this._memAt = now;
             var mm = this.memMB(), tot = mm.heap + mm.tex;
             if (tot > this.MEM_SOFT) {
-                this.hardCollect();
+                var vil = this.inVillage(), before = tot;
+                this.hardCollect(vil);
                 mm = this.memMB(); tot = mm.heap + mm.tex;
-                if (tot > this.MEM_HARD && this.inVillage()) { this.diag("mpress", { tot: tot }); this.safeReload("mem"); }
-            }
+                // J456: phải quá ngưỡng 2 lần liên tiếp (≥30 s, sau khi đã dọn ép) mới tải lại — không đá vì đỉnh tạm sau trận.
+                if (tot > this.MEM_HARD && vil) {
+                    this._memHi = (this._memHi || 0) + 1;
+                    this.diag("mpress", { tot: tot, pre: before, n: this._memHi });
+                    if (this._memHi >= 2) this.safeReload("mem");
+                } else this._memHi = 0;
+            } else this._memHi = 0;
         }
     },
     ctxWatch: function () {
