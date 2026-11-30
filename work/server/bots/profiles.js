@@ -11,9 +11,9 @@ const HOUR_W = [25, 18, 14, 11, 11, 14, 17, 29, 31, 33, 49, 31, 43, 34, 33, 20, 
 
 const CARDS = [3101, 3102, 3103, 3104, 3105];
 const PROFILES = [
-  { key: "b1", name: "nk pyke",      follow: 152, style: "whale",  sessions: [3, 5], minutes: [25, 50], pk_w: 30, chat_w: 6,
+  { key: "b1", name: "nk pyke",      follow: 152, climb: true, style: "whale",  sessions: [3, 5], minutes: [25, 50], pk_w: 30, chat_w: 6,
     pay: { day_p: 0.8, first: CARDS, daily: [[3008, 0.9], [3004, 0.35], [3009, 0.2]] } },
-  { key: "b2", name: "lis",          follow: 176, style: "dolphin", sessions: [2, 4], minutes: [20, 40], pk_w: 22, chat_w: 5,
+  { key: "b2", name: "lis",          follow: 176, climb: true, style: "dolphin", sessions: [2, 4], minutes: [20, 40], pk_w: 22, chat_w: 5,
     pay: { day_p: 0.65, first: [3101, 3104, 3105], daily: [[3004, 0.6], [3008, 0.45], [3104, 0.3]] } },
   { key: "b3", name: "bưởi cá",       follow: 178, style: "dolphin", sessions: [2, 4], minutes: [15, 35], pk_w: 18, chat_w: 7,
     pay: { day_p: 0.6, first: [3101, 3103], daily: [[3008, 0.5], [3002, 0.4], [3105, 0.25]] } },

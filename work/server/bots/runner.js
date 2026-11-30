@@ -250,6 +250,25 @@ async function darkOn(p, acc) {
   const d = snapMisc(dir, f).darkArena;
   return Number(d.rank) > 0;                         // có hạng = đã vào Lôi Đài (#176 ngày 2: hạng 3, 0 điểm)
 }
+// Hạng Giới Hạn của người theo ở bản chụp ngày D (0 = không có).
+async function limitedRankGoal(p, acc) {
+  const { dir, files } = followSnaps(p);
+  const date = await followDayDate(p, acc);
+  if (!date) return 0;
+  const want = new Date(Date.parse(date) + 86400e3).toISOString().slice(0, 10);
+  const f = files.filter((x) => x.slice(0, 10) <= want).pop();
+  return f ? Number(snapMisc(dir, f).limitedArena.rank) || 0 : 0;
+}
+// Đấm acc chủ 1–2 trận/ngày (lưu file trạng thái để không quá tay qua nhiều phiên).
+function ownerLeft(p) {
+  const x = loadAccounts()[p.key] || {};
+  return x.ownerDay === vnDay() ? (x.ownerWant || 1) - (x.ownerN || 0) : 1;
+}
+function ownerHit(p) {
+  const a = loadAccounts(); const x = a[p.key]; if (!x) return;
+  if (x.ownerDay !== vnDay()) { x.ownerDay = vnDay(); x.ownerN = 0; x.ownerWant = Math.random() < 0.5 ? 1 : 2; }
+  x.ownerN = (x.ownerN || 0) + 1; saveAccounts(a);
+}
 // Leo hạng như người thật: đối thủ hạng CAO NHẤT (số nhỏ nhất) có lực ≤ mình ×1.1; không có ⇒ người yếu nhất.
 function climbPick(foes, myPow) {
   const list = (foes || []).map((f) => ({ ...f, rank: Number(f.rank) || 1e9 })).sort((a, b) => a.rank - b.rank);
@@ -276,10 +295,14 @@ async function limitedArena(call, p, acc, st, heroes, alive) {
     const r = await call("LimitedArenaLineup", ["attack", team.join(","), info.day, info.revision]);
     if (r.data) info = r.data;
   }
-  while (alive() && Number(info.fightCount) < target) {
+  const goal = p.climb ? await limitedRankGoal(p, acc) : 0;     // bot leo top: hạng người theo ở ngày D
+  const myRank = () => Number(((info.rank && typeof info.rank === "object") ? info.rank.rank : info.rank)) || 1e9;
+  let buys = 0;
+  while (alive() && (Number(info.fightCount) < target || (goal && myRank() > goal && buys <= 10))) {
     const used = Number(info.fightCount) || 0;
     if (used >= Number(info.dailyFights)) {             // hết lượt ⇒ mua như người thật (nếu được)
       if (!info.buyAvailable) break;
+      if (++buys > 10) break;                             // trần 10 lần mua/ngày
       const b = await call("LimitedArenaBuyFights", [info.day, info.revision]);
       if (b.error || !b.data) break;
       info = b.data;
@@ -298,7 +321,7 @@ async function limitedArena(call, p, acc, st, heroes, alive) {
     await sleep(rnd(3e3, 8e3));
     info = (await call("LimitedArenaInfo")).data || info;
   }
-  const left = target - (Number(info.fightCount) || 0);
+  const left = Math.max(target - (Number(info.fightCount) || 0), goal && myRank() > goal && buys <= 10 ? 1 : 0);
   if (left > 0) st.pvpLeft = (st.pvpLeft || 0) + left;
 }
 async function darkArena(call, p, acc, st, heroes, owners, alive) {
@@ -323,6 +346,10 @@ async function darkArena(call, p, acc, st, heroes, owners, alive) {
     const r = await call("DarkArenaFight", [Number(foe.player_id || foe.fighter_id)]);
     if (r.error || !r.data) {
       const msg = String((r.error && (r.error.msg || r.error.message)) || "");
+      if (p.climb && /giây|hồi|chờ|CD/i.test(msg) && !(st.darkClr = (st.darkClr || 0) + 1, st.darkClr > 5)) {
+        const cl = await call("ClearDarkArenaFightCD");             // bot leo top trả KC xoá chờ như người nạp
+        if (!cl.error) { info = (await call("DarkArenaInfo")).data || info; continue; }
+      }
       if (/giây|hồi|chờ|CD/i.test(msg)) st.pvpLeft = (st.pvpLeft || 0) + (daily - (Number(info.fightCount) || 0));
       break;                                            // 0h–8h đóng / thiếu cấp / hết lượt / đang hồi
     }
@@ -441,15 +468,19 @@ async function pk(call, owners, st, p, myPow = 0) {
   const foes = Object.entries(mf.data || {}).filter(([, x]) => x && Number(x.fighter_id))
     .map(([k, x]) => ({ ...x, rank: Number(x.rank) || Number(k) })).sort((a, b) => a.rank - b.rank);
   if (!foes.length) return null;
-  const foe = climbPick(foes, myPow);
+  // Gặp nhân vật của chủ (DimSum) ⇒ đấm 1–2 trận/ngày bằng đội đã luyện (trainLineup), còn lại leo hạng.
+  const own = foes.find((f) => owners.has(Number(f.player_id)) || owners.has(Number(f.fighter_id)));
+  const hitOwner = own && ownerLeft(p) > 0;
+  const foe = hitOwner ? own : climbPick(foes, myPow);
   await sleep(rnd(2e3, 6e3));
   const r = await call("ArenaFight", [Number(foe.fighter_id)]);
+  if (hitOwner && !r.error && r.data) ownerHit(p);
   if (r.error || !r.data) {
     // Đang hồi giữa hai trận (20005 "còn N giây"): người nạp nhiều hay trả KC xoá chờ (ledger: ClearArenaFightCD),
     // còn lại thì đợi đúng N giây rồi mới khiêu chiến tiếp — không bấm lặp.
     const m = /còn (\d+) giây/.exec(String((r.error && r.error.msg) || ""));
     if (m) {
-      if (p && p.style !== "minnow" && Math.random() < 0.5) { const cl = await call("ClearArenaFightCD"); if (!cl.error) return "skip"; }
+      if (p && (p.climb || (p.style !== "minnow" && Math.random() < 0.5))) { const cl = await call("ClearArenaFightCD"); if (!cl.error) return "skip"; }
       st.pkReadyAt = Date.now() + (Number(m[1]) + rnd(5, 60)) * 1e3;
     } else st.pkReadyAt = Date.now() + 10 * 60e3;   // hết lượt/lỗi khác: thôi PK một lúc
     return null;
