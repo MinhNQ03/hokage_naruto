@@ -49,6 +49,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
             "var c1=Netty.shared().isConnected();WebMem.safeReload=window.__j456ro;return JSON.stringify({c1:c1,lag:Cache.getServerTime()-Game.lastHeartBeat})})()"));
         ok(e.c1 && e.lag < 5000, "heartbeat sau lúc client đứng: làm mới mốc, KHÔNG cắt socket " + JSON.stringify(e));
 
+        // F — lỗi ném giữa save()/restore() của vùng cắt (30/11 pid 157 làng "vỡ hết hình"): khung sau phải sạch
+        await lib.shot(c, shots + "/f_before.png");
+        const f = JSON.parse(await ev("(function(){var s=cc.director.getRunningScene(),tgt=null;(function w(n,inClip){if(tgt||!n)return;var cl=inClip||(n._clippingEnabled||(n.isClippingEnabled&&n.isClippingEnabled())||n instanceof cc.ClippingNode);" +
+            "if(cl&&n!==s&&n instanceof cc.Sprite&&n.isVisible()){tgt=n;return}(n._children||[]).forEach(function(x){w(x,cl)})})(s,false);if(!tgt)return JSON.stringify({err:'no clipped sprite'});" +
+            "var cmd=tgt._renderCmd,o=cmd.rendering,k=0;cmd.rendering=function(){if(k++<3)throw new Error('J456 test throw');return o.apply(this,arguments)};window.__j456leak0=cc._ctxLeak||0;return JSON.stringify({ok:1})})()"));
+        await sleep(2500);
+        const f2 = JSON.parse(await ev("JSON.stringify({leak:(cc._ctxLeak||0)-window.__j456leak0,sc:cc._renderContext._saveCount})"));
+        await lib.shot(c, shots + "/f_after.png");
+        ok(!f.err, "tìm được sprite trong vùng cắt " + JSON.stringify(f));
+        ok(f2.leak >= 1 && f2.sc === 0, "engine gỡ save/clip rò ở đầu khung (" + JSON.stringify(f2) + ")");
+        let diff = 1;
+        try { diff = Number(require("child_process").execFileSync("python3", ["-c",
+            "import sys;from PIL import Image,ImageChops;a=Image.open(sys.argv[1]).convert('L').resize((284,164));b=Image.open(sys.argv[2]).convert('L').resize((284,164));" +
+            "d=ImageChops.difference(a,b);print(sum(1 for p in d.getdata() if p>40)/len(d.getdata()))", shots + "/f_before.png", shots + "/f_after.png"]).toString()); } catch (e) { console.log("diff err " + e.message); }
+        ok(diff < 0.05, "màn sau lỗi giống màn trước (khác " + (diff * 100).toFixed(1) + "% điểm ảnh, chỉ do tuyết)");
+
         // C — tải lại thật
         const pid0 = await ev("Number(Cache.currentPlayerId||(window.gamePlayer&&gamePlayer.id)||0)");
         await ev("(function(){try{sessionStorage.removeItem('j403_reload')}catch(e){};return WebMem.safeReload('test')})()");

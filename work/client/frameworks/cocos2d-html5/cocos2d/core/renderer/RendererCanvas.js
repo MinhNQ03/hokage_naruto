@@ -143,6 +143,19 @@ cc.rendererCanvas = {
         var viewport = cc._canvas;
         var wrapper = cc._renderContext;
         var ctx = wrapper.getContext();
+        // J456: đầu khung, ctx PHẢI sạch. Khung trước có lỗi ném giữa save()/restore() của vùng cắt (ScrollView/Layout
+        // clipping) ⇒ J403 _recoverLoop cho vòng lặp chạy tiếp nhưng clip + transform + alpha bị RÒ sang mọi khung sau:
+        // clearRect chỉ xoá trong clip cũ ⇒ phần ngoài giữ ảnh cũ, hình lệch/nghiêng (30/11 pid 157 làng "vỡ hết hình").
+        // Gỡ hết save đã rò (restore khi stack rỗng là no-op), làm mới cache trạng thái của wrapper, báo cc._ctxLeak.
+        // Đầu khung mọi save còn lại đều là rò (kể cả save THÔ trên ctx mà wrapper không đếm, vd drawImage ném giữa
+        // context.save()/restore() của ClippingNode/Layout) ⇒ luôn gỡ 32 tầng (no-op khi sạch, rất rẻ).
+        var leaked = wrapper._saveCount;
+        for (var si = 0; si < 32; si++) ctx.restore();
+        if (leaked !== 0) { cc._ctxLeak = (cc._ctxLeak || 0) + 1; cc._ctxLeakLast = leaked; }
+        wrapper._saveCount = 0;
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+        if (wrapper.resetCache) wrapper.resetCache();
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, viewport.width, viewport.height);
         if (this._clearColor.r !== 0 ||

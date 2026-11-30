@@ -102,6 +102,11 @@ var WebMem = {
             if (this._stallN >= 3) this.safeReload("stall");
             return;
         }
+        // J456: engine vừa gỡ save/clip rò ở đầu khung (RendererCanvas.clear) ⇒ báo để đo trên prod (1 lần / 5 phút)
+        if ((cc._ctxLeak || 0) > (this._ctxLeakSent || 0) && now - (this._ctxLeakAt || 0) > 300000) {
+            this.diag("ctxleak", { n: cc._ctxLeak, last: cc._ctxLeakLast });
+            this._ctxLeakSent = cc._ctxLeak; this._ctxLeakAt = now;
+        }
         // canvas trống
         var blank = false;
         try { blank = this.blankCanvas(); } catch (e) { blank = false; }   // canvas bị taint ⇒ bỏ qua
