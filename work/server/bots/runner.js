@@ -223,7 +223,9 @@ async function templateFor(p, acc) {
     const tol = Math.max(50, 0.25 * myUsd);
     const near = payers.filter((x) => Math.abs(x.usd - myUsd) <= tol)
       .sort((a, b) => a.days - b.days || b.power - a.power);
-    r = near[0] || null;
+    // Không ai trong ±25% ⇒ người nạp có số tiền gần nhất (vẫn trong ≤ D+4 ngày). 30/11: bot $1600 ngày 2 không có ai
+    // khớp, rơi về người KHÔNG nạp #34 thay vì #176 ($800 trong 2 ngày đầu).
+    r = near[0] || payers.sort((a, b) => Math.abs(a.usd - myUsd) - Math.abs(b.usd - myUsd) || a.days - b.days)[0] || null;
   }
   if (!r) {
     const free0 = free.filter((x) => x.usd === 0);
