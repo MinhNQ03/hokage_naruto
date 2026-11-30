@@ -92,7 +92,8 @@ async function main() {
       const g = { dt: await R.arenaRankGoal(prof, a, D), gh: await R.limitedRankGoal(prof, a, D), ld: await R.darkRankGoal(prof, a, D) };
       lines.push(`     hạng: Đấu trường ${r0.dt || "-"} (người thật ${g.dt || "-"}) | Giới Hạn ${r0.gh || "-"} (${g.gh || "-"}) | Lôi Đài ${r0.ld || "-"} (${g.ld || "-"})`);
       if (prof.climb) for (const [kk, name] of [["dt", "Đấu trường"], ["gh", "Giới Hạn"], ["ld", "Lôi Đài"]]) {
-        if (g[kk] && (!r0[kk] || r0[kk] > g[kk] + 3)) warn.push(`${k}: ${name} hạng ${r0[kk] || "chưa có"}, người thật #${prof.follow} ngày ${D} hạng ${g[kk]}`);
+        // hạng ≥ 2000 = chỗ bốc NGẪU NHIÊN lúc mới vào bảng (arena_ladder START 2000–4000), người thật chưa leo ⇒ không so
+        if (g[kk] && g[kk] < 2000 && (!r0[kk] || r0[kk] > g[kk] + 3)) warn.push(`${k}: ${name} hạng ${r0[kk] || "chưa có"}, người thật #${prof.follow} ngày ${D} hạng ${g[kk]}`);
       }
       if (sessions && !grow) warn.push(`${k}: có vào nhưng không chép mẫu (mẫu không mạnh hơn hoặc lỗi BotGrow)`);
     }
