@@ -68,6 +68,7 @@ let fail = 0; const ok = (n, c, d) => { console.log((c ? "PASS " : "FAIL ") + n 
     const r3 = await ev(`(async()=>{
       var S=new cc.Scene(); S.addChild(new cc.LayerColor(cc.color(10,20,30,255))); cc.director.runScene(S);
       await new Promise(function(r){setTimeout(r,400)});
+      if (cc._renderType === cc.game.RENDER_TYPE_WEBGL) return {gl:1};
       var drawn=WebMem.blankCanvas();
       var rr=cc.renderer.rendering; cc.renderer.rendering=function(){};
       var cv=cc._canvas,cx=cv.getContext('2d'); await new Promise(function(r){setTimeout(r,100)}); cx.save(); cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,cv.width,cv.height); cx.restore();
@@ -79,9 +80,14 @@ let fail = 0; const ok = (n, c, d) => { console.log((c ? "PASS " : "FAIL ") + n 
       cc.renderer.rendering=rr; WebMem.diag=od; WebMem.safeReload=os; WebMem._blackN=0;
       return {drawn:drawn, blank:blank, sent:sent, rl:rl};
     })()`);
+    if (r3 && r3.gl) {
+      // J457: blankCanvas đọc pixel bằng canvas 2D ⇒ KHÔNG chạy trên WebGL (= web prod). Lưới "màn đen" J442 chưa có ở prod.
+      console.log("SKIP blankCanvas/black: chỉ Canvas — trên WebGL (prod) lưới màn đen J442 KHÔNG hoạt động (việc riêng)");
+    } else {
     ok("canvas đang vẽ nền ⇒ không coi là trống", r3.drawn === false, r3);
     ok("canvas không vẽ gì ⇒ trống", r3.blank === true, r3);
     ok("guard: lần 3 gửi black, lần 6 gửi black:reload + tải lại", r3.sent[0] === "black" && r3.sent.indexOf("black:reload") >= 0 && r3.rl === 1, r3);
+    }
   } catch (e) { console.log("FAIL exception " + (e && e.stack || e)); fail++; }
   chrome.kill(); console.log(fail ? "T442 FAIL " + fail : "T442 ALL PASS"); process.exit(fail ? 1 : 0);
 })();

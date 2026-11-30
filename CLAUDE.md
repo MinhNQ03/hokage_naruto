@@ -34,6 +34,7 @@ Thay đổi lớn / đổi cấu trúc DB: báo bảo trì trước (admin Thôn
 - Bug kiểu "thất bại"/danh sách trống: skill `ninja-bug-scan`. Chơi thử như người dùng: skill `ninja-playtest`.
 - Restart mock: chỉ kill node có cwd `work/server` (`readlink /proc/PID/cwd`). Không `pkill -x node` / `pkill -f`.
 - Test qua WebSocket script trước, trình duyệt sau.
+- ★ WEB PROD = WEBGL (build_web.sh ép renderMode 0). `work/client/index.html` cũng renderMode 0; `click/env.sh up` TỪ CHỐI trang không WebGL. Lỗi hình web: đo trên WebGL, không kết luận từ Canvas (J456c vá nhầm Canvas ⇒ J457).
 
 ## Tìm code: MCP `codebase-memory` (ưu tiên trước grep/Read)
 Project: `home-minhnq03-Downloads-game-ninja-te1bbb1-lc3a0m` (repo chính, có thể cũ); code master MỚI NHẤT: `home-minhnq03-Downloads-ninja-worktrees-master`. Index server + `client/src` + tools (phạm vi trong `.cbmignore`), tự cập nhật khi file đổi.

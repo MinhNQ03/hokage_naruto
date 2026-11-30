@@ -215,6 +215,13 @@ cleanup_slot() {
 }
 
 cmd_up() {
+  # J457 (người dùng 30/11): web prod chạy WEBGL (build_web.sh ép renderMode 0). Test bằng Canvas từng bỏ sót lỗi chỉ có ở
+  # WebGL (J456c vá nhầm Canvas, làng prod vẫn vỡ hình). CHẶN CỨNG: trang test phải là WebGL như prod.
+  local page="$REPO/work/client/${CLICK_PAGE:-index.html}"
+  if ! grep -q "renderMode: 0" "$page" 2>/dev/null; then
+    echo "[click] TỪ CHỐI: $page không phải renderMode 0 (WebGL như web prod). Sửa trang, đừng test bằng Canvas." >&2
+    exit 2
+  fi
   resolve_slot "$@"; set_slot "$SLOT_ARG"
   # Đã lên rồi thì TÁI DÙNG (LESSONS: tái dùng môi trường đang chạy thay vì dựng lại).
   if [ -f "$STATE" ] && [ "$(state_get schema)" = "$SCHEMA" ] \
