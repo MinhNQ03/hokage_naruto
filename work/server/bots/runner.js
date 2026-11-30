@@ -172,6 +172,7 @@ async function session(p, acc, opt = {}) {
       const ai = (await call("ArenaInfo")).data || {};
       const myPow = Number((ai.rank || {}).fight_value) || 0;
       st.myPow = myPow;
+      st.myRank = Number((ai.rank || {}).rank) || 0;
       const daily = Number(ai.dailyFights) || 5;     // tunable arena.daily_fights (mặc định 5, PkView DAILY_FIGHTS)
       let used = Number(ai.fightCount) || 0, skips = 0;
       while (alive() && used < daily && Date.now() >= st.pkReadyAt) {
@@ -179,6 +180,7 @@ async function session(p, acc, opt = {}) {
         if (res === "skip") { if (++skips <= 3) continue; break; }   // vừa trả KC xoá chờ ⇒ đánh tiếp (≤3 lần/phiên)
         if (!res) break;
         used++;
+        if (res === "win") { const a2 = (await call("ArenaInfo")).data; if (a2 && a2.rank) st.myRank = Number(a2.rank.rank) || st.myRank; }
         if (res === "win") await say("pk_win"); else if (res === "lose") await say("pk_lose");
       }
       if (used < daily) st.pvpLeft = (st.pvpLeft || 0) + (daily - used);
@@ -471,7 +473,18 @@ async function pk(call, owners, st, p, myPow = 0) {
   // Gặp nhân vật của chủ (DimSum) ⇒ đấm 1–2 trận/ngày bằng đội đã luyện (trainLineup), còn lại leo hạng.
   const own = foes.find((f) => owners.has(Number(f.player_id)) || owners.has(Number(f.fighter_id)));
   const hitOwner = own && ownerLeft(p) > 0;
-  const foe = hitOwner ? own : climbPick(foes, myPow);
+  let foe = hitOwner ? own : climbPick(foes, myPow);
+  // Bấm "Đổi" (gọi lại MatchFighters, server bốc 5 hạng mới trong dải [hạng/2, hạng)) tối đa 3 lần cho tới khi
+  // có đối thủ đánh được ở sát đầu dải — thắng ⇒ nhảy gần gấp đôi hạng, như người thật săn top. ArenaFight chỉ
+  // nhận đối thủ của danh sách ĐANG HIỆN ⇒ luôn chọn từ danh sách mới nhất.
+  const good = (f) => f && st.myRank > 4 && f.rank <= Math.floor(st.myRank / 2) + Math.max(2, Math.floor(st.myRank / 20));
+  for (let i = 0; !hitOwner && st.myRank > 4 && !good(foe) && i < 3; i++) {
+    await sleep(rnd(800, 2500));
+    const more = Object.entries((await call("MatchFighters")).data || {}).filter(([, x]) => x && Number(x.fighter_id))
+      .map(([k, x]) => ({ ...x, rank: Number(x.rank) || Number(k) }));
+    if (!more.length) break;
+    foe = climbPick(more, myPow);
+  }
   await sleep(rnd(2e3, 6e3));
   const r = await call("ArenaFight", [Number(foe.fighter_id)]);
   if (hitOwner && !r.error && r.data) ownerHit(p);
