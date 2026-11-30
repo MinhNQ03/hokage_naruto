@@ -104,6 +104,8 @@ var ServerListView = cc.Layer.extend({
 
             _this.initServer();
             _this.initNotice();
+            // J456: vừa tự tải lại (WebMem) ⇒ vào thẳng server cũ, không bắt người chơi bấm lại.
+            if (Cache.j456Resume) { Cache.j456Resume = false; try { _this.toPlay(); } catch (e) { cc.log("J456 resume: " + e); } }
         }, (Cache.accountInfo && Cache.accountInfo.sessionKey) || "", Cache.accountInfo.account, show_all);
 
         if (Cache.isUseSdk && SdkManager.instance().isNeedLogoutBtn())

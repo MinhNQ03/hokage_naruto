@@ -1,0 +1,53 @@
+// J456 (web) — 30/11 pid 157 S2 "đang chơi bị văng ra màn đăng nhập": WebMem.guard (J442) thấy heap+ảnh > 1500 MB
+// ngay sau trận ⇒ hardCollect không bỏ được ảnh model vừa dùng (<90 s) ⇒ window.location.reload() ⇒ màn đăng nhập.
+//  A. Ở làng: dọn ép bỏ được ảnh model "vừa dùng" không nằm trên cây scene.
+//  B. Quá ngưỡng 1 lần chưa tải lại; 2 lần liên tiếp mới tải lại.
+//  C. Tải lại THẬT ⇒ tự đăng nhập + vào lại server cũ, về làng không cần bấm gì.
+//   bash work/tools/click/env.sh up 23 ; node work/tools/click/scenarios/j456_web_resume.js --slot 23 --shots <dir>
+const lib = require("../lib");
+const common = require("./common");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => {
+    const { c, shots } = await common.prepare({ name: "j456_web_resume", fixture: { lv: 40 } });
+    const ev = async (js) => (await lib.getJson("http://127.0.0.1:" + c.player + "/eval?js=" + encodeURIComponent(js))).value;
+    let fail = 0;
+    const ok = (cond, name) => { console.log((cond ? "PASS " : "FAIL ") + name); if (!cond) fail++; };
+    try {
+        // A — ảnh model nạp + đánh dấu vừa dùng, không gắn lên scene
+        await ev("(function(){window.__j456=0;cc.loader.load(['res/character/texture_effect_1090.png'],function(){window.__j456=1});return 1})()");
+        await sleep(1500);
+        const a = JSON.parse(await ev("(function(){var p='res/character/texture_effect_1090.png',G=DragonBonesNode.texGC;var had=!!cc.textureCache.getTextureForKey(p);G.touch(p);" +
+            "G.collect(0,false);var keptNormal=!!cc.textureCache.getTextureForKey(p);G.collect(0,true);var freed=!cc.textureCache.getTextureForKey(p);" +
+            "return JSON.stringify({had:had,keptNormal:keptNormal,freed:freed,vil:WebMem.inVillage()})})()"));
+        ok(a.had && a.vil, "ảnh model đã nạp, đang ở làng " + JSON.stringify(a));
+        ok(a.keptNormal, "dọn thường vẫn giữ ảnh vừa dùng <90 s (như cũ)");
+        ok(a.freed, "dọn ÉP ở làng bỏ được ảnh vừa dùng không nằm trên scene");
+
+        // B — ngưỡng giả thấp: lần 1 không tải lại, lần 2 mới tải lại
+        const b = JSON.parse(await ev("(function(){var W=WebMem,rl=0,sent=[],o={s:W.MEM_SOFT,h:W.MEM_HARD,r:W.safeReload,d:W.diag};" +
+            "W.MEM_SOFT=-1;W.MEM_HARD=-1;W.safeReload=function(){rl++;return true};W.diag=function(k,x){sent.push(k+':'+(x&&x.n))};W._memHi=0;" +
+            "W._memAt=0;W.guard();var r1=rl;W._memAt=0;W.guard();var r2=rl;" +
+            "W.MEM_SOFT=o.s;W.MEM_HARD=o.h;W.safeReload=o.r;W.diag=o.d;W._memHi=0;return JSON.stringify({r1:r1,r2:r2,sent:sent})})()"));
+        ok(b.r1 === 0, "quá ngưỡng lần 1 ⇒ CHƯA tải lại " + JSON.stringify(b));
+        ok(b.r2 === 1, "quá ngưỡng lần 2 liên tiếp ⇒ tải lại");
+
+        // C — tải lại thật
+        const pid0 = await ev("Number(Cache.currentPlayerId||(window.gamePlayer&&gamePlayer.id)||0)");
+        await ev("(function(){try{sessionStorage.removeItem('j403_reload')}catch(e){};return WebMem.safeReload('test')})()");
+        await sleep(3000);
+        let home = false, sc = "";
+        for (let i = 0; i < 40 && !home; i++) {
+            await sleep(1500);
+            try { sc = await ev("(function(){var s=cc.director.getRunningScene();return (s&&s.__className||s&&s.constructor&&s.constructor.name||'')+'|'+(typeof MainScene!=='undefined'&&s instanceof MainScene)})()"); } catch (e) { sc = "err"; }
+            home = /\|true$/.test(sc || "");
+        }
+        await lib.shot(c, shots + "/c_after_reload.png");
+        ok(home, "sau tải lại TỰ về làng không cần bấm (scene=" + sc + ")");
+        const pid1 = home ? await ev("Number(Cache.currentPlayerId||(window.gamePlayer&&gamePlayer.id)||0)") : -1;
+        ok(home && String(pid1) === String(pid0), "đúng nhân vật cũ (" + pid0 + "→" + pid1 + ")");
+        const flag = await ev("(function(){try{return sessionStorage.getItem('j456_resume')}catch(e){return 'err'}})()");
+        ok(flag === null, "cờ resume đã dùng 1 lần rồi xoá");
+    } catch (e) { console.log("FAIL exception " + (e && e.stack || e)); fail++; }
+    console.log(fail ? "J456 FAIL " + fail : "J456 ALL PASS");
+    process.exit(fail ? 1 : 0);
+})();

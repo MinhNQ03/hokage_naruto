@@ -309,8 +309,9 @@ DragonBonesNode.texGC = {
         for (i = 0; i < roots.length; i++) walk(roots[i]);
         return used;
     },
-    collect: function (budget) {
+    collect: function (budget, force) {
         if (cc.sys.isNative) return 0;
+        var keep = (force && !this.inFight()) ? 0 : this.KEEP_MS;   // J456: dọn ép ở làng ⇒ chỉ giữ ảnh đang trên cây scene
         budget = budget === undefined ? this.BUDGET : budget;
         var tc = cc.textureCache, now = Date.now(), list = [], total = 0, p;
         this.adopt(now);
@@ -327,7 +328,7 @@ DragonBonesNode.texGC = {
         list.sort(function (a, b) { return a.t - b.t; });
         for (var i = 0; i < list.length && total > budget; i++) {
             var it = list[i];
-            if (used[it.p] || now - it.t < this.KEEP_MS) continue;
+            if (used[it.p] || now - it.t < keep) continue;
             try { it.tex.releaseTexture(); } catch (e1) { /* */ }   // xoá texture GPU + cc.loader.release(url)
             tc.removeTextureForKey(it.p);
             delete this._use[it.p]; delete this._pre[it.p];
