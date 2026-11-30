@@ -79,10 +79,13 @@ check(Number(info.refreshTime) >= 24 * 3600 || Number(info.refreshTime) < 24 * 3
   "#92 refreshTime trong khoảng 1 tuần — client hiện countdown (<24h) hoặc 'reset chủ nhật' (≥24h)");
 
 // ---- 2. Rương của từng tầng lấy theo NHÓM 5 tầng của bảng tower --------------------------------
-const ids = (layer) => {
+// J450: box_N_id = id DÒNG box_drop đã bốc sẵn (client tra Config.box_drop_item[id]) ⇒ quy về rương chứa dòng đó.
+const rowById = new Map(CONF.box_drop.map((r) => [Number(r.id), r]));
+const rowIds = (layer) => {
   const l = handlers.GetTowerLayer([layer]).layer;
   return [l.box_1_id, l.box_2_id, l.box_3_id, l.box_4_id].map(Number);
 };
+const ids = (layer) => rowIds(layer).map((id) => Number((rowById.get(id) || {}).box_id) || 0);
 const idsOf = (row) => [row.box_id_1, row.box_id_2, row.box_id_3, row.box_id_4].map(Number);
 check(ids(1).join(",") === idsOf(towerRow(1)).join(","),
   "#92 tầng 1 rương theo nhóm 1 (" + ids(1).join("/") + " = tower dòng " + towerRow(1).id + ")");
@@ -100,24 +103,31 @@ check(Number(handlers.PlayerTowerInfo([]).tower.cur_layer) === 3, "#92 thắng 2
 
 const floor = 1;
 const boxes = idsOf(towerRow(floor));
+let shownIds = rowIds(floor);
 for (let k = 1; k <= 4; k++) {
   const before = snapshot();
   const r = handlers.OpenTowerBox([floor]);
   const d = delta(before, snapshot());
   const got = r.item || {};
-  const pick = boxRows(boxes[k - 1]).find((x) => Number(x.item_id) === Number(got.item_id) && Number(x.type) === Number(got.type) && (Number(x.amount) || 1) === (Number(got.amount) || 1));
+  // J450: món nhận = đúng món đang hiện vừa về 0 trong reply.layer, số lượng ×2 như client in.
+  const after = [1, 2, 3, 4].map((i) => Number((r.layer || {})["box_" + i + "_id"]) || 0);
+  const goneIdx = shownIds.findIndex((id, i) => id && !after[i]);
+  const src = goneIdx >= 0 ? rowById.get(shownIds[goneIdx]) : null;
+  const pick = src && Number(src.item_id) === Number(got.item_id) && Number(src.type) === Number(got.type) && (Number(src.amount) || 1) * 2 === (Number(got.amount) || 1)
+    ? Object.assign({}, src, { amount: (Number(src.amount) || 1) * 2 }) : null;
+  if (goneIdx >= 0) shownIds[goneIdx] = 0;
   const want = expectOf(pick ? [pick] : []);
   const okStone = d.stone === want.stone - price(k);
   const okReward = ["gold", "sp", "arena_point", "dark_arena_point", "ninja_point", "itemSum", "toolSum"]
     .every((key) => d[key] === want[key]);
   check(!(r && r.error) && okStone && okReward && !!pick,
     "#92 rương " + k + "/4 tầng 1: trừ " + price(k) + " KC (TOWER_BOX_" + k + "_STONE, thực tế " +
-    (want.stone - d.stone) + "), trao ĐÚNG 1 món của box_drop[" + boxes[k - 1] + "] (type " + got.type +
+    (want.stone - d.stone) + "), trao ĐÚNG món đang hiện (×2) của box_drop[" + (src && src.box_id) + "] (type " + got.type +
     " item " + got.item_id + (pick ? "" : " — KHÔNG thuộc box_drop") + ") d=" + JSON.stringify(d) + " want=" + JSON.stringify(want));
   check(!!r.item && Number(r.item.type) > 0, "#92 rương " + k + ": reply có `item` để client vẽ (LostTowerRewardView)");
   const lay = (r.layer || {});
-  check(Number(lay.layer) === floor && Number(lay.box_1_id) === boxes[0],
-    "#92 rương " + k + ": reply.layer đúng tầng 1 + 4 box id (client xoá rương vừa mở)");
+  check(Number(lay.layer) === floor && after.filter((x) => !x).length === k && boxes.length === 4,
+    "#92 rương " + k + ": reply.layer đúng tầng 1, đúng " + k + " món đã mở về 0 (client xoá món vừa mở)");
 }
 // Rương thứ 5 = mở lặp: bị từ chối, không trừ tiền, không trao gì.
 const b5 = snapshot();

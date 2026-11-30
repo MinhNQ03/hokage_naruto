@@ -7,6 +7,9 @@ const T = require('../../server/tunables');
 const MAIL = require('../../server/mail_store');
 const H = require('../../server/rpc_handlers').loadHandlers();
 const C = require('../../decoded/res_vn/res/ConfigData.json');
+const EQ_IDS = new Set(C.equip.map((e) => Number(e.id)));
+const HQ = new Map(C.hero_quality.map((r) => [r.quality + ':' + r.hero_id, r]));
+const equipsOk = (q, id) => Number(q) >= 17 || (!!HQ.get(q + ':' + id) && [1, 2, 3, 4, 5].every((k) => EQ_IDS.has(Number(HQ.get(q + ':' + id)['equip_' + k]))));
 const BASE = '3aaadf87eb4199c1f2f4f1738d12a7b08ba46e7d';
 const fn = path.resolve(__dirname, '../../server/handlers/zz_modes.js');
 const old = new Module(fn, module); old.filename = fn; old.paths = Module._nodeModulePaths(path.dirname(fn));
@@ -78,9 +81,22 @@ async function wsTest() {
   if (process.argv.includes('--ws')) return wsTest();
   global.__player = S.attr;
   delete S.misc.tower; H.PlayerTowerInfo([]); await set({});
+  const badQ = new Set();
+  const SKILL_IDS = new Set(C.skill.map((x) => x.id));   // pool tháp = hero có dòng skill cùng id + dòng hero_quality (zz_modes towerPool)
+  for (const r of C.hero_quality) if (SKILL_IDS.has(r.hero_id) && !equipsOk(r.quality, r.hero_id)) badQ.add(r.quality);
   for (let n = 1; n <= 35; n++) {
     const layer = H.GetTowerLayer([n]).layer;
-    if (n % 5) check(JSON.stringify(layer) === JSON.stringify(old.exports.GetTowerLayer([n]).layer), 'tầng thường ' + n + ' byte-identical baseline');
+    // J450: box_N_id = món bốc sẵn (khác baseline) ⇒ bỏ khỏi phép so; tầng mà baseline có ninja client không dựng được
+    // (bậc <17 thiếu equip trong Config.equip ⇒ Hero.addEquip ném) BẮT BUỘC đổi đội thủ, còn lại giống hệt.
+    if (n % 5) {
+      const strip = (l) => { const o = Object.assign({}, l); for (let k = 1; k <= 4; k++) delete o['box_' + k + '_id']; return o; };
+      const oldL = old.exports.GetTowerLayer([n]).layer;
+      // pool CŨ của cùng bậc có ninja lỗi (thấy ở bất kỳ tầng nào cùng bậc) ⇒ pool mới ngắn hơn, xoay vòng lệch là đúng.
+      const q = JSON.parse(oldL.heros)[0].quality;
+      const badOld = badQ.has(q);
+      if (badOld) check(JSON.parse(layer.heros).every((h) => equipsOk(h.quality, h.hero_id)), 'tầng thường ' + n + ' (pool cũ bậc ' + q + ' có ninja thiếu trang bị) ⇒ đội thủ mới đều dựng được (J450)');
+      else check(JSON.stringify(strip(layer)) === JSON.stringify(strip(oldL)), 'tầng thường ' + n + ' byte-identical baseline (trừ box_N_id J450)');
+    }
     else {
       const ds = JSON.parse(layer.heros), q = Math.min(7, 3 + Math.floor(n / 6));
       const types = new Set(ds.map(d => C.hero.find(h => h.id === d.hero_id).type));

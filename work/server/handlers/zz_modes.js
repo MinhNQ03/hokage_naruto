@@ -547,11 +547,24 @@ const towerHeroIds = heroIds.filter((id) => skillIds.has(id));
 // Đội thủ tra `Config.heroQuality[quality][hero_id]` (MonsterUnitGenerater.js:27) và `Config.skill`: hero
 // thiếu dòng/skill làm engine ném lỗi (vd 15010..15140) ⇒ pool theo bậc chỉ giữ hero dựng được qua engine.
 const heroQualityKeys = new Set((CONF.hero_quality || []).map((r) => Number(r.quality) + ":" + Number(r.hero_id)));
+// J450 (người dùng 30/11: tầng 5 bấm bắt đầu kẹt "Đang load"): client `Hero.addEquip` (baseModel/Hero.js:682-695)
+// dựng `new Equip(Config.equip[quality.equip_k])` cho mọi bậc < Hero.QUALITY_MAX_QUALITY (17, Hero.js:1246);
+// equip_k = 0 (lính 15xxx "Chunin Làng Lá", boss 17000–17030) ⇒ Equip.js:15 ném TRƯỚC khi gửi BeforeTowerFight.
+// Engine server có vá `Config.equip[0]` giả (battle/engine_node.js) nên phép thử engine bên dưới không bắt được ⇒ kiểm riêng.
+const QUALITY_MAX_QUALITY = 17;
+const equipIdSet = new Set((CONF.equip || []).map((e) => Number(e.id)));
+const heroQualityRows = new Map((CONF.hero_quality || []).map((r) => [Number(r.quality) + ":" + Number(r.hero_id), r]));
+function clientEquipsOk(quality, id) {
+  if (Number(quality) >= QUALITY_MAX_QUALITY) return true;
+  const r = heroQualityRows.get(Number(quality) + ":" + Number(id));
+  return !!r && [1, 2, 3, 4, 5].every((k) => equipIdSet.has(Number(r["equip_" + k])));
+}
 const _towerPools = {};
 function towerPool(quality) {
   if (!_towerPools[quality]) {
     _towerPools[quality] = towerHeroIds.filter((id) => {
       if (!heroQualityKeys.has(quality + ":" + id)) return false;
+      if (!clientEquipsOk(quality, id)) return false;       // J450
       // thử đủ biên: lv thấp/cao × chưa/đã thức tỉnh (đúng các tổ hợp tháp có thể dựng)
       for (const lv of [20, 20 + MAX_TOWER * 2]) for (const aw of [false, true]) {
         try { towerNpcStats(id, quality, lv, aw); } catch (e) { return false; }
@@ -591,7 +604,7 @@ function tower() {
   if (!(Number(t.cur_layer) > 0)) t.cur_layer = 1;
   const week = towerWeek();
   if (!t.week) t.week = week;
-  else if (t.week !== week) { t.cur_layer = 1; t.opened = {}; t.milestones = {}; t.week = week; }
+  else if (t.week !== week) { t.cur_layer = 1; t.opened = {}; t.rolls = {}; t.milestones = {}; t.week = week; }
   if (!t.milestones) t.milestones = {};
   return t;
 }
@@ -631,6 +644,40 @@ const openedChests = (t, floor) => {
   if (Array.isArray(v)) return v;
   return v ? [1, 2, 3, 4] : [];
 };
+// J450: rương tầng = 4 món BỐC SẴN. Client coi `box_N_id` là id DÒNG `box_drop` (Config.box_drop_item[id],
+// LostTowerShowReward.js:186-207 + LostTowerRewardBoxItem.js:116-135): dòng "Nhận được" vẽ đủ 4 món, 4 rương bị xáo
+// vị trí (lật thẻ), mở một rương ⇒ server trả món đó và đặt id của nó về 0 trong `layer` (ShowReward.js:87-115).
+// Trước J450 server gửi id RƯƠNG (82001…) ⇒ trùng id dòng của rương 82020 ⇒ ảnh luôn là "Huy Hiệu Kage (Mảnh)".
+// Client in "×(2*amount)" ⇒ trao đúng 2×amount (quà hiện = quà nhận).
+const TOWER_BOX_SHOW_MUL = 2;
+const towerBoxRowById = new Map();
+const towerBoxPools = {};
+function towerBoxPool(boxId) {
+  if (!towerBoxPools[boxId]) {
+    towerBoxPools[boxId] = (CONF.box_drop || []).filter((r) => Number(r.box_id) === Number(boxId) && Number(r.id) > 0);
+    for (const r of towerBoxPools[boxId]) towerBoxRowById.set(Number(r.id), r);
+  }
+  return towerBoxPools[boxId];
+}
+function rollTowerBox(boxId) {
+  const pool = towerBoxPool(boxId);
+  if (!pool.length) return 0;
+  const total = pool.reduce((a, r) => a + Math.max(0, Number(r.weight) || 0), 0);
+  if (!(total > 0)) return Number(pool[Math.floor(Math.random() * pool.length)].id);
+  let roll = Math.random() * total;
+  for (const r of pool) { roll -= Math.max(0, Number(r.weight) || 0); if (roll < 0) return Number(r.id); }
+  return Number(pool[pool.length - 1].id);
+}
+// 4 id dòng đã bốc của một tầng (bốc một lần, lưu trong misc.tower.rolls tới khi tháp làm lại).
+function towerRolls(t, floor) {
+  if (!t.rolls || typeof t.rolls !== "object") t.rolls = {};
+  let r = t.rolls[floor];
+  if (!Array.isArray(r) || r.length !== 4) {
+    const row = towerRow(floor);
+    r = t.rolls[floor] = [1, 2, 3, 4].map((k) => rollTowerBox(Number(row["box_id_" + k]) || 0));
+  }
+  return r;
+}
 // T96: đội thủ tháp là NPC. Client dựng `new Hero(Config.hero[id])` + `hero.initUpdate(rec)` rồi
 // `new BattleUnit(hero, hero.maxhp, 0)` (LostTowerEmbattleView.js:487-500); `Hero.updateQuality`
 // (Hero.js:794-871) chỉ lấy chỉ số từ rec.atk/def/hp/mp/mp_def/cri/mp_cri ⇒ thiếu thì maxhp = 0 và
@@ -655,6 +702,12 @@ function towerNpcStats(hero_id, quality, lv, has_awake) {
     }
     return r;
   })()`);
+}
+function towerBoxIds(layer) {
+  const t = tower(), rolls = towerRolls(t, layer), opened = openedChests(t, layer);
+  const out = {};
+  for (let k = 1; k <= 4; k++) out["box_" + k + "_id"] = opened.includes(k) ? 0 : (rolls[k - 1] || 0);
+  return out;
 }
 function towerLayer(n) {
   const layer = Math.min(MAX_TOWER, Math.max(1, Number(n) || 1));
@@ -687,7 +740,8 @@ function towerLayer(n) {
   return {
     layer, has_pass: layer < tower().cur_layer ? 1 : 0, heros: JSON.stringify(defenders),
     player_name: (boss ? "Thủ Lĩnh Tầng " : "Thủ Tháp ") + layer, player_lv: 20 + layer * 2, player_icon: 10010,
-    box_1_id: row.box_id_1, box_2_id: row.box_id_2, box_3_id: row.box_id_3, box_4_id: row.box_id_4,
+    // J450: id DÒNG đã bốc; rương đã mở ⇒ 0 (client bỏ món đó khỏi dòng "Nhận được").
+    ...towerBoxIds(layer),
   };
 }
 const towerInfo = () => ({ tower: { cur_layer: tower().cur_layer, heros: "" }, layer: towerLayer(tower().cur_layer), max: MAX_TOWER, refreshTime: towerRefreshLeft() });
@@ -1116,23 +1170,25 @@ module.exports = {
     // Rương mở theo ĐÚNG THỨ TỰ 1..4 của tầng; giá của rương thứ k là `TOWER_BOX_<k>_STONE` (global_var)
     // — client in số đó trên nút và bấm lần lượt từng rương (LostTowerRewardBoxItem.js:93-98,
     // LostTowerShowReward.js:136-142): 0 / 100 / 150 / 200 kim cương.
-    const index = opened.length + 1;
-    const row = towerRow(n);
-    const boxId = Number(row["box_id_" + index]) || 0;
-    if (!boxId) return E.invalid("tầng " + n + " không có rương thứ " + index + " trong bảng tower");
-    const price = Number(S.GV["TOWER_BOX_" + index + "_STONE"]) || 0;
+    // J450: giá theo SỐ rương đã mở (rương thứ k giá TOWER_BOX_<k>_STONE); món = một trong các món BỐC SẴN
+    // còn lại (client xáo vị trí rương nên server chọn ngẫu nhiên trong phần còn lại, như lật thẻ).
+    const price = Number(S.GV["TOWER_BOX_" + (opened.length + 1) + "_STONE"]) || 0;
+    const rolls = towerRolls(t, n);
+    const left = [1, 2, 3, 4].filter((k) => !opened.includes(k) && rolls[k - 1] > 0);
+    if (!left.length) return E.towerBoxOpened();
+    const index = left[Math.floor(Math.random() * left.length)];
+    towerBoxPool(Number(towerRow(n)["box_id_" + index]) || 0);
+    const row = towerBoxRowById.get(Number(rolls[index - 1]));
+    if (!row) return E.invalid("tầng " + n + " rương " + index + ": không có dòng quà " + rolls[index - 1]);
     const payErr = S.charge(2, price);                      // 2 = kim cương (ConfigGoods2.PRICE_STONE)
     if (payErr) return payErr;
-    // Mỗi rương = MỘT món bốc theo weight trong `box_drop` của CHÍNH rương đó (client chỉ đọc
-    // `data.data.item`: LostTowerRewardBoxItem.js:152).
-    const r = S.drawFrom(boxId);
-    if (!r) return E.invalid("rương " + boxId + " trống");
+    const r = { type: Number(row.type), item_id: Number(row.item_id), amount: (Number(row.amount) || 1) * TOWER_BOX_SHOW_MUL };
     S.giveRewards([r], "box");
     t.opened[n] = opened.concat([index]);
     return { layer: towerLayer(n), item: r };
   },
-  ResetTower: () => { const t = tower(); t.cur_layer = 1; t.opened = {}; return towerInfo(); },
-  ResetTowerEx: () => { const t = tower(); t.cur_layer = 1; t.opened = {}; return towerInfo(); },
+  ResetTower: () => { const t = tower(); t.cur_layer = 1; t.opened = {}; t.rolls = {}; return towerInfo(); },
+  ResetTowerEx: () => { const t = tower(); t.cur_layer = 1; t.opened = {}; t.rolls = {}; return towerInfo(); },
 
   // Endless tower
   NoEndTowerInfo: (params = []) => {
