@@ -40,6 +40,17 @@ async function main() {
     if (!DRY) sh("systemctl", ["restart", "ninja-bots"]);
   }
 
+  // 1b) Trích bản chụp ngày mới của người thật bot theo (sao lưu chỉ giữ 14 ngày ⇒ chép ra trước khi bị xoá).
+  const R = require("./runner");
+  const follows = R.PROFILES.map((p) => p.follow).filter(Boolean);
+  if (!DRY && follows.length) {
+    const outx = sh("python3", [path.join(__dirname, "snap_extract.py"), follows.join(","), "--state", STATE_DIR]);
+    sh("chown", ["-R", "ninja:ninja", path.join(STATE_DIR, "snap")]);
+    const made = /ghi (\d+) file/.exec(outx);
+    if (!made) warn.push("trích bản chụp lỗi: " + outx.trim().split("\n").pop());
+    else lines.push(`  bản chụp mới: ${made[1]} file`);
+  }
+
   // 2) Journal của ngày server đó.
   const fmt = (d) => new Date(d.getTime()).toISOString().replace("T", " ").slice(0, 19) + " UTC";
   const jr = sh("journalctl", ["-u", "ninja-bots", "--since", fmt(start), "--until", fmt(end), "--no-pager", "-o", "cat"]);
@@ -53,7 +64,7 @@ async function main() {
       const a = accs[k];
       const esc = k.replace(/[^a-z0-9]/gi, "");
       const sessions = (jr.match(new RegExp(`phiên ${esc} xong`, "g")) || []).length;
-      const grow = (jr.match(new RegExp(`${esc} ngày \\d+: theo mẫu[^\\n]*`, "g")) || []).pop() || "";
+      const grow = (jr.match(new RegExp(`${esc} ngày \\d+: theo người thật[^\\n]*`, "g")) || []).pop() || "";
       const buyFail = (jr.match(new RegExp(`${esc} còn \\d+ gói chưa mua được`, "g")) || []).length;
       const { rows: me } = await c.query(`
         SELECT c.power_top5::bigint AS power,
@@ -64,18 +75,14 @@ async function main() {
           LEFT JOIN recharge_orders o ON o.account_id = ac.id AND o.status = 'paid'
          WHERE ac.username = $1 GROUP BY c.power_top5`, [a.username, start, end]);
       const m = me[0] || { power: 0, usd_day: 0, n_day: 0, usd_all: 0 };
-      // Người thật bot theo: số gói mua ngày server TRƯỚC đó (bot phải mua lại đúng chừng đó trong ngày này).
-      let want = 0;
-      if (a.mirror) {
-        const { rows } = await c.query(`SELECT COUNT(*)::int AS n FROM recharge_orders o
-            WHERE o.account_id = $1 AND o.status = 'paid' AND COALESCE(o.raw->>'source','') <> 'bot_wallet'
-              AND o.paid_at >= $2 AND o.paid_at < $3`, [a.mirror, new Date(start.getTime() - 86400e3), start]);
-        want = rows[0].n;
-      }
+      // Người thật bot theo: số gói họ mua trong ngày D của họ (bot ngày D phải mua đúng chừng đó).
+      const prof = R.PROFILES.find((x) => x.key === k) || {};
+      const D = Math.round((Date.parse(label) - Date.parse(new Date(Number(a.created) + 7 * 3600e3).toISOString().slice(0, 10))) / 86400e3) + 1;
+      const want = (await R.followOrders(prof, a, D)).length;
       const growTxt = grow ? grow.replace(/^.*?ngày/, "ngày") : "không chép mẫu";
-      lines.push(`  ${k} ${a.username}: ${sessions} phiên | lực chiến ${m.power} | nạp hôm nay $${m.usd_day} (${m.n_day}/${want} gói người thật), tổng $${m.usd_all} | ${growTxt}`);
+      lines.push(`  ${k} ${a.username}: ${sessions} phiên | lực chiến ${m.power} | nạp hôm nay $${m.usd_day} (${m.n_day}/${want} gói như #${prof.follow} ngày ${D}), tổng $${m.usd_all} | ${growTxt}`);
       if (!sessions) warn.push(`${k}: không vào game phiên nào`);
-      if (m.n_day < want) warn.push(`${k}: mới mua ${m.n_day}/${want} gói theo người thật #${a.mirror}` + (buyFail ? ` (${buyFail} lần mua hỏng)` : ""));
+      if (m.n_day < want) warn.push(`${k}: mới mua ${m.n_day}/${want} gói như người thật #${prof.follow} ngày ${D}` + (buyFail ? ` (${buyFail} lần mua hỏng)` : ""));
       if (sessions && !grow) warn.push(`${k}: có vào nhưng không chép mẫu (mẫu không mạnh hơn hoặc lỗi BotGrow)`);
     }
     await c.query("ROLLBACK");

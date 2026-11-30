@@ -4,20 +4,22 @@
 //  · nạp (ví $, 1.000đ = 4$): nhóm nạp nhiều 900–1.230 $/ngày-có-nạp, 7–12/12 ngày, ngày đầu mua đủ thẻ rồi
 //    gói 80.000 KC (3008) gần như mỗi ngày; nhóm vừa 650–720 $ (3004/3008 + thẻ tuần); nhóm ít 165–470 $ (3001, thẻ tuần).
 //  · lệnh/người/ngày: Sweep ~950, BuyBox ~560, UseItem ~440, AfterFight ~190, LearnEquip ~135, UpgradeSkill ~26.
+// follow = nhân vật THẬT bắt đầu mới ở S2 mà bot theo cố định (người dùng 30/11): bot ngày D = người đó ngày D
+//   (bản chụp sao lưu) + mua đúng gói họ mua ngày D. 152 nạp nhiều (acc 351), 176 nạp vừa (acc 368), 178/159/173 không nạp.
 // Người dùng 29/11: "phần thích PK hơn" ⇒ pk_w cao hơn người thật, ưu tiên khiêu chiến nhân vật của chủ.
 const HOUR_W = [25, 18, 14, 11, 11, 14, 17, 29, 31, 33, 49, 31, 43, 34, 33, 20, 32, 29, 32, 24, 30, 43, 47, 37];
 
 const CARDS = [3101, 3102, 3103, 3104, 3105];
 const PROFILES = [
-  { key: "b1", name: "nk pyke",      style: "whale",  sessions: [3, 5], minutes: [25, 50], pk_w: 30, chat_w: 6,
+  { key: "b1", name: "nk pyke",      follow: 152, style: "whale",  sessions: [3, 5], minutes: [25, 50], pk_w: 30, chat_w: 6,
     pay: { day_p: 0.8, first: CARDS, daily: [[3008, 0.9], [3004, 0.35], [3009, 0.2]] } },
-  { key: "b2", name: "lis",          style: "dolphin", sessions: [2, 4], minutes: [20, 40], pk_w: 22, chat_w: 5,
+  { key: "b2", name: "lis",          follow: 176, style: "dolphin", sessions: [2, 4], minutes: [20, 40], pk_w: 22, chat_w: 5,
     pay: { day_p: 0.65, first: [3101, 3104, 3105], daily: [[3004, 0.6], [3008, 0.45], [3104, 0.3]] } },
-  { key: "b3", name: "bưởi cá",       style: "dolphin", sessions: [2, 4], minutes: [15, 35], pk_w: 18, chat_w: 7,
+  { key: "b3", name: "bưởi cá",       follow: 178, style: "dolphin", sessions: [2, 4], minutes: [15, 35], pk_w: 18, chat_w: 7,
     pay: { day_p: 0.6, first: [3101, 3103], daily: [[3008, 0.5], [3002, 0.4], [3105, 0.25]] } },
-  { key: "b4", name: "easelove",     style: "minnow", sessions: [2, 3], minutes: [12, 30], pk_w: 20, chat_w: 4,
+  { key: "b4", name: "easelove",     follow: 159, style: "minnow", sessions: [2, 3], minutes: [12, 30], pk_w: 20, chat_w: 4,
     pay: { day_p: 0.45, first: [3104], daily: [[3001, 0.7], [3002, 0.25]] } },
-  { key: "b5", name: "tũn béo",      style: "minnow", sessions: [1, 3], minutes: [10, 25], pk_w: 14, chat_w: 6,
+  { key: "b5", name: "tũn béo",      follow: 173, style: "minnow", sessions: [1, 3], minutes: [10, 25], pk_w: 14, chat_w: 6,
     pay: { day_p: 0.35, first: [3101], daily: [[3001, 0.8], [3104, 0.2]] } },
 ];
 

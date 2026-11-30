@@ -139,7 +139,7 @@ async function session(p, acc, opt = {}) {
     };
     // Người dùng 29/11: KHÔNG treo online/điểm danh/thư (người khác không thấy, tốn tài nguyên). Lượt vào chỉ
     // làm việc người khác thấy rồi thoát: nạp (BXH nạp), chép mẫu (lực chiến/BXH), đội thủ, vài trận PK, chat.
-    // Nạp: lượt đầu ngày mua ĐÚNG các gói người nạp thật mà bot đi theo đã mua hôm qua (mirrorOrders).
+    // Nạp: lượt nạp của ngày D mua ĐÚNG các gói người thật bot theo đã mua trong ngày D của họ (followOrders).
     if (opt.pay && opt.pay.length) {
       const failed = [];
       for (const g of opt.pay) {
@@ -159,12 +159,12 @@ async function session(p, acc, opt = {}) {
       }
     }
     // Việc CHỈ bot thấy (ải, càn quét, tháp, tranh bá, nâng cấp…) KHÔNG mô phỏng — người dùng 29/11: tốn tài
-    // nguyên vô ích. Phiên đầu ngày cộng thẳng theo mẫu người thật cùng số ngày chơi + cùng kiểu nạp (BotGrow).
+    // nguyên vô ích. Phiên đầu ngày chép bản chụp ngày D của người thật bot theo (BotGrow).
     if (opt.firstOfDay !== false) {
       const tpl = await templateFor(p, acc);
       if (tpl) {
-        const g = await call("BotGrow", [tpl.id]);
-        if (g.data && g.data.grown) { log(`${p.key} ngày ${tpl.day}: theo mẫu #${tpl.id} (${tpl.days} ngày chơi, nạp $${tpl.usd} trong ${tpl.day} ngày đầu ~ bot $${tpl.my_usd}) — cấp ${g.data.team_lv}, lực chiến ${g.data.power_before} → ${g.data.power}`); await say("levelup"); }
+        const g = await call("BotGrow", [tpl.id, tpl.snap]);
+        if (g.data && g.data.grown) { log(`${p.key} ngày ${tpl.day}: theo người thật #${tpl.id} (bản chụp ngày ${tpl.n} = ${tpl.snap}) — cấp ${g.data.team_lv}, lực chiến ${g.data.power_before} → ${g.data.power}`); await say("levelup"); }
       }
     }
     const heroes = ((await call("GetHeros")).data || {}).heros || {};
@@ -184,94 +184,49 @@ async function session(p, acc, opt = {}) {
   return st;
 }
 
-// Mẫu người thật cho bot (người dùng 29/11: "cộng tài nguyên/cấp cho giống"). Chỉ SELECT.
-// Người dùng 30/11: chép theo ĐÚNG MỨC NẠP của bot, không theo nhãn style. DB không lưu lực chiến theo ngày, nên:
-//  · Ngày chơi của bot D = số ngày LỊCH (giờ VN) từ lúc tạo tài khoản (trước tính theo 24 h ⇒ bot tạo 23:54 thì
-//    sáng hôm sau vẫn "ngày 1", chép lại mẫu cũ).
-//  · Ứng viên: tài khoản thường S1/S2 (không bot/chủ/tester), mỗi tài khoản lấy nhân vật MẠNH NHẤT (người nạp có nick
-//    phụ 185–800 lực chiến), bỏ người chơi < 1 giờ rồi bỏ (prod 30/11: cả 135 người "1 ngày" là vậy, 185 = đội đầu).
-//  · Bot đã nạp U$ (đơn bot_wallet, gồm gói vừa mua phiên này) ⇒ người thật đã nạp gần U$ TRONG D NGÀY ĐẦU của họ
-//    (±25%, tối thiểu ±50$, chỉ người chơi ≤ D+4 ngày; nhiều người ⇒ người ít ngày chơi nhất).
-//  · Không ai khớp / bot chưa nạp ⇒ người chưa nạp trong D ngày đầu, đã chơi D..D+1 ngày (thiếu thì gần D nhất):
-//    bot đã nạp lấy người mạnh nhất nhóm, chưa nạp lấy trung vị lực chiến.
-// growFrom CHỈ TĂNG nên mẫu yếu hơn bot thì không làm gì. Mỗi bot một mẫu khác nhau trong ngày.
-const usedToday = new Map();   // day → Set(id)
+// THEO MỘT NGƯỜI THẬT (người dùng 30/11: "bot ngày 2 phải giống đúng người nó học theo ở ngày 2 của họ").
+// Mỗi bot theo CỐ ĐỊNH một nhân vật bắt đầu mới ở S2 (S2 mở 22–25/11 — giống S3 bây giờ), p.follow ở profiles.js.
+// · Đội hình: bot ngày D (lịch VN) chép BẢN CHỤP ngày D của người đó (<STATE_DIR>/snap/<id>/<ngày dump>.json do
+//   snap_extract.py trích từ sao lưu DB hằng ngày; dump ~10:30 VN = cuối ngày hôm trước ⇒ N = ngày dump − ngày tạo).
+//   Chưa có ngày D ⇒ bản gần nhất trước đó. BotGrow CHỈ TĂNG.
+// · Nạp: lượt nạp của ngày D mua ĐÚNG các gói tài khoản đó đã mua trong NGÀY SERVER thứ D của họ (reset_hour).
+// Chỉ SELECT DB.
+const vnDate = (ts) => new Date(Date.parse(ts) + VN).toISOString().slice(0, 10);
+const dayDiff = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400e3);
+const followCache = new Map();   // char id → {account_id, created}
+async function followInfo(id) {
+  if (followCache.has(id)) return followCache.get(id);
+  const { rows } = await pool.query("SELECT account_id, created_at FROM characters WHERE id = $1", [id]);
+  if (!rows.length) return null;
+  const info = { account_id: Number(rows[0].account_id), created: new Date(rows[0].created_at).toISOString() };
+  followCache.set(id, info);
+  return info;
+}
+const botDay = (acc) => vnDay() - vnDay(Number(acc.created) || Date.now()) + 1;
+
 async function templateFor(p, acc) {
-  const day = vnDay() - vnDay(Number(acc.created) || Date.now()) + 1;
-  const { rows } = await pool.query(`
-    SELECT DISTINCT ON (a.id) c.id, c.power_top5::float AS power,
-           COALESCE((SELECT SUM(COALESCE((o.raw->>'usd')::numeric, 0)) FROM recharge_orders o
-                      WHERE o.account_id = a.id AND o.status = 'paid' AND o.paid_at < c.created_at + $2 * interval '1 day'), 0)::float AS usd,
-           ((COALESCE(c.last_seen_at, now()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
-             - (c.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 1)::int AS days
-      FROM characters c JOIN accounts a ON a.id = c.account_id
-     WHERE c.server_id <> $1 AND NOT a.is_bot AND NOT a.bot_owner AND NOT a.is_tester AND a.deleted_at IS NULL
-       AND COALESCE(c.power_top5, 0) > 0
-       AND COALESCE(c.last_seen_at, now()) - c.created_at > interval '1 hour'
-     ORDER BY a.id, c.power_top5 DESC`, [SERVER_ID, day]);
-  const { rows: me } = await pool.query(`SELECT COALESCE(SUM(COALESCE((o.raw->>'usd')::numeric, 0)), 0)::float AS usd
-      FROM recharge_orders o JOIN accounts a ON a.id = o.account_id WHERE a.username = $1 AND o.status = 'paid'`, [acc.username]);
-  const myUsd = Number(me[0] && me[0].usd) || 0;
-  const used = usedToday.get(vnDay()) || new Set(); usedToday.clear(); usedToday.set(vnDay(), used);
-  const free = rows.filter((r) => !used.has(Number(r.id)));
-  if (!free.length) return null;
-  let r = null;
-  if (myUsd > 0) {
-    // Chỉ người chơi ≤ D+4 ngày: trạng thái hiện tại của người chơi 19 ngày gồm 17 ngày cày thêm (chạy thử 30/11:
-    // bot $148 ngày 2 chép phải 937k lực chiến).
-    const payers = free.filter((x) => x.usd > 0 && x.days <= day + 4);
-    const tol = Math.max(50, 0.25 * myUsd);
-    const near = payers.filter((x) => Math.abs(x.usd - myUsd) <= tol)
-      .sort((a, b) => a.days - b.days || b.power - a.power);
-    // Không ai trong ±25% ⇒ người nạp có số tiền gần nhất (vẫn trong ≤ D+4 ngày). 30/11: bot $1600 ngày 2 không có ai
-    // khớp, rơi về người KHÔNG nạp #34 thay vì #176 ($800 trong 2 ngày đầu).
-    r = near[0] || payers.sort((a, b) => Math.abs(a.usd - myUsd) - Math.abs(b.usd - myUsd) || a.days - b.days)[0] || null;
-  }
-  if (!r) {
-    const free0 = free.filter((x) => x.usd === 0);
-    const src = free0.length ? free0 : free;
-    let pool1 = src.filter((x) => x.days >= day && x.days <= day + 1);
-    if (!pool1.length) { const ge = src.filter((x) => x.days >= day); const m = Math.min(...ge.map((x) => x.days)); pool1 = ge.filter((x) => x.days === m); }
-    if (!pool1.length) { const le = src.filter((x) => x.days <= day); const m = Math.max(...le.map((x) => x.days)); pool1 = le.filter((x) => x.days === m); }
-    if (!pool1.length) return null;
-    pool1.sort((a, b) => a.power - b.power);
-    // Đã nạp mà không có người nạp khớp ⇒ người mạnh nhất nhóm cùng ngày; chưa nạp ⇒ trung vị.
-    r = myUsd > 0 ? pool1[pool1.length - 1] : pool1[Math.floor((pool1.length - 1) / 2)];
-  }
-  used.add(Number(r.id));
-  return { id: Number(r.id), days: r.days, power: r.power, usd: r.usd, my_usd: myUsd, day };
+  if (!p.follow) return null;
+  const info = await followInfo(p.follow);
+  if (!info) return null;
+  const day = botDay(acc), born = vnDate(info.created);
+  let files = [];
+  try { files = fs.readdirSync(path.join(STATE_DIR, "snap", String(p.follow))).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)); } catch (_) {}
+  const snaps = files.map((f) => ({ date: f.slice(0, 10), n: dayDiff(f.slice(0, 10), born) })).filter((s) => s.n >= 1 && s.n <= day)
+    .sort((a, b) => b.n - a.n);
+  if (!snaps.length) return null;
+  return { id: p.follow, snap: snaps[0].date, n: snaps[0].n, day };
 }
 
-// NẠP THEO NGƯỜI THẬT (người dùng 29/11): mỗi bot đi theo CỐ ĐỊNH một tài khoản nạp thật (không bot/chủ/tester),
-// chọn theo xếp hạng $ nạp 14 ngày: nạp nhiều = người đứng đầu, nạp vừa = phân vị 50%, nạp ít = phân vị 85%; mỗi bot
-// một người. Người đó 14 ngày không nạp ⇒ chọn lại. Lượt đầu ngày bot mua ĐÚNG các gói người đó mua HÔM QUA (giờ VN).
-// Chỉ SELECT. Trần $/ngày vẫn ở server (bots.daily_usd_cap).
-const PAID_REAL = `FROM recharge_orders o JOIN accounts a ON a.id = o.account_id
-   WHERE o.status = 'paid' AND NOT a.is_bot AND NOT a.bot_owner AND NOT a.is_tester AND a.deleted_at IS NULL
-     AND COALESCE(o.raw->>'source', '') <> 'bot_wallet'`;
-async function mirrorOf(p, acc, accs) {
-  if (acc.mirror) {
-    const { rows } = await pool.query(`SELECT 1 ${PAID_REAL} AND a.id = $1 AND o.paid_at > now() - interval '14 days' LIMIT 1`, [acc.mirror]);
-    if (rows.length) return acc.mirror;
-  }
-  const { rows } = await pool.query(`SELECT a.id, SUM(COALESCE((o.raw->>'usd')::numeric, 0)) AS usd ${PAID_REAL}
-       AND o.paid_at > now() - interval '14 days' GROUP BY a.id ORDER BY usd DESC`);
-  const taken = new Set(Object.entries(accs).filter(([k]) => k !== p.key).map(([, a]) => Number(a.mirror)).filter(Boolean));
-  const free = rows.filter((r) => !taken.has(Number(r.id)));
-  if (!free.length) return null;
-  const q = p.style === "whale" ? 0 : p.style === "dolphin" ? 0.5 : 0.85;
-  const id = Number(free[Math.min(free.length - 1, Math.floor(q * (free.length - 1) + 0.5))].id);
-  acc.mirror = id; const a = loadAccounts(); if (a[p.key]) { a[p.key].mirror = id; saveAccounts(a); }
-  log(`${p.key} đi theo người nạp thật #${id}`);
-  return id;
-}
-async function mirrorOrders(p, acc, accs) {
-  const id = await mirrorOf(p, acc, accs);
-  if (!id) return [];
-  const { rows } = await pool.query(`SELECT COALESCE((o.raw->>'goods_id')::int, o.package_id) AS g ${PAID_REAL} AND a.id = $1
+async function followOrders(p, acc, day = botDay(acc)) {
+  if (!p.follow) return [];
+  const info = await followInfo(p.follow);
+  if (!info) return [];
+  const RH = resetHour();
+  const { rows } = await pool.query(`SELECT COALESCE((o.raw->>'goods_id')::int, o.package_id) AS g FROM recharge_orders o
+     WHERE o.account_id = $1 AND o.status = 'paid' AND COALESCE(o.raw->>'source', '') <> 'bot_wallet'
        AND ((o.paid_at AT TIME ZONE 'Asia/Ho_Chi_Minh') - $2 * interval '1 hour')::date
-         = ((now() AT TIME ZONE 'Asia/Ho_Chi_Minh') - $2 * interval '1 hour')::date - 1
-     ORDER BY o.paid_at`, [id, resetHour()]);
+         - (($3::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh') - $2 * interval '1 hour')::date + 1 = $4
+     ORDER BY o.paid_at`, [info.account_id, RH, info.created, day]);
   return rows.map((r) => Number(r.g)).filter(Boolean);
 }
 
@@ -415,8 +370,8 @@ async function service() {
             plan.firstPaid = true;
             {
               const a = loadAccounts(); if (a[p.key]) { a[p.key].paidDay = sd; saveAccounts(a); } acc.paidDay = sd;
-            try { pay = await mirrorOrders(p, acc, accs); } catch (e) { log(p.key, "đọc đơn người thật lỗi:", e.message); }
-            if (pay.length) log(`${p.key} mua theo #${acc.mirror} hôm qua: ${pay.join(",")}`);
+            try { pay = await followOrders(p, acc); } catch (e) { log(p.key, "đọc đơn người thật lỗi:", e.message); }
+            if (pay.length) log(`${p.key} ngày ${botDay(acc)} mua như #${p.follow} ngày ${botDay(acc)} của họ: ${pay.join(",")}`);
             }
           } else if (Number(acc.paidDay) === sd) {
             // Thử lại gói hỏng của hôm nay (đọc file mới nhất — phiên trước có thể vừa ghi).
@@ -456,4 +411,4 @@ if (require.main === module) {
   } else service();
 }
 
-module.exports = { planDay, PROFILES, templateFor, mirrorOrders, srvDay, vnDay };
+module.exports = { planDay, PROFILES, templateFor, followOrders, srvDay, vnDay };
