@@ -173,6 +173,7 @@ async function session(p, acc, opt = {}) {
       const myPow = Number((ai.rank || {}).fight_value) || 0;
       st.myPow = myPow;
       st.myRank = Number((ai.rank || {}).rank) || 0;
+      st.teamLv = Number((ai.rank || {}).player_lv) || 0;
       const daily = Number(ai.dailyFights) || 5;     // tunable arena.daily_fights (mặc định 5, PkView DAILY_FIGHTS)
       let used = Number(ai.fightCount) || 0, skips = 0, buys = 0;
       const goal = p.climb ? await arenaRankGoal(p, acc) : 0;    // bot leo top: hạng người theo ở ngày D
@@ -203,12 +204,14 @@ async function session(p, acc, opt = {}) {
     // J448k: Đấu Trường Giới Hạn (cấm chọn) + Lôi Đài như người thật bot theo (người dùng 30/11).
     if (alive()) { try { await limitedArena(call, p, acc, st, heroes, alive); } catch (e) { log(p.key, "giới hạn lỗi:", e.message); } }
     if (alive()) { try { await darkArena(call, p, acc, st, heroes, owners, alive); } catch (e) { log(p.key, "lôi đài lỗi:", e.message); } }
+    // J448L (người dùng 30/11): bot lên cấp 70 ⇒ đánh luôn 3 chế độ Liên server (1v1, 7v7, 3v3) như người chơi.
+    if (alive() && st.teamLv >= 70) { try { await crossArena(call, p, st, heroes, alive); } catch (e) { log(p.key, "liên server lỗi:", e.message); } }
     if (alive() && Math.random() < p.chat_w / 20) await say("idle");
   } finally {
     c.close();
   }
   log(`phiên ${p.key} xong: ${Math.round((Date.now() - t0) / 60e3)}p, ${st.cmds} lệnh, ${st.err} lỗi, ${st.pk} PK` +
-    `, giới hạn ${st.la || 0}, lôi đài ${st.dark || 0}${st.pvpLeft ? " (còn " + st.pvpLeft + " trận, quay lại sau)" : ""}, ${st.chat} chat, nạp $${st.usd}` +
+    `, giới hạn ${st.la || 0}, lôi đài ${st.dark || 0}, liên server ${st.cross || 0}${st.pvpLeft ? " (còn " + st.pvpLeft + " trận, quay lại sau)" : ""}, ${st.chat} chat, nạp $${st.usd}` +
     (st.err ? " | lỗi theo lệnh " + JSON.stringify(st.errs) : ""));
   return st;
 }
@@ -274,6 +277,59 @@ async function limitedRankGoal(p, acc, day) {
   if (!want) return 0;
   const f = files.filter((x) => x.slice(0, 10) <= want).pop();
   return f ? Number(snapMisc(dir, f).limitedArena.rank) || 0 : 0;
+}
+// ---------------- Liên server (cấp 70, server cross_arena.js): 5 lượt/ngày/chế độ, chờ 10 phút, đóng 00:00–08:00.
+// Đội: ninja mạnh nhất chia đội 5 người (3v3 chỉ ninja đã thức tỉnh quality ≥ 12). Đối thủ: climbPick (leo hạng).
+// Đang chờ: bot theo người nạp (buy) trả KC xoá chờ; còn lại hẹn quay lại sau 10–11 phút (st.pvpLeft).
+const CROSS_MODES = [
+  { id: "1v1", info: "CrossArenaInfo", match: "CrossMatchArenaFighters", lineup: "CrossSetArenaLineup", fight: "CrossArenaFight", clear: "CrossClearArenaFightCD", teams: 1 },
+  { id: "7v7", info: "CrossDarkArenaInfo", match: "CrossMatcDarkhFighters", lineup: "CrossSetDarkArenaLineup", fight: "CrossDarkArenaFight", clear: "CrossClearDarkArenaFightCD", teams: 7 },
+  { id: "3v3", info: "Cross3v3ArenaInfo", match: "CrossMatch3v3ArenaFighters", lineup: "CrossSet3v3ArenaLineup", fight: "Cross3v3ArenaFight", clear: "CrossClear3v3ArenaFightCD", teams: 3, awake: true },
+];
+async function crossArena(call, p, st, heroes, alive) {
+  const hour = new Date(Date.now() + VN).getUTCHours();
+  if (hour < 8) return;
+  const byPow = Object.values(heroes).sort((a, b) => (b.lv || 0) - (a.lv || 0) || (b.quality || 0) - (a.quality || 0) || (b.star || 0) - (a.star || 0));
+  for (const m of CROSS_MODES) {
+    if (!alive()) return;
+    const pool = (m.awake ? byPow.filter((h) => Number(h.quality) >= 12) : byPow).map((h) => Number(h.hero_id));
+    // Điều kiện server: mỗi đội ≥ 1 ninja (7v7: ≥ 7 ninja); 3v3 cần 15 ninja đã thức tỉnh — thiếu thì không gọi lệnh.
+    if (pool.length < (m.awake ? 15 : m.teams)) continue;
+    let info = (await call(m.info)).data;
+    if (!info || !info.rank) continue;                   // chưa đủ điều kiện khác ⇒ bỏ chế độ này
+    const teams = Number(info.team_num) || m.teams;
+    if (pool.length < teams) continue;
+    // Chia xoay vòng (đội 1 lấy ninja mạnh nhất, đội 2 mạnh nhì…) ⇒ đội nào cũng có người, tối đa 5/đội.
+    const groups = Array.from({ length: teams }, () => []);
+    pool.slice(0, teams * 5).forEach((id, i) => groups[i % teams].push(id));
+    const cols = groups.map((g) => g.join(","));
+    if (!st["xl_" + m.id]) {                             // xếp đội công + thủ một lần mỗi phiên
+      await call(m.lineup, [1, ...cols]);
+      await call(m.lineup, [2, ...cols]);
+      st["xl_" + m.id] = 1;
+    }
+    let clr = 0;
+    while (alive() && (Number(info.fightCount) || 0) < 5) {
+      const mf = (await call(m.match)).data || {};
+      const foes = Object.entries(mf).filter(([, x]) => x && Number(x.fighter_id || x.player_id))
+        .map(([k, x]) => ({ ...x, rank: Number(x.rank) || Number(k) }));
+      const foe = climbPick(foes, Number((info.rank || {}).fight_value) || 0);
+      if (!foe) break;
+      await sleep(rnd(2e3, 6e3));
+      const r = await call(m.fight, [Number(foe.fighter_id || foe.player_id)]);
+      if (r.error || !r.data) {
+        const msg = String((r.error && r.error.msg) || "");
+        if (/giây|chờ/i.test(msg)) {
+          if (p.buy && clr++ < 5) { const c = await call(m.clear); if (!c.error) continue; }
+          st.pvpLeft = (st.pvpLeft || 0) + (5 - (Number(info.fightCount) || 0));
+        }
+        break;
+      }
+      st.cross = (st.cross || 0) + 1;
+      await sleep(rnd(3e3, 8e3));
+      info = (await call(m.info)).data || info;
+    }
+  }
 }
 // Hạng Đấu trường / Lôi Đài của người theo ở cuối ngày D (bản chụp dump ngày D+1; chưa có ⇒ gần nhất trước đó).
 async function followWant(p, acc, day) {

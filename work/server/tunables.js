@@ -747,7 +747,7 @@ const DEFS = {
   },
   "lb_reward.pow_arena_top": {
     def: 50, min: 1, max: 10000, unit: "hạng",
-    desc: "BXH Lực chiến chỉ ghi danh (hiện + nhận quà hạng) nhân vật đang ở top N BXH Đấu trường cùng server.",
+    desc: "BXH Lực chiến chỉ ghi danh (hiện + nhận quà hạng) nhân vật đang ở top N của MỘT TRONG BA bảng cùng server: Đấu trường, Đấu Trường Giới Hạn (kỳ hiện tại), Lôi Đài (J448L 30/11).",
     src: "work/server/leaderboard.js powerSql (J449, người dùng 30/11)",
   },
   "guild_boss.hp_base": {

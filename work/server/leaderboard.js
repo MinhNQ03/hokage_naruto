@@ -46,7 +46,7 @@ const TABS = ["recharge", "power"];
 // Chữ giải thích in ở thanh đáy màn hình — client hiển thị nguyên văn (server-driven, KHÔNG cần sửa client).
 // J290: tab Nạp đổi từ "tổng cả đời" sang "nạp trong kỳ" (chốt quà mỗi kỳ ⇒ đua top mới có nghĩa).
 function explainOf(tab) {
-  if (tab === "power") return "5 ninja mạnh nhất · chỉ top " + arenaTop() + " Đấu trường";
+  if (tab === "power") return "5 ninja mạnh nhất · cần top " + arenaTop() + " Đấu trường, Giới Hạn hoặc Lôi Đài";
   return "USD đã nạp trong kỳ (chốt mỗi " + PERIOD.label()+ ")";
 }
 
@@ -118,13 +118,25 @@ const SQL_RECHARGE = `
 // `at` (giây) có ⇒ đường CHỐT QUÀ: bỏ nhân vật tạo SAU mốc (prod 30/11: NV S3 id 195 tạo 2 phút sau khi
 // kỳ hết, chính lần đăng nhập đầu kích chốt ⇒ ăn TOP 3 Lực chiến của kỳ chưa chơi).
 function arenaTop() { return Math.max(1, Math.floor(Number(TUNE.get("lb_reward.pow_arena_top")) || 50)); }
+// J448L (người dùng 30/11): mở rộng — top N của MỘT TRONG BA bảng PK cùng server đều được ghi danh: Đấu trường
+// ('arena'.byRank {hạng: pid}), Lôi Đài ('dark_arena'.byRank {hạng: pid}), Đấu Trường Giới Hạn KỲ HIỆN TẠI
+// ('limitedArenaBoard'.byRank {hạng: {pid}}, revision = kỳ — bảng kỳ cũ chưa nạp lại thì không tính). Rớt khỏi
+// top N cả ba ⇒ không còn trên BXH Lực chiến (và không nhận quà hạng lực chiến).
+function limitedRev() { try { return String(require("./limited_arena").revision()); } catch (e) { return ""; } }
 function powerSql(withAt) {
+  const n = arenaTop();
   return `
   SELECT c.id, COALESCE(c.power_top5, 0)::bigint AS value
     FROM characters c
-    JOIN (SELECT DISTINCT b.value::bigint AS id
+    JOIN (SELECT b.value::bigint AS id
             FROM server_state s, jsonb_each_text(COALESCE(s.data->'byRank', '{}'::jsonb)) b
-           WHERE s.server_id = $1 AND s.name = 'arena' AND b.key ~ '^[0-9]+$' AND b.key::int <= ${arenaTop()}) a
+           WHERE s.server_id = $1 AND s.name IN ('arena', 'dark_arena') AND b.key ~ '^[0-9]+$' AND b.key::int <= ${n}
+             AND b.value ~ '^[0-9]+$'
+          UNION
+          SELECT (b.value->>'pid')::bigint AS id
+            FROM server_state s, jsonb_each(COALESCE(s.data->'byRank', '{}'::jsonb)) b
+           WHERE s.server_id = $1 AND s.name = 'limitedArenaBoard' AND s.data->>'revision' = '${limitedRev().replace(/'/g, "")}'
+             AND b.key ~ '^[0-9]+$' AND b.key::int <= ${n} AND jsonb_typeof(b.value) = 'object' AND (b.value->>'pid') ~ '^[0-9]+$') a
       ON a.id = c.id
    WHERE c.server_id = $1${withAt ? " AND c.created_at <= to_timestamp($2)" : ""}
    ORDER BY value DESC, c.id ASC`;
@@ -353,12 +365,14 @@ async function rankOf(serverId, tab, value) {
   return (Number(rows[0] && rows[0].n) || 0) + 1;
 }
 
-// J449: hạng Đấu trường trong RAM (kho đã nạp lúc Login) — chưa nạp ⇒ coi như chưa vào top.
+// J449 + J448L: hạng trong RAM (kho đã nạp) của Đấu trường / Lôi Đài / Giới Hạn — một trong ba ở top N là đủ.
 function inArenaTop(serverId, id) {
-  try {
-    const r = require("./arena_ladder").rankOf(id, serverId);
-    return r >= 1 && r <= arenaTop();
-  } catch (e) { return false; }
+  const top = arenaTop();
+  const ok = (r) => r >= 1 && r <= top;
+  try { if (ok(require("./arena_ladder").rankOf(id, serverId))) return true; } catch (e) { /* chưa nạp */ }
+  try { if (ok(require("./arena_ladder").dark.rankOf(id, serverId))) return true; } catch (e) { /* chưa nạp */ }
+  try { const LA = require("./limited_arena"); if (ok(LA.rankOf(LA.ladder(serverId), id))) return true; } catch (e) { /* chưa nạp */ }
+  return false;
 }
 
 // Trả: { tab, server_id, explain, rows:[{rank,id,name,lv,icon,value}], me:{rank,value}|null }
@@ -370,7 +384,7 @@ async function view(st, tabName) {
   const id = num(st && st.player && st.player.id);
   const live = valueOf(st, tab);
   let me = null;
-  // J449: Lực chiến — ngoài top 50 Đấu trường thì chưa ghi danh ⇒ client hiện "Bạn chưa có thứ hạng".
+  // J449/J448L: Lực chiến — ngoài top 50 cả Đấu trường, Giới Hạn, Lôi Đài thì chưa ghi danh ⇒ "Bạn chưa có thứ hạng".
   const listed = tab !== "power" || board.ranks.has(id) || inArenaTop(serverId, id);
   if (live > 0 && listed) {
     if (board.ranks.has(id) && board.values.get(id) === live) me = { id: id, rank: board.ranks.get(id), value: live };

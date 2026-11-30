@@ -180,7 +180,7 @@ async function settleServer(serverId, t) {
     const napTop = napTopRaw.map((x) => ({ id: Number(x.id), rank: Number(x.rank) }));
     const nap = napTop.length ? napTop[0].id : 0;
     // J360: Lực chiến không có giá trị theo kỳ ⇒ dùng ảnh chụp hiện tại lúc chốt, lấy top 10 (hạng 1 = pow).
-    const powTopRaw = await LB.topRanked(serverId, "power", TOP_NAP_N, endedAt);   // J449: chỉ NV có trước mốc + top 50 Đấu trường
+    const powTopRaw = await LB.topRanked(serverId, "power", TOP_NAP_N, endedAt);   // J449/J448L: chỉ NV có trước mốc + top 50 Đấu trường / Giới Hạn / Lôi Đài
     const powTop = powTopRaw.map((x) => ({ id: Number(x.id), rank: Number(x.rank) }));
     const pow = powTop.length ? powTop[0].id : 0;
     const row = { idx, cycle: c, nap, pow, napTop, powTop };
