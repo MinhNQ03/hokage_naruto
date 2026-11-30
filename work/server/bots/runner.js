@@ -166,11 +166,21 @@ async function session(p, acc, opt = {}) {
     const heroes = ((await call("GetHeros")).data || {}).heros || {};
     const best = opt.firstOfDay !== false && !process.env.BOTS_NO_TRAIN ? await trainLineup(p, Number(login.data.player_id)) : null;
     await setLineup(call, heroes, best);
-    // PK 1–3 trận (ưu tiên chủ); gặp thời gian hồi thì thôi, lượt sau đánh tiếp. Thỉnh thoảng một câu chat.
-    const nPk = Math.round(rnd(1, 3));
-    for (let i = 0; i < nPk && alive() && Date.now() >= st.pkReadyAt; i++) {
-      const res = await pk(call, owners, st, p);
-      if (res === "win") await say("pk_win"); else if (res === "lose") await say("pk_lose");
+    // Đấu trường: dùng HẾT lượt/ngày như người thật bot theo (họ đứng top 1–27 ngày 2), leo hạng bằng cách đánh
+    // đối thủ hạng CAO NHẤT mà mình ngang sức; đang hồi ⇒ hẹn lượt vào sau (st.pvpLeft).
+    if (alive()) {
+      const ai = (await call("ArenaInfo")).data || {};
+      const myPow = Number((ai.rank || {}).fight_value) || 0;
+      const daily = Number(ai.dailyFights) || 5;     // tunable arena.daily_fights (mặc định 5, PkView DAILY_FIGHTS)
+      let used = Number(ai.fightCount) || 0, skips = 0;
+      while (alive() && used < daily && Date.now() >= st.pkReadyAt) {
+        const res = await pk(call, owners, st, p, myPow);
+        if (res === "skip") { if (++skips <= 3) continue; break; }   // vừa trả KC xoá chờ ⇒ đánh tiếp (≤3 lần/phiên)
+        if (!res) break;
+        used++;
+        if (res === "win") await say("pk_win"); else if (res === "lose") await say("pk_lose");
+      }
+      if (used < daily) st.pvpLeft = (st.pvpLeft || 0) + (daily - used);
     }
     // J448k: Đấu Trường Giới Hạn (cấm chọn) + Lôi Đài như người thật bot theo (người dùng 30/11).
     if (alive()) { try { await limitedArena(call, p, acc, st, heroes, alive); } catch (e) { log(p.key, "giới hạn lỗi:", e.message); } }
@@ -416,21 +426,23 @@ async function trainLineup(p, botCharId) {
   finally { await SIM.shutdown().catch(() => {}); }
 }
 
-// PK: ưu tiên nhân vật của chủ nếu có trong danh sách khiêu chiến; server tự mô phỏng trận (engine thật).
-async function pk(call, owners, st, p) {
+// PK: đối thủ hạng cao nhất (khoá MatchFighters = hạng) có lực chiến ≤ mình ×1.1 — leo hạng như người thật; không có
+// thì người yếu nhất. Server tự mô phỏng trận (engine thật). Gói lỗi VẪN có data ⇒ xét r.error trước.
+async function pk(call, owners, st, p, myPow = 0) {
   const mf = await call("MatchFighters");
-  const foes = Object.values(mf.data || {}).filter((x) => x && Number(x.fighter_id));
+  const foes = Object.entries(mf.data || {}).filter(([, x]) => x && Number(x.fighter_id))
+    .map(([k, x]) => ({ ...x, rank: Number(x.rank) || Number(k) })).sort((a, b) => a.rank - b.rank);
   if (!foes.length) return null;
-  const mine = foes.filter((f) => owners.has(Number(f.player_id)) || owners.has(Number(f.fighter_id)));
-  const foe = mine.length && Math.random() < 0.7 ? pick(mine) : pick(foes);
+  const ok = foes.filter((f) => !myPow || (Number(f.fight_value) || 0) <= myPow * 1.1);
+  const foe = ok[0] || foes.slice().sort((a, b) => (Number(a.fight_value) || 0) - (Number(b.fight_value) || 0))[0];
   await sleep(rnd(2e3, 6e3));
   const r = await call("ArenaFight", [Number(foe.fighter_id)]);
-  if (!r.data) {
+  if (r.error || !r.data) {
     // Đang hồi giữa hai trận (20005 "còn N giây"): người nạp nhiều hay trả KC xoá chờ (ledger: ClearArenaFightCD),
     // còn lại thì đợi đúng N giây rồi mới khiêu chiến tiếp — không bấm lặp.
     const m = /còn (\d+) giây/.exec(String((r.error && r.error.msg) || ""));
     if (m) {
-      if (p && p.style !== "minnow" && Math.random() < 0.5) { const cl = await call("ClearArenaFightCD"); if (!cl.error) return null; }
+      if (p && p.style !== "minnow" && Math.random() < 0.5) { const cl = await call("ClearArenaFightCD"); if (!cl.error) return "skip"; }
       st.pkReadyAt = Date.now() + (Number(m[1]) + rnd(5, 60)) * 1e3;
     } else st.pkReadyAt = Date.now() + 10 * 60e3;   // hết lượt/lỗi khác: thôi PK một lúc
     return null;
@@ -438,7 +450,7 @@ async function pk(call, owners, st, p) {
   st.pk++;
   await sleep(rnd(2e3, 5e3));                       // server đã chốt trận, không cần "xem"
   if (r.data.settled) return Number(r.data.isWin) === 1 ? "win" : "lose";
-  return null;                                      // dự phòng local_fight: server chốt nền (bg_settle)
+  return "done";                                    // dự phòng local_fight: server chốt nền (bg_settle)
 }
 
 // Mua gói bằng ví: thiếu tiền ⇒ BotWalletTopUp đúng phần thiếu (trần/ngày ở server) ⇒ CreateOrder lại.
