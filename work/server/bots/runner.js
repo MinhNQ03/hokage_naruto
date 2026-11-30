@@ -141,7 +141,22 @@ async function session(p, acc, opt = {}) {
     // làm việc người khác thấy rồi thoát: nạp (BXH nạp), chép mẫu (lực chiến/BXH), đội thủ, vài trận PK, chat.
     // Nạp: lượt đầu ngày mua ĐÚNG các gói người nạp thật mà bot đi theo đã mua hôm qua (mirrorOrders).
     if (opt.pay && opt.pay.length) {
-      for (const g of opt.pay) { if (!alive()) break; const ok = await buy(call, g, st); if (ok) await say("paid"); await think(800, 2500); }
+      const failed = [];
+      for (const g of opt.pay) {
+        if (!alive()) { failed.push(g); continue; }
+        const ok = await buy(call, g, st);
+        if (ok === true) await say("paid"); else if (!ok) failed.push(g);
+        await think(800, 2500);
+      }
+      // Gói mua hỏng ⇒ ghi xuống file để phiên sau trong cùng ngày server thử lại (tối đa 3 lần/ngày).
+      const a = loadAccounts();
+      if (a[p.key]) {
+        const prev = a[p.key].retry && a[p.key].retry.day === opt.payDay ? a[p.key].retry.tries : 0;
+        if (failed.length) a[p.key].retry = { day: opt.payDay, goods: failed, tries: prev };
+        else delete a[p.key].retry;
+        saveAccounts(a);
+        if (failed.length) log(`${p.key} còn ${failed.length} gói chưa mua được: ${failed.join(",")} — phiên sau thử lại`);
+      }
     }
     // Việc CHỈ bot thấy (ải, càn quét, tháp, tranh bá, nâng cấp…) KHÔNG mô phỏng — người dùng 29/11: tốn tài
     // nguyên vô ích. Phiên đầu ngày cộng thẳng theo mẫu người thật cùng số ngày chơi + cùng kiểu nạp (BotGrow).
@@ -349,6 +364,11 @@ async function buy(call, goodsId, st) {
     r = await call("CreateOrder", [goodsId]);
   }
   if (r.data && Number(r.data.paid) === 1) { st.usd += Number(r.data.price_usd) || 0; return true; }
+  // Lỗi thì ghi lý do vào log (trước đây im lặng ⇒ 30/11 phải đọc sổ ví mới biết "hôm nay đã mua").
+  const why = JSON.stringify(r.error || r.data || r).slice(0, 120);
+  log(`mua ${goodsId} không được: ${why}`);
+  // "đã mua hôm nay" / thẻ còn hạn ⇒ coi như xong, không thử lại.
+  if (/đã mua|đã kích hoạt|còn hạn|còn \d+ ngày/.test(why)) return "done";
   return false;
 }
 
@@ -396,10 +416,18 @@ async function service() {
             try { pay = await mirrorOrders(p, acc, accs); } catch (e) { log(p.key, "đọc đơn người thật lỗi:", e.message); }
             if (pay.length) log(`${p.key} mua theo #${acc.mirror} hôm qua: ${pay.join(",")}`);
             }
+          } else if (Number(acc.paidDay) === sd) {
+            // Thử lại gói hỏng của hôm nay (đọc file mới nhất — phiên trước có thể vừa ghi).
+            const a = loadAccounts(), rt = a[p.key] && a[p.key].retry;
+            if (rt && rt.day === sd && rt.tries < 3 && rt.goods && rt.goods.length) {
+              rt.tries++; saveAccounts(a);
+              pay = rt.goods.slice();
+              log(`${p.key} thử lại lần ${rt.tries}: ${pay.join(",")}`);
+            }
           }
           running.add(p.key);
           // Chép mẫu ở phiên đầu ngày VÀ phiên có nạp (nạp sau 5h ⇒ mẫu theo tổng nạp mới).
-          session(p, acc, { pay, firstOfDay: plan.done === 1 || pay.length > 0 }).catch((e) => log("phiên", p.key, "lỗi:", e.message)).finally(() => running.delete(p.key));
+          session(p, acc, { pay, payDay: sd, firstOfDay: plan.done === 1 || pay.length > 0 }).catch((e) => log("phiên", p.key, "lỗi:", e.message)).finally(() => running.delete(p.key));
           await sleep(rnd(5e3, 30e3));              // không vào cùng lúc
         }
       }

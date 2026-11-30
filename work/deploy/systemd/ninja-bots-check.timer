@@ -1,0 +1,11 @@
+[Unit]
+# J448g: 04:50 giờ VN = 10 phút trước reset ngày server (reset_hour 5h) ⇒ báo cáo trọn một ngày server.
+Description=Shinobi Saga — hẹn giờ kiểm tra bot S3 (04:50 giờ VN)
+
+[Timer]
+OnCalendar=*-*-* 04:50:00 Asia/Ho_Chi_Minh
+Persistent=true
+Unit=ninja-bots-check.service
+
+[Install]
+WantedBy=timers.target

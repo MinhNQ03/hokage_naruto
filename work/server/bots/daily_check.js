@@ -1,0 +1,96 @@
+// J448g — KIỂM TRA BOT S3 MỖI NGÀY (người dùng 30/11: "mỗi ngày tự động hết, đừng để tao phàn nàn").
+// systemd timer ninja-bots-check chạy 04:50 giờ VN = cuối ngày server (reset_hour 5h). Node thuần, không AI.
+// · Dịch vụ ninja-bots chết ⇒ tự bật lại.
+// · Từng bot trong ngày server vừa qua: số phiên, có chép mẫu (lên ngày), đã mua đủ gói người thật mình theo mua
+//   hôm trước chưa, số lỗi mua — so với DB (CHỈ ĐỌC, BEGIN READ ONLY) + journal.
+// · Ghi /var/lib/ninja-bots/daily_report.txt (giữ 400 dòng cuối) + journal; có vấn đề ⇒ dòng "CẢNH BÁO".
+// Trần cứng: 90 s (tự thoát), systemd TimeoutStartSec=120.
+const fs = require("fs");
+const path = require("path");
+const { execFileSync } = require("child_process");
+const { pool } = require("../db/config");
+
+const STATE_DIR = process.env.BOTS_STATE_DIR || "/var/lib/ninja-bots";
+const ACC_FILE = path.join(STATE_DIR, "bots_accounts.json");
+const REPORT = path.join(STATE_DIR, "daily_report.txt");
+const EVENTS_FILE = process.env.GAME_EVENTS_FILE || path.join(__dirname, "../data/events.json");
+const DRY = process.argv.includes("--dry");   // thử: không bật lại dịch vụ, không ghi file
+setTimeout(() => { console.error("[bots-check] quá 90 s — thoát"); process.exit(2); }, 90e3).unref();
+
+function resetHour() {
+  try { return Number(JSON.parse(fs.readFileSync(EVENTS_FILE, "utf8")).reset_hour) || 0; } catch (_) { return 0; }
+}
+const sh = (cmd, args) => { try { return execFileSync(cmd, args, { encoding: "utf8", timeout: 20e3 }); } catch (e) { return String(e.stdout || ""); } };
+
+async function main() {
+  const RH = resetHour();
+  const lines = [], warn = [];
+  // Ngày server vừa qua: [hôm qua RH:00, hôm nay RH:00) giờ VN. Chạy trước RH giờ ⇒ ngày đang kết thúc.
+  const vnNow = new Date(Date.now() + 7 * 3600e3);
+  let endMs = Date.UTC(vnNow.getUTCFullYear(), vnNow.getUTCMonth(), vnNow.getUTCDate(), RH) - 7 * 3600e3;
+  if (endMs <= Date.now()) endMs += 86400e3;                           // đã qua RH ⇒ ngày server hiện tại (chạy tay)
+  const end = new Date(endMs);
+  const start = new Date(end.getTime() - 86400e3);
+  const label = new Date(start.getTime() + 7 * 3600e3).toISOString().slice(0, 10);
+
+  // 1) Dịch vụ còn sống?
+  const active = sh("systemctl", ["is-active", "ninja-bots"]).trim();
+  if (active !== "active") {
+    warn.push(`dịch vụ ninja-bots = ${active || "?"}` + (DRY ? "" : " ⇒ đã bật lại"));
+    if (!DRY) sh("systemctl", ["restart", "ninja-bots"]);
+  }
+
+  // 2) Journal của ngày server đó.
+  const fmt = (d) => new Date(d.getTime()).toISOString().replace("T", " ").slice(0, 19) + " UTC";
+  const jr = sh("journalctl", ["-u", "ninja-bots", "--since", fmt(start), "--until", fmt(end), "--no-pager", "-o", "cat"]);
+  const accs = JSON.parse(fs.readFileSync(ACC_FILE, "utf8"));
+  const keys = Object.keys(accs).sort();
+
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN READ ONLY");
+    for (const k of keys) {
+      const a = accs[k];
+      const esc = k.replace(/[^a-z0-9]/gi, "");
+      const sessions = (jr.match(new RegExp(`phiên ${esc} xong`, "g")) || []).length;
+      const grow = (jr.match(new RegExp(`${esc} ngày \\d+: theo mẫu[^\\n]*`, "g")) || []).pop() || "";
+      const buyFail = (jr.match(new RegExp(`${esc} còn \\d+ gói chưa mua được`, "g")) || []).length;
+      const { rows: me } = await c.query(`
+        SELECT c.power_top5::bigint AS power,
+               COALESCE(SUM(COALESCE((o.raw->>'usd')::numeric,0)) FILTER (WHERE o.paid_at >= $2 AND o.paid_at < $3), 0)::float AS usd_day,
+               COUNT(o.id) FILTER (WHERE o.paid_at >= $2 AND o.paid_at < $3)::int AS n_day,
+               COALESCE(SUM(COALESCE((o.raw->>'usd')::numeric,0)), 0)::float AS usd_all
+          FROM accounts ac JOIN characters c ON c.account_id = ac.id
+          LEFT JOIN recharge_orders o ON o.account_id = ac.id AND o.status = 'paid'
+         WHERE ac.username = $1 GROUP BY c.power_top5`, [a.username, start, end]);
+      const m = me[0] || { power: 0, usd_day: 0, n_day: 0, usd_all: 0 };
+      // Người thật bot theo: số gói mua ngày server TRƯỚC đó (bot phải mua lại đúng chừng đó trong ngày này).
+      let want = 0;
+      if (a.mirror) {
+        const { rows } = await c.query(`SELECT COUNT(*)::int AS n FROM recharge_orders o
+            WHERE o.account_id = $1 AND o.status = 'paid' AND COALESCE(o.raw->>'source','') <> 'bot_wallet'
+              AND o.paid_at >= $2 AND o.paid_at < $3`, [a.mirror, new Date(start.getTime() - 86400e3), start]);
+        want = rows[0].n;
+      }
+      const growTxt = grow ? grow.replace(/^.*?ngày/, "ngày") : "không chép mẫu";
+      lines.push(`  ${k} ${a.username}: ${sessions} phiên | lực chiến ${m.power} | nạp hôm nay $${m.usd_day} (${m.n_day}/${want} gói người thật), tổng $${m.usd_all} | ${growTxt}`);
+      if (!sessions) warn.push(`${k}: không vào game phiên nào`);
+      if (m.n_day < want) warn.push(`${k}: mới mua ${m.n_day}/${want} gói theo người thật #${a.mirror}` + (buyFail ? ` (${buyFail} lần mua hỏng)` : ""));
+      if (sessions && !grow) warn.push(`${k}: có vào nhưng không chép mẫu (mẫu không mạnh hơn hoặc lỗi BotGrow)`);
+    }
+    await c.query("ROLLBACK");
+  } finally { c.release(); }
+
+  const errs = (jr.match(/lỗi:|vòng lỗi|không được:/g) || []).length;
+  if (errs > 10) warn.push(`${errs} dòng lỗi trong journal ngày ${label}`);
+  const head = `[bots-check] ${label} (ngày server ${RH}h→${RH}h) — ${warn.length ? "CẢNH BÁO: " + warn.join("; ") : "OK"}`;
+  const out = [head, ...lines].join("\n");
+  console.log(out);
+  if (!DRY) {
+    let old = ""; try { old = fs.readFileSync(REPORT, "utf8"); } catch (_) {}
+    const all = (old + out + "\n").split("\n").slice(-400).join("\n");
+    fs.writeFileSync(REPORT, all, { mode: 0o640 });
+  }
+}
+
+main().then(() => pool.end()).then(() => process.exit(0)).catch((e) => { console.error("[bots-check] lỗi:", e.message); process.exit(1); });
