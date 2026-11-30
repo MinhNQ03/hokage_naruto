@@ -171,6 +171,7 @@ async function session(p, acc, opt = {}) {
     if (alive()) {
       const ai = (await call("ArenaInfo")).data || {};
       const myPow = Number((ai.rank || {}).fight_value) || 0;
+      st.myPow = myPow;
       const daily = Number(ai.dailyFights) || 5;     // tunable arena.daily_fights (mặc định 5, PkView DAILY_FIGHTS)
       let used = Number(ai.fightCount) || 0, skips = 0;
       while (alive() && used < daily && Date.now() >= st.pkReadyAt) {
@@ -247,7 +248,14 @@ async function darkOn(p, acc) {
   const f = files.filter((x) => x.slice(0, 10) <= want).pop();
   if (!f) return false;
   const d = snapMisc(dir, f).darkArena;
-  return Number(d.rank) > 0 && Number(d.totalPoint) > 0;
+  return Number(d.rank) > 0;                         // có hạng = đã vào Lôi Đài (#176 ngày 2: hạng 3, 0 điểm)
+}
+// Leo hạng như người thật: đối thủ hạng CAO NHẤT (số nhỏ nhất) có lực ≤ mình ×1.1; không có ⇒ người yếu nhất.
+function climbPick(foes, myPow) {
+  const list = (foes || []).map((f) => ({ ...f, rank: Number(f.rank) || 1e9 })).sort((a, b) => a.rank - b.rank);
+  if (!list.length) return null;
+  const ok = list.filter((f) => !myPow || (Number(f.fight_value) || 0) <= myPow * 1.1);
+  return ok[0] || list.slice().sort((a, b) => (Number(a.fight_value) || 0) - (Number(b.fight_value) || 0))[0];
 }
 // 5 tướng mạnh nhất trong danh sách được phép của kỳ (heroIds) mà bot sở hữu.
 function topAllowed(heroes, allowedIds) {
@@ -280,7 +288,8 @@ async function limitedArena(call, p, acc, st, heroes, alive) {
     const cdLeft = used < Number(info.freeFights) && Number(info.lastFightTime) ? Number(info.cooldown) - (Math.floor(Date.now() / 1000) - Number(info.lastFightTime)) : 0;
     if (cdLeft > 0) break;                              // đang hồi ⇒ phiên sau
     const foes = ((await call("LimitedArenaOpponents")).data || {}).fighters || [];
-    const foe = pick(foes.filter((f) => f && Number(f.fighter_id || f.player_id)));
+    const myPow = Number(((info.rank && typeof info.rank === "object") ? info.rank : info).fight_value) || st.myPow || 0;
+    const foe = climbPick(foes.filter((f) => f && Number(f.fighter_id || f.player_id)), myPow);
     if (!foe) break;
     await sleep(rnd(2e3, 6e3));
     const r = await call("LimitedArenaFight", [Number(foe.fighter_id || foe.player_id), info.day, info.revision]);
@@ -309,8 +318,7 @@ async function darkArena(call, p, acc, st, heroes, owners, alive) {
     const mf = (await call("MatcDarkhFighters")).data || {};
     const foes = Object.values(mf).filter((x) => x && Number(x.player_id || x.fighter_id));
     if (!foes.length) break;
-    const mine = foes.filter((f) => owners.has(Number(f.player_id)) || owners.has(Number(f.fighter_id)));
-    const foe = mine.length ? pick(mine) : pick(foes);
+    const foe = climbPick(foes, Number((info.rank || {}).fight_value) || st.myPow * 3 || 0);
     await sleep(rnd(3e3, 8e3));
     const r = await call("DarkArenaFight", [Number(foe.player_id || foe.fighter_id)]);
     if (r.error || !r.data) {
@@ -433,8 +441,7 @@ async function pk(call, owners, st, p, myPow = 0) {
   const foes = Object.entries(mf.data || {}).filter(([, x]) => x && Number(x.fighter_id))
     .map(([k, x]) => ({ ...x, rank: Number(x.rank) || Number(k) })).sort((a, b) => a.rank - b.rank);
   if (!foes.length) return null;
-  const ok = foes.filter((f) => !myPow || (Number(f.fight_value) || 0) <= myPow * 1.1);
-  const foe = ok[0] || foes.slice().sort((a, b) => (Number(a.fight_value) || 0) - (Number(b.fight_value) || 0))[0];
+  const foe = climbPick(foes, myPow);
   await sleep(rnd(2e3, 6e3));
   const r = await call("ArenaFight", [Number(foe.fighter_id)]);
   if (r.error || !r.data) {
