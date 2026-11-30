@@ -74,6 +74,7 @@ async function player(name, bot) {
   await new Promise((r) => setTimeout(r, 500));
   top = await LB.topRanked(3, 'recharge', 50);
   check(top.some((r) => r.id === bot.id), 'có tài khoản khác ⇒ bot VẪN có trong BXH nạp / quà hạng nạp (J448j)');
+  await require('./_arena_top').putArenaTop(async (t, p) => (await pool.query(t, p)).rows, [bot.id], 1);   // J449: top 50 Đấu trường
   const pw = await LB.topRanked(3, 'power', 50);
   check(pw.some((r) => r.id === bot.id), 'có tài khoản khác ⇒ bot VẪN nhận quà hạng lực chiến (J448j)');
   outsider.c.close();

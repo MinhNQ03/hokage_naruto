@@ -294,6 +294,7 @@ const gitShow = (p) => {
     H.check("(4) power_top5 (đã lưu) tăng ĐÚNG bằng tổng 5 ninja mạnh nhất tính lại: " +
       powerBefore + " → " + powerAfter + " (Δ " + (powerAfter - powerBefore) + " = " + (expectAfter - expectBefore) + ")",
       powerAfter - powerBefore === expectAfter - expectBefore, "cột DB " + powerAfter + " vs tính lại " + expectAfter);
+    await require("./_arena_top").putArenaTop(pg, [A.characterId], 1);   // J449: Lực chiến chỉ ghi danh top 50 Đấu trường
     const boardP = await lb(A, "power");
     const rowA = (boardP.rows || []).find((r) => Number(r.id) === A.characterId);
     H.check("(4) BXH LỰC CHIẾN đọc đúng cột đệm: A = " + (rowA && rowA.value) + ", giải thích \"5 ninja mạnh nhất\"",
