@@ -179,7 +179,8 @@ async function session(p, acc, opt = {}) {
       const needUp = () => goal > 0 && st.myRank > goal;
       for (;;) {
         // Hết lượt mà chưa tới hạng người theo ⇒ MUA lượt như người nạp (goods2 3001: +5 lượt, 50 KC, cần VIP; ≤6 lần/ngày).
-        if (used >= daily && needUp() && buys < 6 && alive()) {
+        if (goal && st.myRank && st.myRank <= goal) break;   // tới đúng hạng người theo ngày D ⇒ dừng (không vượt)
+        if (used >= daily && needUp() && p.buy && buys < 6 && alive()) {
           buys++;
           const b = await call("BuyGoods2", [3001]);
           if (b.error) break;
@@ -195,7 +196,8 @@ async function session(p, acc, opt = {}) {
         { const a2 = (await call("ArenaInfo")).data; if (a2 && a2.rank) st.myRank = Number(a2.rank.rank) || st.myRank; }   // trận chốt nền ⇒ luôn đọc lại hạng
         if (res === "win") await say("pk_win"); else if (res === "lose") await say("pk_lose");
       }
-      if (used < daily) st.pvpLeft = (st.pvpLeft || 0) + (daily - used);
+      const atGoal = goal && st.myRank && st.myRank <= goal;
+      if (used < daily && !atGoal) st.pvpLeft = (st.pvpLeft || 0) + (daily - used);
       if (buys) log(`${p.key} Đấu trường: mua ${buys} lần lượt, hạng ${st.myRank} (mục tiêu ${goal})`);
     }
     // J448k: Đấu Trường Giới Hạn (cấm chọn) + Lôi Đài như người thật bot theo (người dùng 30/11).
@@ -333,10 +335,10 @@ async function limitedArena(call, p, acc, st, heroes, alive) {
   const goal = goal0;                                        // bot leo top: hạng người theo ở ngày D
   const myRank = () => Number(((info.rank && typeof info.rank === "object") ? info.rank.rank : info.rank)) || 1e9;
   let buys = 0;
-  while (alive() && (Number(info.fightCount) < target || (goal && myRank() > goal && buys <= 10))) {
+  while (alive() && (Number(info.fightCount) < target || (goal && myRank() > goal && (p.buy || Number(info.fightCount) < Number(info.freeFights)) && buys <= 10))) {
     const used = Number(info.fightCount) || 0;
     if (used >= Number(info.dailyFights)) {             // hết lượt ⇒ mua như người thật (nếu được)
-      if (!info.buyAvailable) break;
+      if (!info.buyAvailable || !p.buy) break;           // chỉ bot theo người NẠP mới mua lượt
       if (++buys > 10) break;                             // trần 10 lần mua/ngày
       const b = await call("LimitedArenaBuyFights", [info.day, info.revision]);
       if (b.error || !b.data) break;
@@ -356,7 +358,8 @@ async function limitedArena(call, p, acc, st, heroes, alive) {
     await sleep(rnd(3e3, 8e3));
     info = (await call("LimitedArenaInfo")).data || info;
   }
-  const left = Math.max(target - (Number(info.fightCount) || 0), goal && myRank() > goal && buys <= 10 ? 1 : 0);
+  const canMore = p.buy || Number(info.fightCount) < Number(info.freeFights);
+  const left = Math.max(target - (Number(info.fightCount) || 0), goal && myRank() > goal && canMore && buys <= 10 ? 1 : 0);
   if (left > 0) st.pvpLeft = (st.pvpLeft || 0) + left;
 }
 async function darkArena(call, p, acc, st, heroes, owners, alive) {
@@ -377,7 +380,8 @@ async function darkArena(call, p, acc, st, heroes, owners, alive) {
   let dBuys = 0;
   for (;;) {
     // Hết lượt mà chưa tới hạng Lôi Đài người theo ⇒ mua lượt (goods2 12001: +3 lượt, 100 KC, cần VIP; ≤5 lần/ngày).
-    if ((Number(info.fightCount) || 0) >= daily && dGoal && dRank() > dGoal && dBuys < 5 && alive()) {
+    if (dGoal && dRank() <= dGoal) break;               // tới đúng hạng Lôi Đài người theo ⇒ dừng
+    if ((Number(info.fightCount) || 0) >= daily && dGoal && dRank() > dGoal && p.buy && dBuys < 5 && alive()) {
       dBuys++;
       const b = await call("BuyGoods2", [12001]);
       if (b.error) break;
