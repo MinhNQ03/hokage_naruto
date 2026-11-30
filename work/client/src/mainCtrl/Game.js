@@ -321,11 +321,36 @@ Game._bgWorker = null;
 Game._bgTimer = 0;
 Game._bgActive = false;
 Game._bgErrLogged = false;
+// J456: [WEB] canh rAF — Linux (Wayland/X) thu nhỏ cửa sổ, đổi workspace, cửa sổ bị che: rAF ngừng mà
+// document.hidden vẫn false ⇒ không có sự kiện hide ⇒ trước đây trận/heartbeat đứng, WebMem báo "stall" rồi TẢI LẠI
+// (30/11 pid 157/195 Linux chrome bị văng ra màn đăng nhập). Nay Worker canh luôn: tab hiện mà quá 400 ms không có
+// khung mới ⇒ tự chạy mainLoop như tab ẩn; rAF chạy lại (số khung tăng ngoài nhịp của mình) ⇒ trả lại cho engine.
+Game._bgWatch = false;
+Game._bgFr = -1;
+Game._bgFrAt = 0;
+Game._bgStalled = false;
 Game._bgTick = function() {
-    if (!Game._bgActive || !document.hidden) return; // J367: tab hiện ⇒ rAF của engine lo, tránh chạy đôi vòng lặp
+    if (!document.hidden) {
+        if (!Game._bgWatch) return; // J367: tab hiện ⇒ rAF của engine lo, tránh chạy đôi vòng lặp
+        var fr = cc.director.getTotalFrames(), now = Date.now();
+        if (fr !== Game._bgFr || !Game._bgFrAt) { Game._bgFr = fr; Game._bgFrAt = now; Game._bgStalled = false; return; }
+        if (now - Game._bgFrAt < 400) return;
+        if (!Game._bgStalled) {
+            Game._bgStalled = true;
+            try { cc.director.setNextDeltaTimeZero(true); } catch (e0) {}
+            try {
+                if (!Game._rafStopAt || now - Game._rafStopAt > 600000) {
+                    Game._rafStopAt = now;
+                    if (typeof Netty !== "undefined" && Netty.shared().isConnected())
+                        Netty.shared().sendPackage("ClientDiag", {k: "rafstop", ver: (cc.sys && cc.sys.os) + " " + (cc.sys && cc.sys.browserType)});
+                }
+            } catch (e1) {}
+        }
+    } else if (!Game._bgActive) return;
     try {
         cc.director.mainLoop();
         if (cc.game) cc.game._loopErrStreak = 0;
+        Game._bgFr = cc.director.getTotalFrames(); // J456: khung do mình chạy không tính là rAF sống lại
     } catch (e) {
         // J403: cùng đường phục hồi + báo lỗi với vòng rAF của engine
         if (cc.game && cc.game._recoverLoop) cc.game._recoverLoop(e);
@@ -358,6 +383,7 @@ Game.onLoopError = function(e, streak) {
         var ss = window.sessionStorage, last = +(ss && ss.getItem("j403_reload") || 0);
         if (Date.now() - last < 120000) return;  // vừa tự tải lại mà vẫn hỏng ⇒ thôi, tránh vòng lặp
         if (ss) ss.setItem("j403_reload", String(Date.now()));
+        if (ss) ss.setItem("j456_resume", String(Date.now()));   // J456: tải lại xong tự đăng nhập + vào lại server cũ
     } catch (e2) {}
     try { NumUnit.prompts("Có lỗi hiển thị, đang tải lại trò chơi..."); } catch (e3) {}
     setTimeout(function() { window.location.reload(); }, 1500);   // chờ ClientDiag kịp gửi
@@ -514,6 +540,15 @@ Game.bgTickStart = function() {
     if (Game._bgActive) return;
     Game._bgActive = true;
     try { cc.director.setNextDeltaTimeZero(true); } catch (e0) {} // J367: nhịp nền đầu tiên không nhảy dt
+    Game._bgEnsure();
+};
+// J456: bật canh rAF (gọi khi vào game, web) — Worker dùng chung với nhịp nền J367.
+Game.bgWatchStart = function() {
+    if (cc.sys.isNative || Game._bgWatch) return;
+    Game._bgWatch = true;
+    Game._bgEnsure();
+};
+Game._bgEnsure = function() {
     if (!Game._bgWorker && !Game._bgTimer) {
         try {
             var blob = new Blob(["var t=setInterval(function(){postMessage(0)},50);onmessage=function(e){if(e.data==='stop'){clearInterval(t);}};"], {type: "application/javascript"});
@@ -524,7 +559,7 @@ Game.bgTickStart = function() {
                 // J367: Worker lỗi (CSP...) ⇒ lùi về setInterval luồng chính
                 try { Game._bgWorker.terminate(); } catch (e1) {}
                 Game._bgWorker = null;
-                if (Game._bgActive && !Game._bgTimer) Game._bgTimer = window.setInterval(Game._bgTick, 50);
+                if ((Game._bgActive || Game._bgWatch) && !Game._bgTimer) Game._bgTimer = window.setInterval(Game._bgTick, 50);
             };
         } catch (e2) {
             Game._bgWorker = null;
@@ -543,6 +578,16 @@ Game.heartbeat = function() {
         Netty.shared().sendPackage(SVRCMD.Time, []);
     }
 
+    // J456: [WEB] client tự đứng (rAF ngừng / máy ngủ) ⇒ không có nhịp nào gửi Time ⇒ mốc cũ ⇒ trước đây tự cắt
+    // socket còn sống. Lần gọi trước cách >20 s (bình thường 3 s) ⇒ do mình đứng, không phải mạng: làm mới mốc, hỏi lại.
+    var hbNow = Date.now(), hbGap = hbNow - (Game._hbCallAt || hbNow);
+    Game._hbCallAt = hbNow;
+    if (!cc.sys.isNative && hbGap > 20000 && Netty.shared().isConnected())
+    {
+        Game.lastHeartBeat = Cache.getServerTime();
+        Netty.shared().sendPackage(SVRCMD.Time, []);
+        return;
+    }
     if (Cache.getServerTime() - Game.lastHeartBeat > 120000 && Netty.shared().isConnected())
     {
         Netty.shared().disconnect();
@@ -664,7 +709,9 @@ Game.startHeartBeat = function() {
     cc.log("正在启动游戏心跳");
     Netty.shared().sendPackage(SVRCMD.Time, []);
     Game.lastHeartBeat = Cache.getServerTime();
+    Game._hbCallAt = 0;
     cc.director.getScheduler().scheduleCallbackForTarget(Game, Game.heartbeat, 3);
+    try { Game.bgWatchStart(); } catch (e) {} // J456: web — canh rAF đứng khi tab vẫn hiện
 };
 
 Game.stopHeartBeat = function() {

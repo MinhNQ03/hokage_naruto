@@ -31,6 +31,24 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         ok(b.r1 === 0, "quá ngưỡng lần 1 ⇒ CHƯA tải lại " + JSON.stringify(b));
         ok(b.r2 === 1, "quá ngưỡng lần 2 liên tiếp ⇒ tải lại");
 
+        // D — rAF ngừng mà tab vẫn hiện (Linux thu nhỏ/đổi workspace) 25 s: vòng game vẫn chạy nhờ ticker, không tải lại
+        await ev("(function(){window.__j456rl=0;window.__j456ro=WebMem.safeReload;WebMem.safeReload=function(){window.__j456rl++;return true};" +
+            "window.__j456raf=window.requestAnimFrame;window.requestAnimFrame=function(){return 0};" +
+            "window.__j456f0=cc.director.getTotalFrames();return 1})()");
+        await sleep(25000);
+        const d = JSON.parse(await ev("(function(){var f=cc.director.getTotalFrames()-window.__j456f0;var r={frames:f,rl:window.__j456rl,watch:Game._bgWatch,stalled:Game._bgStalled,conn:Netty.shared().isConnected()};" +
+            "window.requestAnimFrame=window.__j456raf;try{cc.game._runMainLoop()}catch(e){r.rerr=String(e)};return JSON.stringify(r)})()"));
+        ok(d.watch && d.frames > 100, "rAF ngừng 25 s: ticker vẫn chạy khung (" + d.frames + " khung) " + JSON.stringify(d));
+        ok(d.rl === 0, "không tải lại trang khi rAF ngừng");
+        ok(d.conn, "vẫn giữ kết nối");
+        await sleep(1500);
+        const d2 = JSON.parse(await ev("(function(){var a=cc.director.getTotalFrames();return JSON.stringify({a:a,st:Game._bgStalled})})()"));
+        ok(d2.st === false, "rAF chạy lại ⇒ trả vòng lặp cho engine");
+        // E — heartbeat sau khi client tự đứng (mốc cũ 200 s, lần gọi trước 60 s) ⇒ không tự cắt socket
+        const e = JSON.parse(await ev("(function(){Game.lastHeartBeat=Cache.getServerTime()-200000;Game._hbCallAt=Date.now()-60000;Game.heartbeat();" +
+            "var c1=Netty.shared().isConnected();WebMem.safeReload=window.__j456ro;return JSON.stringify({c1:c1,lag:Cache.getServerTime()-Game.lastHeartBeat})})()"));
+        ok(e.c1 && e.lag < 5000, "heartbeat sau lúc client đứng: làm mới mốc, KHÔNG cắt socket " + JSON.stringify(e));
+
         // C — tải lại thật
         const pid0 = await ev("Number(Cache.currentPlayerId||(window.gamePlayer&&gamePlayer.id)||0)");
         await ev("(function(){try{sessionStorage.removeItem('j403_reload')}catch(e){};return WebMem.safeReload('test')})()");

@@ -90,8 +90,18 @@ var WebMem = {
         var now = Date.now();
         // khung đứng
         var fr = cc.director.getTotalFrames();
-        if (fr !== this._lastFr || !this._frAt) { this._lastFr = fr; this._frAt = now; }
-        else if (now - this._frAt > this.STALL_MS) { this.diag("stall", { fr: fr }); this._frAt = now; this.safeReload("stall"); return; }
+        if (fr !== this._lastFr || !this._frAt) { this._lastFr = fr; this._frAt = now; this._stallN = 0; }
+        else if (now - this._frAt > this.STALL_MS) {
+            // J456: JS còn chạy (guard đang chạy được) mà số khung đứng ⇒ thử cứu vòng lặp; chỉ tải lại khi đứng liên tục
+            // ≥ 3 lần (≥ 60 s) dù đã cứu. Ticker canh rAF (Game.bgWatchStart) đã lo rAF ngừng khi tab vẫn hiện.
+            this._stallN = (this._stallN || 0) + 1;
+            this.diag("stall", { fr: fr, n: this._stallN, paused: !!(cc.game && cc.game._paused) });
+            try { if (cc.game && cc.game._paused) cc.game.resume(); } catch (e0) { /* */ }
+            try { if (typeof Game !== "undefined" && Game.bgWatchStart) Game.bgWatchStart(); } catch (e1) { /* */ }
+            this._frAt = now;
+            if (this._stallN >= 3) this.safeReload("stall");
+            return;
+        }
         // canvas trống
         var blank = false;
         try { blank = this.blankCanvas(); } catch (e) { blank = false; }   // canvas bị taint ⇒ bỏ qua
