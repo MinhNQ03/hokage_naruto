@@ -87,9 +87,24 @@ for dump in sorted(glob.glob(os.path.join(bdir, "ninja-*.dump"))):
 def arena_ranks(dump):
     out = subprocess.Popen(["pg_restore", "-a", "-t", "server_state", "-f", "-", dump],
                            stdout=subprocess.PIPE, text=True, errors="replace")
-    ranks = {}
+    ranks, guilds = {}, {}
     for line in out.stdout:
         p = line.rstrip("\n").split("\t")
+        # J448m: bang của người theo ngày D — vai trò (1 chủ bang…), ninja đang cho thuê, tên/mã bang
+        if len(p) >= 3 and p[1] == "guild":
+            try:
+                gs = json.loads(unescape(p[2])).get("guilds", {})
+            except Exception:
+                gs = {}
+            for gid, g in gs.items():
+                mem = g.get("members") or {}
+                for i in ids:
+                    if str(i) in mem:
+                        hires = [int(h.get("hero_id")) for h in (g.get("hires") or {}).values() if int(h.get("player_id") or 0) == i]
+                        guilds[i] = {"gid": int(gid), "role": int(mem[str(i)] if not isinstance(mem[str(i)], dict) else mem[str(i)].get("role") or 3),
+                                     "lead": int(next((k for k, v in mem.items() if (v if not isinstance(v, dict) else v.get("role")) == 1), 0)),
+                                     "hires": hires, "size": len(mem)}
+            continue
         if len(p) >= 3 and p[1] == "arena":
             try:
                 cards = json.loads(unescape(p[2])).get("cards", {})
@@ -100,14 +115,14 @@ def arena_ranks(dump):
                 if c and c.get("rank"):
                     ranks[i] = int(c["rank"])
     out.wait(timeout=600)
-    return ranks
+    return ranks, guilds
 
 def rank_file(i):
     return os.path.join(state, "snap", str(i), "arena_rank.json")
 
-def load_ranks(i):
+def load_ranks(i, name="arena_rank.json"):
     try:
-        return json.load(open(rank_file(i)))
+        return json.load(open(os.path.join(state, "snap", str(i), name)))
     except Exception:
         return {}
 
@@ -116,14 +131,18 @@ for dump in sorted(glob.glob(os.path.join(bdir, "ninja-*.dump"))):
     if not m:
         continue
     day = "%s-%s-%s" % m.groups()
-    todo = [i for i in ids if os.path.isdir(os.path.join(state, "snap", str(i))) and day not in load_ranks(i)]
+    todo = [i for i in ids if os.path.isdir(os.path.join(state, "snap", str(i))) and (day not in load_ranks(i) or day not in load_ranks(i, "guild.json"))]
     if not todo:
         continue
-    ranks = arena_ranks(dump)
+    ranks, guilds = arena_ranks(dump)
     for i in todo:
         r = load_ranks(i)
         r[day] = ranks.get(i, 0)
         with open(rank_file(i), "w") as f:
             json.dump(r, f, sort_keys=True)
-    print(day, "hạng đấu trường", {i: ranks.get(i, 0) for i in todo}, flush=True)
+        g = load_ranks(i, "guild.json")
+        g[day] = guilds.get(i)          # None = ngày đó chưa vào bang
+        with open(os.path.join(state, "snap", str(i), "guild.json"), "w") as f:
+            json.dump(g, f, sort_keys=True)
+    print(day, "hạng đấu trường", {i: ranks.get(i, 0) for i in todo}, "bang", {i: (guilds.get(i) or {}).get("role") for i in todo}, flush=True)
 print("xong, ghi", made, "file")

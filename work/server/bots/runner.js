@@ -201,6 +201,9 @@ async function session(p, acc, opt = {}) {
       if (used < daily && !atGoal) st.pvpLeft = (st.pvpLeft || 0) + (daily - used);
       if (buys) log(`${p.key} Đấu trường: mua ${buys} lần lượt, hạng ${st.myRank} (mục tiêu ${goal})`);
     }
+    // J448m: chạy TRƯỚC Giới Hạn/Lôi Đài/Liên server (ít lệnh, không để trần 120 lệnh/phiên ăn mất).
+    // J448m (người dùng 30/11): bang hội như người theo ngày D — vào bang/lập bang, cho thuê lính, Boss Guild, lễ bái, quyên góp.
+    if (alive()) { try { await guildDay(call, p, acc, st, heroes, alive, login.data.player_id); } catch (e) { log(p.key, "bang lỗi:", e.message); } }
     // J448k: Đấu Trường Giới Hạn (cấm chọn) + Lôi Đài như người thật bot theo (người dùng 30/11).
     if (alive()) { try { await limitedArena(call, p, acc, st, heroes, alive); } catch (e) { log(p.key, "giới hạn lỗi:", e.message); } }
     if (alive()) { try { await darkArena(call, p, acc, st, heroes, owners, alive); } catch (e) { log(p.key, "lôi đài lỗi:", e.message); } }
@@ -211,7 +214,7 @@ async function session(p, acc, opt = {}) {
     c.close();
   }
   log(`phiên ${p.key} xong: ${Math.round((Date.now() - t0) / 60e3)}p, ${st.cmds} lệnh, ${st.err} lỗi, ${st.pk} PK` +
-    `, giới hạn ${st.la || 0}, lôi đài ${st.dark || 0}, liên server ${st.cross || 0}${st.pvpLeft ? " (còn " + st.pvpLeft + " trận, quay lại sau)" : ""}, ${st.chat} chat, nạp $${st.usd}` +
+    `, giới hạn ${st.la || 0}, lôi đài ${st.dark || 0}, liên server ${st.cross || 0}${st.guild ? ", " + st.guild + " boss " + (st.gboss || 0) + " lính " + (st.hires || 0) : ""}${st.pvpLeft ? " (còn " + st.pvpLeft + " trận, quay lại sau)" : ""}, ${st.chat} chat, nạp $${st.usd}` +
     (st.err ? " | lỗi theo lệnh " + JSON.stringify(st.errs) : ""));
   return st;
 }
@@ -235,7 +238,7 @@ function snapMisc(dir, f) {
   if (!snapCache.has(k)) {
     let m = {};
     try { m = (JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")).row.data || {}).misc || {}; } catch (_) {}
-    snapCache.set(k, { limitedArena: m.limitedArena || {}, darkArena: m.darkArena || {} });
+    snapCache.set(k, { limitedArena: m.limitedArena || {}, darkArena: m.darkArena || {}, guild: m.guild || null, guildBoss: m.guildBoss || null });
   }
   return snapCache.get(k);
 }
@@ -362,6 +365,139 @@ function ownerHit(p) {
   x.ownerN = (x.ownerN || 0) + 1; saveAccounts(a);
 }
 // Leo hạng như người thật: đối thủ hạng CAO NHẤT (số nhỏ nhất) có lực ≤ mình ×1.1; không có ⇒ người yếu nhất.
+// ---------------- J448m: BANG HỘI — người dùng 30/11 "bot có vào guild, cho thuê lính, đánh boss guild không?".
+// Nguồn = người theo ngày D: <snap>/<id>/guild.json (snap_extract: gid/role/lead/hires từ server_state 'guild' của
+// bản sao lưu) + misc.guild/misc.guildBoss của bản chụp. Ánh xạ: người theo là CHỦ BANG ⇒ bot lập bang (lưu
+// acc.guildId); thành viên ⇒ xin vào bang của bot theo chủ bang đó (không có ⇒ bang đông nhất S3); chủ bang bot
+// duyệt đơn + đặt chức vụ cho bot khác như ở S2. Mỗi ngày: phái đúng các ninja người theo đang cho thuê, lễ bái/
+// quyên góp theo số lần họ làm, Boss Guild đúng số trận họ đánh (5 ninja mạnh nhất chưa đánh + thuê lính như họ).
+async function followGuild(p, acc, day) {
+  const want = await followWant(p, acc, day);
+  if (!want) return null;
+  let m = {};
+  try { m = JSON.parse(fs.readFileSync(path.join(STATE_DIR, "snap", String(p.follow), "guild.json"), "utf8")); } catch (_) {}
+  const k = Object.keys(m).filter((d) => d <= want).sort().pop();
+  return k ? m[k] : null;
+}
+async function followGuildMisc(p, acc) {
+  const date = await followDayDate(p, acc), want = await followWant(p, acc);
+  if (!date) return { date: null, guild: null, gb: null };
+  const { dir, files } = followSnaps(p);
+  const f = files.filter((x) => x.slice(0, 10) <= want).pop();
+  const sm = f ? snapMisc(dir, f) : {};
+  const gb = sm.guildBoss && sm.guildBoss.day === date ? sm.guildBoss : null;
+  return { date, guild: sm.guild, gb };
+}
+const powOf = (h) => Number(h.fight_value || h.power) || ((Number(h.lv) || 0) * 1000 + (Number(h.quality) || 0) * 100 + (Number(h.star) || 0));
+async function guildDay(call, p, acc, st, heroes, alive, myId) {
+  if (!p.follow) return;
+  const fg = await followGuild(p, acc);
+  if (!fg) return;                                   // người theo ngày D chưa vào bang ⇒ bot cũng chưa
+  const accs = loadAccounts();
+  if (Number(acc.charId) !== Number(myId)) { acc.charId = Number(myId); accs[p.key] = Object.assign(accs[p.key] || {}, { charId: acc.charId }); saveAccounts(accs); }
+  let info = await call("PlayerGroupInfo");
+  let pg = info.data && info.data.playerGroup;
+  const lead = Number(fg.lead) === Number(p.follow);
+  if (!pg) {
+    if (lead) {
+      for (let i = 0; i < 3 && !pg; i++) {
+        const r = await call("CreateGroup", [(p.guildName || p.name) + (i ? Math.floor(rnd(1, 99)) : ""), 1]);
+        if (r.error) { if (!/trùng|tồn tại|taken/i.test(JSON.stringify(r.error))) { log(p.key, "lập bang lỗi:", JSON.stringify(r.error).slice(0, 100)); return; } continue; }
+        info = await call("PlayerGroupInfo"); pg = info.data && info.data.playerGroup;
+      }
+      if (pg) log(p.key, "lập bang #" + pg.group_id + " (người theo là chủ bang)");
+    } else {
+      const lp = Object.values(PROFILES).find((q) => Number(q.follow) === Number(fg.lead));
+      let gid = lp && accs[lp.key] && Number(accs[lp.key].guildId);
+      if (!gid && !lp) {
+        const list = await call("BestMatchGroups");
+        const gs = ((list.data && list.data.groups) || []).filter((g) => (g.size || 0) < (g.capacity || 30)).sort((a, b) => (b.size || 0) - (a.size || 0));
+        gid = gs[0] && Number(gs[0].id);
+      }
+      if (!gid) return;                              // chủ bang (bot) chưa lập ⇒ phiên sau
+      if (acc.guildApplied !== gid) {
+        const r = await call("ApplyGroup", [gid]);
+        if (!r.error) { acc.guildApplied = gid; const a = loadAccounts(); a[p.key] = Object.assign(a[p.key] || {}, { guildApplied: gid }); saveAccounts(a); log(p.key, "xin vào bang #" + gid); }
+      }
+      info = await call("PlayerGroupInfo"); pg = info.data && info.data.playerGroup;
+      if (!pg) return;
+    }
+  }
+  if (!pg) return;
+  if (Number(acc.guildId) !== Number(pg.group_id)) { acc.guildId = Number(pg.group_id); const a = loadAccounts(); a[p.key] = Object.assign(a[p.key] || {}, { guildId: acc.guildId }); saveAccounts(a); }
+  st.guild = "bang #" + pg.group_id;
+  // chủ bang: duyệt mọi đơn (người thật ở S2 cũng nhận cả acc chủ), đặt chức cho bot theo đúng chức người theo
+  if (Number(pg.role) === 1) {
+    const logs = await call("GroupApplyLogList", [pg.group_id]);
+    for (const a of (logs.data && logs.data.logs) || []) { if (!alive()) break; await call("AduitGroupApplyLog", [Number(a.player_id), 1]); await sleep(rnd(800, 2000)); }
+    for (const q of Object.values(PROFILES)) {
+      const qa = accs[q.key], qg = q.follow && q !== p ? await followGuild(q, qa || {}) : null;
+      if (!qa || !qa.charId || !qg || !(qg.role >= 2 && qg.role <= 4) || Number(qa.guildId) !== Number(pg.group_id) || qa.roleSet === qg.role) continue;
+      const r = await call("SetGroupRole", [Number(qa.charId), Number(qg.role)]);
+      if (!r.error) { const a = loadAccounts(); a[q.key] = Object.assign(a[q.key] || {}, { roleSet: qg.role }); saveAccounts(a); }
+    }
+  }
+  const { date, guild: mg, gb } = await followGuildMisc(p, acc);
+  const dk = date || "";
+  const gs = acc.guildDay === dk ? (acc.guildSt || {}) : {};
+  const keep = () => { const a = loadAccounts(); a[p.key] = Object.assign(a[p.key] || {}, { guildDay: dk, guildSt: gs }); saveAccounts(a); acc.guildDay = dk; acc.guildSt = gs; };
+  // cho thuê lính: đúng các ninja người theo đang phái (bot có cùng ninja do BotGrow chép)
+  if (!gs.hire && (fg.hires || []).length) {
+    const mine = await call("GetPlayerHires");
+    const have = new Set(((mine.data && mine.data.hires) || []).map((h) => Number(h.hero_id)));
+    for (const hid of fg.hires) { if (alive() && !have.has(Number(hid)) && Object.values(heroes).some((h) => Number(h.hero_id) === Number(hid))) { const r = await call("SetHire", [Number(hid)]); if (!r.error) st.hires = (st.hires || 0) + 1; await sleep(rnd(800, 2000)); } }
+    gs.hire = 1; keep();
+  }
+  // lễ bái (miễn phí) + quyên góp vàng theo số lần người theo làm ngày D
+  const wantWorship = Number(mg && mg.worship) || 0;
+  if ((gs.worship || 0) < wantWorship) {
+    const mem = await call("GroupMembers", [pg.group_id]);
+    const myLv = st.teamLv || 1;
+    const t = ((mem.data && (mem.data.members || mem.data.list)) || []).filter((m) => Number(m.player_id) !== Number(myId) && (Number(m.team_lv) || 0) >= myLv + 3).sort((a, b) => (b.team_lv || 0) - (a.team_lv || 0))[0];
+    if (t) { const r = await call("Worship", [Number(t.player_id), 1]); if (!r.error) gs.worship = (gs.worship || 0) + 1; }
+    gs.worship = Math.max(gs.worship || 0, wantWorship); keep();
+  }
+  const usedGold = Number(mg && mg.used && mg.used.gold) || 0, usedKC = Number(mg && mg.used && mg.used.diamond) || 0;
+  for (const [kind, n] of [["gold", usedGold], ["diamond", usedKC]]) {
+    while (alive() && (gs["d_" + kind] || 0) < n) { const r = await call("GuildDonate", [kind]); gs["d_" + kind] = (gs["d_" + kind] || 0) + 1; if (r.error) { gs["d_" + kind] = n; break; } await sleep(rnd(600, 1500)); }
+  }
+  // bang bot mới lập ở cấp 1 (bang người theo đã lên cấp mở Boss Guild) ⇒ chủ bang góp KC tới hết lượt ngày cho bang lên cấp
+  const gv = info.data && info.data.group;
+  if (lead && gv && Number(gv.level) < 2 && !gs.lvUp) {
+    for (let i = 0; i < 5 && alive(); i++) {
+      const r = await call("GuildDonate", ["diamond"]);
+      if (r.error) { if (/lượt|hết/i.test(JSON.stringify(r.error))) gs.lvUp = 1; break; }   // thiếu KC ⇒ thử lại phiên sau
+      if (r.data && Number(r.data.level) >= 2) { gs.lvUp = 1; break; }
+    }
+  }
+  keep();
+  // Boss Guild: đúng số trận người theo đánh ngày D; 5 ninja mạnh nhất chưa đánh hôm nay; thuê lính nếu họ thuê
+  const wantFights = Number(gb && gb.fights) || 0, wantHires = (gb && gb.usedHires || []).length;
+  if (!wantFights) return;
+  const bi = await call("GuildBossInfo");
+  if (bi.error || !bi.data) { log(p.key, "Boss Guild chưa mở:", JSON.stringify(bi.error || "").slice(0, 80)); return; }
+  const d = bi.data;                                 // guild_boss.info(): fights_left, join_hero_ids "a,b", used_hires []
+  let fights = Math.max(0, (Number(d.rules && d.rules.daily_fights) || 3) - (Number(d.fights_left) || 0));
+  const used = new Set(String(d.join_hero_ids || "").split(",").map(Number).filter((x) => x > 0));
+  const usedH = new Set((d.used_hires || []).map(String));
+  let hireRows = null;
+  while (alive() && fights < wantFights) {
+    const free = Object.values(heroes).filter((h) => !used.has(Number(h.hero_id))).sort((a, b) => powOf(b) - powOf(a));
+    if (!free.length) break;
+    let hk = "";
+    if (usedH.size < wantHires) {
+      if (!hireRows) { const hr = await call("GetGroupHires"); hireRows = (hr.data && hr.data.hires) || []; }
+      const h = hireRows.find((x) => !usedH.has(x.player_id + "_" + x.hero_id));
+      if (h) hk = h.player_id + "_" + h.hero_id;
+    }
+    const team = free.slice(0, hk ? 4 : 5).map((h) => Number(h.hero_id));
+    const r = await call("GuildBossFight", [team.join(","), hk]);
+    if (r.error) { log(p.key, "Boss Guild lỗi:", JSON.stringify(r.error).slice(0, 100)); break; }
+    team.forEach((id) => used.add(id)); if (hk) usedH.add(hk);
+    fights++; st.gboss = (st.gboss || 0) + 1;
+    await sleep(rnd(3000, 8000));
+  }
+}
 function climbPick(foes, myPow) {
   const list = (foes || []).map((f) => ({ ...f, rank: Number(f.rank) || 1e9 })).sort((a, b) => a.rank - b.rank);
   if (!list.length) return null;
