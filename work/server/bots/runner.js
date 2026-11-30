@@ -192,7 +192,7 @@ async function session(p, acc, opt = {}) {
         if (res === "skip") { if (++skips <= 3) continue; break; }   // vừa trả KC xoá chờ ⇒ đánh tiếp (≤3 lần/phiên)
         if (!res) break;
         used++;
-        if (res === "win") { const a2 = (await call("ArenaInfo")).data; if (a2 && a2.rank) st.myRank = Number(a2.rank.rank) || st.myRank; }
+        { const a2 = (await call("ArenaInfo")).data; if (a2 && a2.rank) st.myRank = Number(a2.rank.rank) || st.myRank; }   // trận chốt nền ⇒ luôn đọc lại hạng
         if (res === "win") await say("pk_win"); else if (res === "lose") await say("pk_lose");
       }
       if (used < daily) st.pvpLeft = (st.pvpLeft || 0) + (daily - used);
