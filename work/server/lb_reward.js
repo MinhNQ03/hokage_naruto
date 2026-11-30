@@ -171,16 +171,23 @@ async function settleServer(serverId, t) {
     const c = cycleDays(), idx = periodIdx(t, c);
     const old = await readRow(serverId, true);
     if (old && Number(old.idx) >= idx && Number(old.cycle) === c) return null;
-    if (!old) { await writeRow(serverId, { idx, cycle: c, nap: 0, pow: 0, napTop: [] }); return null; }   // kỳ đầu: chỉ lập mốc
+    if (!old) { await writeRow(serverId, { idx, cycle: c, nap: 0, pow: 0, napTop: [], born: t }); return null; }   // kỳ đầu: chỉ lập mốc (J449: ghi giờ mở server)
     // J290: hạng BXH Nạp TRONG KỲ 1..10 (nạp trong kỳ) + top 1 Lực chiến như cũ.
     await RANKR.load().catch(() => null);          // nạp bảng quà admin sửa (lỗi DB ⇒ dùng mặc định, không chặn chốt)
     // Xếp hạng của KỲ VỪA HẾT (settle chạy ở đầu kỳ mới) — lấy giây cuối kỳ trước làm mốc.
     const endedAt = PERIOD.periodStart(t, c) - 1;
+    // J449: kỳ ĐẦU của server mới chỉ là phần đuôi kỳ (S3 mở 03:15 29/11, kỳ hết 17:00 cùng ngày = 14 giờ)
+    // ⇒ chưa đủ nửa chu kỳ thì KHÔNG phát, chỉ lập mốc kỳ mới. Sổ cũ không có `born` (S1/S2) ⇒ như cũ.
+    const born = Number(old.born) || 0;
+    if (born && endedAt - born < (c * DAY) / 2) {
+      await writeRow(serverId, { idx, cycle: c, nap: 0, pow: 0, napTop: [], powTop: [], born });
+      return null;
+    }
     const napTopRaw = await LB.topRanked(serverId, "recharge", TOP_NAP_N, endedAt);
     const napTop = napTopRaw.map((x) => ({ id: Number(x.id), rank: Number(x.rank) }));
     const nap = napTop.length ? napTop[0].id : 0;
     // J360: Lực chiến không có giá trị theo kỳ ⇒ dùng ảnh chụp hiện tại lúc chốt, lấy top 10 (hạng 1 = pow).
-    const powTopRaw = await LB.topRanked(serverId, "power", TOP_NAP_N);
+    const powTopRaw = await LB.topRanked(serverId, "power", TOP_NAP_N, endedAt);   // J449: chỉ NV có trước mốc
     const powTop = powTopRaw.map((x) => ({ id: Number(x.id), rank: Number(x.rank) }));
     const pow = powTop.length ? powTop[0].id : 0;
     const row = { idx, cycle: c, nap, pow, napTop, powTop };

@@ -117,6 +117,13 @@ const SQL_POWER = `
     FROM characters c
    WHERE c.server_id = $1
    ORDER BY value DESC, c.id ASC`;
+// J449: chốt quà kỳ — chỉ tính nhân vật ĐÃ CÓ trước giây cuối kỳ (prod 30/11: NV S3 id 195 tạo lúc
+// 17:02:28, 2 phút SAU khi kỳ hết, chính lần đăng nhập đầu kích chốt ⇒ ăn quà TOP 3 Lực chiến kỳ chưa chơi).
+const SQL_POWER_AT = `
+  SELECT c.id, COALESCE(c.power_top5, 0)::bigint AS value
+    FROM characters c
+   WHERE c.server_id = $1 AND c.created_at <= to_timestamp($2)
+   ORDER BY value DESC, c.id ASC`;
 const SQL_INFO = `
   SELECT c.id, c.name, c.level, c.data->'attr'->>'icon' AS icon
     FROM characters c
@@ -175,8 +182,10 @@ async function topRanked(serverId, tab, n, atSec) {
   // `atSec` = mốc thời gian để chọn KỲ (chốt quà: giây cuối của kỳ VỪA HẾT, không phải kỳ mới đang rỗng).
   const at = atSec === undefined ? Math.floor(Date.now() / 1000) : Number(atSec);
   const start = PERIOD.periodStart(at, PERIOD.cycleDays());
-  const params = tab === "power" ? [serverId] : [serverId, start];
-  const all = (await q(pool, tab === "power" ? SQL_POWER : SQL_RECHARGE, params)).rows;
+  // J449: power + atSec (chốt kỳ) ⇒ bỏ nhân vật tạo sau mốc; power không atSec (màn BXH) như cũ.
+  const powAt = tab === "power" && atSec !== undefined;
+  const params = tab === "power" ? (powAt ? [serverId, at] : [serverId]) : [serverId, start];
+  const all = (await q(pool, tab === "power" ? (powAt ? SQL_POWER_AT : SQL_POWER) : SQL_RECHARGE, params)).rows;
   const out = [];
   const want = Math.max(1, Math.floor(Number(n) || 10));
   for (const r of all) {

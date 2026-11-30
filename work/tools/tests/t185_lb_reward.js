@@ -72,7 +72,25 @@ async function relogin(p) {
 
   await tick(now);
   check(!(await dbMisc(A.characterId)).m && !(await dbMisc(B.characterId)).m, "kỳ đầu: chỉ lập mốc, chưa ai có quà");
+  // J449 (prod 30/11 S3): (1) server mới mở < nửa kỳ ⇒ kỳ đầu không phát; (2) NV tạo SAU mốc kỳ không vào top.
+  const PERIOD = require("../../server/lb_period");
+  const endP = PERIOD.periodStart(now + WK + 3600, 7) - 1;
+  const sidA = Number((await pg("SELECT server_id FROM characters WHERE id=$1", [A.characterId]))[0].server_id);
+  const row0 = (await pg("SELECT data FROM server_state WHERE server_id=$1 AND name='lb_reward'", [sidA]))[0].data;
+  check(Number(row0.born) > 0, "J449 sổ kỳ đầu có giờ mở server (born) " + JSON.stringify(row0));
+  await pg("UPDATE server_state SET data = jsonb_set(data, '{born}', to_jsonb($2::bigint)) WHERE server_id=$1 AND name='lb_reward'", [sidA, endP - 14 * 3600]);
   await tick(now + WK + 3600);
+  const lbMails = async () => Number((await pg("SELECT count(*)::int AS n FROM mail m JOIN characters c ON c.id=m.character_id WHERE c.server_id=$1 AND m.source='lb_reward'", [sidA]))[0].n);
+  check((await lbMails()) === 0 && !(await dbMisc(B.characterId)).m, "J449 server mở 14 giờ trước mốc ⇒ kỳ đầu KHÔNG phát quà");
+  // D vào khi sổ đã sang kỳ mới (đăng nhập không chốt lại), giả giờ tạo = 2 phút sau mốc như NV 195 prod.
+  const Dn = await H.playAs(1, "l185d" + STAMP);
+  await pg("UPDATE characters SET power_top5 = 99000000, created_at = to_timestamp($2) WHERE id=$1", [Dn.characterId, endP + 120]);
+  // trả sổ về kỳ P (không born = sổ cũ như S1/S2) để chốt thường bên dưới
+  await pg("UPDATE server_state SET data = $2::jsonb WHERE server_id=$1 AND name='lb_reward'", [sidA, JSON.stringify(Object.assign({}, row0, { born: undefined }))]);
+  await tick(now + WK + 3600);
+  const dMails = await pg("SELECT params->>'kind' AS kind FROM mail WHERE character_id=$1 AND source='lb_reward'", [Dn.characterId]);
+  check(dMails.length === 0 && !(await dbMisc(Dn.characterId)).m, "J449 NV tạo 2 phút SAU mốc kỳ (lực chiến cao nhất) ⇒ không thư quà BXH " + JSON.stringify(dMails));
+  await pg("UPDATE characters SET power_top5 = 0 WHERE id=$1", [Dn.characterId]);   // không ảnh hưởng kỳ sau
   const mA = (await dbMisc(A.characterId)).m || {}, mB = (await dbMisc(B.characterId)).m || {}, mC = (await dbMisc(C.characterId)).m || {};
   check(mA.nap === true && !mA.pow && Number(mA.napRank) === 1, "chốt kỳ 1: A hạng 1 nạp (khung 901 + avatar) " + JSON.stringify(mA));
   check(mB.pow === true && !mB.nap, "chốt kỳ 1: B (top lực chiến) có quà lực chiến " + JSON.stringify(mB));
