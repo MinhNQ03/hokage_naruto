@@ -34,6 +34,7 @@ const S = require("./state");
 const SNAP = require("./hero_snapshot");
 // J290: kỳ của BXH (chu kỳ tunable lb_reward.cycle, cắt 00:00 VN) — dùng CHUNG với lb_reward khi chốt quà.
 const PERIOD = require("./lb_period");
+const TUNE = require("./tunables");
 const RECHARGE = require("./recharge_gifts");
 
 const TOP_N = 50;
@@ -45,7 +46,7 @@ const TABS = ["recharge", "power"];
 // Chữ giải thích in ở thanh đáy màn hình — client hiển thị nguyên văn (server-driven, KHÔNG cần sửa client).
 // J290: tab Nạp đổi từ "tổng cả đời" sang "nạp trong kỳ" (chốt quà mỗi kỳ ⇒ đua top mới có nghĩa).
 function explainOf(tab) {
-  if (tab === "power") return "5 ninja mạnh nhất";
+  if (tab === "power") return "5 ninja mạnh nhất · chỉ top " + arenaTop() + " Đấu trường";
   return "USD đã nạp trong kỳ (chốt mỗi " + PERIOD.label()+ ")";
 }
 
@@ -112,11 +113,22 @@ const SQL_RECHARGE = `
 // (mọi tài khoản S3 do chủ tạo; luật cũ giấu 5 bot chỉ vì có tài khoản apk01test).
 
 // Bảng lực chiến: chỉ đọc cột đệm (đã tính lúc LƯU nhân vật).
-const SQL_POWER = `
+// J449 (người dùng 30/11): chỉ được GHI DANH khi đang ở top `lb_reward.pow_arena_top` (50) BXH Đấu trường
+// cùng server — nguồn hạng: kho server_state 'arena' (arena_ladder.js, byRank {hạng: pid}; NPC không lưu).
+// `at` (giây) có ⇒ đường CHỐT QUÀ: bỏ nhân vật tạo SAU mốc (prod 30/11: NV S3 id 195 tạo 2 phút sau khi
+// kỳ hết, chính lần đăng nhập đầu kích chốt ⇒ ăn TOP 3 Lực chiến của kỳ chưa chơi).
+function arenaTop() { return Math.max(1, Math.floor(Number(TUNE.get("lb_reward.pow_arena_top")) || 50)); }
+function powerSql(withAt) {
+  return `
   SELECT c.id, COALESCE(c.power_top5, 0)::bigint AS value
     FROM characters c
-   WHERE c.server_id = $1
+    JOIN (SELECT DISTINCT b.value::bigint AS id
+            FROM server_state s, jsonb_each_text(COALESCE(s.data->'byRank', '{}'::jsonb)) b
+           WHERE s.server_id = $1 AND s.name = 'arena' AND b.key ~ '^[0-9]+$' AND b.key::int <= ${arenaTop()}) a
+      ON a.id = c.id
+   WHERE c.server_id = $1${withAt ? " AND c.created_at <= to_timestamp($2)" : ""}
    ORDER BY value DESC, c.id ASC`;
+}
 const SQL_INFO = `
   SELECT c.id, c.name, c.level, c.data->'attr'->>'icon' AS icon
     FROM characters c
@@ -138,7 +150,7 @@ const refreshing = new Map();
 function cacheKey(serverId, tab) { return serverId + ":" + tab; }
 
 async function buildBoard(serverId, tab) {
-  const sql = tab === "power" ? SQL_POWER : SQL_RECHARGE;
+  const sql = tab === "power" ? powerSql(false) : SQL_RECHARGE;
   const start = PERIOD.periodStart(Math.floor(Date.now() / 1000), PERIOD.cycleDays());
   const params = tab === "power" ? [serverId] : [serverId, start];
   const all = (await q(pool, sql, params)).rows;
@@ -175,8 +187,10 @@ async function topRanked(serverId, tab, n, atSec) {
   // `atSec` = mốc thời gian để chọn KỲ (chốt quà: giây cuối của kỳ VỪA HẾT, không phải kỳ mới đang rỗng).
   const at = atSec === undefined ? Math.floor(Date.now() / 1000) : Number(atSec);
   const start = PERIOD.periodStart(at, PERIOD.cycleDays());
-  const params = tab === "power" ? [serverId] : [serverId, start];
-  const all = (await q(pool, tab === "power" ? SQL_POWER : SQL_RECHARGE, params)).rows;
+  // J449: power + atSec (chốt kỳ) ⇒ bỏ nhân vật tạo sau mốc; power không atSec (màn BXH) như cũ.
+  const powAt = tab === "power" && atSec !== undefined;
+  const params = tab === "power" ? (powAt ? [serverId, at] : [serverId]) : [serverId, start];
+  const all = (await q(pool, tab === "power" ? powerSql(powAt) : SQL_RECHARGE, params)).rows;
   const out = [];
   const want = Math.max(1, Math.floor(Number(n) || 10));
   for (const r of all) {
@@ -331,12 +345,20 @@ async function refresh(client, characterId, st, heroSet) {
 // Hạng của một giá trị: số người CÙNG SERVER có giá trị lớn hơn + 1 (chỉ dùng khi người chơi vừa
 // nạp/ vừa lên lực mà bảng đệm 60 s chưa kịp có họ — 1 câu SQL, đúng giới hạn "≤ 1 truy vấn/lần").
 async function rankOf(serverId, tab, value) {
-  const sql = tab === "power" ? SQL_POWER : SQL_RECHARGE;
+  const sql = tab === "power" ? powerSql(false) : SQL_RECHARGE;
   const start = PERIOD.periodStart(Math.floor(Date.now() / 1000), PERIOD.cycleDays());
   const params = tab === "power" ? [serverId, value] : [serverId, start, value];
   const { rows } = await q(pool,
     `SELECT count(*)::int AS n FROM (${sql}) t WHERE t.value > $${tab === "power" ? 2 : 3}`, params);
   return (Number(rows[0] && rows[0].n) || 0) + 1;
+}
+
+// J449: hạng Đấu trường trong RAM (kho đã nạp lúc Login) — chưa nạp ⇒ coi như chưa vào top.
+function inArenaTop(serverId, id) {
+  try {
+    const r = require("./arena_ladder").rankOf(id, serverId);
+    return r >= 1 && r <= arenaTop();
+  } catch (e) { return false; }
 }
 
 // Trả: { tab, server_id, explain, rows:[{rank,id,name,lv,icon,value}], me:{rank,value}|null }
@@ -348,7 +370,9 @@ async function view(st, tabName) {
   const id = num(st && st.player && st.player.id);
   const live = valueOf(st, tab);
   let me = null;
-  if (live > 0) {
+  // J449: Lực chiến — ngoài top 50 Đấu trường thì chưa ghi danh ⇒ client hiện "Bạn chưa có thứ hạng".
+  const listed = tab !== "power" || board.ranks.has(id) || inArenaTop(serverId, id);
+  if (live > 0 && listed) {
     if (board.ranks.has(id) && board.values.get(id) === live) me = { id: id, rank: board.ranks.get(id), value: live };
     else me = { id: id, rank: await rankOf(serverId, tab, live), value: live };
   }

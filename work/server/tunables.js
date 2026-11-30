@@ -739,6 +739,11 @@ const DEFS = {
     src: "work/server/lb_reward.js (T185, yêu cầu chủ game 14/11)",
     warn: "Chữ trong toast khung khoá của client đọc chu kỳ từ attr.lb_cycle (cập nhật ở lần tick sau).",
   },
+  "lb_reward.pow_arena_top": {
+    def: 50, min: 1, max: 10000, unit: "hạng",
+    desc: "BXH Lực chiến chỉ ghi danh (hiện + nhận quà hạng) nhân vật đang ở top N BXH Đấu trường cùng server.",
+    src: "work/server/leaderboard.js powerSql (J449, người dùng 30/11)",
+  },
   "guild_boss.hp_base": {
     def: 6800000, min: 1, max: 1000000000000000, unit: "máu",
     desc: "Boss Guild: máu bậc 1. J202 đo trên ĐỘI HÌNH NGƯỜI CHƠI THẬT (14/11, 10 người thật lấy từ realcopy, ẩn danh; engine thật, 3 seed/ô, work/tools/sim/real_gboss.js — bảng ở docs/game_spec/boss_guild.md §1): guild thường (5 người giữa + 1 top) hạ bậc 1 trong 1,5 ngày, bậc 2 trong 2,3 ngày; guild top (5 top + 5 giữa) hạ bậc 3-4 trong 1,8-3,1 ngày; bậc 6+ (Lục Đạo/Thức Tỉnh) mỗi bậc ≥ 8 ngày. Trận mạnh nhất 616k < 25% máu bậc 1. Máu bậc k = hp_base × hp_mul^(k-1). J384: đo lại trên người chơi 23/11 (mạnh 2–5× bản 14/11) ⇒ máu bậc 1 = 6,8tr (guild nhỏ vẫn hạ được), hp_mul 1,76 (xem j384_result.json). Đổi chỉ áp cho bậc bắt đầu SAU đó (bậc đang đánh giữ máu cũ).",

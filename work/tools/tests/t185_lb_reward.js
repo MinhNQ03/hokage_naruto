@@ -65,6 +65,7 @@ async function relogin(p) {
   await pg("UPDATE recharge_packages SET price_cents=5000 WHERE id=$1", [packs[1].id]);
   // lực chiến: B cao nhất (cột đệm power_top5 — cùng cột BXH đọc), A/C thấp
   await pg("UPDATE characters SET power_top5 = CASE id WHEN $1 THEN 900000 WHEN $2 THEN 1000 ELSE 500 END WHERE id IN ($1,$2,$3)", [B.characterId, A.characterId, C.characterId]);
+  await require("./_arena_top").putArenaTop(pg, [A.characterId, B.characterId, C.characterId], 1);   // J449: top 50 Đấu trường
   const now = Math.floor(Date.now() / 1000), WK = 7 * 86400;
   // Kỳ P (chứa `now`): A nạp $50, C nạp $10 (C hạng 2 ⇒ nhận khung 903 theo luật J290).
   await charge(A, packs[1].id, now - 600);     // $50 trong kỳ P
@@ -72,7 +73,30 @@ async function relogin(p) {
 
   await tick(now);
   check(!(await dbMisc(A.characterId)).m && !(await dbMisc(B.characterId)).m, "kỳ đầu: chỉ lập mốc, chưa ai có quà");
+  // J449 (prod 30/11 S3): NV tạo SAU mốc kỳ không vào top; ngoài top 50 Đấu trường không ghi danh Lực chiến.
+  const PERIOD = require("../../server/lb_period");
+  const endP = PERIOD.periodStart(now + WK + 3600, 7) - 1;
+  const sidA = Number((await pg("SELECT server_id FROM characters WHERE id=$1", [A.characterId]))[0].server_id);
+  const row0 = (await pg("SELECT data FROM server_state WHERE server_id=$1 AND name='lb_reward'", [sidA]))[0].data;
+  // J449 (người dùng 30/11): server mới KHÔNG có luật "nửa kỳ" (server mở T7/CN) ⇒ sổ không có born.
+  check(row0.born === undefined, "J449 sổ kỳ đầu không có luật nửa kỳ (không born) " + JSON.stringify(row0));
+  // E: lực chiến rất cao nhưng NGOÀI top 50 Đấu trường (hạng 51) ⇒ không ghi danh BXH Lực chiến.
+  const En = await H.playAs(1, "l185e" + STAMP);
+  await pg("UPDATE characters SET power_top5 = 88000000 WHERE id=$1", [En.characterId]);
+  await require("./_arena_top").putArenaTop(pg, [En.characterId], 51);
+  // D: giả giờ tạo = 2 phút sau mốc như NV 195 prod.
+  const Dn = await H.playAs(1, "l185d" + STAMP);
+  await pg("UPDATE characters SET power_top5 = 99000000, created_at = to_timestamp($2) WHERE id=$1", [Dn.characterId, endP + 120]);
+  await require("./_arena_top").putArenaTop(pg, [Dn.characterId], 4);   // D trong top 50 Đấu trường ⇒ chỉ còn lý do "tạo sau mốc"
   await tick(now + WK + 3600);
+  const dMails = await pg("SELECT params->>'kind' AS kind FROM mail WHERE character_id=$1 AND source='lb_reward'", [Dn.characterId]);
+  check(dMails.length === 0 && !(await dbMisc(Dn.characterId)).m, "J449 NV tạo 2 phút SAU mốc kỳ (lực chiến cao nhất) ⇒ không thư quà BXH " + JSON.stringify(dMails));
+  const eMails = await pg("SELECT params->>'kind' AS kind FROM mail WHERE character_id=$1 AND source='lb_reward'", [En.characterId]);
+  check(eMails.length === 0, "J449 NV lực chiến cao nhất nhưng hạng 51 Đấu trường ⇒ không thư quà BXH Lực chiến " + JSON.stringify(eMails));
+  const bvE = D(await rpc(En, "GetLeaderboard", ["power"]));
+  check(bvE.me === null && !(bvE.rows || []).some((r) => Number(r.id) === En.characterId) && /Đấu trường/.test(String(bvE.explain)),
+    "J449 màn BXH Lực chiến: E ngoài top 50 Đấu trường không có dòng, me=null ⇒ 'Bạn chưa có thứ hạng'; giải thích ghi điều kiện " + JSON.stringify({ me: bvE.me, ex: bvE.explain }));
+  await pg("UPDATE characters SET power_top5 = 0 WHERE id IN ($1,$2)", [Dn.characterId, En.characterId]);   // không ảnh hưởng kỳ sau
   const mA = (await dbMisc(A.characterId)).m || {}, mB = (await dbMisc(B.characterId)).m || {}, mC = (await dbMisc(C.characterId)).m || {};
   check(mA.nap === true && !mA.pow && Number(mA.napRank) === 1, "chốt kỳ 1: A hạng 1 nạp (khung 901 + avatar) " + JSON.stringify(mA));
   check(mB.pow === true && !mB.nap, "chốt kỳ 1: B (top lực chiến) có quà lực chiến " + JSON.stringify(mB));

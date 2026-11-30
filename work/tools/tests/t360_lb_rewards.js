@@ -68,6 +68,7 @@ async function charge(p, pkgId, at) {
     for (let i = 0; i < 11; i += 1) P.push(await H.playAs(1, "n360" + i));
     for (let i = 0; i < 11; i += 1) await pg("UPDATE characters SET power_top5 = $2 WHERE id=$1", [P[i].characterId, 1000000 - i * 1000]);
     await pg("UPDATE characters SET power_top5 = 100 WHERE id NOT IN (" + P.map((p) => Number(p.characterId)).join(",") + ")");
+    await require("./_arena_top").putArenaTop(pg, P.map((p) => Number(p.characterId)), 1);   // J449: top 50 Đấu trường
     const powMails = (id) => pg("SELECT params->>'kind' AS kind, attachments FROM mail WHERE character_id=$1 AND params->>'kind' LIKE 'lb_reward_pow_items_%' ORDER BY id", [id]);
     const now = Math.floor(Date.now() / 1000), WK = 7 * 86400;
     await tick(now);

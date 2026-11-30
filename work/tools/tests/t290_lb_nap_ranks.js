@@ -107,6 +107,7 @@ async function charge(p, pkgId, at) {
     // Tách BXH Lực chiến khỏi BXH Nạp: chỉ C mạnh nhất (nếu không, người hạng 1 nạp cũng có thể top lực chiến).
     await pg("UPDATE characters SET power_top5 = CASE WHEN id=$1 THEN 500000 ELSE 100 END WHERE id IN ($1,$2,$3,$4)",
       [C.characterId, A.characterId, B.characterId, E.characterId]);
+    await require("./_arena_top").putArenaTop(pg, [A.characterId, B.characterId, C.characterId, E.characterId], 1);   // J449
     const packs = await pg("SELECT id FROM recharge_packages WHERE enabled ORDER BY id LIMIT 2");
     await pg("UPDATE recharge_packages SET price_cents=5000 WHERE id=$1", [packs[1].id]);
     await pg("UPDATE recharge_packages SET price_cents=1000 WHERE id=$1", [packs[0].id]);
