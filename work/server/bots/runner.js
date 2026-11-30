@@ -263,7 +263,7 @@ async function limitedArena(call, p, acc, st, heroes, alive) {
     if (used >= Number(info.dailyFights)) {             // hết lượt ⇒ mua như người thật (nếu được)
       if (!info.buyAvailable) break;
       const b = await call("LimitedArenaBuyFights", [info.day, info.revision]);
-      if (!b.data) break;
+      if (b.error || !b.data) break;
       info = b.data;
       continue;
     }
@@ -274,7 +274,7 @@ async function limitedArena(call, p, acc, st, heroes, alive) {
     if (!foe) break;
     await sleep(rnd(2e3, 6e3));
     const r = await call("LimitedArenaFight", [Number(foe.fighter_id || foe.player_id), info.day, info.revision]);
-    if (!r.data) break;
+    if (r.error || !r.data) break;           // gói lỗi vẫn có data ⇒ phải xét error trước
     st.la = (st.la || 0) + 1;
     await sleep(rnd(3e3, 8e3));
     info = (await call("LimitedArenaInfo")).data || info;
@@ -303,9 +303,9 @@ async function darkArena(call, p, acc, st, heroes, owners, alive) {
     const foe = mine.length ? pick(mine) : pick(foes);
     await sleep(rnd(3e3, 8e3));
     const r = await call("DarkArenaFight", [Number(foe.player_id || foe.fighter_id)]);
-    if (!r.data) {
-      const msg = String((r.error && r.error.msg) || "");
-      if (/giây|hồi|CD/i.test(msg)) st.pvpLeft = (st.pvpLeft || 0) + (daily - (Number(info.fightCount) || 0));
+    if (r.error || !r.data) {
+      const msg = String((r.error && (r.error.msg || r.error.message)) || "");
+      if (/giây|hồi|chờ|CD/i.test(msg)) st.pvpLeft = (st.pvpLeft || 0) + (daily - (Number(info.fightCount) || 0));
       break;                                            // 0h–8h đóng / thiếu cấp / hết lượt / đang hồi
     }
     st.dark = (st.dark || 0) + 1;
