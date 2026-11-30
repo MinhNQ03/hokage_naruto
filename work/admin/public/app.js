@@ -581,10 +581,12 @@ function openBag(acc, c, preset) {
         '<input type="text" id="bgSearch" placeholder="vd: Rock Lee, Biến Thân, 10210"></div>' +
       '<div id="bgResults" class="pick-list"></div>' +
       '<div class="toolbar" id="bgMore"></div>' +
+      '<div class="field"><label><input type="checkbox" id="bgAll"> <b>Tất cả</b> <span class="muted">— áp MỌI mục đang lọc (loại + từ khoá) với cùng một số lượng bên dưới</span></label></div>' +
       '<div class="field"><label>Đã chọn</label><div id="bgChosen" class="chips"></div></div>' +
       '<div class="field"><label for="bgAmount">Số lượng <span class="muted">dương = thêm, âm = bớt</span></label><input type="number" id="bgAmount" step="1" value="1"></div>' +
       '<div class="field"><label for="bgReason">Lý do (bắt buộc)</label><textarea id="bgReason" placeholder="vd: quà sự kiện, thu hồi đồ lỗi"></textarea></div>',
     onOk: async () => {
+      if ($("#bgAll").checked) return applyAll();
       if (!chosen.length) throw new Error("Chưa chọn món nào trong danh sách");
       const items = chosen.map((x) => ({ kind: x.kind, ref_id: x.id, delta: x.kind === "hero" ? 1 : Number(x.amount) }));
       const out = await api("/api/characters/" + c.id + "/bag", { method: "POST", body: {
@@ -594,7 +596,48 @@ function openBag(acc, c, preset) {
       await loadAccountDetail(acc.id);
     },
   });
+  // "Tất cả": tải hết danh sách đang lọc (kind + q + type), cùng một số lượng, gửi theo lô
+  // BAG_MAX_ITEMS=50 của server (api/adjust.js) — mỗi lô một transaction + một dòng audit.
+  const filterQs = () => {
+    const kind = $("#bgKind").value;
+    return "kind=" + kind + "&q=" + encodeURIComponent($("#bgSearch").value.trim()) +
+      "&type=" + encodeURIComponent(kind === "item" ? $("#bgType").value : "");
+  };
+  const applyAll = async () => {
+    const kind = $("#bgKind").value;
+    const delta = kind === "hero" ? 1 : Number($("#bgAmount").value);
+    if (!Number.isInteger(delta) || !delta) throw new Error("Số lượng phải là số nguyên khác 0");
+    const reason = $("#bgReason").value.trim();
+    if (!reason) throw new Error("Nhập lý do");
+    const rows = [];
+    for (let off = 0; ; ) {
+      const out = await api("/api/catalog?" + filterQs() + "&offset=" + off + "&limit=1000");
+      rows.push(...out.rows);
+      off = out.offset + out.rows.length;
+      if (!out.rows.length || off >= out.total) break;
+    }
+    if (!rows.length) throw new Error("Danh sách đang lọc trống");
+    if (!confirm("Áp " + (delta > 0 ? "+" : "") + delta + " cho TẤT CẢ " + rows.length + " mục đang lọc của " + c.name + "?")) throw new Error("Đã huỷ");
+    let done = 0;
+    let last = null;
+    for (let i = 0; i < rows.length; i += 50) {
+      const items = rows.slice(i, i + 50).map((r) => ({ kind, ref_id: r.id, delta }));
+      try {
+        last = await api("/api/characters/" + c.id + "/bag", { method: "POST", body: { items, reason: reason + " [tất cả]" } });
+      } catch (e) {
+        if (done) await loadAccountDetail(acc.id);
+        throw new Error("Đã áp " + done + "/" + rows.length + " mục, lô sau lỗi: " + ((e && e.message) || e));
+      }
+      done += items.length;
+    }
+    toast("Đã áp " + (delta > 0 ? "+" : "") + delta + " cho " + done + " mục cho " + c.name + ": " + modeText(last.mode, last.character.online));
+    await loadAccountDetail(acc.id);
+  };
   const showChosen = () => {
+    if ($("#bgAll").checked) {
+      $("#bgChosen").innerHTML = '<span class="muted">Tất cả ' + fmt(total) + " mục đang lọc (danh sách chọn lẻ tạm bỏ qua)</span>";
+      return;
+    }
     $("#bgChosen").innerHTML = chosen.length ? chosen.map((x, i) =>
       '<span class="chip">' + esc(x.name) + ' <span class="muted">#' + x.id + "</span>" +
         '<input type="number" step="1" class="bg-qty" data-qty="' + i + '" value="' + x.amount + '"' +
@@ -641,6 +684,7 @@ function openBag(acc, c, preset) {
     fillTypes(out.types);
     total = out.total;
     offset = out.offset + out.rows.length;
+    if ($("#bgAll").checked) showChosen();
     const html = out.rows.map(pickHtml).join("");
     if (more) $("#bgResults").insertAdjacentHTML("beforeend", html);
     else $("#bgResults").innerHTML = html || '<span class="muted">không có kết quả</span>';
@@ -682,6 +726,7 @@ function openBag(acc, c, preset) {
   // Đổi loại/khoá/Tải thêm KHÔNG xoá danh sách đã chọn (#149) — mỗi chip mang loại của chính nó.
   $("#bgKind").addEventListener("change", () => { syncKind(); search().catch(() => {}); });
   $("#bgType").addEventListener("change", () => { search().catch(() => {}); });
+  $("#bgAll").addEventListener("change", showChosen);
   showChosen(); syncKind(); search().catch(() => {});
 }
 
