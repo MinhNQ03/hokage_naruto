@@ -120,7 +120,7 @@ async function charge(p, pkgId, at) {
       const d = D(r);
       const got = (d.rows || []).map((x) => x.rank_start + "-" + x.rank_end + ":" + x.items.map((y) => y.type + "/" + y.item_id + "x" + y.amount).join(","));
       H.check("(d) GetLbRewardTable[" + tab + "] đúng bảng + có cycle_label/next_settle_sec/extra",
-        d.tab === tab && JSON.stringify(got) === JSON.stringify(wantRows) && /ngày/.test(String(d.cycle_label)) &&
+        d.tab === tab && JSON.stringify(got) === JSON.stringify(wantRows) && /ngày|tuần/.test(String(d.cycle_label)) &&
         d.next_settle_sec > 0 && d.next_settle_sec <= 7 * 86400 && Array.isArray(d.extra) && d.extra.length > 0, JSON.stringify(d).slice(0, 200));
     }
     const sv = await H.api.post("/api/rankrewards", { mode: "lb_power", reason: "T360: đổi quà hạng 1 Lực chiến", rows: [

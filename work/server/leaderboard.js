@@ -47,7 +47,9 @@ const TABS = ["recharge", "power"];
 // J290: tab Nạp đổi từ "tổng cả đời" sang "nạp trong kỳ" (chốt quà mỗi kỳ ⇒ đua top mới có nghĩa).
 function explainOf(tab) {
   if (tab === "power") return "5 ninja mạnh nhất · cần top " + arenaTop() + " Đấu trường, Giới Hạn hoặc Lôi Đài";
-  return "USD đã nạp trong kỳ (chốt mỗi " + PERIOD.label()+ ")";
+  const d = PERIOD.cycleDays();
+  const when = d === 7 ? "tuần này (chốt 00:00 thứ Hai)" : (d === 1 ? "hôm nay (chốt 00:00)" : "kỳ " + PERIOD.label());
+  return "$ mua gói " + when + " · nạp ví chưa tính";
 }
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);

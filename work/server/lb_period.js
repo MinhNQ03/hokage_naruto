@@ -28,7 +28,10 @@ function periodStart(t, c) {
 // Nhãn ngắn cho chữ giải thích màn BXH: "7 ngày" / "1 ngày".
 function label(c) {
   const d = Math.max(1, Math.floor(Number(c) || cycleDays()));
-  return d + " ngày";
+  // 30/11: "7 ngày" khó hiểu (người chơi tưởng 7 ngày kể từ lúc nạp) ⇒ ghi rõ mốc lịch giờ VN.
+  if (d === 7) return "tuần: T2 00:00 → CN 24:00";
+  if (d === 1) return "ngày: 00:00 → 24:00";
+  return d + " ngày, chốt 00:00";
 }
 
 module.exports = { DAY, cycleDays, periodIdx, periodStart, label };
