@@ -81,8 +81,17 @@ cc._tmp.WebGLTexture2D = function () {
          * release texture
          */
         releaseTexture: function () {
-            if (this._webTextureObj)
+            // J457: texture đã xoá mà node nào đó còn giữ thì sprite KHÔNG được vẽ (uploadData kiểm _textureLoaded), thay vì
+            // bind WebGLTexture chết (INVALID_OPERATION ⇒ vẽ bằng ảnh đang bind sẵn = mảng ảnh khác, xoay/lệch). Gỡ luôn
+            // cache bind (cc._currentBoundTexture) để lần bind sau không bị bỏ qua nhầm.
+            if (this._webTextureObj) {
+                var B = cc._currentBoundTexture;
+                if (B) for (var i = 0; i < B.length; i++) if (B[i] === this) B[i] = -1;
                 cc._renderContext.deleteTexture(this._webTextureObj);
+                this._webTextureObj = null;
+                cc._j457Released = (cc._j457Released || 0) + 1;
+            }
+            this._textureLoaded = false;
             cc.loader.release(this.url);
         },
 

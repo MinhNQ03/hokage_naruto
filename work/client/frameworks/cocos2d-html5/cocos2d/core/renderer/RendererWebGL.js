@@ -304,6 +304,12 @@ return {
 
         var gl = cc._renderContext;
         var texture = _batchedInfo.texture;
+        // J457: texture đã releaseTexture (không còn WebGLTexture) ⇒ bỏ lô này, không vẽ bằng ảnh đang bind sẵn.
+        if (texture.url !== undefined && texture._textureLoaded === false && !texture._webTextureObj) {
+            cc._j457Stale = (cc._j457Stale || 0) + 1;
+            _batchingSize = 0;
+            return;
+        }
         var shader = _batchedInfo.shader;
         var count = _batchingSize / 4;
 

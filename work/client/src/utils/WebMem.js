@@ -245,6 +245,7 @@ var WebMem = {
         try { if (cc.director._runningScene) walk(cc.director._runningScene); } catch (e) { /* */ }
         r.nodes = cnt;
         try { r.texGcN = DragonBonesNode.texGC.released; } catch (e2) { /* */ }
+        try { r.glRel = cc._j457Released || 0; r.glStale = cc._j457Stale || 0; } catch (e3) { /* J457: xoá GPU / lô bỏ vì texture chết */ }
         r.up = Math.round((Date.now() - (WebMem._t0 || Date.now())) / 60000);
         return r;
     },

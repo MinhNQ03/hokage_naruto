@@ -258,7 +258,7 @@ cmd_up() {
   # 4. Chrome lái bằng player.js (mỗi slot một cổng điều khiển riêng).
   say "chrome (player.js) cổng $PLAYER…"
   start_bg player "$REPO" "$LOGDIR/player.log" \
-    $NODE work/tools/player.js "$PLAYER" "http://127.0.0.1:$CLIENT/index.html"
+    $NODE work/tools/player.js "$PLAYER" "http://127.0.0.1:$CLIENT/${CLICK_PAGE:-index.html}"
   wait_http "http://127.0.0.1:$PLAYER/log" 60 \
     || die "player.js không lên: xem $LOGDIR/player.log"
 

@@ -305,6 +305,11 @@ DragonBonesNode.texGC = {
             if (t && t.url) used[t.url] = 1;
             var ch = n._children;
             if (ch) for (var k = 0; k < ch.length; k++) walk(ch[k]);
+            // J457: ccui.Widget (ScrollView/Layout) cất con thật ở _protectedChildren (vd innerContainer của bản đồ làng).
+            // Trước đây không duyệt ⇒ toà nhà làng (res/character/texture_mainscene_*) bị coi là "không dùng" ⇒ xoá GPU khi
+            // đang hiện ⇒ WebGL vẽ bằng texture đang bind sẵn ⇒ làng VỠ HÌNH (30/11 pid 38, 29; nặng hơn sau J456 dọn ép).
+            var pc = n._protectedChildren;
+            if (pc) for (var q = 0; q < pc.length; q++) walk(pc[q]);
         };
         for (i = 0; i < roots.length; i++) walk(roots[i]);
         return used;
