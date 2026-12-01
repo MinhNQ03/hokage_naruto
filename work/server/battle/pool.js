@@ -14,6 +14,24 @@ const LOAD_TIMEOUT_MS = 20000;
 // "Reached heap limit" GIẾT CẢ TIẾN TRÌNH server (5 lần 30/11–1/12, web 502). Worker báo heap sau mỗi trận; quá ngưỡng ⇒
 // thay worker mới GIỮA 2 trận (nạp ~0,5 s), không trận nào bị huỷ.
 const RECYCLE_MB = Number(process.env.BATTLE_RECYCLE_MB) || 260;
+// J465 (prod 1/12: 5 lần sập cả ninja-game "heap out of memory" trong worker ở 384 MB, KHÔNG lần nào có "thay worker"
+// ⇒ 1 trận vọt >120 MB giữa chừng; cấp phát chuỗi lớn vượt trần làm V8 abort CẢ tiến trình chứ không chỉ worker).
+// Trần nâng lên 768 MB (RAM 1.9 GB + swap 2 GB, đỉnh chỉ tạm thời); ghi trận đang chạy ra CUR_FILE để biết trận nào sau khi sập.
+const WORKER_MB = Number(process.env.BATTLE_WORKER_MB) || 768;
+const CUR_FILE = process.env.BATTLE_CUR_FILE || require('os').tmpdir() + '/ninja-battle-cur.json';
+const fs = require('fs');
+try {
+  const prev = JSON.parse(fs.readFileSync(CUR_FILE, 'utf8'));
+  if (prev && prev.t) console.log('[battle] trận đang chạy lúc tiến trình trước dừng: ' + JSON.stringify(prev).slice(0, 400));
+  fs.unlinkSync(CUR_FILE);
+} catch (_) {}
+function noteCur(job) {
+  try {
+    if (!job) { fs.writeFileSync(CUR_FILE, '{}'); return; }
+    const n = (a) => (Array.isArray(a) ? a.length : '?');
+    fs.writeFileSync(CUR_FILE, JSON.stringify({ t: new Date().toISOString(), kind: job.kind, pid: job.pid || null, atk: n(job.atk), def: n(job.def), seed: job.seed, timeoutMs: job.timeoutMs }));
+  } catch (_) {}
+}
 const YOUNG_MB = process.env.BATTLE_YOUNG_MB === undefined ? 16 : Number(process.env.BATTLE_YOUNG_MB); // 0 = không giới hạn (chỉ để đo)
 
 // T45b: cờ + trạng thái engine. BATTLE_SERVER=0 ép TẮT (mọi lệnh trận về luồng cũ: client tự đánh, chốt ở
@@ -49,7 +67,7 @@ function spawn() {
   const w = new Worker(path.join(__dirname, 'worker.js'), {
     // Trần thế hệ trẻ: mặc định V8 để vùng "young" của worker phình theo rác mỗi trận (RSS 147 → 263 MB sau
     // 120 trận, load_smoke báo "RAM tăng 75%"); 16 MB giữ RSS ~165 MB phẳng, thời gian trận không đổi.
-    resourceLimits: Object.assign({ maxOldGenerationSizeMb: 384 }, YOUNG_MB > 0 ? { maxYoungGenerationSizeMb: YOUNG_MB } : {}),
+    resourceLimits: Object.assign({ maxOldGenerationSizeMb: WORKER_MB }, YOUNG_MB > 0 ? { maxYoungGenerationSizeMb: YOUNG_MB } : {}),
   });
   worker = w;
   setState('loading');
@@ -67,6 +85,7 @@ function spawn() {
     }
     if (!cur || cur.id !== m.id) return;
     const job = cur; cur = null; clearTimeout(job.timer);
+    noteCur(null);
     if (m.error) { stats.errors++; job.reject(Object.assign(new Error('BATTLE_ERROR: ' + m.error), { code: 'BATTLE_ERROR' })); }
     else { stats.done++; stats.msTotal += m.ms; job.resolve({ result: m.result, fightData: m.fightData, ms: m.ms, waitMs: job.startedAt - job.queuedAt, queueLen: job.qlen }); }
     w.jobs = (w.jobs || 0) + 1;
@@ -96,6 +115,7 @@ function pump() {
   if (job.waitTimer) clearTimeout(job.waitTimer);
   job.startedAt = Date.now();
   cur = job;
+  noteCur(job);
   job.timer = setTimeout(() => {
     stats.timeouts++;
     console.log('[battle] quá trần ' + job.kind + ' ' + job.timeoutMs + 'ms (frame/bytes: chưa biết, worker bị giết giữa trận)');
