@@ -51,6 +51,21 @@ async function main() {
     else lines.push(`  bản chụp mới: ${made[1]} file`);
   }
 
+  // 1c) J448n3 (người dùng 1/12): người theo phải CÒN chơi — nghỉ ⇒ bot đứng yên (b5/#173 đứng lv11 từ 29/11). Báo ngay.
+  {
+    const ids = R.PROFILES.filter((p) => p.follow);
+    if (new Set(ids.map((p) => p.follow)).size !== ids.length) warn.push("hai bot theo CÙNG một người — sửa profiles.js");
+    // Đo bằng SỐ LỆNH ledger 48 giờ (last_seen không đủ: #41 vẫn "online" nhưng 1–19 lệnh/ngày, đứng lv55 từ 20/11).
+    const { rows } = await pool.query(`SELECT c.id, c.name, c.server_id,
+        (SELECT count(*) FROM ledger l WHERE l.character_id = c.id AND l.ts > now() - interval '48 hours') AS n
+      FROM characters c WHERE c.id = ANY($1::int[])`, [ids.map((p) => p.follow)]);
+    for (const p of ids) {
+      const r = rows.find((x) => Number(x.id) === Number(p.follow));
+      const n = r ? Number(r.n) : 0;
+      if (n < 100) warn.push(`${p.key}: người theo #${p.follow}${r ? " " + r.name + " S" + r.server_id : " (mất nhân vật)"} chỉ ${n} lệnh/48 giờ (đã nghỉ?) ⇒ bot sẽ đứng yên — đổi người theo còn chơi ở S1/S2 (profiles.js + snap_extract)`);
+    }
+  }
+
   // 2) Journal của ngày server đó.
   const fmt = (d) => new Date(d.getTime()).toISOString().replace("T", " ").slice(0, 19) + " UTC";
   const jr = sh("journalctl", ["-u", "ninja-bots", "--since", fmt(start), "--until", fmt(end), "--no-pager", "-o", "cat"]);

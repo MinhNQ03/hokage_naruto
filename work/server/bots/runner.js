@@ -337,7 +337,10 @@ async function crossArena(call, p, st, heroes, alive) {
 // Hạng Đấu trường / Lôi Đài của người theo ở cuối ngày D (bản chụp dump ngày D+1; chưa có ⇒ gần nhất trước đó).
 async function followWant(p, acc, day) {
   const date = await followDayDate(p, acc, day);
-  return date ? new Date(Date.parse(date) + 86400e3).toISOString().slice(0, 10) : null;
+  if (!date) return null;
+  const want = new Date(Date.parse(date) + 86400e3).toISOString().slice(0, 10);
+  const first = followSnaps(p).files[0];   // J448n3: thiếu sao lưu ngày đầu (#29 tạo 12/11) ⇒ hạng theo bản chụp sớm nhất
+  return first && want < first.slice(0, 10) ? first.slice(0, 10) : want;
 }
 async function arenaRankGoal(p, acc, day) {
   const want = await followWant(p, acc, day);
@@ -633,7 +636,12 @@ async function templateFor(p, acc) {
   try { files = fs.readdirSync(path.join(STATE_DIR, "snap", String(p.follow))).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)); } catch (_) {}
   const snaps = files.map((f) => ({ date: f.slice(0, 10), n: dayDiff(f.slice(0, 10), born) })).filter((s) => s.n >= 1 && s.n <= day)
     .sort((a, b) => b.n - a.n);
-  if (!snaps.length) return null;
+  if (!snaps.length) {
+    // J448n3: người theo tạo trước khi có sao lưu (giữ 14 ngày) ⇒ thiếu ngày đầu ⇒ lấy bản chụp SỚM NHẤT có (không để bot đứng im).
+    const all = files.map((f) => ({ date: f.slice(0, 10), n: dayDiff(f.slice(0, 10), born) })).filter((s) => s.n >= 1).sort((a, b) => a.n - b.n);
+    if (!all.length) return null;
+    return { id: p.follow, snap: all[0].date, n: all[0].n, day };
+  }
   return { id: p.follow, snap: snaps[0].date, n: snaps[0].n, day };
 }
 
