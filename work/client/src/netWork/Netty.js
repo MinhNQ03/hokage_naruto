@@ -6,6 +6,32 @@
  */
 
 var _netty_shared = null;
+// J466 hộp đen mạng: mọi lần lỗi HTTP / đứt WebSocket ghi vào localStorage (tắt tab vẫn còn), gửi lên server
+// bằng ClientDiag k:"net" ngay sau lần đăng nhập kế tiếp ⇒ người chơi báo "lỗi mạng" là tra được journal theo pid.
+var NetBox = {
+    KEY: "ndiag_j466",
+    add: function(o) {
+        try {
+            o.t = Date.now(); o.on = (typeof navigator !== "undefined" && navigator.onLine === false) ? 0 : 1;
+            if (typeof document !== "undefined" && document.hidden) o.hid = 1;
+            var a = JSON.parse(cc.sys.localStorage.getItem(NetBox.KEY) || "[]");
+            if (!(a instanceof Array)) a = [];
+            a.push(o); if (a.length > 25) a = a.slice(-25);
+            cc.sys.localStorage.setItem(NetBox.KEY, JSON.stringify(a));
+        } catch (e) {}
+    },
+    flush: function() {
+        try {
+            var raw = cc.sys.localStorage.getItem(NetBox.KEY);
+            if (!raw || raw === "[]") return;
+            cc.sys.localStorage.setItem(NetBox.KEY, "[]");
+            var a = JSON.parse(raw), now = Date.now();
+            for (var i = 0; i < a.length; i++) a[i].ago = Math.round((now - a[i].t) / 1000);   // giây trước (đồng hồ máy có thể lệch)
+            Netty.shared().sendPackage("ClientDiag", { k: "net", ev: a, now: now,
+                ver: (cc.sys && cc.sys.os) + " " + (cc.sys && cc.sys.browserType), native: cc.sys.isNative ? 1 : 0 });
+        } catch (e) {}
+    }
+};
 
 var Netty = cc.Class.extend({
     _socket: null,
@@ -76,6 +102,8 @@ var Netty = cc.Class.extend({
     },
 
     nettyDidDisConnected: function(event) {
+        try { NetBox.add({ e: "close", c: event && event.code, r: event && event.reason ? String(event.reason).slice(0, 40) : undefined,
+            cl: event && event.wasClean ? 1 : 0, last: Netty._lastCmd, ok: Netty.shared()._isconnected ? 1 : 0 }); } catch (e0) {}
         if (Netty._crossAccessPending) Netty._crossAccessPending();
         Loading.remove();
         cc.log("已断开与服务器:[" + Netty.shared()._svr.serverip + "]的连接:" + event);
@@ -89,6 +117,7 @@ var Netty = cc.Class.extend({
     },
 
     nettyDidError: function(event) {
+        try { NetBox.add({ e: "wserr", last: Netty._lastCmd }); } catch (e0) {}
         Loading.remove();
         cc.log("连接发生错误！\n" + event);
         Game.netError();
@@ -108,6 +137,7 @@ var Netty = cc.Class.extend({
     },
 
     sendPackage: function(cmd, params) {
+        if (cmd !== "ClientDiag" && cmd !== SVRCMD.Time) Netty._lastCmd = cmd;
 
         if (!LoginLogic.enableSendPackage && (this.isConnected() || !Cache.currentPlayerId || !this._svr)) return;
 
@@ -269,6 +299,7 @@ var Netty = cc.Class.extend({
                 EventDispatcher.reportListenerError(nettycommand, e);
             }
             Game.lastHeartBeat = Cache.getServerTime();
+            if (nettycommand === "PlayerInfo") NetBox.flush();
             if (nettycommand === "PlayerInfo" && EventDispatcher._pendingDiag && EventDispatcher._pendingDiag.length) {
                 var pd = EventDispatcher._pendingDiag; EventDispatcher._pendingDiag = [];   // J418: gửi bù lerr lúc chưa nối
                 for (var q = 0; q < pd.length; q++) { try { Netty.shared().sendPackage("ClientDiag", pd[q]); } catch (eq) {} }
@@ -301,6 +332,7 @@ var Netty = cc.Class.extend({
             completed = true; clearTimers(); Loading.remove();
             // No credentials or response body are included in diagnostics.
             cc.log('[IOS AUTH] ' + command + ' failed: ' + code);
+            NetBox.add({ e: 'http', api: command, c: String(code) });
             NumUnit.prompts(LANSTR.Netty_fail + ' [HTTP ' + code + ']');
             if (onErrCallBack) onErrCallBack();
         }

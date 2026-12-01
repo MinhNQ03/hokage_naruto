@@ -491,8 +491,17 @@ wss.on("connection", (ws, req) => {
   // A closed socket means that player's battle scene is gone, so its fight sign can never be
   // settled and must not linger (other players' sessions are untouched). A socket that never logged
   // in (WS test scripts, tools) plays the default state, i.e. player id 0.
-  ws.on("close", () => {
+  ws._openAt = Date.now();
+  ws.on("close", (code, reason) => {
     adminNotify.untrack(ws);
+    // J466: mỗi lần đứt kết nối của người chơi thật ⇒ 1 dòng (ai, mã đóng, sống bao lâu, lệnh cuối) để tra "lỗi mạng".
+    try {
+      const pid0 = ws._state && ws._state.player && ws._state.player.id;
+      if (pid0 && (req && req.headers && req.headers["x-forwarded-for"])) {
+        console.log("[ws] đóng pid=" + pid0 + " code=" + code + (reason && reason.length ? " lý do=" + String(reason).slice(0, 60) : "") +
+          " ip=" + req.headers["x-forwarded-for"] + " sống=" + Math.round((Date.now() - ws._openAt) / 1000) + "s lệnh cuối=" + (ws._lastCmd || "-") + " cách " + (ws._lastCmdAt ? Math.round((Date.now() - ws._lastCmdAt) / 1000) + "s" : "-"));
+      }
+    } catch (_) {}
     if (!ws._state) return LIVE.clearFor(null);
     const st = ws._state;
     sessionEnd(st, S.releaseOnline);
@@ -579,6 +588,7 @@ wss.on("connection", (ws, req) => {
     let result;
     // T52: đo lệnh chậm (đồng bộ) quanh lời gọi handler; chỉ đọc đồng hồ.
     const tCmd = Date.now();
+    ws._lastCmd = name; ws._lastCmdAt = tCmd;
     const heap0 = heapMb();
     const traceOn = TRACE_MS > 0 && !!ws._traceT0 && (tCmd - ws._traceT0 <= TRACE_MS || TRACE_CMDS.has(name));
     try {
