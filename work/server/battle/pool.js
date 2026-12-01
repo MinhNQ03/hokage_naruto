@@ -18,7 +18,7 @@ const RECYCLE_MB = Number(process.env.BATTLE_RECYCLE_MB) || 260;
 // ⇒ 1 trận vọt >120 MB giữa chừng; cấp phát chuỗi lớn vượt trần làm V8 abort CẢ tiến trình chứ không chỉ worker).
 // Trần nâng lên 768 MB (RAM 1.9 GB + swap 2 GB, đỉnh chỉ tạm thời); ghi trận đang chạy ra CUR_FILE để biết trận nào sau khi sập.
 const WORKER_MB = Number(process.env.BATTLE_WORKER_MB) || 768;
-const CUR_FILE = process.env.BATTLE_CUR_FILE || require('os').tmpdir() + '/ninja-battle-cur.json';
+const CUR_FILE = process.env.BATTLE_CUR_FILE || path.join(__dirname, '..', 'data', 'battle_cur.json');   // PrivateTmp=yes xoá /tmp khi restart
 const fs = require('fs');
 try {
   const prev = JSON.parse(fs.readFileSync(CUR_FILE, 'utf8'));
