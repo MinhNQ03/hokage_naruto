@@ -122,9 +122,9 @@ async function main() {
     const add = (k, f, n = 1) => { const x = byBot[k] = byBot[k] || {}; x[f] = (x[f] || 0) + n; };
     for (const line of jr.split("\n")) {
       let m;
-      if ((m = /\] (b\d) Lôi Đài đánh chủ server .*: (THẮNG|thua)/.exec(line))) add(m[1], m[2] === "THẮNG" ? "dsWin" : "dsLose");
+      if ((m = /\] (b\d) (Đấu trường|Giới Hạn|Lôi Đài) đánh chủ server .*: (THẮNG|thua)/.exec(line))) add(m[1], { "Đấu trường": "dt", "Giới Hạn": "gh", "Lôi Đài": "ds" }[m[2]] + (m[3] === "THẮNG" ? "Win" : "Lose"));
       if ((m = /phiên (b\d) xong:.*người thật (\d+), thắng (\d+)/.exec(line))) { add(m[1], "real", Number(m[2])); add(m[1], "realWin", Number(m[3])); }
-      if ((m = /\] (b\d) (?:Lôi Đài )?nghiên cứu đội/.exec(line))) add(m[1], "research");
+      if ((m = /\] (b\d) (?:Lôi Đài |Đấu trường |Giới Hạn )?nghiên cứu đội/.exec(line))) add(m[1], "research");
       if ((m = /\] (b\d) Đấu trường: đứng trên chủ server/.exec(line))) add(m[1], "top5");
     }
     const ks = Object.keys(byBot).sort();
@@ -132,9 +132,16 @@ async function main() {
       lines.push("  PK trong ngày:");
       for (const k of ks) {
         const x = byBot[k];
-        lines.push(`     ${k}: Lôi Đài vs chủ server thắng ${x.dsWin || 0}/thua ${x.dsLose || 0} | Liên server người thật ${x.real || 0} trận, thắng ${x.realWin || 0} | nghiên cứu đội ${x.research || 0} lần${x.top5 ? " | leo top 5 Đấu trường" : ""}`);
+        lines.push(`     ${k}: vs chủ server — Đấu trường ${x.dtWin || 0}T/${x.dtLose || 0}B, Giới Hạn ${x.ghWin || 0}T/${x.ghLose || 0}B, Lôi Đài ${x.dsWin || 0}T/${x.dsLose || 0}B | Liên server người thật ${x.real || 0} trận, thắng ${x.realWin || 0} | nghiên cứu đội ${x.research || 0} lần${x.top5 ? " | leo top 5 Đấu trường" : ""}`);
       }
     } else lines.push("  PK trong ngày: không có trận vs chủ server / người thật liên server");
+  }
+
+  // J448v (người dùng 1/12: "thấy DimSum lên top là đấm lại… mỗi ngày đều check auto"): chủ server còn đứng TOP 1 ở bảng
+  // nào ⇒ CẢNH BÁO (bot đã đấm 2–3 trận/chế độ mà vẫn thua ⇒ cần xem đội/lực chiến bot).
+  for (const [kind, name] of [["arena", "Đấu trường"], ["limited", "Giới Hạn"], ["dark", "Lôi Đài"]]) {
+    try { const own = await R.ownerRank(kind); if (own === 1) warn.push(`chủ server (DimSum) đang TOP 1 ${name} — bot chưa vượt được`); }
+    catch (e) { warn.push(`đọc BXH ${name} lỗi: ${e.message}`); }
   }
 
   // J448p (người dùng 1/12: "làm sao bao quát mọi thứ như user thật, không lẽ đi nhắc từng cái"): SO TOÀN DIỆN bot vs
