@@ -19,6 +19,10 @@ const SERVER_ID = Number(process.env.BOTS_SERVER) || 3;
 const STATE_DIR = process.env.STATE_DIRECTORY || process.env.BOTS_STATE_DIR ||
   (fs.existsSync("/var/lib/ninja-bots/bots_accounts.json") ? "/var/lib/ninja-bots" : path.join(__dirname, "../data"));
 const ACC_FILE = path.join(STATE_DIR, "bots_accounts.json");   // mật khẩu bot — KHÔNG nằm trong repo
+// J458b: nhiều bot dùng CHUNG một engine trong tiến trình ⇒ chỉ tắt (trả RAM) khi không còn ai đang mô phỏng.
+let simUsers = 0;
+function simUse() { simUsers++; }
+async function simDone(SIM) { simUsers = Math.max(0, simUsers - 1); if (!simUsers && !SIM.queueLength()) await SIM.shutdown().catch(() => {}); }
 const CAP = { sessionMs: 5 * 60e3, cmds: 120, errStreak: 25, chatPerSession: 3, chatGapMs: 6 * 60e3 };
 const VN = 7 * 3600e3;
 const CHAT_ON = false;   // người dùng 29/11: chat thật luôn có ngữ cảnh (đọc kho chat prod); câu mẫu ngẫu nhiên lặp lại = lộ bot ⇒ TẮT
@@ -144,6 +148,7 @@ async function researchTeams(p, botCharId, defRaw, poolIds, mode, n = 6) {
   if (teamCache.has(key) && teamCache.get(key).length) return teamCache.get(key);
   const SNAP = require("../hero_snapshot"), SIM = require("../battle/pool"), C = require("../db/characters");
   const t0 = Date.now(), out = [];
+  simUse();
   try {
     const def = SNAP.snapshotTeam(defRaw || [], null);
     const [bot] = await C.loadManyReadOnly([botCharId]);
@@ -168,7 +173,7 @@ async function researchTeams(p, botCharId, defRaw, poolIds, mode, n = 6) {
     teamCache.set(key, out);
     return out;
   } catch (e) { log(p.key, "nghiên cứu đội lỗi:", e.message); return out; }
-  finally { await SIM.shutdown().catch(() => {}); }
+  finally { await simDone(SIM); }
 }
 const MODE_NAME = { arena: "Đấu trường", lim: "Giới Hạn", dark: "Lôi Đài" };
 // Đội thủ thật của chủ (như người khiêu chiến thấy): Đấu trường = thẻ arena.def_recs; Giới Hạn = dòng limitedArenaBoard.def.
@@ -439,6 +444,7 @@ async function researchLineup(p, botCharId, foe) {
   if (!def.length || !botCharId) return null;
   const ban = new Set(String(foe.def_heros_2 || "").split(",").map(Number).filter(Boolean));
   const t0 = Date.now();
+  simUse();
   try {
     const [bot] = await C.loadManyReadOnly([botCharId]);
     if (!bot) return null;
@@ -461,7 +467,7 @@ async function researchLineup(p, botCharId, foe) {
     if (best) log(`${p.key} nghiên cứu đội vs ${foe.player_name || foe.fid} (S${foe.server_id}, hạng ${foe.rank}): ${cands.size} đội, tốt nhất thắng ${best.win}/${best.ran} [${best.ids}] (${Math.round((Date.now() - t0) / 1000)} s)`);
     return best;
   } catch (e) { log(p.key, "nghiên cứu đội lỗi:", e.message); return null; }
-  finally { await SIM.shutdown().catch(() => {}); }
+  finally { await simDone(SIM); }
 }
 async function crossArena(call, p, st, heroes, alive, acc, botCharId) {
   const hour = new Date(Date.now() + VN).getUTCHours();
@@ -853,6 +859,7 @@ async function researchDark(p, botCharId, ownerId) {
   const t0 = Date.now();
   const ck = teamCache.get(`${p.key}:dark:${vnDay()}`);
   if (ck && ck.length) return ck;
+  simUse();
   try {
     const r = await pool.query("SELECT data->'cards'->$2->'def_recs3' AS d FROM server_state WHERE server_id = $1 AND name = 'dark_arena'", [SERVER_ID, String(ownerId)]);
     const raw = r.rows[0] && r.rows[0].d;
@@ -885,7 +892,7 @@ async function researchDark(p, botCharId, ownerId) {
     teamCache.set(`${p.key}:dark:${vnDay()}`, all);
     return all;
   } catch (e) { log(p.key, "Lôi Đài nghiên cứu lỗi:", e.message); return null; }
-  finally { await SIM.shutdown().catch(() => {}); }
+  finally { await simDone(SIM); }
 }
 async function darkArena(call, p, acc, st, heroes, owners, alive) {
   if (!(await darkOn(p, acc))) return;
@@ -1049,6 +1056,7 @@ async function trainLineup(p, botCharId) {
   const SNAP = require("../hero_snapshot"), SIM = require("../battle/pool"), C = require("../db/characters");
   const t0 = Date.now();
   await sleep(2000);   // chờ persist ghi xong BotGrow vừa chạy (đọc DB chỉ-đọc)
+  simUse();
   try {
     const own = await pool.query(`SELECT c.id FROM characters c JOIN accounts a ON a.id = c.account_id
        WHERE a.bot_owner AND c.server_id = $1 ORDER BY (a.username = 'DimSum191') DESC, c.power_top5 DESC NULLS LAST LIMIT 1`, [SERVER_ID]);
@@ -1083,7 +1091,7 @@ async function trainLineup(p, botCharId) {
     if (best) log(`${p.key} luyện đội với đội thủ #${ownerId}: ${cands.size} đội thử, tốt nhất thắng ${best.win}/2 [${best.ids}] (${Math.round((Date.now() - t0) / 1000)} s)`);
     return best && best.ids;
   } catch (e) { log(p.key, "luyện đội lỗi:", e.message); return null; }
-  finally { await SIM.shutdown().catch(() => {}); }
+  finally { await simDone(SIM); }
 }
 
 // PK: đối thủ hạng cao nhất (khoá MatchFighters = hạng) có lực chiến ≤ mình ×1.1 — leo hạng như người thật; không có

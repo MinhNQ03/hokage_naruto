@@ -136,5 +136,15 @@ function simulateOnce(job, opts) {
     if (!worker) spawn(); else pump();
   });
 }
-function shutdown() { const w = worker; worker = null; ready = null; if (w) return w.terminate(); return Promise.resolve(); }
+// J458b: tắt engine ⇒ BÁO LỖI cho trận đang chạy + đang chờ (trước đây `cur` không bao giờ xong ⇒ pump() kẹt, mọi người
+// gọi simulate sau đó treo mãi — 1/12 bot b1/b2/b5 treo phiên > 15 phút khi bot này tắt engine giữa lúc bot kia đang mô phỏng).
+function shutdown() {
+  const w = worker; worker = null; ready = null;
+  if (state !== 'failed') setState('idle');
+  const err = () => Object.assign(new Error('BATTLE_ERROR: engine đã tắt'), { code: 'BATTLE_ERROR' });
+  if (cur) { const j = cur; cur = null; clearTimeout(j.timer); j.reject(err()); }
+  while (queue.length) { const j = queue.shift(); if (j.waitTimer) clearTimeout(j.waitTimer); j.reject(err()); }
+  if (w) return w.terminate();
+  return Promise.resolve();
+}
 module.exports = { start, simulate, shutdown, stats, TIMEOUT_MS, usable, status: () => state, queueLength: () => queue.length + (cur ? 1 : 0) };

@@ -28,6 +28,15 @@ const check = (ok, name, info) => { if (ok) pass += 1; else fail += 1; console.l
     check(r && r.error !== undefined || (r && r.code), '3a) trả lỗi cho client', JSON.stringify(r).slice(0, 120));
     check(bag.fights === 0 && bag.joinHeroIds.join() === '9' && bag.damage === 500, '3b) hoàn lượt + 5 ninja, sát thương giữ nguyên', JSON.stringify({ f: bag.fights, j: bag.joinHeroIds, d: bag.damage }));
   }
+  // 4) J458b: tắt engine giữa lúc có trận chạy + chờ ⇒ cả hai nhận lỗi (trước: treo mãi)
+  const a1 = SIM.simulate({ atk, def: mon, seed: 3 }, { kind: 'bot_x', timeoutMs: 20000 }).then(() => 'ok', (e) => e.code);
+  const a2 = SIM.simulate({ atk, def: mon, seed: 4 }, { kind: 'bot_x', timeoutMs: 20000 }).then(() => 'ok', (e) => e.code);
+  await new Promise((r) => setTimeout(r, 300));
+  await SIM.shutdown();
+  const got = await Promise.race([Promise.all([a1, a2]), new Promise((r) => setTimeout(() => r('TREO'), 5000))]);
+  check(Array.isArray(got) && got.every((x) => x === 'BATTLE_ERROR'), '4) shutdown giữa trận ⇒ trận chạy + chờ đều báo lỗi, không treo', JSON.stringify(got));
+  const a3 = await SIM.simulate({ atk, def: mon, seed: 5 }, { timeoutMs: 20000 }).then(() => 'ok', (e) => e.code);
+  check(a3 === 'ok', '5) sau shutdown engine dựng lại và chạy tiếp', a3);
   await SIM.shutdown();
   console.log('TỔNG: ' + pass + ' PASS / ' + fail + ' FAIL');
   process.exit(fail ? 1 : 0);
