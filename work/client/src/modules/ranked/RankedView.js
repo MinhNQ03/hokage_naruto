@@ -587,7 +587,39 @@ var RankedView = BaseLayer.extend({
         // hào quang theo màu bậc sau lưng ninja + vòng sáng dưới chân
         var tc = this.tierColor(Number(d.tier) || 0);
         var aura = this.pic('rays.png', x, 344, 420, 420, 0);
-        if (aura) { aura.setColor(tc); aura.setOpacity(110); aura.runAction(cc.repeatForever(cc.rotateBy(30, 360))); }
+        if (aura) { aura.setColor(tc); aura.setOpacity(130); aura.runAction(cc.repeatForever(cc.rotateBy(30, 360))); }
+        var aura2 = this.pic('rays.png', x, 344, 330, 330, 0);   // lớp tia thứ 2 xoay ngược (như poster)
+        if (aura2) { aura2.setColor(cc.color(255, 170, 70)); aura2.setOpacity(90); aura2.setBlendFunc(cc.SRC_ALPHA, cc.ONE); aura2.runAction(cc.repeatForever(cc.rotateBy(20, -360))); }
+        // hào quang lửa quanh nhân vật: 2 quầng cộng sáng chập chờn
+        var fireC = [[300, 400, cc.color(255, 100, 20), 0.16], [200, 290, cc.color(255, 200, 80), 0.21]];
+        for (var fc = 0; fc < fireC.length; fc++) {
+            var fg = this.pic('glow.png', x, 318, fireC[fc][0], fireC[fc][1], 1);
+            if (!fg) continue;
+            fg.setColor(fireC[fc][2]); fg.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+            var gx = fg.getScaleX(), gy = fg.getScaleY(), dt = fireC[fc][3];
+            fg.runAction(cc.repeatForever(cc.sequence(cc.spawn(cc.scaleTo(dt, gx * 1.06, gy * 1.1), cc.fadeTo(dt, 230)),
+                cc.spawn(cc.scaleTo(dt * 1.3, gx * 0.95, gy * 0.96), cc.fadeTo(dt * 1.3, 150)))));
+        }
+        // tàn lửa bốc lên từ bệ (gắn vào node riêng ⇒ tự dừng khi màn vẽ lại / đóng, không chạm node đã xoá)
+        var fireN = new cc.Node();
+        this._content.addChild(fireN, 3);
+        fireN._n = 0;
+        fireN.schedule(function () {
+            if (fireN._n >= 18) return;
+            var sp = cc.Sprite.create(Ranked.path('res/leaderboard/sparkle.png'));
+            if (!sp) return;
+            sp.setScale(0.06 + Math.random() * 0.1);
+            sp.setColor(Math.random() < 0.75 ? cc.color(255, 130 + Math.floor(Math.random() * 80), 40) : cc.color(255, 235, 170));
+            sp.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+            sp.setPosition(x + (Math.random() - 0.5) * 230, 236 + Math.random() * 20);
+            sp.setOpacity(0);
+            fireN.addChild(sp);
+            fireN._n += 1;
+            var d = 1.2 + Math.random() * 1.1;
+            sp.runAction(cc.sequence(cc.spawn(cc.moveBy(d, (Math.random() - 0.5) * 70, 170 + Math.random() * 170), cc.rotateBy(d, 200),
+                cc.sequence(cc.fadeTo(0.25, 255), cc.delayTime(d - 0.75), cc.fadeOut(0.5))),
+                cc.callFunc(function () { fireN._n -= 1; sp.removeFromParent(true); })));
+        }, 0.11);
         this.pic('pedestal.png', x, 244, 330, 76, 1);
         var glow = this.pic('ring.png', x, 252, 300, 70, 1);
         if (glow) { glow.setColor(tc); glow.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(1.2, 120), cc.fadeTo(1.2, 255)))); }
@@ -730,6 +762,7 @@ var RankedView = BaseLayer.extend({
         this._content = row;
         try {
             this.pic(mine || r.rank === 1 ? 'res/leaderboard/row_gold.png' : 'res/leaderboard/row_red.png', x, y, 300, 46, 0);
+            if (r.rank === 1 && !pinned) this.sweep(x, y, 300, 46, 3.2, 0.6, null, 5);   // top 1 loé sáng
             if (!pinned && r.rank >= 1 && r.rank <= 3) this.pic('res/leaderboard/medal_' + r.rank + '.png', x - 122, y, 46, null, 4);
             else {
                 this.label(pinned ? 'TÔI' : '#' + r.rank, x - 122, y + (pinned ? 6 : 0), pinned ? 15 : 16, pinned ? cc.color(255, 235, 150) : cc.color(235, 230, 240), null, undefined, undefined, 4);
@@ -857,7 +890,7 @@ var RankedView = BaseLayer.extend({
                 var hd = self.head(h.hero_id, h.quality, hx, cy + 190, 72, p);
                 if (hd && banned) hd.setColor(cc.color(150, 150, 150));
                 self.label(Ranked.num(h.power), hx, cy + 144, 12, banned ? cc.color(140, 140, 140) : cc.color(235, 225, 200), p, undefined, undefined, 5);
-                if (banned) { var x1 = self.label('✕', hx, cy + 190, 56, cc.color(255, 60, 40), p, cc.color(60, 0, 0), undefined, 6); x1.setScale(1.1); }
+                if (banned) { var x1 = self.label('✕', hx, cy + 190, 56, cc.color(255, 60, 40), p, cc.color(60, 0, 0), undefined, 6); x1.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(0.4, 1.2), cc.scaleTo(0.4, 1)))); }
                 else if (!plays) self.label('dự bị', hx, cy + 226, 11, cc.color(200, 200, 210), p, undefined, undefined, 6);
                 self.tap(hx, cy + 186, 84, 96, function () {
                     var at = D.bans.indexOf(h.hero_id);
