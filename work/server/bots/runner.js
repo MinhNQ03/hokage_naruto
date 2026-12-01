@@ -773,6 +773,9 @@ function planDay(p, day) {
   const hours = HOUR_W.map((w, h) => ({ w, h }));
   const starts = [];
   for (let i = 0; i < n; i++) starts.push((pickW(hours).h * 60 + Math.floor(rnd(0, 60))));
+  // J448n (người dùng 1/12): bot ngày D phải khớp NGAY người theo ngày D (cấp/lực chiến/đội hình/thú) — chép mẫu ở phiên
+  // đầu ngày ⇒ phiên đầu luôn trong 05:00–06:30 VN (sau reset 5h), không để lịch ngẫu nhiên kéo tới chiều (b1/b5 1/12).
+  if (!starts.length || Math.min(...starts) > 390) starts.push(300 + Math.floor(rnd(0, 90)));
   starts.sort((a, b) => a - b);
   // Chỉ để TEST vòng dịch vụ: mọi phiên bắt đầu từ phút hiện tại (không dùng trên prod).
   if (process.env.BOTS_PLAN_NOW) { const m = Math.floor(((Date.now() + VN) % 86400e3) / 60e3); for (let i = 0; i < starts.length; i++) starts[i] = m; }
