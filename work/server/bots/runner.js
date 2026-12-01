@@ -137,15 +137,20 @@ async function session(p, acc, opt = {}) {
     // làm việc người khác thấy rồi thoát: nạp (BXH nạp), chép mẫu (lực chiến/BXH), đội thủ, vài trận PK, chat.
     // Nạp: lượt nạp của ngày D mua ĐÚNG các gói người thật bot theo đã mua trong ngày D của họ (followOrders).
     if (opt.pay && opt.pay.length) {
-      const failed = [];
+      const failed = [], blocked = [];
       for (const g of opt.pay) {
         if (!alive()) { failed.push(g); continue; }
         const ok = await buy(call, g, st);
-        if (ok === true) await say("paid"); else if (!ok) failed.push(g);
+        if (ok === true) await say("paid"); else if (ok === "done") blocked.push(g); else if (!ok) failed.push(g);
         await think(800, 2500);
       }
       // Gói mua hỏng ⇒ ghi xuống file để phiên sau trong cùng ngày server thử lại (tối đa 3 lần/ngày).
       const a = loadAccounts();
+      // J448p2: "hôm nay đã mua" (gói 1 lần/ngày) / "thẻ còn hạn" ⇒ ngày server này KHÔNG thử lại (1/12: 16 lần 3001 hỏng).
+      if (a[p.key] && blocked.length) {
+        const db = a[p.key].dayBlocked && a[p.key].dayBlocked.day === opt.payDay ? a[p.key].dayBlocked.goods : [];
+        a[p.key].dayBlocked = { day: opt.payDay, goods: [...new Set([...db, ...blocked])] };
+      }
       if (a[p.key]) {
         const prev = a[p.key].retry && a[p.key].retry.day === opt.payDay ? a[p.key].retry.tries : 0;
         if (failed.length) a[p.key].retry = { day: opt.payDay, goods: failed, tries: prev };
@@ -900,7 +905,9 @@ async function service() {
               rt.counted = true; a[p.key] = me; saveAccounts(a);
             }
             const today = rt && rt.day === sd ? (rt.goods || []).slice() : [];
+            const blockedToday = new Set(me.dayBlocked && me.dayBlocked.day === sd ? me.dayBlocked.goods.map(Number) : []);
             for (const g of miss) {
+              if (blockedToday.has(Number(g)) || pay.includes(g)) continue;   // mỗi gói ≤1 lần/phiên (server: gói KC 1 lần/ngày)
               const i = today.indexOf(g);
               if (i >= 0) { today.splice(i, 1); continue; }
               if ((me.failDays || {})[g] >= 3) continue;
