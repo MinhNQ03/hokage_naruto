@@ -164,6 +164,7 @@ async function session(p, acc, opt = {}) {
       }
     }
     const heroes = ((await call("GetHeros")).data || {}).heros || {};
+    if (opt.firstOfDay !== false) { try { await dressUp(call, p, acc, heroes); } catch (e) { log(p.key, "đổi avatar/khung lỗi:", e.message); } }
     const best = opt.firstOfDay !== false && !process.env.BOTS_NO_TRAIN ? await trainLineup(p, Number(login.data.player_id)) : null;
     await setLineup(call, heroes, best);
     // Đấu trường: dùng HẾT lượt/ngày như người thật bot theo (họ đứng top 1–27 ngày 2), leo hạng bằng cách đánh
@@ -175,7 +176,7 @@ async function session(p, acc, opt = {}) {
       st.myRank = Number((ai.rank || {}).rank) || 0;
       st.teamLv = Number((ai.rank || {}).player_lv) || 0;
       const daily = Number(ai.dailyFights) || 5;     // tunable arena.daily_fights (mặc định 5, PkView DAILY_FIGHTS)
-      let used = Number(ai.fightCount) || 0, skips = 0, buys = 0;
+      let used = Number(ai.fightCount) || 0, skips = 0, buys = 0, stuckA = false;
       const goal = p.climb ? await arenaRankGoal(p, acc) : 0;    // bot leo top: hạng người theo ở ngày D
       const needUp = () => goal > 0 && st.myRank > goal;
       for (;;) {
@@ -190,7 +191,7 @@ async function session(p, acc, opt = {}) {
         }
         if (!(alive() && used < daily && Date.now() >= st.pkReadyAt)) break;
         const res = await pk(call, owners, st, p, myPow, needUp() && used >= Number(ai.fightCount || 0) && buys > 0);
-        if (res === "stuck") break;                    // không còn ai hạng cao hơn đánh được (vd DimSum) ⇒ đứng đây
+        if (res === "stuck") { stuckA = true; break; }   // không còn ai hạng cao hơn đánh được (vd DimSum) ⇒ đứng đây, KHÔNG hẹn lại
         if (res === "skip") { if (++skips <= 3) continue; break; }   // vừa trả KC xoá chờ ⇒ đánh tiếp (≤3 lần/phiên)
         if (!res) break;
         used++;
@@ -198,7 +199,7 @@ async function session(p, acc, opt = {}) {
         if (res === "win") await say("pk_win"); else if (res === "lose") await say("pk_lose");
       }
       const atGoal = goal && st.myRank && st.myRank <= goal;
-      if (used < daily && !atGoal) st.pvpLeft = (st.pvpLeft || 0) + (daily - used);
+      if (used < daily && !atGoal && !stuckA) st.pvpLeft = (st.pvpLeft || 0) + (daily - used);
       if (buys) log(`${p.key} Đấu trường: mua ${buys} lần lượt, hạng ${st.myRank} (mục tiêu ${goal})`);
     }
     // J448m: chạy TRƯỚC Giới Hạn/Lôi Đài/Liên server (ít lệnh, không để trần 120 lệnh/phiên ăn mất).
@@ -391,16 +392,57 @@ async function followGuildMisc(p, acc) {
   const gb = sm.guildBoss && sm.guildBoss.day === date ? sm.guildBoss : null;
   return { date, guild: sm.guild, gb };
 }
+// J448o (người dùng 1/12: "bot đổi khung đổi avatar khác nhau"): mặc ĐÚNG avatar + khung người theo ngày D
+// (attr.icon = khung*100000 + avatar, Player.js:649). Server từ chối (khung quà Top 1 BXH 9xx chỉ chủ quà, avatar
+// thức tỉnh chưa đủ bậc…) ⇒ thay bằng thứ gần nhất bot TỰ có: avatar ninja mạnh nhất của mình (thức tỉnh nếu được),
+// khung VIP cao cấp 20 / VIP 10 (mở theo VIP 0). Chỉ gửi khi khác hiện tại.
+async function dressUp(call, p, acc, heroes) {
+  const want = await followWant(p, acc);
+  if (!want) return;
+  const { dir, files } = followSnaps(p);
+  const f = files.filter((x) => x.slice(0, 10) <= want).pop() || files[0];
+  if (!f) return;
+  let icon = 0;
+  try { const d = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); let data = d.row && d.row.data; if (typeof data === "string") data = JSON.parse(data); icon = Number(data && data.attr && data.attr.icon) || 0; } catch (_) { return; }
+  if (!icon) return;
+  const pi = (await call("GetPlayerInfo")).data || {};
+  const cur = Number((pi.player || pi.player_attr || {}).icon) || 0;
+  const head = icon % 100000, frame = Math.floor(icon / 100000);
+  let gotHead = cur % 100000, gotFrame = Math.floor(cur / 100000);
+  if (gotHead !== head) {
+    const mine = Object.values(heroes).sort((a, b) => (b.quality || 0) - (a.quality || 0) || (b.lv || 0) - (a.lv || 0)).slice(0, 3)
+      .flatMap((h) => (Number(h.quality) >= 12 ? [Number(h.hero_id) + 1, Number(h.hero_id)] : [Number(h.hero_id)]));
+    for (const h of [head, ...mine]) { if (h === gotHead) break; const r = await call("ChangeIcon", [h, 1]); if (!r.error) { gotHead = h; break; } }
+  }
+  if (gotFrame !== frame) {
+    for (const fr of [frame, 20, 10]) { if (fr === gotFrame) break; const r = await call("ChangeFrame", [fr]); if (!r.error) { gotFrame = fr; break; } }
+  }
+  if (gotFrame * 100000 + gotHead !== cur) log(`${p.key} avatar ${gotHead} khung ${gotFrame} (người theo #${p.follow}: ${head} / ${frame})`);
+}
 const powOf = (h) => Number(h.fight_value || h.power) || ((Number(h.lv) || 0) * 1000 + (Number(h.quality) || 0) * 100 + (Number(h.star) || 0));
 async function guildDay(call, p, acc, st, heroes, alive, myId) {
   if (!p.follow) return;
-  const fg = await followGuild(p, acc);
+  const fg = p.guildTo ? { lead: 0, role: 0 } : await followGuild(p, acc);
   if (!fg) return;                                   // người theo ngày D chưa vào bang ⇒ bot cũng chưa
   const accs = loadAccounts();
   if (Number(acc.charId) !== Number(myId)) { acc.charId = Number(myId); accs[p.key] = Object.assign(accs[p.key] || {}, { charId: acc.charId }); saveAccounts(accs); }
   let info = await call("PlayerGroupInfo");
   let pg = info.data && info.data.playerGroup;
-  const lead = Number(fg.lead) === Number(p.follow);
+  // J448o (người dùng 1/12): p.guildTo = bang chủ server chỉ định ⇒ rời bang hiện tại (không phải chủ bang — chủ rời = giải tán)
+  // rồi xin vào. Các bot KHÔNG chuyển cùng lúc: cách bot chuyển trước ≥ 2–5 giờ (người thật bỏ bang lẻ tẻ).
+  if (p.guildTo && pg && Number(pg.group_id) !== Number(p.guildTo)) {
+    const others = Object.entries(loadAccounts()).filter(([k]) => k !== p.key).map(([, x]) => Number(x.guildMovedAt) || 0);
+    const gap = (acc.guildGapH || (acc.guildGapH = Math.round(rnd(2, 5) * 10) / 10)) * 3600e3;
+    if (Number(pg.role) === 1 || others.some((t) => Date.now() - t < gap)) return;   // chưa tới lượt ⇒ phiên sau
+    const r = await call("ExitGroup", []);
+    if (r.error) { log(p.key, "rời bang lỗi:", JSON.stringify(r.error).slice(0, 100)); return; }
+    const a = loadAccounts(); a[p.key] = Object.assign(a[p.key] || {}, { guildMovedAt: Date.now(), guildId: 0, guildApplied: 0, roleSet: 0 }); saveAccounts(a);
+    Object.assign(acc, { guildMovedAt: Date.now(), guildId: 0, guildApplied: 0, roleSet: 0 });
+    log(`${p.key} rời bang #${pg.group_id} ⇒ xin vào bang #${p.guildTo}`);
+    pg = null;
+    await sleep(rnd(20e3, 90e3));                    // người thật: rời xong lướt danh sách rồi mới xin
+  }
+  const lead = !p.guildTo && Number(fg.lead) === Number(p.follow);
   if (!pg) {
     if (lead) {
       for (let i = 0; i < 3 && !pg; i++) {
@@ -410,8 +452,8 @@ async function guildDay(call, p, acc, st, heroes, alive, myId) {
       }
       if (pg) log(p.key, "lập bang #" + pg.group_id + " (người theo là chủ bang)");
     } else {
-      const lp = Object.values(PROFILES).find((q) => Number(q.follow) === Number(fg.lead));
-      let gid = lp && accs[lp.key] && Number(accs[lp.key].guildId);
+      const lp = p.guildTo ? null : Object.values(PROFILES).find((q) => Number(q.follow) === Number(fg.lead));
+      let gid = p.guildTo ? Number(p.guildTo) : lp && accs[lp.key] && Number(accs[lp.key].guildId);
       if (!gid && !lp) {
         const list = await call("BestMatchGroups");
         const gs = ((list.data && list.data.groups) || []).filter((g) => (g.size || 0) < (g.capacity || 30)).sort((a, b) => (b.size || 0) - (a.size || 0));
@@ -555,7 +597,7 @@ async function limitedArena(call, p, acc, st, heroes, alive) {
     info = (await call("LimitedArenaInfo")).data || info;
   }
   const canMore = p.buy || Number(info.fightCount) < Number(info.freeFights);
-  const left = Math.max(target - (Number(info.fightCount) || 0), goal && myRank() > goal && canMore && buys <= 10 && !stuck ? 1 : 0);
+  const left = stuck ? 0 : Math.max(target - (Number(info.fightCount) || 0), goal && myRank() > goal && canMore && buys <= 10 ? 1 : 0);
   if (left > 0) st.pvpLeft = (st.pvpLeft || 0) + left;
 }
 async function darkArena(call, p, acc, st, heroes, owners, alive) {
@@ -875,4 +917,4 @@ if (require.main === module) {
   } else service();
 }
 
-module.exports = { limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
+module.exports = { dressUp, guildDay, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };

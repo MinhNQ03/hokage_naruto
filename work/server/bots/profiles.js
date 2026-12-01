@@ -10,6 +10,7 @@
 //   đứng lv11. Người dùng: người theo phải còn chơi tới hôm nay/hôm qua (đo bằng lệnh ledger, không last_seen — #41 treo
 //   máy), S1/S2, không trùng bot khác. Sao lưu chỉ giữ 14 ngày ⇒ #29 có bản chụp từ ngày 6 (templateFor lấy bản sớm nhất).
 //   J448n4 (1/12, người dùng chốt): b4 đổi 159 → 25 ("DG-Bá Khí" S1, acc Linh1902, nạp nhiều): #159 đứng lv56 từ ngày 4.
+// J448o (người dùng 1/12): b3, b4 rời bang bot #2 sang bang #1 "Baryon" (guildTo), lệch giờ nhau ≥2–5 giờ.
 // Người dùng 29/11: "phần thích PK hơn" ⇒ pk_w cao hơn người thật, ưu tiên khiêu chiến nhân vật của chủ.
 const HOUR_W = [25, 18, 14, 11, 11, 14, 17, 29, 31, 33, 49, 31, 43, 34, 33, 20, 32, 29, 32, 24, 30, 43, 47, 37];
 
@@ -19,9 +20,9 @@ const PROFILES = [
     pay: { day_p: 0.8, first: CARDS, daily: [[3008, 0.9], [3004, 0.35], [3009, 0.2]] } },
   { key: "b2", name: "lis",          follow: 176, climb: true, buy: true, style: "dolphin", sessions: [2, 4], minutes: [20, 40], pk_w: 22, chat_w: 5,
     pay: { day_p: 0.65, first: [3101, 3104, 3105], daily: [[3004, 0.6], [3008, 0.45], [3104, 0.3]] } },
-  { key: "b3", name: "bưởi cá",       follow: 178, climb: true, style: "dolphin", sessions: [2, 4], minutes: [15, 35], pk_w: 18, chat_w: 7,
+  { key: "b3", name: "bưởi cá",       follow: 178, guildTo: 1, climb: true, style: "dolphin", sessions: [2, 4], minutes: [15, 35], pk_w: 18, chat_w: 7,
     pay: { day_p: 0.6, first: [3101, 3103], daily: [[3008, 0.5], [3002, 0.4], [3105, 0.25]] } },
-  { key: "b4", name: "easelove",     follow: 25,  climb: true, buy: true, style: "minnow", sessions: [2, 3], minutes: [12, 30], pk_w: 20, chat_w: 4,
+  { key: "b4", name: "easelove",     follow: 25,  guildTo: 1, climb: true, buy: true, style: "minnow", sessions: [2, 3], minutes: [12, 30], pk_w: 20, chat_w: 4,
     pay: { day_p: 0.45, first: [3104], daily: [[3001, 0.7], [3002, 0.25]] } },
   { key: "b5", name: "tũn béo",      follow: 29,  climb: true, buy: true, style: "minnow", sessions: [1, 3], minutes: [10, 25], pk_w: 14, chat_w: 6,
     pay: { day_p: 0.35, first: [3101], daily: [[3001, 0.8], [3104, 0.2]] } },
