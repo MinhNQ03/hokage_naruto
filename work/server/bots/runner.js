@@ -276,7 +276,12 @@ async function followDayDate(p, acc, day = botDay(acc)) {
   const info = await followInfo(p.follow);
   if (!info) return null;
   const born = vnDate(info.created);
-  return new Date(Date.parse(born) + (day - 1) * 86400e3).toISOString().slice(0, 10);
+  const date = new Date(Date.parse(born) + (day - 1) * 86400e3).toISOString().slice(0, 10);
+  // J448u3: thiếu sao lưu ngày đầu (người theo tạo trước khi có sao lưu 14 ngày, vd #25/#29 tạo 12/11) ⇒ ngày = ngày cuối
+  // của bản chụp SỚM NHẤT (cùng bản templateFor chép) — trước đây Lôi Đài/Giới Hạn/Boss Guild của b4/b5 bị coi là "không chơi".
+  const first = followSnaps(p).files[0];
+  const minDate = first ? new Date(Date.parse(first.slice(0, 10)) - 86400e3).toISOString().slice(0, 10) : null;
+  return minDate && date < minDate ? minDate : date;
 }
 async function limitedTarget(p, acc) {
   if (!p.follow) return 0;
@@ -1161,4 +1166,4 @@ if (require.main === module) {
   } else service();
 }
 
-module.exports = { researchDark, top5Goal, ownerRank, researchLineup, crossArena, pickRealFoe, pkResting, crossBossDay, followMisc, missingOrders, dressUp, guildDay, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
+module.exports = { darkOn, limitedTarget, followDayDate, researchDark, top5Goal, ownerRank, researchLineup, crossArena, pickRealFoe, pkResting, crossBossDay, followMisc, missingOrders, dressUp, guildDay, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
