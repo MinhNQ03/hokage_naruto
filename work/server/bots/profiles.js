@@ -24,7 +24,7 @@ const PROFILES = [
     pay: { day_p: 0.6, first: [3101, 3103], daily: [[3008, 0.5], [3002, 0.4], [3105, 0.25]] } },
   { key: "b4", name: "easelove",     follow: 25,  guildTo: 1, climb: true, buy: true, style: "minnow", sessions: [2, 3], minutes: [12, 30], pk_w: 20, chat_w: 4,
     pay: { day_p: 0.45, first: [3104], daily: [[3001, 0.7], [3002, 0.25]] } },
-  { key: "b5", name: "tũn béo",      follow: 29,  climb: true, buy: true, style: "minnow", sessions: [1, 3], minutes: [10, 25], pk_w: 14, chat_w: 6,
+  { key: "b5", name: "tũn béo",      follow: 29,  plainFrame: true, climb: true, buy: true, style: "minnow", sessions: [1, 3], minutes: [10, 25], pk_w: 14, chat_w: 6,
     pay: { day_p: 0.35, first: [3101], daily: [[3001, 0.8], [3104, 0.2]] } },
 ];
 

@@ -407,7 +407,15 @@ async function dressUp(call, p, acc, heroes) {
   if (!icon) return;
   const pi = (await call("GetPlayerInfo")).data || {};
   const cur = Number((pi.player || pi.player_attr || {}).icon) || 0;
-  const head = icon % 100000, frame = Math.floor(icon / 100000);
+  const head = icon % 100000;
+  // J448o2 (người dùng 1/12, ảnh b5): khung QUÀ XẾP HẠNG (808 = Top 1 Đấu Trường Giới Hạn limited_arena.js:757, 30/40 Quán
+  // quân Đấu Trường/Lôi Đài, 901–999 Top 1 BXH lb_ids.js) chỉ người đạt hạng mới có — bot có trong túi chỉ vì BotGrow chép
+  // vật phẩm ⇒ KHÔNG BAO GIỜ đeo (người chơi thấy sẽ nghi). Thay bằng khung SVIP theo VIP của chính bot, rồi VIP 20/10.
+  const isRankFrame = (x) => x === 30 || x === 40 || x === 808 || (x >= 901 && x <= 999);
+  const vip = Number((pi.player || pi.player_attr || {}).vip_lv) || 0;
+  const svip = [25, 24, 23, 22, 21].filter((x) => vip >= x - 5);
+  const wantFrame = Math.floor(icon / 100000);
+  const frame = p.plainFrame && isRankFrame(wantFrame) ? (svip[0] || 20) : wantFrame;   // chỉ bot có cờ plainFrame (người dùng: "mỗi tũn béo thôi")
   let gotHead = cur % 100000, gotFrame = Math.floor(cur / 100000);
   if (gotHead !== head) {
     const mine = Object.values(heroes).sort((a, b) => (b.quality || 0) - (a.quality || 0) || (b.lv || 0) - (a.lv || 0)).slice(0, 3)
@@ -415,7 +423,7 @@ async function dressUp(call, p, acc, heroes) {
     for (const h of [head, ...mine]) { if (h === gotHead) break; const r = await call("ChangeIcon", [h, 1]); if (!r.error) { gotHead = h; break; } }
   }
   if (gotFrame !== frame) {
-    for (const fr of [frame, 20, 10]) { if (fr === gotFrame) break; const r = await call("ChangeFrame", [fr]); if (!r.error) { gotFrame = fr; break; } }
+    for (const fr of [frame, ...svip, 20, 10]) { if (fr === gotFrame) break; const r = await call("ChangeFrame", [fr]); if (!r.error) { gotFrame = fr; break; } }
   }
   if (gotFrame * 100000 + gotHead !== cur) log(`${p.key} avatar ${gotHead} khung ${gotFrame} (người theo #${p.follow}: ${head} / ${frame})`);
 }

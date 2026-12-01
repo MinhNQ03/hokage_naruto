@@ -25,6 +25,16 @@ let ok = true; const check = (c, m) => { ok = ok && c; console.log(c ? 'PASS' : 
   check(Math.floor(icon / 1e5) === 20, 'khung Top1 904 bị từ chối ⇒ khung VIP cao cấp 20, được ' + Math.floor(icon / 1e5));
   sent.length = 0; await R.dressUp(call, p, acc, {});
   check(!sent.some((x) => /^Change/.test(x)) || sent.filter((x) => /^Change/.test(x)).length <= 1, 'lần sau không đổi lại liên tục: ' + sent.join(' '));
+  // --- khung quà Top 1 (808) bot "có" do chép túi đồ ⇒ KHÔNG đeo; VIP 18 ⇒ khung SVIP3 (23)
+  fs.writeFileSync(path.join(ST, 'snap/25/2026-11-18.json'), JSON.stringify({ row: { data: { attr: { icon: 808 * 100000 + 10901 } } }, heroes: [] }));
+  icon = 808 * 1e5 + 10901;
+  const call2 = async (cmd, a) => {
+    if (cmd === 'GetPlayerInfo') return { data: { player: { icon, vip_lv: 18 } } };
+    if (cmd === 'ChangeFrame') { icon = a[0] * 1e5 + icon % 1e5; return { data: {} }; }
+    return { data: {} };
+  };
+  await R.dressUp(call2, Object.assign({}, p, { plainFrame: true }), acc, {});
+  check(Math.floor(icon / 1e5) === 23, 'đang đeo 808 (Top 1 Giới Hạn) ⇒ đổi sang SVIP3 23 theo VIP 18, được ' + Math.floor(icon / 1e5));
   // --- chuyển bang
   const accFile = path.join(ST, 'bots_accounts.json');
   const mkAcc = (x) => fs.writeFileSync(accFile, JSON.stringify(x));
