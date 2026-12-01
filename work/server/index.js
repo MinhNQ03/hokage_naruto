@@ -494,7 +494,27 @@ wss.on("connection", (ws, req) => {
     // T279a: quà Hợp Kích đã chốt mà chưa bấm nhận ⇒ gửi vào thư (rớt mạng giữa lúc xem kết quả).
     try { require("./coboss").socketClosed(st); } catch (e) { console.log("[coboss] gui thu khi thoat loi: " + (e && e.message)); }
   });
+  // J461: lệnh trả `{__async, barrier:true}` (chốt trận ArenaFightReport/Quit giữ reply tới khi mô phỏng nền xong)
+  // ⇒ GIỮ các lệnh sau của socket này, chạy theo đúng thứ tự khi lệnh đó trả lời. Trước đây lệnh kế
+  // (CrossDarkArenaAllRankInfo khi quay về màn) chạy ngay và trả hạng CŨ (thắng lên top 2 vẫn hiện top 5).
+  ws._held = null;
   ws.on("message", (raw) => {
+    if (ws._held) {
+      if (ws._held.length >= 200) { try { ws.close(1008, "held"); } catch (e) { /* bỏ */ } return; }
+      ws._held.push(raw);
+      return;
+    }
+    onMsg(raw);
+  });
+  const releaseHeld = () => {
+    const q = ws._held || [];
+    ws._held = null;
+    while (q.length) {
+      if (ws._held) { ws._held.push(...q); return; } // lệnh vừa chạy lại dựng barrier ⇒ phần còn lại chờ tiếp
+      onMsg(q.shift());
+    }
+  };
+  const onMsg = (raw) => {
     let pkg;
     try { pkg = JSON.parse(raw.toString()); } catch (e) { return; }
     const name = pkg && typeof pkg.func_name === "string" ? pkg.func_name : "";
@@ -684,12 +704,17 @@ wss.on("connection", (ws, req) => {
           logError(name, params, e, connState.player.id || null);
           r2 = E.server();
         }
-        finish(r2, prev2, prevPlayer2, prevServer2, cap2, true, Date.now() - tAsync);
+        try {
+          finish(r2, prev2, prevPlayer2, prevServer2, cap2, true, Date.now() - tAsync);
+        } finally {
+          if (pend.barrier) releaseHeld();
+        }
       });
+      if (pend.barrier) ws._held = ws._held || [];
       return;
     }
     finish(result, prev, prevPlayer, prevServer, cap);
-  });
+  };
 });
 
 // Đẩy lại TOÀN BỘ state của nhân vật cho socket vừa Login (nối lại). Dùng đúng dạng gói mà client
