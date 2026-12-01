@@ -66,6 +66,12 @@ const SIM_CMDS = new Set(["ArenaFight", "DarkArenaFight", "CrossArenaFight", "Cr
 const TRACE_CMDS = new Set(["UpgradeSecret", "WearSecret", "SwapSecrets", "ExchangeItem", "ActiveExchange", ...SIM_CMDS]);
 // T5c: per-command timing + RAM for the load test (GET /__metrics, test builds only).
 const METRICS = require("./metrics");
+// J465 (1/12: ninja-game sập "heap out of memory" 5 lần/tối — trần heap 384 MB do systemd MemoryHigh=768M ⇒ Node tự lấy ½):
+// ghi heap mỗi 5 phút + lệnh nào làm heap vọt >15 MB, để tìm ra thủ phạm thay vì đoán.
+const V8MEM = require("v8");
+const heapMb = () => V8MEM.getHeapStatistics().used_heap_size / 1048576;
+console.log("[mem] trần heap " + Math.round(V8MEM.getHeapStatistics().heap_size_limit / 1048576) + " MB");
+setInterval(() => { const m = process.memoryUsage(); console.log("[mem] heap " + Math.round(m.heapUsed / 1048576) + " MB, rss " + Math.round(m.rss / 1048576) + " MB, ext " + Math.round(m.external / 1048576) + " MB"); }, 300e3).unref();
 // T3q4: MỘT chỗ cho mọi hiệu ứng phụ (nhiệm vụ ngày, Hoạt động, thư thưởng hạng, chấm đỏ, điểm danh).
 // index.js gọi advance() đúng một lần cho mỗi lệnh thành công — xem side_effects.js (bảng TABLE).
 const SIDE = require("./side_effects");
@@ -573,6 +579,7 @@ wss.on("connection", (ws, req) => {
     let result;
     // T52: đo lệnh chậm (đồng bộ) quanh lời gọi handler; chỉ đọc đồng hồ.
     const tCmd = Date.now();
+    const heap0 = heapMb();
     const traceOn = TRACE_MS > 0 && !!ws._traceT0 && (tCmd - ws._traceT0 <= TRACE_MS || TRACE_CMDS.has(name));
     try {
       result = fn ? fn(params) : {};
@@ -587,6 +594,7 @@ wss.on("connection", (ws, req) => {
       // Chi tiết (tên lệnh + stack) đã vào error_log; người chơi không đọc được thuật ngữ đó (T3q5).
       result = E.server();
     }
+    { const dh = heapMb() - heap0; if (dh > 15) console.log("[mem] lệnh " + name + " pid=" + (connState.player.id || "-") + " heap +" + Math.round(dh) + " MB (" + Math.round(heap0 + dh) + " MB)"); }
     // T45: handler có thể trả `{ __async: Promise, done(simResult, err) }` (ArenaFight chờ worker mô phỏng
     // trận). Phần ĐỒNG BỘ của handler đã chạy (đã tiêu lượt…); ở đây trả quyền cho vòng lặp, khi Promise xong
     // thì VÀO LẠI đúng state của người chơi, gọi `done` để chốt kết quả rồi chạy đúng đường hậu xử lý như mọi
