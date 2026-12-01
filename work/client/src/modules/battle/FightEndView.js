@@ -387,7 +387,7 @@ var FightEndView = BaseLayer.extend({
     },
 
     onCountdown : function () {
-        this.goldNum += 7;
+        this.goldNum += Math.max(7, Math.ceil(this.gold / 60));   // J462: quà lớn (30k) đếm +7/khung mất ~70 s
         if(this.goldNum >= this.gold)
         {
             this.unschedule(this.onCountdown);

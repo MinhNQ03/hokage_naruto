@@ -79,6 +79,7 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
     check(fs[2].win_rp > fs[0].win_rp, "2b: thắng THỬ THÁCH được nhiều RP hơn DỄ", fs.map((f) => f.win_rp).join("/"));
     check(fs[1].real === 1 && Number(fs[1].fighter_id) === B.playerId, "2c: B là đối thủ thật ở ô CÂN SỨC", JSON.stringify(fs[1]).slice(0, 160));
     check(fs[0].real === 0 && fs[0].fight_value > 0 && fs[0].heroes.length >= 1, "2d: Ảnh Phân Thân có đội + lực", fs[0].fight_value);
+    check(fs[0].real === 0 && fs[2].real === 0 && fs[2].fight_value > fs[0].fight_value * 1.3, "2d2: Ảnh Phân Thân THỬ THÁCH mạnh hơn rõ ô DỄ (không kẹp cùng lực)", fs[0].fight_value + " / " + fs[2].fight_value);
     check(fs.every((f) => f.lose_rp === 0), "2e: 0 RP (sàn Hạ Nhẫn) ⇒ thua không mất RP", fs.map((f) => f.lose_rp).join());
 
     // (3) B thắng 2 trận Ảnh Phân Thân (ô THỬ THÁCH) để có RP

@@ -582,7 +582,7 @@ var RankedView = BaseLayer.extend({
             var hs = f.heroes || [];
             for (var k = 0; k < 5 && k < hs.length; k++) this.head(hs[k].hero_id, hs[k].quality, cx - 104 + k * 52, cy - 26, 46, p);
             this.label('THẮNG  +' + f.win_rp + ' RP', cx, cy - 76, 22, accents[s] || accents[1], p, cc.color(0, 0, 0), undefined, 5);
-            this.label('Thua  −' + f.lose_rp + ' RP', cx, cy - 104, 16, cc.color(255, 180, 170), p, undefined, undefined, 5);
+            this.label(f.lose_rp > 0 ? 'Thua  −' + f.lose_rp + ' RP' : 'Thua  không mất RP', cx, cy - 104, 16, cc.color(255, 180, 170), p, undefined, undefined, 5);
             (function (self, foe) {
                 self.button('KHIÊU CHIẾN', cx, cy - 150, 200, 52, function () { this.fight(foe); }, 'gold', p, 20);
             })(this, f);

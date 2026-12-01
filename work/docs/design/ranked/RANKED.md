@@ -40,7 +40,7 @@ Sàn bảo vệ: đã chạm bậc lớn nào trong mùa thì RP không rơi dư
 - Ưu tiên người thật trong bảng LIÊN SERVER (đã từng vào Rank mùa này, có đội thủ), khác chính mình, chưa bị mình
   đánh ≥2 lần hôm nay. Không có ⇒ **Ảnh Phân Thân**: đội thủ THẬT của một người chơi (thẻ Đấu trường, mọi
   server) có lực chiến gần nhất với mức lực chuẩn của RP mục tiêu, chỉ số co giãn về đúng mức đó (giới hạn
-  ×0.5–×2), tên NPC sinh sẵn. Mức lực chuẩn P(RP) = p0·(p1/p0)^(RP/1800) (tunable p0=4k, p1=900k; >1800 tiếp
+  ≤×5; mẫu phải co <×0.25 ⇒ dùng đội NPC Đấu trường co giãn — kẹp hẹp từng làm 3 ô cùng lực), tên NPC sinh sẵn. Mức lực chuẩn P(RP) = p0·(p1/p0)^(RP/1800) (tunable p0=4k, p1=900k; >1800 tiếp
   tục tăng, trần 2·p1). RP mục tiêu: DỄ mình−140, CÂN SỨC mình, THỬ THÁCH mình+160 (≥0); ở RP thấp ô DỄ
   nhân lực 0.75.
 - Chỉ đánh được đối thủ ĐANG hiện (lưu trong túi người chơi). "Đổi đối thủ": 5 lần miễn phí/ngày, sau đó 50 KC.

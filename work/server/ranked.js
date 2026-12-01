@@ -316,13 +316,15 @@ function makePhantom(rp, mul, seed) {
   const want = powerAt(rp) * (mul || 1);
   const pool = templates().filter((t) => t.pid !== myPid());
   let spec;
-  if (pool.length) {
-    const near = pool.map((t) => ({ t, d: Math.abs(Math.log(t.p / want)) })).sort((a, b) => a.d - b.d).slice(0, 4);
-    const pick = near[hash(seed) % near.length].t;
-    spec = { tpl: pick.pid, tsid: pick.sid, s: Math.max(0.5, Math.min(2, want / pick.p)) };
+  const near = pool.map((t) => ({ t, d: Math.abs(Math.log(t.p / want)) })).sort((a, b) => a.d - b.d).slice(0, 4);
+  const pick = near.length ? near[hash(seed) % near.length].t : null;
+  // Mẫu thật phải co < ×0.25 (người mới, kho toàn đội mạnh) ⇒ dùng đội NPC Đấu trường: yếu tự nhiên, lực vẫn đúng
+  // thang (01/12: kẹp ×0.5 rồi ×0.1 làm ô DỄ = CÂN SỨC cùng lực).
+  if (pick && want / pick.p >= 0.25) {
+    spec = { tpl: pick.pid, tsid: pick.sid, s: Math.min(5, want / pick.p) };
   } else {
     const base = teamPower(LADDER.npcTeam(1)) || 8000;
-    spec = { tpl: 0, tsid: 0, s: Math.max(0.5, Math.min(60, want / base)) };
+    spec = { tpl: 0, tsid: 0, s: Math.max(0.1, Math.min(60, want / base)) };
   }
   const recs = phantomRecs(spec);
   return { spec, recs, fv: teamPower(recs) };
