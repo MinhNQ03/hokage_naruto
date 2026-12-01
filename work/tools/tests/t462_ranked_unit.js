@@ -28,6 +28,7 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
   ck(R.winGain(500, 500) === 24 && R.winGain(500, 1500) === 40 && R.winGain(1500, 0) === 8, "thắng: 24 cân sức, trần 40, sàn 8");
   ck(R.lossCost(100, 100) === Math.round(24 * 0.4) && R.lossCost(2000, 2000) === 24, "thua: hệ số theo bậc (Hạ 0.4, TT 1.0)");
   ck(R.streakBonus(0) === 0 && R.streakBonus(1) === 4 && R.streakBonus(9) === 12, "thưởng chuỗi trần 12");
+  ck(R.banCount(7, 2) === 2 && R.banCount(6, 2) === 1 && R.banCount(5, 2) === 0 && R.banCount(3, 2) === 0, "cấm chỉ khi bên bị cấm còn ≥5");
   ck(R.bountyOf({ streak: 4 }) === 0 && R.bountyOf({ streak: 5 }) === 20 && R.bountyOf({ streak: 15 }) === 40, "truy nã: từ chuỗi 5, 4/chuỗi, trần 40");
   // Trôi dương: 60% thắng cân sức ở Thượng Nhẫn ⇒ RP kỳ vọng dương
   const ev = 0.6 * 24 - 0.4 * R.lossCost(600, 600);

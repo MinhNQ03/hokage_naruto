@@ -10,8 +10,8 @@ Người dùng 01/12: "triển khai, không lỗ hổng logic, chặt chẽ, h�
   ⇒ Rank nhắm ~3k KC/ngày cho người top (ngang Huyết Nguyệt + Tháp), người giữa ~0,5–1k/ngày.
 
 ## 1. Vòng chơi
-Mở màn → thấy bậc + RP + đường quà → bấm ĐẤU → 3 thẻ đối thủ DỄ / CÂN SỨC / THỬ THÁCH, mỗi thẻ ghi sẵn
-**+RP nếu thắng / −RP nếu thua** → chọn → trận server mô phỏng, client phát lại → về màn: thanh RP chạy,
+Mở màn → thấy bậc + RP + Tâm Điểm hôm nay → bấm ĐẤU HẠNG → **ghép 1 đối thủ** (hiệu ứng tìm trận) → **CẤM – CHỌN**
+(xem kho 7 ninja của họ, cấm 2; bị cấm 2 ninja mạnh nhất; chọn 5 khắc 5 con còn lại) → trận server mô phỏng, client phát lại → về màn: thanh RP chạy,
 lên bậc thì màn mừng toàn màn, quà bậc sáng nút NHẬN.
 
 ## 2. Bậc (RP tuyệt đối, ai cũng leo được)
@@ -35,7 +35,19 @@ Sàn bảo vệ: đã chạm bậc lớn nào trong mùa thì RP không rơi dư
 - Mô phỏng ước tính (60% thắng cân sức): ~+7 RP/trận ⇒ 70 trận/mùa ≈ Thượng Nhẫn; người mạnh chọn THỬ THÁCH
   85% thắng ≈ +27/trận ⇒ Truyền Thuyết. Bậc = sức mạnh + công sức.
 
-## 4. Ghép đối thủ (3 ô, chống chọn nạn nhân)
+## 3b. Cấm – Chọn + Ninja Tâm Điểm + Truy Nã (02/12 — lõi khác Đấu trường / Giới Hạn / Lôi Đài)
+Vì sao: bản 3 ô "chọn đối thủ" = Đấu trường đổi vỏ (người dùng 02/12). Liên server 1v1 đã có HÀNG CẤM ĐẶT SẴN của bên
+thủ; Giới Hạn có danh sách tướng theo kỳ. Đấu Hạng khác: bên công cấm TRỰC TIẾP khi đã thấy đội địch, rồi chọn đội khắc.
+- Kho thủ 7 ninja (thứ tự = ưu tiên ra trận; thiếu tự lấp ninja mạnh nhất). Bên công cấm `draft.ban_foe`=2 ⇒ 5 con đầu
+  còn lại ra trận. Bên công bị cấm `ban_me`=2 ninja MẠNH NHẤT của mình (đội sâu mới leo cao, không chỉ 1–2 con chủ lực).
+  Mỗi lần cấm chỉ áp khi bên bị cấm còn ≥5 ninja (người mới không bị thiệt). Ảnh Phân Thân: kho 7 = đội mẫu + ninja NPC
+  co về cùng lực/người. Server kiểm đúng số cấm, ninja bị cấm không được chọn; client cũ không gửi ⇒ tự bỏ con bị cấm.
+- Tâm Điểm: mỗi ngày 3 ninja (bốc xác định theo ngày từ 24 ninja phổ biến nhất trong kho thủ của bảng) ×1.2 chỉ số
+  trong Đấu Hạng cho CẢ HAI bên ⇒ meta xoay vòng: cấm con Tâm Điểm của địch hay cấm con khắc mình.
+- Truy Nã: chuỗi thắng ≥5 ⇒ treo 4·chuỗi RP (trần 40); ghép trận ưu tiên người bị truy nã trong tầm ±300; hạ được ⇒
+  nhận thưởng + cắt chuỗi họ. Thủ thắng KHÔNG nối chuỗi (chống treo máy lên truy nã). TOP CHUỖI = kỷ lục chuỗi mùa.
+
+## 4. Ghép đối thủ (CŨ 3 ô — nay 1 ô `match` ±150 RP, nới ±300 rồi mới Ảnh Phân Thân; đổi đối thủ 1 lần miễn phí/ngày, sau 50 KC)
 - DỄ: người thật RP ∈ [mình−220, mình−60]; CÂN SỨC: [mình−60, mình+60]; THỬ THÁCH: [mình+60, mình+280].
 - Ưu tiên người thật trong bảng LIÊN SERVER (đã từng vào Rank mùa này, có đội thủ), khác chính mình, chưa bị mình
   đánh ≥2 lần hôm nay. Không có ⇒ **Ảnh Phân Thân**: đội thủ THẬT của một người chơi (thẻ Đấu trường, mọi

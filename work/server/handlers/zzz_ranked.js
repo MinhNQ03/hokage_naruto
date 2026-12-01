@@ -19,15 +19,18 @@ module.exports = {
   // [ fighter_id, slot ] hoặc RankedRevenge [ note_id ] — engine mô phỏng nền; lượt trừ NGAY phần đồng bộ;
   // barrier (J461): lệnh đọc sau của socket chờ trận chốt xong ⇒ màn không thấy RP cũ.
   // tham số cuối "WIN"/"LOSE" chỉ có tác dụng khi MOCK_TEST=1 (test dựng kết quả xác định).
-  RankedFight: (p = []) => fight((p || [])[0], (p || [])[1], 0, (p || [])[2]),
-  RankedRevenge: (p = []) => fight(0, null, (p || [])[0], (p || [])[1]),
+  // Cấm – Chọn: RankedDraft [fighter_id, slot] | [0, null, note_id] → kho đối thủ 7, số được cấm, ninja mình bị cấm.
+  RankedDraft: (p = []) => R.draft((p || [])[0], (p || [])[1], (p || [])[2]),
+  // [fighter_id, slot, force, "cấm,cấm", "chọn,…"] / RankedRevenge [note_id, force, "cấm", "chọn"]
+  RankedFight: (p = []) => fight((p || [])[0], (p || [])[1], 0, (p || [])[2], (p || [])[3], (p || [])[4]),
+  RankedRevenge: (p = []) => fight(0, null, (p || [])[0], (p || [])[1], (p || [])[2], (p || [])[3]),
 };
 
 // Bảng chung nạp từ lúc khởi động (index.js). Chưa nạp xong ⇒ TỪ CHỐI (không chạy startFight trong callback
 // async: lúc đó state hiện hành có thể là của người khác).
-function fight(fid, slot, revengeId, force) {
+function fight(fid, slot, revengeId, force, bans, picks) {
   if (!R.ready()) { R.ensureLoaded(); return require("../errors").E.invalid("Đấu Hạng đang khởi động — thử lại sau vài giây"); }
-  const st = R.startFight(fid, slot, revengeId, force);
+  const st = R.startFight(fid, slot, revengeId, force, bans, picks);
   if (st.fail) return st.fail;
   return { __async: st.sim.then((sim) => ({ st, sim }), (err) => ({ st, sim: null, err })), barrier: true, done: finish };
 }

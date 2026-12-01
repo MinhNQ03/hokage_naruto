@@ -1,43 +1,315 @@
 {
   "_doc": "J462 Đấu Hạng Nhẫn Giả — thiết kế docs/design/ranked/RANKED.md. Quà dạng [type, item_id, amount] theo bảng số hiệu 'active' (1 vật phẩm, 3 vàng, 4 KC, 5 thể lực) — dùng cho cả S.grantActive (nút NHẬN) lẫn thư. divs = mốc RP của bậc nhỏ III/II/I; floor = sàn bảo vệ; loss = hệ số RP khi thua.",
   "tiers": [
-    { "key": "ha",  "name": "Hạ Nhẫn",       "divs": [0, 50, 100],      "floor": 0,    "loss": 0.4,
+    {
+      "key": "ha",
+      "name": "Hạ Nhẫn",
+      "divs": [
+        0,
+        50,
+        100
+      ],
+      "floor": 0,
+      "loss": 0.4,
       "up": [],
-      "season": [[4, 0, 500], [3, 0, 200000]] },
-    { "key": "trung", "name": "Trung Nhẫn",  "divs": [150, 250, 350],   "floor": 150,  "loss": 0.5,
-      "up": [[4, 0, 1000], [3, 0, 300000], [1, 10020, 5]],
-      "season": [[4, 0, 1500], [3, 0, 300000]] },
-    { "key": "thuong", "name": "Thượng Nhẫn", "divs": [450, 575, 700],  "floor": 450,  "loss": 0.6,
-      "up": [[4, 0, 2000], [3, 0, 500000], [1, 10030, 5]],
-      "season": [[4, 0, 3000], [3, 0, 500000]] },
-    { "key": "anbu", "name": "Ám Bộ",         "divs": [825, 975, 1125], "floor": 825,  "loss": 0.75,
-      "up": [[4, 0, 3000], [3, 0, 800000], [1, 40010, 10]],
-      "season": [[4, 0, 5000], [3, 0, 800000]] },
-    { "key": "kage", "name": "Kage",          "divs": [1275, 1450, 1625], "floor": 1275, "loss": 0.9,
-      "up": [[4, 0, 5000], [3, 0, 1200000], [1, 10030, 10]],
-      "season": [[4, 0, 8000], [3, 0, 1200000]] },
-    { "key": "legend", "name": "Truyền Thuyết", "divs": [1800],         "floor": 1800, "loss": 1.0,
-      "up": [[4, 0, 8000], [3, 0, 2000000], [1, 10030, 15]],
-      "season": [[4, 0, 12000], [3, 0, 2000000]] }
+      "season": [
+        [
+          4,
+          0,
+          500
+        ],
+        [
+          3,
+          0,
+          200000
+        ]
+      ]
+    },
+    {
+      "key": "trung",
+      "name": "Trung Nhẫn",
+      "divs": [
+        150,
+        250,
+        350
+      ],
+      "floor": 150,
+      "loss": 0.5,
+      "up": [
+        [
+          4,
+          0,
+          1000
+        ],
+        [
+          3,
+          0,
+          300000
+        ],
+        [
+          1,
+          10020,
+          5
+        ]
+      ],
+      "season": [
+        [
+          4,
+          0,
+          1500
+        ],
+        [
+          3,
+          0,
+          300000
+        ]
+      ]
+    },
+    {
+      "key": "thuong",
+      "name": "Thượng Nhẫn",
+      "divs": [
+        450,
+        575,
+        700
+      ],
+      "floor": 450,
+      "loss": 0.6,
+      "up": [
+        [
+          4,
+          0,
+          2000
+        ],
+        [
+          3,
+          0,
+          500000
+        ],
+        [
+          1,
+          10030,
+          5
+        ]
+      ],
+      "season": [
+        [
+          4,
+          0,
+          3000
+        ],
+        [
+          3,
+          0,
+          500000
+        ]
+      ]
+    },
+    {
+      "key": "anbu",
+      "name": "Ám Bộ",
+      "divs": [
+        825,
+        975,
+        1125
+      ],
+      "floor": 825,
+      "loss": 0.75,
+      "up": [
+        [
+          4,
+          0,
+          3000
+        ],
+        [
+          3,
+          0,
+          800000
+        ],
+        [
+          1,
+          40010,
+          10
+        ]
+      ],
+      "season": [
+        [
+          4,
+          0,
+          5000
+        ],
+        [
+          3,
+          0,
+          800000
+        ]
+      ]
+    },
+    {
+      "key": "kage",
+      "name": "Kage",
+      "divs": [
+        1275,
+        1450,
+        1625
+      ],
+      "floor": 1275,
+      "loss": 0.9,
+      "up": [
+        [
+          4,
+          0,
+          5000
+        ],
+        [
+          3,
+          0,
+          1200000
+        ],
+        [
+          1,
+          10030,
+          10
+        ]
+      ],
+      "season": [
+        [
+          4,
+          0,
+          8000
+        ],
+        [
+          3,
+          0,
+          1200000
+        ]
+      ]
+    },
+    {
+      "key": "legend",
+      "name": "Truyền Thuyết",
+      "divs": [
+        1800
+      ],
+      "floor": 1800,
+      "loss": 1.0,
+      "up": [
+        [
+          4,
+          0,
+          8000
+        ],
+        [
+          3,
+          0,
+          2000000
+        ],
+        [
+          1,
+          10030,
+          15
+        ]
+      ],
+      "season": [
+        [
+          4,
+          0,
+          12000
+        ],
+        [
+          3,
+          0,
+          2000000
+        ]
+      ]
+    }
   ],
   "top": [
-    { "rank": 1, "min_tier": 4, "reward": [[4, 0, 10000]] },
-    { "rank": 2, "min_tier": 4, "reward": [[4, 0, 7000]] },
-    { "rank": 3, "min_tier": 4, "reward": [[4, 0, 5000]] }
+    {
+      "rank": 1,
+      "min_tier": 4,
+      "reward": [
+        [
+          4,
+          0,
+          10000
+        ]
+      ]
+    },
+    {
+      "rank": 2,
+      "min_tier": 4,
+      "reward": [
+        [
+          4,
+          0,
+          7000
+        ]
+      ]
+    },
+    {
+      "rank": 3,
+      "min_tier": 4,
+      "reward": [
+        [
+          4,
+          0,
+          5000
+        ]
+      ]
+    }
   ],
-  "bounty": { "min": 5, "step": 4, "max": 40 },
-  "fight": { "win_gold": 30000, "lose_gold": 10000 },
-  "elo": { "k": 48, "win_min": 8, "win_max": 40, "streak_step": 4, "streak_max": 12, "revenge_mul": 1.25,
-           "def_share": 0.5, "def_loss_cap": 60, "def_gain_cap": 40 },
+  "bounty": {
+    "min": 5,
+    "step": 4,
+    "max": 40
+  },
+  "fight": {
+    "win_gold": 30000,
+    "lose_gold": 10000
+  },
+  "elo": {
+    "k": 48,
+    "win_min": 8,
+    "win_max": 40,
+    "streak_step": 4,
+    "streak_max": 12,
+    "revenge_mul": 1.25,
+    "def_share": 0.5,
+    "def_loss_cap": 60,
+    "def_gain_cap": 40
+  },
   "match": {
     "slots": [
-      { "key": "easy",  "name": "DỄ",         "lo": -220, "hi": -60, "target": -140, "npc_mul_low": 0.75 },
-      { "key": "even",  "name": "CÂN SỨC",    "lo": -60,  "hi": 60,  "target": 0 },
-      { "key": "hard",  "name": "THỬ THÁCH",  "lo": 60,   "hi": 280, "target": 160 }
+      {
+        "key": "match",
+        "name": "ĐỐI THỦ",
+        "lo": -150,
+        "hi": 150,
+        "lo2": -300,
+        "hi2": 300,
+        "target": 0
+      }
     ],
-    "same_foe_per_day": 2, "free_refresh": 5, "refresh_kc": 50
+    "same_foe_per_day": 2,
+    "free_refresh": 1,
+    "refresh_kc": 50
   },
-  "fights": { "daily": 5, "stock_max": 10, "buy_max": 5 },
-  "reset": { "mul": 0.5, "cap": 825 },
-  "season_min_fights": 5
+  "fights": {
+    "daily": 5,
+    "stock_max": 10,
+    "buy_max": 5
+  },
+  "reset": {
+    "mul": 0.5,
+    "cap": 825
+  },
+  "season_min_fights": 5,
+  "draft": {
+    "pool": 7,
+    "ban_foe": 2,
+    "ban_me": 2,
+    "focus_n": 3,
+    "focus_mul": 1.2
+  }
 }

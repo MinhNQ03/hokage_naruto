@@ -223,20 +223,28 @@ function bag() {
 const fightsLeft = (b) => num(b.free) + num(b.paid);
 
 // ---------------------------------------------------------------- đội hình
-const ownIds = (ids) => {
+const ownIds = (ids, max) => {
   const out = [];
   for (const raw of ids || []) { const id = num(raw); if (id && S.heroes[id] && out.indexOf(id) < 0) out.push(id); }
-  return out.slice(0, TEAM);
+  return out.slice(0, max || TEAM);
 };
+const DR = () => D.draft || { pool: 7, ban_foe: 2, ban_me: 2, focus_n: 3, focus_mul: 1.2 };
 const snapTeam = (ids) => SNAP.snapshotTeam(ids.map((id) => S.heroes[id]).filter(Boolean), (S.misc && S.misc.secrets) || [], S.getState());
 const teamPower = (recs) => Math.round((recs || []).reduce((s, h) => s + SNAP.heroPower(h), 0));
-function bestIds() {
+function rankedIds() {   // mọi ninja sở hữu, mạnh → yếu
   const all = Object.keys(S.heroes || {}).map(Number).filter((id) => S.heroes[id]);
-  const recs = snapTeam(all);
-  return recs.map((r) => ({ id: num(r.hero_id), p: SNAP.heroPower(r) })).sort((a, b) => b.p - a.p).slice(0, TEAM).map((x) => x.id);
+  return snapTeam(all).map((r) => ({ id: num(r.hero_id), p: SNAP.heroPower(r) })).sort((a, b) => b.p - a.p).map((x) => x.id);
 }
+function bestIds(n) { return rankedIds().slice(0, n || TEAM); }
 function atkIds(b) { const ids = ownIds(b.atk); return ids.length ? ids : bestIds(); }
-function defIds(b) { const ids = ownIds(b.def); return ids.length ? ids : atkIds(b); }
+// Đội thủ = KHO 7 ninja (thứ tự = ưu tiên ra trận). Thiếu ⇒ tự lấp bằng ninja mạnh nhất còn lại.
+function defIds(b) {
+  const n = num(DR().pool) || 7;
+  const ids = ownIds(b.def, n);
+  if (!ids.length) for (const id of ownIds(b.atk)) if (ids.indexOf(id) < 0) ids.push(id);
+  if (ids.length < n) for (const id of rankedIds()) { if (ids.length >= n) break; if (ids.indexOf(id) < 0) ids.push(id); }
+  return ids.slice(0, n);
+}
 
 // ---------------------------------------------------------------- thẻ của mình trong bảng
 function myEntry(create) {
@@ -249,7 +257,7 @@ function myEntry(create) {
   e.sid = mySid(); e.name = String(a.team_name || e.name || ""); e.lv = num(a.team_lv) || num(e.lv) || 1;
   e.icon = num(a.icon) || num(e.icon) || 10010; e.frame = num(a.frame) || 0;
   const def = snapTeam(defIds(b));
-  if (def.length) { e.def = def; e.fv = teamPower(def); }
+  if (def.length) { e.def = def; e.fv = teamPower(def.slice(0, TEAM)); }   // kho 7, lực = 5 ninja ra trận đầu
   return e;
 }
 function dailyDef(e) { const d = dayKey(); if (e.dd !== d) { e.dd = d; e.dl = 0; e.dg = 0; } }
@@ -264,6 +272,46 @@ function lossCost(myRp, foeRp) { return Math.max(1, Math.round(D.elo.k * expect(
 // TRUY NÃ: chuỗi thắng ≥ bounty.min ⇒ ai hạ được người này nhận thêm step·chuỗi RP (trần max) và CẮT chuỗi của họ.
 const bountyOf = (x) => { const k = D.bounty || {}, s = num(x && x.streak); return s >= num(k.min || 5) ? Math.min(num(k.max || 40), num(k.step || 4) * s) : 0; };
 const streakBonus = (streakBefore) => Math.min(D.elo.streak_max, D.elo.streak_step * Math.max(0, streakBefore));   // thắng trận thứ (streak+1)
+
+// ---------------------------------------------------------------- Cấm – Chọn + Ninja Tâm Điểm
+// Số được cấm: chỉ cấm khi bên bị cấm vẫn còn ≥ 5 (người ít ninja không bị thiệt).
+const banCount = (have, want) => Math.max(0, Math.min(num(want), have - TEAM));
+// Ninja Tâm Điểm hôm nay: bốc XÁC ĐỊNH theo ngày từ các ninja đang có trong đội thủ của bảng (meta thật),
+// thiếu thì lấy từ đội NPC. Cả hai bên đều được ×focus_mul chỉ số trong Đấu Hạng.
+let focusCache = { day: "", ids: [] };
+function focusIds() {
+  const day = dayKey();
+  if (focusCache.day === day && focusCache.ids.length) return focusCache.ids;
+  const cnt = {};
+  for (const x of Object.values((board && board.entries) || {})) for (const h of (x && x.def) || []) { const id = num(h.hero_id); if (id) cnt[id] = (cnt[id] || 0) + 1; }
+  let pool = Object.keys(cnt).map(Number).sort((a, b) => cnt[b] - cnt[a] || a - b).slice(0, 24);
+  if (pool.length < 8) for (const r of [1, 50, 400, 3000]) for (const h of LADDER.npcTeam(r)) if (pool.indexOf(num(h.hero_id)) < 0) pool.push(num(h.hero_id));
+  pool.sort((a, b) => a - b);
+  const ids = [], seed = dayIndex(day) * 7919;
+  for (let i = 0; ids.length < num(DR().focus_n) && i < pool.length * 3; i++) { const id = pool[hash(seed + i) % pool.length]; if (ids.indexOf(id) < 0) ids.push(id); }
+  focusCache = { day, ids };
+  return ids;
+}
+const applyFocus = (recs) => { const f = focusIds(), m = num(DR().focus_mul) || 1; return recs.map((r) => (f.indexOf(num(r.hero_id)) >= 0 ? scaleRecs([r], m)[0] : r)); };
+const heroBrief = (r) => ({ hero_id: num(r.hero_id), quality: num(r.quality), lv: num(r.lv), power: Math.round(SNAP.heroPower(r)) });
+// Kho đối thủ (tối đa 7): người thật = x.def; Ảnh Phân Thân = đội mẫu + ninja NPC co về cùng mức lực/người.
+function foePool(foe) {
+  if (foe.real) { const x = board.entries[foe.fid]; return x && Array.isArray(x.def) ? x.def.slice(0, num(DR().pool) || 7) : []; }
+  const base = phantomRecs(foe.ph);
+  const n = num(DR().pool) || 7, out = base.slice(0, n);
+  const avg = teamPower(base) / Math.max(1, base.length);
+  for (const r of [num(foe.ph.npc) || 1, 20, 200, 1500]) {
+    for (const h of LADDER.npcTeam(r)) {
+      if (out.length >= n) break;
+      if (out.some((o) => num(o.hero_id) === num(h.hero_id))) continue;
+      const p = SNAP.heroPower(h) || 1;
+      out.push(scaleRecs([h], Math.max(0.05, Math.min(80, avg / p)))[0]);
+    }
+  }
+  return out;
+}
+// Bên công bị cấm = các ninja MẠNH NHẤT của mình.
+function myBans() { const all = rankedIds(); return all.slice(0, banCount(all.length, DR().ban_me)); }
 
 // ---------------------------------------------------------------- Ảnh Phân Thân
 // Mức lực chuẩn theo RP: p0·(p1/p0)^(rp/1800), trần 2·p1.
@@ -349,11 +397,13 @@ function pickFoes(b, e, seed) {
   const cap = D.match.same_foe_per_day;
   const out = [];
   D.match.slots.forEach((slot, i) => {
-    const lo = myRp + slot.lo, hi = myRp + slot.hi;
-    const cands = Object.values(board.entries).filter((x) => x && num(x.pid) !== myPid() && !used.has(num(x.pid)) &&
-      Array.isArray(x.def) && x.def.length && num(x.rp) >= lo && num(x.rp) <= hi && num(b.hit[x.pid]) < cap);
+    const within = (lo, hi) => Object.values(board.entries).filter((x) => x && num(x.pid) !== myPid() && !used.has(num(x.pid)) &&
+      Array.isArray(x.def) && x.def.length && num(x.rp) >= myRp + lo && num(x.rp) <= myRp + hi && num(b.hit[x.pid]) < cap);
+    let cands = within(slot.lo, slot.hi);
+    if (!cands.length && slot.lo2 !== undefined) cands = within(slot.lo2, slot.hi2);   // ghép trận: nới khoảng trước khi dùng Ảnh Phân Thân
     if (cands.length) {
-      const wanted = cands.filter((c) => bountyOf(c) > 0);   // người bị truy nã luôn được đưa lên làm mục tiêu
+      // người bị truy nã luôn được đưa lên làm mục tiêu — tầm săn RỘNG (khoảng nới), không chỉ khoảng thường
+      const wanted = (slot.lo2 !== undefined ? within(slot.lo2, slot.hi2) : cands).filter((c) => bountyOf(c) > 0);
       const pool = wanted.length ? wanted : cands;
       const x = pool[hash(seed + i * 977) % pool.length];
       used.add(num(x.pid));
@@ -427,6 +477,7 @@ function info() {
     atk: atkIds(b), def: defIds(b), atk_power: teamPower(snapTeam(atkIds(b))), def_power: num(e.fv),
     def_new: (b.hist || []).filter((h) => h.as_def && !h.seen).length,
     win_gold: D.fight.win_gold, lose_gold: D.fight.lose_gold,
+    focus: focusIds(), focus_mul: num(DR().focus_mul), def_max: num(DR().pool) || 7,
   });
 }
 function rankOf(pid, sid) {
@@ -456,11 +507,37 @@ function opponents(refresh) {
   return { fighters: b.foes.map((f) => foeCard(f, num(e.rp), e)), refresh_left: Math.max(0, D.match.free_refresh - num(b.refresh)), refresh_kc: D.match.refresh_kc };
 }
 
+// ---------------------------------------------------------------- lệnh: Cấm – Chọn (xem kho đối thủ + bị cấm gì)
+function findFoe(b, fid, slot, revengeId) {
+  if (revengeId) {
+    const h = b.hist.find((x) => num(x.id) === num(revengeId));
+    if (!h || !h.as_def || h.win || b.revenged[h.id] || !h.foe || !h.foe.real) return { fail: E.invalid("Không thể phục thù trận này") };
+    const x = board.entries[h.foe.pid];
+    if (!x || !Array.isArray(x.def) || !x.def.length) return { fail: E.invalid("Đối thủ không còn trong Đấu Hạng") };
+    return { foe: { slot: 0, fid: num(x.pid), real: 1, rp: num(x.rp), revenge: num(h.id) } };
+  }
+  const foe = b.foes.find((f) => num(f.fid) === num(fid) && (slot === undefined || slot === null || slot === "" || num(f.slot) === num(slot)));
+  return foe ? { foe } : { fail: E.invalid("Đối thủ đã đổi — hãy tải lại danh sách") };
+}
+function draft(fid, slot, revengeId) {
+  rollover();
+  const bad = gate(); if (bad) return bad;
+  const b = bag();
+  const e = myEntry(true);
+  const r = findFoe(b, fid, slot, revengeId);
+  if (r.fail) return r.fail;
+  const pool = applyFocus(foePool(r.foe));
+  return {
+    foe: foeCard(r.foe, num(e.rp), e), pool: pool.map(heroBrief), ban_foe: banCount(pool.length, DR().ban_foe),
+    my_banned: myBans(), pick_max: TEAM, focus: focusIds(), focus_mul: num(DR().focus_mul), atk: atkIds(b),
+  };
+}
+
 // ---------------------------------------------------------------- lệnh: đội hình
 function lineup(side, raw) {
   const bad = gate(); if (bad) return bad;
   const b = bag();
-  const ids = ownIds(String(raw == null ? "" : raw).split(","));
+  const ids = ownIds(String(raw == null ? "" : raw).split(","), side === "def" ? num(DR().pool) || 7 : TEAM);
   if (!ids.length) return E.invalid("Đội hình cần ít nhất 1 ninja");
   if (side === "def") b.def = ids; else b.atk = ids;
   myEntry(true);
@@ -549,35 +626,40 @@ function simJob(atk, def, seed, force) {
   return Promise.resolve({ result: teamPower(atk) >= teamPower(def) ? 1 : 0, fightData: "", fallback: true });
 }
 // Phần ĐỒNG BỘ: kiểm + TRỪ LƯỢT + đánh dấu đối thủ. Trả {fail} hoặc st để chờ engine.
-function startFight(fid, slot, revengeId, force) {
+function startFight(fid, slot, revengeId, force, banRaw, pickRaw) {
   rollover();
   const bad = gate(); if (bad) return { fail: bad };
   const b = bag();
   if (fightsLeft(b) <= 0) return { fail: E.invalid("Hết lượt Đấu Hạng — mua thêm hoặc chờ 00:00") };
   const e = myEntry(true);
-  let foe;
-  if (revengeId) {
-    const h = b.hist.find((x) => num(x.id) === num(revengeId));
-    if (!h || !h.as_def || h.win || b.revenged[h.id] || !h.foe || !h.foe.real) return { fail: E.invalid("Không thể phục thù trận này") };
-    const x = board.entries[h.foe.pid];
-    if (!x || !Array.isArray(x.def) || !x.def.length) return { fail: E.invalid("Đối thủ không còn trong Đấu Hạng") };
-    foe = { slot: 1, fid: num(x.pid), real: 1, rp: num(x.rp), revenge: num(h.id) };
-  } else {
-    foe = b.foes.find((f) => num(f.fid) === num(fid) && (slot === undefined || slot === null || slot === "" || num(f.slot) === num(slot)));
-    if (!foe) return { fail: E.invalid("Đối thủ đã đổi — hãy tải lại danh sách") };
-  }
+  const fr = findFoe(b, fid, slot, revengeId);
+  if (fr.fail) return { fail: fr.fail };
+  const foe = fr.foe;
   let defRecs;
   if (foe.real) {
     const x = board.entries[foe.fid];
     if (!x || num(x.pid) === myPid()) return { fail: E.invalid("Đối thủ không còn trong Đấu Hạng") };
     if (!foe.revenge && num(b.hit[foe.fid]) >= D.match.same_foe_per_day) return { fail: E.invalid("Hôm nay đã khiêu chiến người này đủ " + D.match.same_foe_per_day + " lần") };
-    defRecs = x.def.slice(0, TEAM);
     foe.rp = num(x.rp);
-  } else {
-    defRecs = phantomRecs(foe.ph);
   }
-  const ids = atkIds(b);
-  const atkRecs = snapTeam(ids);
+  // Cấm – Chọn: bên công cấm đúng ban_foe ninja trong kho đối thủ; bị cấm các ninja mạnh nhất; tự chọn ≤5.
+  const pool = foePool(foe);
+  const nBan = banCount(pool.length, DR().ban_foe);
+  const poolIds = pool.map((h) => num(h.hero_id));
+  const bans = String(banRaw == null ? "" : banRaw).split(",").map(num).filter((id) => id && poolIds.indexOf(id) >= 0)
+    .filter((id, i, a) => a.indexOf(id) === i);
+  if (banRaw !== undefined && banRaw !== null && banRaw !== "" && bans.length !== nBan) return { fail: E.invalid("Cần cấm đúng " + nBan + " ninja của đối thủ") };
+  defRecs = applyFocus(pool.filter((h) => bans.indexOf(num(h.hero_id)) < 0).slice(0, TEAM));
+  const banned = myBans();
+  let ids;
+  if (pickRaw !== undefined && pickRaw !== null && pickRaw !== "") {
+    ids = ownIds(String(pickRaw).split(","));
+    if (ids.some((id) => banned.indexOf(id) >= 0)) return { fail: E.invalid("Có ninja đang bị đối thủ cấm") };
+  } else {   // client cũ / không gửi: đội công bỏ ninja bị cấm, lấp bằng ninja mạnh kế tiếp
+    ids = atkIds(b).filter((id) => banned.indexOf(id) < 0);
+    for (const id of rankedIds()) { if (ids.length >= TEAM) break; if (banned.indexOf(id) < 0 && ids.indexOf(id) < 0) ids.push(id); }
+  }
+  const atkRecs = applyFocus(snapTeam(ids));
   if (!atkRecs.length || !defRecs.length) return { fail: E.invalid("Đội hình không hợp lệ") };
   if (num(b.free) > 0) b.free -= 1; else b.paid = Math.max(0, num(b.paid) - 1);
   if (foe.real) b.hit[foe.fid] = num(b.hit[foe.fid]) + 1;
@@ -586,6 +668,7 @@ function startFight(fid, slot, revengeId, force) {
   const seed = (Math.floor(Math.random() * 1e9) || 1) + 1;
   const card = foeCard(foe, num(e.rp), e);
   save();
+  card.bans = bans; card.my_banned = banned;
   return { seed, foe, card, atkRecs, defRecs, season: seasonAt(Date.now()), sim: simJob(atkRecs, defRecs, seed, process.env.MOCK_TEST === "1" ? String(force || "") : "") };
 }
 function noteFoe(card, real) {
@@ -716,6 +799,6 @@ module.exports = {
   seasonAt, seasonEndMs, seasonStartMs, ensureLoaded, flush, rollover, payout, tick, applyDefNote, seasonItems,
   board: () => board, _reset: () => { board = null; poolCache = { at: 0, list: [] }; },
   info: whenReady(info), opponents: whenReady(opponents), lineup: whenReady(lineup), buy: whenReady(buy), claim: whenReady(claim),
-  boardInfo: whenReady(boardInfo), history: whenReady(history), replay,
+  boardInfo: whenReady(boardInfo), history: whenReady(history), replay, draft: whenReady(draft), focusIds, foePool, myBans, banCount,
   startFight, applyFight, refund, ready, purge, purgeServer,
 };

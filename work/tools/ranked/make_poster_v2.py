@@ -57,7 +57,7 @@ tb2 = text_fx(TITLE, (LX, 566), 'NHẪN GIẢ', font(F_BLACK, 108), (255, 255, 2
 def tmask(xy, s, f):
     m = Image.new('L', (W, H), 0); ImageDraw.Draw(m).text(xy, s, font=f, anchor='mm', fill=255); return m
 M1 = tmask((LX, 448), 'ĐẤU HẠNG', font(F_BLACK, 120)); M2 = tmask((LX, 566), 'NHẪN GIẢ', font(F_BLACK, 108))
-txt(TOP, (LX, 640), 'LIÊN SERVER  ·  6 BẬC  ·  MÙA 14 NGÀY', font(F_BLACK, 30), GOLD, stroke=4, sf=(20, 5, 0))
+txt(TOP, (LX, 640), 'CẤM – CHỌN  ·  LIÊN SERVER  ·  6 BẬC', font(F_BLACK, 30), GOLD, stroke=4, sf=(20, 5, 0))
 # thang 6 bậc
 names = ['Hạ Nhẫn', 'Trung Nhẫn', 'Thượng Nhẫn', 'Ám Bộ', 'Kage', 'Truyền Thuyết']
 cols = [(220, 150, 90), (200, 220, 230), (255, 210, 90), (200, 140, 255), (255, 120, 60), (255, 225, 110)]
@@ -69,12 +69,13 @@ for i in range(6):
     txt(TOP, (cx, ly + 66), names[i], font(F_BLACK, 19), cols[i], stroke=3)
     if i < 5:
         ax = cx + lw / 2; ImageDraw.Draw(TOP).polygon([(ax - 6, ly - 8), (ax + 8, ly), (ax - 6, ly + 8)], fill=GOLD)
-# 3 chip điểm nhấn
-chips = ['AFK vẫn giữ hạng', 'Không rớt bậc', 'Top 10.000 có quà']
-cxs = [LX - 240, LX, LX + 240]
-for cx, s in zip(cxs, chips):
-    panel(TOP, (cx - 112, 852, cx + 112, 896), r=22, fill=(20, 10, 46, 230), border=(140, 110, 230, 255), w=2)
-    txt(TOP, (cx, 874), s, font(F_BLACK, 20), (235, 230, 255))
+# dải CẤM – CHỌN: ảnh thật hàng kho 7 ninja của đối thủ (2 con đã bị cấm ✕)
+DR = Image.open(FOES).convert('RGBA'); KY = DR.height / 657
+def dcrop(box): return DR.crop(tuple(round(v * (DR.width / 1136 if i % 2 == 0 else KY)) for i, v in enumerate(box)))
+strip = fit(dcrop((246, 58, 890, 172)), 600, 84)
+panel(TOP, (LX - 340, 826, LX + 340, 922), r=16, fill=(12, 6, 30, 240), border=(255, 120, 90, 255), w=3)
+txt(TOP, (LX - 326, 874), 'CẤM 2', font(F_BLACK, 22), (255, 140, 110), anchor='lm', stroke=3)
+TOP.alpha_composite(strip, (LX - strip.width // 2 + 30, 874 - strip.height // 2))
 BTN = layer()
 b = fit(art('btn_fight'), 470, 140); by = 1000 - b.height // 2
 BTN.alpha_composite(b, (LX - b.width // 2, by))
@@ -90,7 +91,7 @@ ImageDraw.Draw(gm).rounded_rectangle((SX - 14, SY - 14, SX + SW + 14, SY + SH + 
 glowf.putalpha(gm.filter(ImageFilter.GaussianBlur(18))); BG.alpha_composite(glowf)
 panel(TOP, (SX - 9, SY - 9, SX + SW + 9, SY + SH + 9), r=16, fill=(0, 0, 0, 0), border=(255, 214, 120, 255), w=5)
 # (vị trí trên ảnh màn 1136x657, số thẻ tính năng)
-SPOTS = [(322, 196, 1), (764, 96, 2), (404, 612, 3), (893, 36, 4), (30, 330, 5), (302, 461, 6)]
+SPOTS = [(404, 612, 1), (452, 120, 2), (322, 196, 3), (764, 96, 4), (893, 36, 5), (302, 461, 6)]
 def badge(n, s=1.0):
     r = round(24 * s); im = Image.new('RGBA', (r * 2 + 12, r * 2 + 12), (0, 0, 0, 0)); d = ImageDraw.Draw(im); c = r + 6
     d.ellipse([c - r - 4, c - r - 4, c + r + 4, c + r + 4], fill=(60, 10, 0, 255))
@@ -98,18 +99,18 @@ def badge(n, s=1.0):
     d.text((c, c + 1), str(n), font=font(F_BLACK, round(30 * s)), anchor='mm', fill=(110, 20, 0)); return im
 
 # 6 thẻ tính năng (2 hàng × 3) dưới ảnh màn
-foes = Image.open(FOES).convert('RGBA')
-card_mid = foes.crop((round(418 / 1136 * foes.width), round(128 / 657 * foes.height), round(718 / 1136 * foes.width), round(510 / 657 * foes.height)))
+ban_ic = fit(dcrop((246, 76, 340, 176)), 110, 116)
+focus_ic = fit(dcrop((560, 214, 940, 284)), 116, 60)
 def stamp_icon():
     im = Image.new('RGBA', (130, 130), (0, 0, 0, 0)); s = Image.open(os.path.join(RES, 'ranked/btn_red.png')).convert('RGBA').resize((124, 50))
     im.alpha_composite(s, (3, 40)); txt(im, (65, 64), 'TRUY NÃ', font(F_BLACK, 22), (255, 240, 200), stroke=2, sf=(60, 0, 0))
     return im.rotate(12, resample=Image.BICUBIC)
 FEATS = [
+    (ban_ic, 'CẤM – CHỌN', ['Thấy đội địch, cấm 2,', 'chọn 5 ninja khắc chế']),
+    (focus_ic, 'TÂM ĐIỂM', ['Mỗi ngày 3 ninja', '+20% — meta luôn đổi']),
     (stamp_icon(), 'TRUY NÃ', ['Chuỗi thắng ≥5 bị', 'treo thưởng tới 40 RP']),
     (fit(art('crest_4'), 112, 112), 'TOP CHUỖI', ['BXH kỷ lục chuỗi thắng', 'toàn bộ các server']),
-    (fit(card_mid, 100, 118), 'CHỌN ĐỐI THỦ', ['Dễ · Cân sức · Khó,', 'biết trước ±RP']),
     (fit(art('crest_3'), 112, 112), 'PHỤC THÙ', ['Xem lại trận bị đánh,', 'đánh trả nhận ×1,25 RP']),
-    (fit(art('crest_1'), 112, 112), 'SÀN BẢO VỆ', ['Đã lên bậc lớn là', 'không bao giờ rớt bậc']),
     (fit(art('chest_open'), 116, 116), 'QUÀ MÙA', ['Rương bậc tới 8.000 KC', 'Top 1 thêm 10.000 KC']),
 ]
 CW, CH, GX = 352, 150, 14

@@ -75,20 +75,20 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
 
     // (2) Đối thủ: 3 ô DỄ/CÂN SỨC/THỬ THÁCH, RP thắng ô khó > ô dễ; B (0 RP) là người thật ở ô CÂN SỨC
     let fs = await foes(A);
-    check(fs.length === 3 && fs.map((f) => f.slot_key).join() === "easy,even,hard", "2a: 3 ô đúng thứ tự", fs.map((f) => f.slot_key).join());
-    check(fs[2].win_rp > fs[0].win_rp, "2b: thắng THỬ THÁCH được nhiều RP hơn DỄ", fs.map((f) => f.win_rp).join("/"));
-    check(fs[1].real === 1 && Number(fs[1].fighter_id) === B.playerId, "2c: B là đối thủ thật ở ô CÂN SỨC", JSON.stringify(fs[1]).slice(0, 160));
-    check(fs[0].real === 0 && fs[0].fight_value > 0 && fs[0].heroes.length >= 1, "2d: Ảnh Phân Thân có đội + lực", fs[0].fight_value);
-    check(fs[0].real === 0 && fs[2].real === 0 && fs[2].fight_value > fs[0].fight_value * 1.3, "2d2: Ảnh Phân Thân THỬ THÁCH mạnh hơn rõ ô DỄ (không kẹp cùng lực)", fs[0].fight_value + " / " + fs[2].fight_value);
+    check(fs.length === 1 && fs[0].slot_key === "match", "2a: ghép 1 đối thủ (không còn chọn 3 ô)", fs.map((f) => f.slot_key).join());
+    check(fs[0].real === 1 && Number(fs[0].fighter_id) === B.playerId, "2c: ghép đúng B (người thật gần RP nhất)", JSON.stringify(fs[0]).slice(0, 160));
+    const dr = D(await A.ask("RankedDraft", [fs[0].fighter_id, fs[0].slot]));
+    check(Array.isArray(dr.pool) && dr.pool.length >= 1 && dr.ban_foe === Math.max(0, Math.min(2, dr.pool.length - 5)) && Array.isArray(dr.my_banned) && dr.focus.length === 3,
+      "2d: Cấm – Chọn: kho đối thủ + số được cấm + Tâm Điểm 3", JSON.stringify({ n: dr.pool && dr.pool.length, b: dr.ban_foe, mb: dr.my_banned, f: dr.focus }));
     check(fs.every((f) => f.lose_rp === 0), "2e: 0 RP (sàn Hạ Nhẫn) ⇒ thua không mất RP", fs.map((f) => f.lose_rp).join());
 
     // (3) B thắng 2 trận Ảnh Phân Thân (ô THỬ THÁCH) để có RP
     let fb = await foes(B);
-    let r = await fight(B, fb[2], "WIN");
+    let r = await fight(B, fb[0], "WIN");
     check(!errOf(r) && D(r).isWin === 1 && D(r).delta > 0 && typeof D(r).fight_data === "string" && D(r).fight_data.length > 100, "3a: B thắng, +RP, có biên bản phát lại", JSON.stringify({ e: errOf(r), d: D(r).delta, n: (D(r).fight_data || "").length }));
     const b1 = D(r).rp_after;
     fb = await foes(B);
-    r = await fight(B, fb[2], "WIN");
+    r = await fight(B, fb[0], "WIN");
     check(D(r).streak === 2 && D(r).delta >= 4 + 8, "3b: thắng thứ 2 có thưởng chuỗi", JSON.stringify({ s: D(r).streak, d: D(r).delta }));
     const bRp = D(r).rp_after;
     check(bRp > b1, "3c: RP B tăng tiếp", b1 + "→" + bRp);
@@ -125,12 +125,12 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
 
     // (6) Barrier: RankedFight + RankedInfo gửi cùng lúc ⇒ Info thấy RP SAU trận
     fs = await foes(A);
-    const [rf, ri] = await Promise.all([fight(A, fs[2], "WIN"), A.ask("RankedInfo", [])]);
+    const [rf, ri] = await Promise.all([fight(A, fs[0], "WIN"), A.ask("RankedInfo", [])]);
     check(!errOf(rf) && D(ri).rp === D(rf).rp_after, "6: Info sau barrier thấy RP mới", D(ri).rp + " vs " + D(rf).rp_after);
 
     // (7) Đánh tới hết lượt rồi mua lượt (KC 200 rồi 400)
     let left = (await info(A)).free;
-    while (left > 0) { fs = await foes(A); r = await fight(A, fs[2], "WIN"); if (errOf(r)) break; left = (await info(A)).free; }
+    while (left > 0) { fs = await foes(A); r = await fight(A, fs[0], "WIN"); if (errOf(r)) break; left = (await info(A)).free; }
     r = await fight(A, (await foes(A))[0], "WIN");
     check(!!errOf(r), "7a: hết lượt ⇒ từ chối", JSON.stringify(errOf(r)));
     const kc0 = Number(D(await A.ask("PlayerInfo", [])).stone || (await sql("SELECT stone FROM characters WHERE id=$1", [A.playerId], SCHEMA))[0].stone);
@@ -138,7 +138,7 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
     check(i7.buy_price === 200, "7b: giá mua lượt đầu 200 KC", i7.buy_price);
     const ib = D(await A.ask("RankedBuy", []));
     check(ib.paid === 1 && ib.buy_price === 400, "7c: mua được 1 lượt, giá kế 400", JSON.stringify({ p: ib.paid, n: ib.buy_price }));
-    r = await fight(A, (await foes(A))[2], "WIN");
+    r = await fight(A, (await foes(A))[0], "WIN");
     check(!errOf(r), "7d: đánh bằng lượt đã mua", JSON.stringify(errOf(r)));
 
     // (8) Quà bậc: A đã ≥150 RP (Trung Nhẫn) ⇒ nhận 1 lần; bậc chưa đạt bị từ chối
@@ -174,15 +174,30 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
     const top = D(await B.ask("RankedBoard", ["streak"]));
     const ra = (top.rows || []).find((x) => Number(x.pid) === A.playerId);
     check(top.scope === "streak" && ra && ra.ms >= 5 && ra.bounty > 0, "12b: TOP CHUỖI có A + dấu truy nã", JSON.stringify(ra || top).slice(0, 160));
+    const C = await makePlayer("c", aid, adjust); await info(C);   // B đã đánh A đủ 2 lần/ngày ⇒ người săn mới
     let fA = null;
-    for (let k = 0; k < 6 && !fA; k++) { fA = (await foes(B, k > 0)).find((f) => Number(f.fighter_id) === A.playerId); }
+    for (let k = 0; k < 6 && !fA; k++) { fA = (await foes(C, k > 0)).find((f) => Number(f.fighter_id) === A.playerId); }
     if (fA) {
       check(fA.bounty === a12.bounty && fA.foe_streak === a12.streak, "12c: thẻ đối thủ ghi treo thưởng", JSON.stringify({ b: fA.bounty, s: fA.foe_streak }));
-      r = await fight(B, fA, "WIN");
+      r = await fight(C, fA, "WIN");
       check(!errOf(r) && D(r).bounty === a12.bounty && D(r).delta >= a12.bounty, "12d: hạ kẻ bị truy nã ⇒ +thưởng", JSON.stringify({ e: errOf(r), b: D(r).bounty, d: D(r).delta }));
       const a12b = await info(A);
       check(a12b.streak === 0 && a12b.bounty === 0 && a12b.ms === a12.ms, "12e: A mất truy nã, giữ kỷ lục", JSON.stringify({ s: a12b.streak, ms: a12b.ms }));
-    } else check(false, "12c: B không bốc được A (RP lệch?)", a12.rp);
+    } else check(false, "12c: C không bốc được A (RP lệch?)", a12.rp);
+
+    // (13) Cấm – Chọn với Ảnh Phân Thân (kho 7): sai số cấm bị từ chối; đúng ⇒ trận ghi lại 2 ninja bị cấm
+    await A.ask("RankedBuy", []); await A.ask("RankedBuy", []);
+    let ph = null;
+    for (let k = 0; k < 8 && !ph; k++) { const f = (await foes(A, k > 0))[0]; if (f && !f.real) ph = f; }
+    if (ph) {
+      const d13 = D(await A.ask("RankedDraft", [ph.fighter_id, ph.slot]));
+      check(d13.pool.length === 7 && d13.ban_foe === 2, "13a: Ảnh Phân Thân có kho 7, được cấm 2", JSON.stringify({ n: d13.pool.length, b: d13.ban_foe }));
+      const ids = d13.pool.map((h) => h.hero_id);
+      r = await A.ask("RankedFight", [ph.fighter_id, ph.slot, "WIN", String(ids[0]), d13.atk.join(",")]);
+      check(!!errOf(r), "13b: cấm 1 thay vì 2 ⇒ từ chối", JSON.stringify(errOf(r)));
+      r = await A.ask("RankedFight", [ph.fighter_id, ph.slot, "WIN", ids[0] + "," + ids[1], d13.atk.join(",")]);
+      check(!errOf(r) && (D(r).foe.bans || []).join() === ids[0] + "," + ids[1], "13c: cấm đúng 2 ⇒ vào trận, ghi lại ninja bị cấm", JSON.stringify({ e: errOf(r), b: D(r).foe && D(r).foe.bans }));
+    } else check(false, "13a: không gặp Ảnh Phân Thân sau 8 lần đổi", "");
   } catch (e) {
     check(false, "ngoại lệ: " + e.message, e.stack);
   } finally {
