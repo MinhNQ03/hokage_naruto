@@ -10,6 +10,10 @@ const { Worker } = require('worker_threads');
 const TIMEOUT_MS = Number(process.env.BATTLE_TIMEOUT_MS) || 10000;
 const QUEUE_MAX = Number(process.env.BATTLE_QUEUE_MAX) || 200;
 const LOAD_TIMEOUT_MS = 20000;
+// J460 (1/12 prod): engine RÒ heap qua từng trận (bot S3 mô phỏng rất nhiều) ⇒ worker chạm trần old-gen 384 MB và V8
+// "Reached heap limit" GIẾT CẢ TIẾN TRÌNH server (5 lần 30/11–1/12, web 502). Worker báo heap sau mỗi trận; quá ngưỡng ⇒
+// thay worker mới GIỮA 2 trận (nạp ~0,5 s), không trận nào bị huỷ.
+const RECYCLE_MB = Number(process.env.BATTLE_RECYCLE_MB) || 260;
 const YOUNG_MB = process.env.BATTLE_YOUNG_MB === undefined ? 16 : Number(process.env.BATTLE_YOUNG_MB); // 0 = không giới hạn (chỉ để đo)
 
 // T45b: cờ + trạng thái engine. BATTLE_SERVER=0 ép TẮT (mọi lệnh trận về luồng cũ: client tự đánh, chốt ở
@@ -65,6 +69,14 @@ function spawn() {
     const job = cur; cur = null; clearTimeout(job.timer);
     if (m.error) { stats.errors++; job.reject(Object.assign(new Error('BATTLE_ERROR: ' + m.error), { code: 'BATTLE_ERROR' })); }
     else { stats.done++; stats.msTotal += m.ms; job.resolve({ result: m.result, fightData: m.fightData, ms: m.ms, waitMs: job.startedAt - job.queuedAt, queueLen: job.qlen }); }
+    w.jobs = (w.jobs || 0) + 1;
+    if (m.heapMb > RECYCLE_MB) {
+      stats.recycles = (stats.recycles || 0) + 1;
+      console.log('[battle] thay worker: heap ' + m.heapMb + 'MB > ' + RECYCLE_MB + 'MB sau ' + w.jobs + ' trận');
+      worker = null; ready = null;
+      w.terminate().catch(() => {});
+      spawn();
+    }
     pump();
   });
   w.on('error', (e) => { if (worker === w) (state === 'loading' ? fail(e) : kill(e)); });

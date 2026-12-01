@@ -1,6 +1,7 @@
 'use strict';
 // T45: worker_threads — nạp engine MỘT lần rồi nhận lần lượt các trận (FIFO do pool.js giữ).
 const { parentPort } = require('worker_threads');
+const v8 = require('v8');
 // T45b: nạp engine + chạy 1 trận mẫu (1v1 đội dựng tay) NGAY khi khởi động: hỏng ⇒ báo `fatal` (pool đánh dấu
 // failed, mọi lệnh trận về luồng client) thay vì để người chơi chạm lỗi ở trận đầu (VPS thiếu file: ENOENT…).
 const engine = require('./engine_node');
@@ -22,7 +23,8 @@ parentPort.on('message', (job) => {
   try {
     const r = engine.simulate({ atk: job.atk, def: job.def, seed: job.seed });
     if (!r.replay) throw new Error('engine không sinh biên bản');
-    parentPort.postMessage({ id: job.id, result: r.result, fightData: r.fightData, ms: Number(process.hrtime.bigint() - t) / 1e6 });
+    parentPort.postMessage({ id: job.id, result: r.result, fightData: r.fightData, ms: Number(process.hrtime.bigint() - t) / 1e6,
+      heapMb: Math.round(v8.getHeapStatistics().used_heap_size / 1048576) });
   } catch (e) {
     parentPort.postMessage({ id: job.id, error: String((e && e.message) || e) });
   }
