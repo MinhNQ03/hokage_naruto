@@ -600,8 +600,17 @@ async function followGuildMisc(p, acc) {
   const { dir, files } = followSnaps(p);
   const f = files.filter((x) => x.slice(0, 10) <= want).pop();
   const sm = f ? snapMisc(dir, f) : {};
-  const gb = sm.guildBoss && sm.guildBoss.day === date ? sm.guildBoss : null;
-  return { date, guild: sm.guild, gb };
+  // J464: sao lưu chụp ~10:30 VN ⇒ guildBoss.day của bản `want` thường là want (sáng hôm sau), không phải `date`
+  // (prod 1/12: b2/b5 "boss 0" cả ngày dù #176/#29 đánh 3 trận/ngày). Lấy bản có day === date (fights lớn nhất);
+  // không có ⇒ dùng số trận của ngày kế (người theo vẫn đánh mỗi ngày).
+  let gb = null, near = null;
+  for (const x of files.filter((y) => y.slice(0, 10) >= date).slice(0, 3)) {
+    const g = snapMisc(dir, x).guildBoss;
+    if (!g || !Number(g.fights)) continue;
+    if (g.day === date) { if (!gb || Number(g.fights) > Number(gb.fights)) gb = g; }
+    else if (!near && g.day > date) near = g;
+  }
+  return { date, guild: sm.guild, gb: gb || near };
 }
 // J448o (người dùng 1/12: "bot đổi khung đổi avatar khác nhau"): mặc ĐÚNG avatar + khung người theo ngày D
 // (attr.icon = khung*100000 + avatar, Player.js:649). Server từ chối (khung quà Top 1 BXH 9xx chỉ chủ quà, avatar
@@ -829,7 +838,8 @@ async function limitedArena(call, p, acc, st, heroes, alive, owners = new Set())
   while (alive() && (Number(info.fightCount) < target || (goal && myRank() > goal && (p.buy || Number(info.fightCount) < Number(info.freeFights)) && buys <= 10))) {
     const used = Number(info.fightCount) || 0;
     if (used >= Number(info.dailyFights)) {             // hết lượt ⇒ mua như người thật (nếu được)
-      if (!info.buyAvailable || !p.buy) break;           // chỉ bot theo người NẠP mới mua lượt
+      // chỉ bot theo người NẠP mới mua lượt; hết lượt mà không mua được ⇒ đứng (J464: prod 1/12 b2/b4 quay lại mỗi 10' cả ngày, 0 trận)
+      if (!info.buyAvailable || !p.buy) { stuck = true; break; }
       if (++buys > 10) break;                             // trần 10 lần mua/ngày
       const b = await call("LimitedArenaBuyFights", [info.day, info.revision]);
       if (b.error || !b.data) { stuck = true; break; }
@@ -1297,4 +1307,4 @@ if (require.main === module) {
   } else service();
 }
 
-module.exports = { darkOn, limitedTarget, followDayDate, researchDark, top5Goal, ownerRank, researchLineup, crossArena, pickRealFoe, pkResting, crossBossDay, followMisc, missingOrders, dressUp, guildDay, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
+module.exports = { darkOn, limitedTarget, followDayDate, researchDark, top5Goal, ownerRank, researchLineup, crossArena, pickRealFoe, pkResting, crossBossDay, followMisc, missingOrders, dressUp, guildDay, followGuildMisc, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
