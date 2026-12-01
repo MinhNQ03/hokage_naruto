@@ -101,7 +101,19 @@ function start() { if (!worker) spawn(); return ready; }
 
 // simulate({atk, def, seed}, {timeoutMs}) → Promise<{result, fightData, ms}>. Trần tính từ lúc BẮT ĐẦU chạy
 // trận (không tính thời gian xếp hàng/nạp engine).
+// J458 (1/12, #19 S1 Boss liên server DMG 0): máy bận (bot/nhiều trận) ⇒ trận chạy quá trần, bị giết giữa chừng ⇒ handler
+// ghi 0 sát thương. Engine tất định theo seed ⇒ chạy LẠI 1 lần, chen ĐẦU hàng, trần ×2.5 (≥ 25 s). Job bot_* không thử lại.
 function simulate(job, opts) {
+  const o = opts || {};
+  return simulateOnce(job, o).catch((e) => {
+    if (!e || e.code !== 'BATTLE_TIMEOUT' || o.noRetry || o.front || /^bot_/.test(String(o.kind || ''))) throw e;
+    stats.retries = (stats.retries || 0) + 1;
+    const t = Math.max(25000, Math.round((o.timeoutMs || TIMEOUT_MS) * 2.5));
+    console.log('[battle] thử lại trận quá trần với trần ' + t + 'ms (' + (o.kind || 'trận') + ')');
+    return simulateOnce(job, Object.assign({}, o, { timeoutMs: t, front: true, maxWaitMs: 0 }));
+  });
+}
+function simulateOnce(job, opts) {
   return new Promise((resolve, reject) => {
     if (state === 'failed' && !usable()) return reject(Object.assign(new Error('BATTLE_ERROR: engine hỏng: ' + lastError), { code: 'BATTLE_ERROR' }));
     const o = opts || {};
@@ -120,7 +132,7 @@ function simulate(job, opts) {
       }, o.maxWaitMs);
       item.waitTimer.unref();
     }
-    queue.push(item);
+    if (o.front) queue.unshift(item); else queue.push(item);
     if (!worker) spawn(); else pump();
   });
 }

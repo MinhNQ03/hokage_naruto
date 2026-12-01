@@ -313,6 +313,12 @@ function applyFight(job, res, err) {
   if (err) console.log("[cs_boss] sim loi: " + (err && err.message));
   const st = S.getState();
   const b = bagOf(st);
+  // J458: lỗi mô phỏng (quá trần/engine hỏng) ⇒ HOÀN lượt + trả 5 ninja (như Huyết Nguyệt), không ghi 0 sát thương.
+  if (err || !res) {
+    b.fights = Math.max(0, (Number(b.fights) || 0) - 1);
+    b.joinHeroIds = (b.joinHeroIds || []).map(Number).filter((id) => job.ids.indexOf(id) < 0);
+    return E.invalidMsg("Máy chủ bận, trận chưa được tính — đã hoàn lại lượt và ninja, hãy đánh lại");
+  }
   let isWin = false;
   try { isWin = Number(res && res.result) === 1 || (res && res.result) === true; } catch (e) { isWin = false; }
   // Biên bản phải qua ĐÚNG bộ kiểm của Đấu trường (`seed` + `arena_protocol` + `result` khớp) — client
@@ -456,7 +462,7 @@ function whenReady(fn) {
 
 module.exports = {
   IRON_KEY_ID, IRON_KEY_BY_RANK, FLOWER_ID, ironKeys, mailAttachments, defaultRows, ironKeyText, flowerText, flowersOfBox, TIERS, MAX_LV, MAIL_TYPE, dayKey, tierOf, maxLvOf, maxFight, damageOf, bossTeam, engineQuality, rankBox,
-  info: whenReady(info), rank: whenReady(rank), startFight, applyFight, dailyMail, ensureLoaded,
+  info: whenReady(info), rank: whenReady(rank), startFight, applyFight, bagOf, dailyMail, ensureLoaded,
   // T191: gỡ dòng theo `pred` khỏi bảng đang nạp (fn = hàm lọc thuần của cross_clean) rồi lưu.
   purgeWith: (pred, fn) => { if (!boardLoaded()) return 0; const r = fn(board(), pred); if (r) save(); return r; },
 };

@@ -428,6 +428,14 @@ function onKill(g, b, kill) {
 function applyFight(job, res, err) {
   if (err) console.log("[guild_boss] sim loi: " + (err && err.message));
   const st = S.getState();
+  // J458: lỗi mô phỏng ⇒ HOÀN lượt + ninja (lính thuê: được thuê lại, vàng thuê lần trước không hoàn), không ghi 0 sát thương.
+  if (err || !res) {
+    const cb = bagOf(st);
+    cb.fights = Math.max(0, (Number(cb.fights) || 0) - 1);
+    cb.joinHeroIds = (cb.joinHeroIds || []).filter((id) => job.ids.indexOf(Number(id)) < 0 && job.ids.indexOf(String(id)) < 0);
+    if (job.hireKey) cb.usedHires = (cb.usedHires || []).filter((k) => k !== job.hireKey);
+    return E.invalidMsg("Máy chủ bận, trận chưa được tính — đã hoàn lại lượt và ninja, hãy đánh lại");
+  }
   const g = G.guildById(job.gid);
   const mem = g && g.members[job.pid];
   let isWin = false;
