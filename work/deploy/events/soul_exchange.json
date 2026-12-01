@@ -1,0 +1,166 @@
+{
+ "_doc": "Soul Exchange (người dùng 1/12): 10 hồn mỗi ninja → 10 Bí đỏ 10140, 99999 lượt/mục. Kind 110 = ô trống duy nhất nhóm Đổi Thưởng (ACTIVITI_TITLE 110..240; 130 trên VPS đang là 'Đổi Tranh Bá'). Id hồn lấy từ pumpkin_exchange.json (đã tra ConfigData 12/11); Hashirama = Senju Hashirama 20540.",
+ "kind": 110,
+ "base_id": 110101,
+ "types": 15,
+ "cond_fmt": "99999;0;1,0,{v}",
+ "label_fmt": "{v}",
+ "menu": "Soul Exchange",
+ "content_note": "Mỗi mục đổi được 99999 lần.",
+ "tiers": [
+  {
+   "value": 10,
+   "cond": "99999;0;1,20800,10",
+   "label": "10 Young Orochimaru (Soul)",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20790,10",
+   "label": "10 Young Tsunade (Soul)",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20780,10",
+   "label": "10 Susanoo Itachi (Soul)",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20770,10",
+   "label": "10 Kinkaku (Soul)",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20760,10",
+   "label": "10 Shimon Gai (Soul)",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20750,10",
+   "label": "10 Hokage Kakashi (Soul)",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20740,10",
+   "label": "10 Sage Jiraiya (Soul)",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20630,10",
+   "label": "10 Darui (Soul)",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20710,10",
+   "label": "10 Toneri (Soul)",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20700,10",
+   "label": "10 6P-Madara (Soul)",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20660,10",
+   "label": "10 Nagato (Soul)",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20610,10",
+   "label": "10 Shisui (Soul)",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20570,10",
+   "label": "10 6P-Obito (Soul)",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 10
+    }
+   ]
+  },
+  {
+   "value": 10,
+   "cond": "99999;0;1,20540,10",
+   "label": "10 Hashirama (Soul)",
+   "rewards": [
+    {
+     "item_id": 10140,
+     "amount": 10
+    }
+   ]
+  }
+ ]
+}
