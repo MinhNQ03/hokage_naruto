@@ -406,7 +406,11 @@ var RankedView = BaseLayer.extend({
             var cx = x - 128 + (i - 1) * 64;
             var got = claimed.indexOf(i) >= 0, ready = !got && peakT >= i;
             this.crest(i, cx, 106, 30, null, 6);
-            var ch = this.pic(got ? 'chest_open.png' : (ready ? 'chest_light.png' : 'chest_lock.png'), cx, 140, got ? 48 : 54, null, 5);
+            if (ready) {   // chờ NHẬN: tia vàng xoay sau rương vàng (Gemini) — nhìn là biết bấm
+                var rr = this.pic('rays.png', cx, 142, 96, 96, 4);
+                if (rr) { rr.setColor(cc.color(255, 205, 90)); rr.runAction(cc.repeatForever(cc.rotateBy(6, 360))); }
+            }
+            var ch = this.pic(got ? 'chest_open.png' : (ready ? 'chest.png' : 'chest_lock.png'), cx, 140, got ? 48 : 54, null, 5);
             if (ready && ch) ch.runAction(cc.repeatForever(cc.sequence(cc.moveBy(0.45, 0, 5), cc.moveBy(0.45, 0, -5))));
             this.label(['', 'Trung', 'Thượng', 'Ám Bộ', 'Kage', 'T.Thuyết'][i] || tiers[i].name, cx, 80, 12, ready ? cc.color(255, 230, 140) : cc.color(190, 190, 205), null, undefined, undefined, 6);
             (function (self, idx, isReady, isGot) {
