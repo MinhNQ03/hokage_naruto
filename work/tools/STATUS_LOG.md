@@ -482,3 +482,4 @@ J338: làm mới Tháp Vô Cực/Tháp Mở rộng 1 lượt/THÁNG theo `reset_
 
 - J464 (1/12, ĐÃ PHÁT, restart ninja-bots): bot Boss Guild lấy bản chụp đúng ngày (b2/b5 boss 0); Giới Hạn hết lượt không mua được ⇒ đứng.
 - J465 (1/12, ĐÃ PHÁT, restart ninja-game): sập OOM = trần heap 384MB do MemoryHigh=768M ⇒ drop-in j465-mem.conf (heap 900MB) + log [mem]; thủ phạm lệnh vọt heap CHƯA tìm (grep "\[mem\] lệnh").
+- J466 (1/12, ĐÃ PHÁT web + ninja-game): hộp đen mạng web (localStorage ndiag_j466 ⇒ ClientDiag k:"net" sau đăng nhập kế) + server "[ws] đóng pid code sống lệnh cuối" (socket có XFF). j466_netbox 6/6. Native chưa (cần gói nóng).
