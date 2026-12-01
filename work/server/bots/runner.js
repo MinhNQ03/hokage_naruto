@@ -325,7 +325,7 @@ async function session(p, acc, opt = {}) {
     c.close();
   }
   log(`phiên ${p.key} xong: ${Math.round((Date.now() - t0) / 60e3)}p, ${st.cmds} lệnh, ${st.err} lỗi, ${st.pk} PK` +
-    `, giới hạn ${st.la || 0}, lôi đài ${st.dark || 0}, liên server ${st.cross || 0}${st.guild ? ", " + st.guild + " boss " + (st.gboss || 0) + " lính " + (st.hires || 0) : ""}${st.crossReal ? " (người thật " + st.crossReal + ", thắng " + (st.crossWin || 0) + ")" : ""}${st.csboss ? ", boss lsv " + st.csboss : ""}${st.pvpLeft ? " (còn " + st.pvpLeft + " trận, quay lại sau)" : ""}, ${st.chat} chat, nạp $${st.usd}` +
+    `, giới hạn ${st.la || 0}, lôi đài ${st.dark || 0}, liên server ${st.cross || 0}${st.guild ? ", " + st.guild + " boss " + (st.gboss || 0) + " lính " + (st.hires || 0) : ""}${st.crossReal ? " (người thật " + st.crossReal + ", thắng " + (st.crossWin || 0) + ")" : ""}${st.crossBuy ? " (mua lượt lsv " + st.crossBuy + ")" : ""}${st.csboss ? ", boss lsv " + st.csboss : ""}${st.pvpLeft ? " (còn " + st.pvpLeft + " trận, quay lại sau)" : ""}, ${st.chat} chat, nạp $${st.usd}` +
     (st.err ? " | lỗi theo lệnh " + JSON.stringify(st.errs) : ""));
   return st;
 }
@@ -401,8 +401,8 @@ async function limitedRankGoal(p, acc, day) {
 // Đội: ninja mạnh nhất chia đội 5 người (3v3 chỉ ninja đã thức tỉnh quality ≥ 12). Đối thủ: climbPick (leo hạng).
 // Đang chờ: bot theo người nạp (buy) trả KC xoá chờ; còn lại hẹn quay lại sau 10–11 phút (st.pvpLeft).
 const CROSS_MODES = [
-  { id: "1v1", info: "CrossArenaInfo", match: "CrossMatchArenaFighters", lineup: "CrossSetArenaLineup", fight: "CrossArenaFight", clear: "CrossClearArenaFightCD", teams: 1 },
-  { id: "7v7", info: "CrossDarkArenaInfo", match: "CrossMatcDarkhFighters", lineup: "CrossSetDarkArenaLineup", fight: "CrossDarkArenaFight", clear: "CrossClearDarkArenaFightCD", teams: 7 },
+  { id: "1v1", info: "CrossArenaInfo", match: "CrossMatchArenaFighters", lineup: "CrossSetArenaLineup", fight: "CrossArenaFight", clear: "CrossClearArenaFightCD", teams: 1, goods: 18001 },
+  { id: "7v7", info: "CrossDarkArenaInfo", match: "CrossMatcDarkhFighters", lineup: "CrossSetDarkArenaLineup", fight: "CrossDarkArenaFight", clear: "CrossClearDarkArenaFightCD", teams: 7, goods: 15001 },
   { id: "3v3", info: "Cross3v3ArenaInfo", match: "CrossMatch3v3ArenaFighters", lineup: "CrossSet3v3ArenaLineup", fight: "Cross3v3ArenaFight", clear: "CrossClear3v3ArenaFightCD", teams: 3, awake: true },
 ];
 // J448s (người dùng 1/12: "lsv thì ráng đấm các user ở s1 s2 ở 1vs1 và 7vs7, nghiên cứu đội hình để ráng PK win, đánh tầm 3
@@ -413,6 +413,14 @@ const CROSS_MODES = [
 //    (def_heros_1 trong kết quả ghép) ⇒ đặt đội thắng nhiều nhất; 0/2 ⇒ không đánh người đó (đánh NPC/leo như cũ);
 //  · thắng/thua đọc từ win_count trước/sau trận, lưu <acc>.pkFoes.
 const PK_REST = 1.1, PK_MAX_LOSS = 3;
+const CROSS_TOP = 10, CROSS_BUYS = 3;
+function crossBuyLeft(p, mode) { const a = loadAccounts(), x = ((a[p.key] || {}).crossBuy || {})[mode]; return x && x.day === vnDay() ? CROSS_BUYS - x.n : CROSS_BUYS; }
+function crossBuyUse(p, mode) {
+  const a = loadAccounts(); if (!a[p.key]) return;
+  const m = a[p.key].crossBuy = a[p.key].crossBuy || {};
+  m[mode] = m[mode] && m[mode].day === vnDay() ? { day: vnDay(), n: m[mode].n + 1 } : { day: vnDay(), n: 1 };
+  saveAccounts(a);
+}
 function pkFoeState(p) { const a = loadAccounts(); return (a[p.key] && a[p.key].pkFoes) || {}; }
 function pkFoeSave(p, key, win, myPow) {
   const a = loadAccounts(); if (!a[p.key]) return;
@@ -492,7 +500,21 @@ async function crossArena(call, p, st, heroes, alive, acc, botCharId) {
       st["xl_" + m.id] = 1;
     }
     let clr = 0;
-    while (alive() && (Number(info.fightCount) || 0) < 5) {
+    for (;;) {
+      if (!alive()) break;
+      // J460 (người dùng 1/12 "bot lv70 không thấy đánh vào top lsv"): 5 trận/ngày từ hạng ~1400 chỉ lên ~80–170, dải ghép
+      // ở đó toàn NPC ⇒ không bao giờ gặp người thật S1/S2 (J448s không chạy). Bot mua lượt (buy) hết lượt mà chưa vào
+      // top CROSS_TOP ⇒ mua goods2 (1v1 18001 / 7v7 15001, +3 lượt) như người nạp, ≤ CROSS_BUYS lần/chế độ/ngày VN.
+      if ((Number(info.fightCount) || 0) >= 5) {
+        const rk = Number((info.rank || {}).rank) || 0;
+        if (!(p.buy && m.goods && rk > CROSS_TOP && crossBuyLeft(p, m.id) > 0)) break;
+        const b = await call("BuyGoods2", [m.goods]);
+        if (b.error) { log(p.key, "Liên server " + m.id + " mua lượt lỗi:", JSON.stringify(b.error).slice(0, 100)); break; }
+        crossBuyUse(p, m.id); st.crossBuy = (st.crossBuy || 0) + 1;
+        info = (await call(m.info)).data || info;
+        if ((Number(info.fightCount) || 0) >= 5) break;
+        continue;
+      }
       const myPow = Number((info.rank || {}).fight_value) || 0, myRank = Number((info.rank || {}).rank) || 0;
       let foe = null, real = false;
       if (m.id !== "3v3") {
