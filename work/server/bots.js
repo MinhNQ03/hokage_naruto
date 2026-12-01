@@ -38,6 +38,23 @@ function topUp(st, usd, nowSec) {
 // growFrom: chép đội hình của một nhân vật THẬT làm mẫu (runner chọn: cùng số ngày chơi + cùng kiểu nạp, S1/S2)
 // — ninja (cấp, phẩm, sao, kỹ năng, trang bị, nhẫn cụ nằm trong data hero), bí kíp, cấp đội. CHỈ TĂNG: mẫu yếu
 // hơn bot (lực chiến top 5) ⇒ không làm gì. Không chép ví, túi, thư, bang, sổ nạp… của người mẫu.
+const PROGRESS_KEYS = ["noEnd", "lastNoEnd", "tower", "fightProgress", "chapterCount", "specialFight", "ninja", "ninjaHard", "achievements", "treasures"];
+// Gộp chỉ tăng: số ⇒ max; mảng số/chuỗi ⇒ hợp; mảng object ⇒ giữ mảng dài hơn; object ⇒ đệ quy theo khoá; khác ⇒ giữ của bot nếu có.
+function mergeMax(cur, tpl) {
+  if (cur === undefined || cur === null) return JSON.parse(JSON.stringify(tpl));
+  if (typeof tpl === "number" && typeof cur === "number") return Math.max(cur, tpl);
+  if (Array.isArray(tpl) && Array.isArray(cur)) {
+    if (tpl.every((x) => typeof x !== "object") && cur.every((x) => typeof x !== "object")) return [...new Set([...cur, ...tpl])];
+    return tpl.length > cur.length ? JSON.parse(JSON.stringify(tpl)) : cur;
+  }
+  if (tpl && typeof tpl === "object" && cur && typeof cur === "object" && !Array.isArray(tpl) && !Array.isArray(cur)) {
+    const out = cur;
+    for (const [k, v] of Object.entries(tpl)) out[k] = mergeMax(cur[k], v);
+    return out;
+  }
+  return cur;
+}
+
 function syncExtras(st, tpl) {
   let n = 0;
   const tm = tpl.misc || {}, sm = st.misc || (st.misc = {});
@@ -63,6 +80,16 @@ function syncExtras(st, tpl) {
     const set = new Set((sm[key] || []).map(Number));
     for (const x of (tm[key] || []).map(Number)) if (!set.has(x)) { set.add(x); n++; }
     if (set.size) sm[key] = [...set];
+  }
+  // J448q (người dùng 1/12: "bao quát mọi thứ như user thật"): TIẾN ĐỘ người theo ngày D — Tháp vô hạn/mở rộng
+  // (misc.noEnd → BXH tháp tower_rank.js), sao cốt truyện (misc.fightProgress → chapter_stars.js), ải tinh anh/ninja,
+  // thành tích, kho báu. Gộp CHỈ TĂNG (số lấy max, mảng hợp, object đệ quy). KHÔNG chép mục gắn thế giới chung/tiền/
+  // quà (khoáng mạch, Huyết Nguyệt, bang, ví, nạp, quà BXH, sự kiện) — những mục đó bot tự làm hoặc không làm.
+  for (const key of PROGRESS_KEYS) {
+    if (tm[key] === undefined) continue;
+    const before = JSON.stringify(sm[key] === undefined ? null : sm[key]);
+    sm[key] = mergeMax(sm[key], tm[key]);
+    if (JSON.stringify(sm[key]) !== before) n++;
   }
   // vật phẩm: số lượng lấy max (tài nguyên/mảnh/đồ duyên như người thật đang có)
   st.items = st.items || {};
@@ -97,4 +124,4 @@ function growFrom(st, tpl) {
   return { grown: 1, power_before: before, power: power(st), team_lv: st.attr.team_lv, heroes: Object.keys(st.heroes).length };
 }
 
-module.exports = { mark, isBot, topUp, toppedToday, growFrom };
+module.exports = { mark, isBot, topUp, toppedToday, growFrom, mergeMax, PROGRESS_KEYS };
