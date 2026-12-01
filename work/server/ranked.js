@@ -308,9 +308,14 @@ function scaleRecs(recs, s) {
 function phantomRecs(spec) {
   const recs = templateRecs({ pid: spec.tpl, sid: spec.tsid });
   if (recs.length) return scaleRecs(recs, spec.s);
-  // Kho rỗng (server mới/test): NPC Đấu trường hạng 1 co giãn.
-  const base = LADDER.npcTeam(1);
-  return scaleRecs(base, spec.s);
+  // Không dùng mẫu thật: đội NPC Đấu trường hạng spec.npc (mặc định 1 cho spec cũ) co giãn.
+  return scaleRecs(LADDER.npcTeam(num(spec.npc) || 1), spec.s);
+}
+const NPC_RANKS = [10000, 5000, 3000, 1500, 800, 400, 200, 100, 50, 20, 10, 5, 1];
+let npcPow = null;
+function npcNearest(want) {
+  if (!npcPow) npcPow = NPC_RANKS.map((rank) => ({ rank, p: teamPower(LADDER.npcTeam(rank)) || 1 }));
+  return npcPow.slice().sort((a, b) => Math.abs(Math.log(a.p / want)) - Math.abs(Math.log(b.p / want)))[0];
 }
 function makePhantom(rp, mul, seed) {
   const want = powerAt(rp) * (mul || 1);
@@ -323,8 +328,10 @@ function makePhantom(rp, mul, seed) {
   if (pick && want / pick.p >= 0.25) {
     spec = { tpl: pick.pid, tsid: pick.sid, s: Math.min(5, want / pick.p) };
   } else {
-    const base = teamPower(LADDER.npcTeam(1)) || 8000;
-    spec = { tpl: 0, tsid: 0, s: Math.max(0.1, Math.min(60, want / base)) };
+    // Chọn hạng NPC có lực GẦN mức cần nhất (NPC hạng 1 trên prod ~110k ⇒ co ×0.1 vẫn 11k, 3 ô cùng lực —
+    // Waydroid 02/12), rồi co giãn nhẹ.
+    const n = npcNearest(want);
+    spec = { tpl: 0, tsid: 0, npc: n.rank, s: Math.max(0.1, Math.min(60, want / n.p)) };
   }
   const recs = phantomRecs(spec);
   return { spec, recs, fv: teamPower(recs) };
