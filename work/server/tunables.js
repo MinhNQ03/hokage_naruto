@@ -1864,9 +1864,9 @@ const DEFS = {
     src: "J462", warn: null,
   },
   "ranked.npc_p0": {
-    def: 12000, min: 1000, max: 10000000, unit: "lực chiến",
+    def: 4000, min: 1000, max: 10000000, unit: "lực chiến",
     desc: "Lực chiến Ảnh Phân Thân ở 0 RP (đối thủ hệ thống khi không có người thật trong khoảng RP).",
-    src: "J462 — prod 01/12 người cấp 30–55: 20k–95k", warn: null,
+    src: "J462 — prod 01/12: cấp 40 ~6k, cấp 55 ~21–37k, cấp 62+ ≥94k ⇒ ô DỄ ở 0 RP ~3k (người mới thắng được)", warn: null,
   },
   "ranked.npc_p1": {
     def: 900000, min: 10000, max: 100000000, unit: "lực chiến",

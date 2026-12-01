@@ -38,6 +38,7 @@ var MAINSCENE = {
     TRIALS_VIEW: 2,            // 忍者试炼
     WORLD_VIEW: 3,             // 忍者争霸
     ARENA_LIMITED_VIEW: 23,    // independent return route after Limited replay
+    RANKED_VIEW: 24,           // J462: về làng sau trận Đấu Hạng ⇒ mở lại màn Đấu Hạng
     PK_VIEW: 4,                // 竞技场 pk
     NINJA_VIEW: 5,             // 伙伴界面
     TAILS_VIEW: 6,             // 尾兽
@@ -1483,6 +1484,9 @@ var MainSceneLayer = cc.Layer.extend({
                 break;
             case MAINSCENE.ARENA_LIMITED_VIEW:
                 this.addChild(new ArenaLimitedView(this), tagMain.NINJA_MAIN_LAYER, this.popupTag);
+                break;
+            case MAINSCENE.RANKED_VIEW:   // J462
+                Ranked.resume(this);
                 break;
             case MAINSCENE.PK_VIEW:            // 竞技场
                 this.goPkArea();

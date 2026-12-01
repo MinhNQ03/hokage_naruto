@@ -31,7 +31,7 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
   // Trôi dương: 60% thắng cân sức ở Thượng Nhẫn ⇒ RP kỳ vọng dương
   const ev = 0.6 * 24 - 0.4 * R.lossCost(600, 600);
   ck(ev > 5, "kỳ vọng 60% thắng ở Thượng Nhẫn dương", ev.toFixed(1));
-  ck(Math.round(R.powerAt(0)) === 12000 && Math.round(R.powerAt(1800)) === 900000 && R.powerAt(9999) === 1800000, "lực Ảnh Phân Thân: 12k → 900k, trần 2·p1");
+  ck(Math.round(R.powerAt(0)) === 4000 && Math.round(R.powerAt(1800)) === 900000 && R.powerAt(9999) === 1800000, "lực Ảnh Phân Thân: 4k → 900k, trần 2·p1");
   // Mùa
   ck(R.seasonAt(ms(2026, 11, 30)) === 0 && R.seasonAt(ms(2026, 12, 1)) === 1 && R.seasonAt(ms(2026, 12, 15)) === 2, "số mùa theo mốc 01/12, 14 ngày");
 

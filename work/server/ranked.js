@@ -266,7 +266,7 @@ const streakBonus = (streakBefore) => Math.min(D.elo.streak_max, D.elo.streak_st
 // ---------------------------------------------------------------- Ảnh Phân Thân
 // Mức lực chuẩn theo RP: p0·(p1/p0)^(rp/1800), trần 2·p1.
 function powerAt(rp) {
-  const p0 = Math.max(1000, T("ranked.npc_p0", 12000)), p1 = Math.max(p0 + 1, T("ranked.npc_p1", 900000));
+  const p0 = Math.max(1000, T("ranked.npc_p0", 4000)), p1 = Math.max(p0 + 1, T("ranked.npc_p1", 900000));
   return Math.min(2 * p1, p0 * Math.pow(p1 / p0, Math.max(0, rp) / 1800));
 }
 // Kho mẫu = thẻ đội thủ Đấu trường của MỌI server (đội thật). Làm mới mỗi 10 phút.

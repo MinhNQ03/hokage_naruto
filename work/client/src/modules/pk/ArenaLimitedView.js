@@ -41,12 +41,12 @@ var ArenaModeView = BaseLayer.extend({
             NumUnit.initBtnBack(50, WINSIZE.height - 45, this, this.onClose, 3);
         }
 
-        // 3. Two Mode Cards
-        var cardW = 350;
+        // 3. Ba thẻ chế độ (J462: thêm ĐẤU HẠNG — thẻ 330 rộng, cách 350)
+        var cardW = 330;
         var cardH = 445;
         var cardY = (WINSIZE.height - 145) / 2 + 10;
-        var leftX = WINSIZE.width / 2 - 195;
-        var rightX = WINSIZE.width / 2 + 195;
+        var leftX = WINSIZE.width / 2 - 350;
+        var rightX = WINSIZE.width / 2;
 
         // Card 1: Classic Arena (Team 7 Banner)
         this.createModeCard(leftX, cardY, cardW, cardH, {
@@ -81,6 +81,23 @@ var ArenaModeView = BaseLayer.extend({
             btnText: "VÀO THỬ THÁCH",
             isLimited: true
         });
+
+        // Card 3 (J462): Đấu Hạng Nhẫn Giả — RP theo mùa, liên server
+        this.createModeCard(WINSIZE.width / 2 + 350, cardY, cardW, cardH, {
+            bgImage: "res/ranked/mode_card.jpg", bgW: 330, bgH: 445,
+            badge: "MỚI • LIÊN SERVER",
+            badgeColor: cc.color(120, 50, 200, 240),
+            borderColor: cc.color(190, 130, 255, 255),
+            title: "ĐẤU HẠNG NHẪN GIẢ",
+            titleColor: cc.color(225, 190, 255),
+            lines: [
+                "• Leo bậc Hạ Nhẫn → Truyền Thuyết",
+                "• Chọn đối thủ Dễ / Cân sức / Thử thách",
+                "• Quà thăng bậc + quà cuối mùa"
+            ],
+            btnText: "VÀO ĐẤU HẠNG",
+            isRanked: true
+        });
     },
     createModeCard: function(centerX, centerY, width, height, options) {
         var self = this;
@@ -100,10 +117,11 @@ var ArenaModeView = BaseLayer.extend({
             }
             if (banner) {
                 banner.setPosition(width / 2, height / 2);
-                if (banner.width > 0 && banner.height > 0) {
-                    banner.setScaleX(width / banner.width);
-                    banner.setScaleY(height / banner.height);
-                }
+                // J462: trên web ảnh chưa nạp ⇒ width = 0 ⇒ trước đây không co, tranh tràn khỏi thẻ. Dùng cỡ GỐC đã biết.
+                var natW = banner.width > 0 ? banner.width : (options.bgW || 400);
+                var natH = banner.height > 0 ? banner.height : (options.bgH || 560);
+                banner.setScaleX(width / natW);
+                banner.setScaleY(height / natH);
                 card.addChild(banner);
             }
         }
@@ -164,6 +182,11 @@ var ArenaModeView = BaseLayer.extend({
 
         // Action button
         var onEnterMode = function() {
+            if (options.isRanked) {
+                self.onClose();
+                Ranked.open();
+                return;
+            }
             if (options.isLimited) {
                 self._main.addChild(new ArenaLimitedView(self._main), tagMain.NINJA_MAIN_LAYER, self._main.popupTag);
             } else {
