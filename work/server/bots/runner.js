@@ -415,10 +415,11 @@ const CROSS_MODES = [
 const PK_REST = 1.1, PK_MAX_LOSS = 3;
 const CROSS_TOP = 10, CROSS_BUYS = 3;
 function crossBuyLeft(p, mode) { const a = loadAccounts(), x = ((a[p.key] || {}).crossBuy || {})[mode]; return x && x.day === vnDay() ? CROSS_BUYS - x.n : CROSS_BUYS; }
-function crossBuyUse(p, mode) {
+function crossBuyUse(p, mode, setTo) {
   const a = loadAccounts(); if (!a[p.key]) return;
   const m = a[p.key].crossBuy = a[p.key].crossBuy || {};
-  m[mode] = m[mode] && m[mode].day === vnDay() ? { day: vnDay(), n: m[mode].n + 1 } : { day: vnDay(), n: 1 };
+  const n0 = m[mode] && m[mode].day === vnDay() ? m[mode].n : 0;
+  m[mode] = { day: vnDay(), n: setTo || n0 + 1 };
   saveAccounts(a);
 }
 function pkFoeState(p) { const a = loadAccounts(); return (a[p.key] && a[p.key].pkFoes) || {}; }
@@ -509,7 +510,7 @@ async function crossArena(call, p, st, heroes, alive, acc, botCharId) {
         const rk = Number((info.rank || {}).rank) || 0;
         if (!(p.buy && m.goods && rk > CROSS_TOP && crossBuyLeft(p, m.id) > 0)) break;
         const b = await call("BuyGoods2", [m.goods]);
-        if (b.error) { log(p.key, "Liên server " + m.id + " mua lượt lỗi:", JSON.stringify(b.error).slice(0, 100)); break; }
+        if (b.error) { log(p.key, "Liên server " + m.id + " mua lượt lỗi:", JSON.stringify(b.error).slice(0, 100)); crossBuyUse(p, m.id, CROSS_BUYS); break; }   // hết lượt mua/thiếu VIP ⇒ thôi tới hết ngày
         crossBuyUse(p, m.id); st.crossBuy = (st.crossBuy || 0) + 1;
         info = (await call(m.info)).data || info;
         if ((Number(info.fightCount) || 0) >= 5) break;

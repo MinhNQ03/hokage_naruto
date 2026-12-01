@@ -81,5 +81,7 @@ const heroes = {}; for (let i = 0; i < 40; i++) heroes[10010 + i * 10] = { hero_
   let n = 0; const c2 = async (cmd, p) => cmd === 'BuyGoods2' ? (n++, { error: { msg: 'VIP không đủ' } }) : F.call(cmd, p);
   await R.crossArena(c2, { key: 'b1', buy: true }, {}, heroes, () => true, {}, 0);
   check(n === 2, 'mua lỗi ⇒ mỗi chế độ thử 1 lần rồi dừng: ' + n);
+  await R.crossArena(c2, { key: 'b1', buy: true }, {}, heroes, () => true, {}, 0);
+  check(n === 2, 'mua lỗi ⇒ khoá tới hết ngày, phiên sau KHÔNG thử lại (prod 1/12: b1 lỗi 16012 mỗi phiên): ' + n);
   process.exit(ok ? 0 : 1);
 })().catch((e) => { console.error('LỖI', e.stack); process.exit(1); });
