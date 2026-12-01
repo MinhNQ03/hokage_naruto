@@ -175,7 +175,8 @@ function settleThen(pid, kind, why, fn) {
   if (!j || (j.status !== 'running' && j.status !== 'ready')) return fn();
   if (j.status === 'ready') { serverApply(j, why); return fn(); }
   const hold = new Promise((res) => { const t = setTimeout(res, REPORT_HOLD_MS); t.unref(); j.readyP.then(() => { clearTimeout(t); res(); }); });
-  return { __async: hold, done: () => { serverApply(j, why); return fn(); } };
+  // J461: barrier ⇒ index.js giữ các lệnh SAU của socket này tới khi trận chốt (đọc hạng không bị cũ).
+  return { __async: hold, barrier: true, done: () => { serverApply(j, why); return fn(); } };
 }
 
 // client chốt thay job (job lỗi/bỏ/quá hạn giữ reply): từ đây kết quả mô phỏng (nếu về muộn) bị bỏ.
@@ -220,6 +221,7 @@ function report(job, params, legacy, clientWin, mk) {
   const hold = new Promise((res) => { const t = setTimeout(res, REPORT_HOLD_MS); t.unref(); job.readyP.then(() => { clearTimeout(t); res(); }); });
   return {
     __async: hold,
+    barrier: true,   // J461: lệnh sau (CrossDarkArenaAllRankInfo…) chờ trận chốt rồi mới đọc hạng
     done: () => {
       const r = decide();
       if (r) return r;

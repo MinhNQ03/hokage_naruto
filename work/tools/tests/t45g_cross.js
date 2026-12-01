@@ -144,7 +144,16 @@ async function tick(whenSec) {
     await atk.s.ask("CrossClearArenaFightCD", []);
     const f2 = await atk.s.ask("CrossArenaFight", [def.sid, def.id, 0, 0, "rq2", "WIN"]);
     const t3 = Date.now();
-    const rep = await atk.s.ask("ArenaFightReport", [def.id, 0, D(f2).seed]);
+    // J461: màn Liên SV hỏi hạng NGAY khi quay về ⇒ lệnh đó phải chờ reply ArenaFightReport (đang giữ) rồi mới chạy.
+    const order = [];
+    const [rep, info3] = await Promise.all([
+      atk.s.ask("ArenaFightReport", [def.id, 0, D(f2).seed]).then((r) => (order.push("rep"), r)),
+      atk.s.ask("CrossArenaAllRankInfo", []).then((r) => (order.push("info"), r)),
+    ]);
+    const info3b = await atk.s.ask("CrossArenaAllRankInfo", []);
+    const mr = (r) => (D(r).my_info || {}).cur_rank;
+    check(order.join(",") === "rep,info" && mr(info3) === mr(info3b),
+      "(3) J461: CrossArenaAllRankInfo (màn Liên SV khi quay về) gửi sát sau report chờ trận chốt (thứ tự " + order.join(",") + ")", JSON.stringify([mr(info3), mr(info3b)]));
     check(!errOf(rep) && D(rep).isWin === 1 && Date.now() - t3 >= 700, "(3) 1v1: report TRƯỚC job: reply giữ " + (Date.now() - t3) + " ms rồi trả kết quả SERVER", JSON.stringify(errOf(rep) || D(rep)));
     check((await histOf(atk, "CrossArenaFightHistory")).length === 2, "(3) 1v1: đúng 1 dòng thêm");
     // ---------- 7v7 ----------

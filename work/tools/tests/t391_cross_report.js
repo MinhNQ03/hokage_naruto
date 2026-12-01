@@ -135,7 +135,16 @@ const ENG = require(path.join(SERVER, "battle/engine_node.js"));
     const d = D(f);
     check(!errOf(f) && d.local_fight === 1 && !d.server_settle, "(a) 7v7 đường client: local_fight, không server_settle", JSON.stringify(errOf(f) || { lf: d.local_fight, ss: d.server_settle }));
     const m = play(d);
-    const rep = await atk.s.ask("ArenaFightReport", [def.id, m.isWin ? 1 : 0, Number(d.seed), m.decisive, m.wins.join(","), JSON.stringify(m.reps)]);
+    // J461: client quay về màn ngay sau trận ⇒ CrossDarkArenaAllRankInfo đi SÁT sau báo cáo; reply hạng phải
+    // tới SAU khi trận chốt (trước đây trả hạng cũ: thắng lên top 2 vẫn hiện top 5).
+    const order = [];
+    const [rep, after] = await Promise.all([
+      atk.s.ask("ArenaFightReport", [def.id, m.isWin ? 1 : 0, Number(d.seed), m.decisive, m.wins.join(","), JSON.stringify(m.reps)]).then((r) => (order.push("rep"), r)),
+      atk.s.ask("CrossDarkArenaAllRankInfo", []).then((r) => (order.push("rank"), r)),
+    ]);
+    const rankNow = await atk.s.ask("CrossDarkArenaAllRankInfo", []);
+    check(order.join(",") === "rep,rank" && JSON.stringify(((D(after) || {}).my_info) || null) === JSON.stringify(((D(rankNow) || {}).my_info) || null),
+      "(a) J461 lệnh gửi sát sau ArenaFightReport chờ trận chốt ⇒ hạng mới", JSON.stringify({ order, a: (D(after) || {}).my_info, b: (D(rankNow) || {}).my_info }).slice(0, 240));
     check(!errOf(rep) && Number(D(rep).note_id) > 0, "(a) ArenaFightReport (6 tham số) chốt được", JSON.stringify(errOf(rep) || D(rep)).slice(0, 160));
     const h = (await hist(atk.s, "CrossDarkArenaFightHistory"))[0] || {};
     const played = [1, 2, 3, 4, 5, 6, 7].filter((i) => Number(h["is_atk_win_" + i]) === 1 || Number(h["is_atk_win_" + i]) === 2);
