@@ -115,6 +115,28 @@ async function main() {
     await c.query("ROLLBACK");
   } finally { c.release(); }
 
+  // J448u (người dùng 1/12: "nhớ tự động update PK mỗi ngày"): tổng kết PK trong ngày từ journal — Lôi Đài đánh chủ server
+  // (thắng/thua), Liên server đánh người thật (số trận/thắng), số lần nghiên cứu đội, leo top 5.
+  {
+    const byBot = {};
+    const add = (k, f, n = 1) => { const x = byBot[k] = byBot[k] || {}; x[f] = (x[f] || 0) + n; };
+    for (const line of jr.split("\n")) {
+      let m;
+      if ((m = /\] (b\d) Lôi Đài đánh chủ server .*: (THẮNG|thua)/.exec(line))) add(m[1], m[2] === "THẮNG" ? "dsWin" : "dsLose");
+      if ((m = /phiên (b\d) xong:.*người thật (\d+), thắng (\d+)/.exec(line))) { add(m[1], "real", Number(m[2])); add(m[1], "realWin", Number(m[3])); }
+      if ((m = /\] (b\d) (?:Lôi Đài )?nghiên cứu đội/.exec(line))) add(m[1], "research");
+      if ((m = /\] (b\d) Đấu trường: đứng trên chủ server/.exec(line))) add(m[1], "top5");
+    }
+    const ks = Object.keys(byBot).sort();
+    if (ks.length) {
+      lines.push("  PK trong ngày:");
+      for (const k of ks) {
+        const x = byBot[k];
+        lines.push(`     ${k}: Lôi Đài vs chủ server thắng ${x.dsWin || 0}/thua ${x.dsLose || 0} | Liên server người thật ${x.real || 0} trận, thắng ${x.realWin || 0} | nghiên cứu đội ${x.research || 0} lần${x.top5 ? " | leo top 5 Đấu trường" : ""}`);
+      }
+    } else lines.push("  PK trong ngày: không có trận vs chủ server / người thật liên server");
+  }
+
   // J448p (người dùng 1/12: "làm sao bao quát mọi thứ như user thật, không lẽ đi nhắc từng cái"): SO TOÀN DIỆN bot vs
   // bản chụp người theo đang chép — cấp, lực chiến, số ninja, tổng nạp, VIP, avatar, và MỌI mục misc người thật có
   // dữ liệu mà bot trống (tự lộ tính năng bot chưa làm: cây thông, khoáng mạch, tháp, thành tích…).
