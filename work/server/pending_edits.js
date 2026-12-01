@@ -79,6 +79,7 @@ function apply(st, e) {
     if (st.arena[key].length > 20) st.arena[key].length = 20;
     return true;
   }
+  if (e.type === "rankdef") return require("./ranked").applyDefNote(st, e);   // J462: dòng "bị đánh" Đấu Hạng
   if (e.type === "limdef") {   // T179: dòng "bị đánh" của Đấu Trường Giới Hạn (chỉ nếu cùng kỳ; kỳ khác bag() sẽ bỏ lịch sử)
     const lb = st.misc && st.misc.limitedArena;
     if (!lb || lb.revision !== e.revision) return true;

@@ -1,0 +1,175 @@
+// J462 — Đấu Hạng Nhẫn Giả: hai người chơi thật trên mock (engine thật), kiểm đủ vòng chơi.
+// Chạy: node work/tools/tests/t462_ranked.js
+const path = require("path");
+const PORTS = require("../ports");
+const DB = PORTS.testDatabase();
+const SCHEMA = process.env.T462_SCHEMA || PORTS.schema("t462");
+process.env.PGDATABASE = DB;
+process.env.PGOPTIONS = "-c search_path=" + SCHEMA + ",public";
+const { Harness, sql, SERVER } = require("../t7b_harness");
+const WSC = require("../ws_client");
+const H = new Harness({ schema: SCHEMA, mockPort: PORTS.mockPort(462, "T462_MOCK_PORT") });
+const D = (r) => (r && r.data) || {};
+const errOf = (r) => (r && r.error) || null;
+const check = (ok, msg, detail) => H.check(msg, !!ok, detail === undefined ? "" : String(detail));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const actx = (id, params, body) => ({ params, body, admin: { id }, ip: "127.0.0.1" });
+
+async function signup(user, pass) { return (await fetch(H.mock + "/auth?api=signup", { method: "POST", body: JSON.stringify([user, pass]) })).json(); }
+async function login(acc) {
+  const s = await WSC.connect(H.mockPort, { defaultTimeoutMs: 60000 });
+  const r = await s.ask("Login", [acc.accountId, acc.key, 1]);
+  s.playerId = Number(D(r).player_id) || 0;
+  if (!s.playerId) throw new Error("Login lỗi");
+  await s.ask("PlayerInfo", []);
+  return s;
+}
+async function offline(s) {
+  s.close();
+  for (let i = 0; i < 60; i += 1) {
+    const r = await sql("SELECT online_at FROM characters WHERE id = $1", [s.playerId], SCHEMA);
+    if (!r.length || r[0].online_at === null) return true;
+    await sleep(100);
+  }
+  return false;
+}
+async function makePlayer(tag, aid, adjust) {
+  const stamp = Date.now() + tag;
+  const up = await signup("t462" + tag + stamp, "pw" + stamp);
+  const acc = { accountId: Number(up[0]), key: up[1] };
+  let s = await login(acc);
+  const id = s.playerId;
+  await offline(s);
+  await adjust.adjust(actx(aid, [id], { level: 40, stone: 50000, reason: "T462" }));
+  for (let i = 0; i < 80; i += 1) {
+    const rows = await sql("SELECT status FROM admin_pending_changes WHERE character_id = $1", [id], SCHEMA);
+    if (!rows.length || !rows.some((r) => r.status !== "applied")) break;
+    await sleep(150);
+  }
+  s = await login(acc);
+  return s;
+}
+const info = async (s) => D(await s.ask("RankedInfo", []));
+const foes = async (s, refresh) => D(await s.ask("RankedOpponents", [refresh ? 1 : 0])).fighters || [];
+const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force || ""]);
+
+(async () => {
+  console.log("== t462_ranked: mock " + H.mockPort + " · schema " + SCHEMA + " ==");
+  await H.prepare();
+  await H.startMock();
+  let A = null, B = null;
+  try {
+    const aid = Number((await sql("SELECT id FROM admin_users ORDER BY id LIMIT 1", [], SCHEMA))[0].id) || 0;
+    const adjust = require(path.join(SERVER, "../admin/api/adjust"));
+    A = await makePlayer("a", aid, adjust);
+    B = await makePlayer("b", aid, adjust);
+
+    // (1) Info: mùa 1 mở, người mới 0 RP Hạ Nhẫn III, 5 lượt, có đội công/thủ mặc định
+    const a0 = await info(A);
+    check(a0.season >= 1 && a0.enabled === 1 && !a0.locked, "1a: mùa đang mở, không khoá cấp", JSON.stringify({ s: a0.season, l: a0.locked }));
+    check(a0.rp === 0 && a0.tier === 0 && a0.tier_name === "Hạ Nhẫn III", "1b: 0 RP = Hạ Nhẫn III", a0.tier_name);
+    check(a0.free === 5 && a0.stock_max === 10, "1c: 5 lượt miễn phí, trần tích 10", a0.free);
+    check(Array.isArray(a0.atk) && a0.atk.length >= 1 && a0.def.length >= 1 && a0.def_power > 0, "1d: đội công/thủ mặc định + lực thủ", JSON.stringify(a0.atk));
+    check(Array.isArray(a0.tiers) && a0.tiers.length === 6, "1e: 6 bậc lớn", a0.tiers && a0.tiers.length);
+    await info(B);
+
+    // (2) Đối thủ: 3 ô DỄ/CÂN SỨC/THỬ THÁCH, RP thắng ô khó > ô dễ; B (0 RP) là người thật ở ô CÂN SỨC
+    let fs = await foes(A);
+    check(fs.length === 3 && fs.map((f) => f.slot_key).join() === "easy,even,hard", "2a: 3 ô đúng thứ tự", fs.map((f) => f.slot_key).join());
+    check(fs[2].win_rp > fs[0].win_rp, "2b: thắng THỬ THÁCH được nhiều RP hơn DỄ", fs.map((f) => f.win_rp).join("/"));
+    check(fs[1].real === 1 && Number(fs[1].fighter_id) === B.playerId, "2c: B là đối thủ thật ở ô CÂN SỨC", JSON.stringify(fs[1]).slice(0, 160));
+    check(fs[0].real === 0 && fs[0].fight_value > 0 && fs[0].heroes.length >= 1, "2d: Ảnh Phân Thân có đội + lực", fs[0].fight_value);
+    check(fs.every((f) => f.lose_rp === 0), "2e: 0 RP (sàn Hạ Nhẫn) ⇒ thua không mất RP", fs.map((f) => f.lose_rp).join());
+
+    // (3) B thắng 2 trận Ảnh Phân Thân (ô THỬ THÁCH) để có RP
+    let fb = await foes(B);
+    let r = await fight(B, fb[2], "WIN");
+    check(!errOf(r) && D(r).isWin === 1 && D(r).delta > 0 && typeof D(r).fight_data === "string" && D(r).fight_data.length > 100, "3a: B thắng, +RP, có biên bản phát lại", JSON.stringify({ e: errOf(r), d: D(r).delta, n: (D(r).fight_data || "").length }));
+    const b1 = D(r).rp_after;
+    fb = await foes(B);
+    r = await fight(B, fb[2], "WIN");
+    check(D(r).streak === 2 && D(r).delta >= 4 + 8, "3b: thắng thứ 2 có thưởng chuỗi", JSON.stringify({ s: D(r).streak, d: D(r).delta }));
+    const bRp = D(r).rp_after;
+    check(bRp > b1, "3c: RP B tăng tiếp", b1 + "→" + bRp);
+
+    // (4) A đánh B (người thật) và thắng ⇒ B mất ½, nhật ký B có dòng bị đánh + PHỤC THÙ
+    fs = await foes(A, true);
+    let fB = fs.find((f) => Number(f.fighter_id) === B.playerId);
+    check(!!fB, "4a: B (" + bRp + " RP) hiện trong danh sách A", fs.map((f) => f.fighter_id + ":" + f.rp).join(" "));
+    if (fB) {
+      const aBefore = (await info(A)).rp;
+      r = await fight(A, fB, "WIN");
+      const d = D(r);
+      check(d.isWin === 1 && d.rp_after === aBefore + d.delta && d.def_delta < 0 && d.def_delta >= -Math.ceil(d.delta / 2) - 1, "4b: A thắng, B mất ~½", JSON.stringify({ d: d.delta, dd: d.def_delta }));
+      const bi = await info(B);
+      check(bi.rp === bRp + d.def_delta, "4c: RP B trong bảng giảm đúng", bi.rp + " vs " + (bRp + d.def_delta));
+      check(bi.def_new >= 1, "4d: B có dòng bị đánh chưa xem", bi.def_new);
+      const hb = D(await B.ask("RankedHistory", [])).history || [];
+      const row = hb.find((h) => h.as_def);
+      check(row && row.win === 0 && row.can_revenge === 1 && Number(row.foe.pid) === A.playerId, "4e: dòng bị đánh có nút Phục thù", JSON.stringify(row || {}).slice(0, 200));
+      const rp = D(await B.ask("RankedReplay", [row && row.id]));
+      check(typeof rp.fight_data === "string" && rp.fight_data.length > 100, "4f: B xem lại được trận bị đánh", (rp.fight_data || "").length);
+      // Phục thù: thắng ×1,25; lần hai bị từ chối
+      const bBefore = (await info(B)).rp;
+      r = await B.ask("RankedRevenge", [row.id, "WIN"]);
+      check(!errOf(r) && D(r).isWin === 1 && D(r).rp_after > bBefore, "4g: B phục thù thắng, +RP", JSON.stringify({ e: errOf(r), d: D(r).delta }));
+      r = await B.ask("RankedRevenge", [row.id, "WIN"]);
+      check(!!errOf(r), "4h: phục thù lần 2 cùng dòng bị từ chối", JSON.stringify(errOf(r)));
+    }
+
+    // (5) đánh đối thủ không có trong danh sách ⇒ từ chối, không trừ lượt
+    const a5 = await info(A);
+    r = await A.ask("RankedFight", [123456789, 1, ""]);
+    check(!!errOf(r) && (await info(A)).free === a5.free, "5: đối thủ lạ bị từ chối, giữ lượt", JSON.stringify(errOf(r)));
+
+    // (6) Barrier: RankedFight + RankedInfo gửi cùng lúc ⇒ Info thấy RP SAU trận
+    fs = await foes(A);
+    const [rf, ri] = await Promise.all([fight(A, fs[2], "WIN"), A.ask("RankedInfo", [])]);
+    check(!errOf(rf) && D(ri).rp === D(rf).rp_after, "6: Info sau barrier thấy RP mới", D(ri).rp + " vs " + D(rf).rp_after);
+
+    // (7) Đánh tới hết lượt rồi mua lượt (KC 200 rồi 400)
+    let left = (await info(A)).free;
+    while (left > 0) { fs = await foes(A); r = await fight(A, fs[2], "WIN"); if (errOf(r)) break; left = (await info(A)).free; }
+    r = await fight(A, (await foes(A))[0], "WIN");
+    check(!!errOf(r), "7a: hết lượt ⇒ từ chối", JSON.stringify(errOf(r)));
+    const kc0 = Number(D(await A.ask("PlayerInfo", [])).stone || (await sql("SELECT stone FROM characters WHERE id=$1", [A.playerId], SCHEMA))[0].stone);
+    const i7 = await info(A);
+    check(i7.buy_price === 200, "7b: giá mua lượt đầu 200 KC", i7.buy_price);
+    const ib = D(await A.ask("RankedBuy", []));
+    check(ib.paid === 1 && ib.buy_price === 400, "7c: mua được 1 lượt, giá kế 400", JSON.stringify({ p: ib.paid, n: ib.buy_price }));
+    r = await fight(A, (await foes(A))[2], "WIN");
+    check(!errOf(r), "7d: đánh bằng lượt đã mua", JSON.stringify(errOf(r)));
+
+    // (8) Quà bậc: A đã ≥150 RP (Trung Nhẫn) ⇒ nhận 1 lần; bậc chưa đạt bị từ chối
+    const i8 = await info(A);
+    check(i8.peak >= 150 && i8.peak_tier >= 1, "8a: A đạt Trung Nhẫn", i8.peak + " " + i8.tier_name);
+    const c1 = await A.ask("RankedClaim", [1]);
+    check(!errOf(c1) && (D(c1).got || []).some((g) => g.type === 4 && g.amount === 1000) && D(c1).claimed.indexOf(1) >= 0, "8b: nhận quà Trung Nhẫn (1.000 KC)", JSON.stringify(errOf(c1) || D(c1).got));
+    check(!!errOf(await A.ask("RankedClaim", [1])), "8c: nhận lần hai bị từ chối");
+    check(!!errOf(await A.ask("RankedClaim", [5])), "8d: Truyền Thuyết chưa đạt bị từ chối");
+
+    // (9) BXH liên server + server: có A và B, sắp theo RP
+    const bAll = D(await A.ask("RankedBoard", ["all"]));
+    const rows = bAll.rows || [];
+    check(rows.length >= 2 && rows.every((x, i) => i === 0 || rows[i - 1].rp >= x.rp) && bAll.mine && bAll.mine.pid === A.playerId, "9a: BXH sắp giảm dần + dòng của tôi", rows.map((x) => x.rp).join(","));
+    const bSv = D(await A.ask("RankedBoard", ["server"]));
+    check(bSv.scope === "server" && (bSv.rows || []).every((x) => x.server_id === 1), "9b: BXH server chỉ server 1");
+
+    // (10) Đội hình: lưu đội công 1 ninja; ninja không sở hữu bị lọc
+    const one = i8.atk[0];
+    const l = D(await A.ask("RankedLineup", ["atk", one + ",999999"]));
+    check(l.atk && l.atk.length === 1 && l.atk[0] === one, "10a: lưu đội công, bỏ ninja không sở hữu", JSON.stringify(l.atk));
+    check(!!errOf(await A.ask("RankedLineup", ["def", "999999"])), "10b: đội thủ toàn ninja lạ bị từ chối");
+
+    // (11) Đổi đối thủ: 5 lần miễn phí rồi tốn 50 KC
+    let ok = true;
+    for (let i = 0; i < 5; i++) { const x = D(await A.ask("RankedOpponents", [1])); if (!x.fighters) ok = false; }
+    const x6 = D(await A.ask("RankedOpponents", [1]));
+    check(ok && x6.refresh_left === 0 && x6.fighters, "11: đổi đối thủ quá 5 lần vẫn được (trả KC)", JSON.stringify({ l: x6.refresh_left }));
+  } catch (e) {
+    check(false, "ngoại lệ: " + e.message, e.stack);
+  } finally {
+    try { A && A.close(); B && B.close(); } catch (e) { /* bỏ */ }
+    await H.finish();
+  }
+})();

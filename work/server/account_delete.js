@@ -121,6 +121,8 @@ async function purgeLocal(chars) {
       }
     }
     summary.chat = CHAT.removePlayer(id, sid).changed;
+    // J462: bảng Đấu Hạng chung (RAM là nguồn, ghi lại DB) — không còn hiện trên BXH / làm đối thủ.
+    try { summary.ranked = require("./ranked").purge(id); } catch (e) { console.log("[account-delete] Đấu Hạng: " + e.message); }
     // Danh bạ tên: nhả tên đã giải phóng (DB đã đặt characters.name = '' ở transaction của web admin).
     const nm = String(ch.name || ch.deleted_name || "");
     if (nm) { NAMES.releaseName(sid, nm); summary.name = true; }

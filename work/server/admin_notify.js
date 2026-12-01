@@ -644,6 +644,7 @@ async function onServerKick(ev, dropMemory) {
       try { persist.dropCharacters(ids); } catch (e) { console.log("[admin-notify] bỏ lần ghi cũ: " + e.message); }
       await persist.flush(15000).catch(() => false);
       try { dropped = require("./server_store").forget(serverId); } catch (e) { console.log("[admin-notify] bỏ kho RAM: " + e.message); }
+      try { require("./ranked").purgeServer(serverId); } catch (e) { console.log("[admin-notify] Đấu Hạng: " + e.message); }   // J462
       // Danh bạ tên (name_index) cache theo server: sau reset tên của nhân vật đã xoá phải dùng lại được.
       try { console.log("[admin-notify] gỡ dòng Liên server của server " + serverId + ": " + JSON.stringify(require("./cross_clean").purgeRam(serverId))); } catch (e) { console.log("[admin-notify] gỡ kho chung: " + e.message); }
       try { require("./name_index").reset(); } catch (e) { console.log("[admin-notify] xoá danh bạ tên: " + e.message); }

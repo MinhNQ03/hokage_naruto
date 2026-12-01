@@ -1010,10 +1010,13 @@ db.pool.query("SELECT 1").then(async () => {
     // đúng 21:00 và reset bộ đếm ngày đúng 05:00 mà không cần ai đăng nhập lại.
     SIDE.dueAll().catch(() => {});
     CROSS.dueAll().catch(() => {});
+    // J462 Đấu Hạng: sang mùa + phát quà mùa (bảng chung server 0, không cần ai online).
+    require("./ranked").tick().catch((e) => console.log("[ranked] nhịp phút: " + e.message));
     // Hạn tự huỷ của cờ trạng thái tạm (T3q3): người chơi online không phải đăng nhập lại mới được dọn.
     LIVE.sweepAll();
   }, 60000).unref();
   if (process.env.MOCK_RESET === "1") await dbReset.reset();
+  try { await require("./ranked").tick(); } catch (e) { console.log("[ranked] nạp bảng lỗi: " + e.message); }
   // T65: người giữ hạng chưa có thẻ đội thủ (dữ liệu trước T64) ⇒ dựng thẻ từ DB MỘT lần trước khi mở cổng.
   try { await require("./cross_clean").sweepOrphans(require("./db/config").pool); } catch (e) { console.log("[cross-clean] lỗi: " + e.message); }
   try { await require("./card_backfill").run(); } catch (e) { console.log("[cards] backfill lỗi: " + e.message); }

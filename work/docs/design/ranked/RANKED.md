@@ -1,0 +1,99 @@
+# J462 — ĐẤU HẠNG NHẪN GIẢ (Ranked theo mùa) — thiết kế chốt 01/12/2026
+
+Người dùng 01/12: "triển khai, không lỗ hổng logic, chặt chẽ, hấp dẫn, UI/UX xịn hơn bản game khác".
+Ảnh tham khảo: "Thần Thủ Nhẫn Giả" (game khác) — chỉ lấy Ý TƯỞNG thang RP theo mùa, không lấy art/luật.
+
+## 0. Số liệu prod dùng để chốt (đọc 01/12, chỉ đọc)
+- Người hoạt động 2 ngày: S1 12, S2 8, S3 9 (5 bot) ⇒ **quá ít để ghép theo server** ⇒ ghép LIÊN SERVER một bảng chung.
+- Lực chiến top5: 20k → 1,0M (trung vị người cấp ≥60 ~ 600k). NPC Đấu trường tối đa 8k ⇒ KHÔNG dùng được.
+- Thu nhập KC 7 ngày/người/ngày: nhiệm vụ ngày ~25k, thư hạng ~7,5k, Huyết Nguyệt ~2k, Tháp ~1,8k, Thiền ~0,3k.
+  ⇒ Rank nhắm ~3k KC/ngày cho người top (ngang Huyết Nguyệt + Tháp), người giữa ~0,5–1k/ngày.
+
+## 1. Vòng chơi
+Mở màn → thấy bậc + RP + đường quà → bấm ĐẤU → 3 thẻ đối thủ DỄ / CÂN SỨC / THỬ THÁCH, mỗi thẻ ghi sẵn
+**+RP nếu thắng / −RP nếu thua** → chọn → trận server mô phỏng, client phát lại → về màn: thanh RP chạy,
+lên bậc thì màn mừng toàn màn, quà bậc sáng nút NHẬN.
+
+## 2. Bậc (RP tuyệt đối, ai cũng leo được)
+| Bậc | III | II | I | Sàn bảo vệ |
+|---|---|---|---|---|
+| Hạ Nhẫn | 0 | 50 | 100 | 0 |
+| Trung Nhẫn | 150 | 250 | 350 | 150 |
+| Thượng Nhẫn | 450 | 575 | 700 | 450 |
+| Ám Bộ | 825 | 975 | 1125 | 825 |
+| Kage | 1275 | 1450 | 1625 | 1275 |
+| Truyền Thuyết | 1800+ (không chia bậc nhỏ, xếp theo RP) | | | 1800 |
+Sàn bảo vệ: đã chạm bậc lớn nào trong mùa thì RP không rơi dưới sàn bậc đó (thua vẫn mất RP trong bậc).
+
+## 3. RP mỗi trận (Elo có trôi dương)
+- E = 1/(1+10^((RP_địch − RP_mình)/400)).
+- Thắng: +clamp(round(48·(1−E)), 8, 40) + thưởng chuỗi (thắng thứ 2,3,4… liên tiếp: +4/+8/+12, trần +12).
+- Thua: −round(48·E·hệ số bậc); hệ số: Hạ 0.4, Trung 0.5, Thượng 0.6, Ám Bộ 0.75, Kage 0.9, TT 1.0. Thua làm đứt chuỗi.
+- Bên THỦ (người thật): bị thắng ⇒ −½ số RP bên công nhận (không tính thưởng chuỗi); thủ thắng ⇒ +½ số RP bên
+  công mất. **Trần thủ mỗi ngày**: mất tối đa 60, nhận tối đa 40 ⇒ offline không bị "đổ máu", acc phụ cố ý thua
+  để nuôi acc chính chỉ được ≤40/ngày. Sàn bảo vệ áp cho cả bên thủ.
+- Mô phỏng ước tính (60% thắng cân sức): ~+7 RP/trận ⇒ 70 trận/mùa ≈ Thượng Nhẫn; người mạnh chọn THỬ THÁCH
+  85% thắng ≈ +27/trận ⇒ Truyền Thuyết. Bậc = sức mạnh + công sức.
+
+## 4. Ghép đối thủ (3 ô, chống chọn nạn nhân)
+- DỄ: người thật RP ∈ [mình−220, mình−60]; CÂN SỨC: [mình−60, mình+60]; THỬ THÁCH: [mình+60, mình+280].
+- Ưu tiên người thật trong bảng LIÊN SERVER (đã từng vào Rank mùa này, có đội thủ), khác chính mình, chưa bị mình
+  đánh ≥2 lần hôm nay. Không có ⇒ **Ảnh Phân Thân**: đội thủ THẬT của một người chơi (thẻ Đấu trường, mọi
+  server) có lực chiến gần nhất với mức lực chuẩn của RP mục tiêu, chỉ số co giãn về đúng mức đó (giới hạn
+  ×0.5–×2), tên NPC sinh sẵn. Mức lực chuẩn P(RP) = p0·(p1/p0)^(RP/1800) (tunable p0=12k, p1=900k; >1800 tiếp
+  tục tăng, trần 2·p1). RP mục tiêu: DỄ mình−140, CÂN SỨC mình, THỬ THÁCH mình+160 (≥0); ở RP thấp ô DỄ
+  nhân lực 0.75.
+- Chỉ đánh được đối thủ ĐANG hiện (lưu trong túi người chơi). "Đổi đối thủ": 5 lần miễn phí/ngày, sau đó 50 KC.
+- Ảnh Phân Thân lưu bằng {mẫu pid, server, hệ số, RP} — dựng lại xác định, không lưu đội vào DB người chơi.
+
+## 5. Lượt
+- 5 lượt miễn phí/ngày (00:00 VN), **tích tối đa 10** (bận 1 ngày không mất lượt). Không thời gian chờ.
+- Mua thêm: tối đa 5 lượt/ngày, giá 200·n KC (200/400/600/800/1000) — đường nạp nhanh hơn.
+
+## 6. Đội hình
+- Đội CÔNG: chọn ≤5 ninja trong màn chọn đội riêng (mặc định 5 ninja lực chiến cao nhất).
+- Đội THỦ: chọn riêng; mặc định = đội công đã lưu. Thẻ thủ chụp lại mỗi lần lưu + mỗi trận mình đánh.
+
+## 7. Mùa
+- Mùa 14 ngày, mốc tunable `ranked.season_start` (YYYYMMDD, 00:00 VN). Trước mốc: màn hiện đếm ngược.
+- Hết mùa: chốt MỘT lần (cờ trong server_state 0 'ranked'), gửi thư quà mùa theo **bậc cao nhất đạt được**
+  (không phải bậc lúc kết thúc ⇒ không ai sợ đánh cuối mùa) + top 1/2/3 liên server; quà bậc chưa nhận tự vào thư.
+- RP mùa mới = min(825, round(RP cũ · 0.5)) (reset mềm, tối đa Ám Bộ III); bậc cao nhất mùa mới tính lại.
+
+## 8. Quà (numbering "active": 1 vật phẩm, 3 vàng, 4 KC)
+Quà lên bậc (một lần mỗi mùa, nút NHẬN trên đường bậc):
+Trung Nhẫn 1.000 KC + 300k vàng + 5×10020 · Thượng 2.000 KC + 500k + 5×10030 · Ám Bộ 3.000 KC + 800k + 10×40010
+· Kage 5.000 KC + 1,2M + 10×10030 · Truyền Thuyết 8.000 KC + 2M + 15×10030.
+Quà mùa (thư) theo bậc cao nhất: Hạ 500 · Trung 1.500 · Thượng 3.000 · Ám Bộ 5.000 · Kage 8.000 · TT 12.000 KC
+(+ vàng). Top 1/2/3 liên server (RP cuối mùa, ≥ Kage): +10.000 / 7.000 / 5.000 KC.
+Mỗi trận: thắng 30k vàng, thua 10k vàng (cảm giác mỗi trận đều có gì đó).
+Tổng người top/mùa ≈ 41k KC ≈ 3k/ngày; người Thượng Nhẫn ≈ 6k/mùa.
+
+## 9. Hiển thị (màn chính)
+Trái: huy hiệu bậc (ảnh) + tên bậc + RP/ngưỡng + thanh RP; dưới là ĐƯỜNG BẬC 5 rương (sáng = nhận được).
+Giữa: 5 mô hình ninja đội thủ trên bệ + lực chiến + nút ĐỘI CÔNG / ĐỘI THỦ. Phải: BXH tab LIÊN SERVER / SERVER,
+có huy hiệu nhỏ cạnh tên + dòng "TÔI" ghim cuối. Trên: tên mùa + đếm ngược. Dưới: nút ĐẤU HẠNG lớn + lượt
+x/10 + nút + mua. Nút NHẬT KÝ (công/thủ, xem lại trận, PHỤC THÙ) và LUẬT.
+Phục thù: dòng "bị đánh" có nút PHỤC THÙ (1 lần/dòng, tốn 1 lượt, đối thủ = người đã đánh mình, thắng ×1,25 RP).
+
+## 10. Chống lỗ hổng (đã rà)
+| Lỗ hổng | Chặn |
+|---|---|
+| Acc phụ thua cố ý nuôi acc chính | chỉ đánh đối thủ hệ thống bốc; trần thủ +40/ngày; ≤2 lần/đối thủ/ngày |
+| Spam đổi đối thủ tìm đội yếu | 5 lần free rồi tốn KC; RP thắng tự giảm khi địch yếu (Elo) |
+| Bị farm khi offline | trần thủ −60/ngày + sàn bậc |
+| Đánh trùng lúc server mô phỏng | trừ lượt + khoá trận ngay khi bắt đầu; lệnh đọc sau chờ barrier (J461) |
+| Restart giữa mùa | bảng lưu server_state(0,'ranked') ghi tuần tự; chốt mùa có cờ settled |
+| Chốt mùa 2 lần / thiếu thư | thư unique theo kind `ranked_s<N>_*`; cờ settled ghi trước khi gửi |
+| Client cũ | lệnh mới, client cũ không có lối vào ⇒ không vỡ |
+| Bot S3 | là người chơi bình thường trong bảng (luật bot: hiện + nhận quà) |
+| Gửi đội có ninja không sở hữu | server lọc theo S.heroes |
+
+## 11. Lệnh client ↔ server
+RankedInfo · RankedOpponents [refresh] · RankedFight [fid, season, slot] · RankedLineup [side, "ids"] ·
+RankedBuy · RankedClaim [tier] · RankedBoard [scope] · RankedHistory · RankedRevenge [noteId].
+Tunables: ranked.enabled, ranked.season_start, ranked.season_days, ranked.min_lv, ranked.npc_p0, ranked.npc_p1,
+ranked.buy_base. Dữ liệu bậc/quà: server/data/ranked.json.
+
+## 12. Giai đoạn 2 (chưa làm)
+Luật mùa (buff hệ), cửa hàng Huy chương, Thẻ Mùa, Top Bang, khung avatar Truyền Thuyết (cần art), bot S3 đánh Rank.

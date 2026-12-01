@@ -1,0 +1,43 @@
+// J462 — Đấu Hạng Nhẫn Giả: lệnh client (modules/ranked/RankedView.js). Luật + trạng thái: server/ranked.js.
+"use strict";
+const R = require("../ranked");
+
+module.exports = {
+  RankedInfo: () => R.info(),
+  // [ refresh(0/1) ]
+  RankedOpponents: (p = []) => R.opponents(Number((p || [])[0]) === 1),
+  // [ "atk"|"def", "id,id,…" ]
+  RankedLineup: (p = []) => R.lineup(String((p || [])[0] || "atk"), (p || [])[1]),
+  RankedBuy: () => R.buy(),
+  // [ tier ]
+  RankedClaim: (p = []) => R.claim((p || [])[0]),
+  // [ "all"|"server" ]
+  RankedBoard: (p = []) => R.boardInfo(String((p || [])[0] || "all")),
+  RankedHistory: () => R.history(),
+  // [ note_id ]
+  RankedReplay: (p = []) => R.replay((p || [])[0]),
+  // [ fighter_id, slot ] hoặc RankedRevenge [ note_id ] — engine mô phỏng nền; lượt trừ NGAY phần đồng bộ;
+  // barrier (J461): lệnh đọc sau của socket chờ trận chốt xong ⇒ màn không thấy RP cũ.
+  // tham số cuối "WIN"/"LOSE" chỉ có tác dụng khi MOCK_TEST=1 (test dựng kết quả xác định).
+  RankedFight: (p = []) => fight((p || [])[0], (p || [])[1], 0, (p || [])[2]),
+  RankedRevenge: (p = []) => fight(0, null, (p || [])[0], (p || [])[1]),
+};
+
+// Bảng chung nạp từ lúc khởi động (index.js). Chưa nạp xong ⇒ TỪ CHỐI (không chạy startFight trong callback
+// async: lúc đó state hiện hành có thể là của người khác).
+function fight(fid, slot, revengeId, force) {
+  if (!R.ready()) { R.ensureLoaded(); return require("../errors").E.invalid("Đấu Hạng đang khởi động — thử lại sau vài giây"); }
+  const st = R.startFight(fid, slot, revengeId, force);
+  if (st.fail) return st.fail;
+  return { __async: st.sim.then((sim) => ({ st, sim }), (err) => ({ st, sim: null, err })), barrier: true, done: finish };
+}
+function finish(o) {
+  const st = o && o.st;
+  if (!st) return require("../errors").E.server();
+  if (st.fail) return st.fail;
+  if (!o.sim) {   // engine lỗi: hoàn lượt, không tính trận
+    R.refund(st);
+    return require("../errors").E.invalid("Máy chủ trận đang bận — đã hoàn lượt, thử lại sau");
+  }
+  return R.applyFight(st, o.sim);
+}

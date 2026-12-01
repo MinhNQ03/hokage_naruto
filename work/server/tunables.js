@@ -1842,6 +1842,42 @@ const DEFS = {
   // ===== J339 — HIỆU ỨNG MÙA CHO LÀNG (work/client/src/modules/season/SeasonFx.js) ==============
   // Người dùng 19/11: sắp Giáng sinh ⇒ làng có tuyết trắng rơi. Một bộ công tắc dùng lại cho mùa sau.
   // Client đọc qua RuleVars: season_theme (đã tính theo khung ngày), season_density, season_overlay.
+  // J462 Đấu Hạng Nhẫn Giả (ranked.js, data/ranked.json, docs/design/ranked/RANKED.md).
+  "ranked.enabled": {
+    def: 1, min: 0, max: 1, unit: "0/1",
+    desc: "Bật Đấu Hạng Nhẫn Giả (thẻ thứ 3 ở màn chọn Đấu trường). 0 = từ chối mọi lệnh, màn hiện 'tạm đóng'.",
+    src: "J462 — người dùng 01/12", warn: null,
+  },
+  "ranked.season_start": {
+    def: 20261201, min: 20260101, max: 99991231, unit: "YYYYMMDD",
+    desc: "Ngày bắt đầu MÙA 1 (00:00 giờ VN). Mùa n = mốc + (n−1)·season_days. Trước mốc: màn đếm ngược, không đánh được. ĐỔI GIỮA MÙA làm lệch số mùa ⇒ chỉ đặt một lần.",
+    src: "J462", warn: "Đổi sau khi đã mở sẽ chốt/nhảy mùa ngay ở nhịp phút kế tiếp.",
+  },
+  "ranked.season_days": {
+    def: 14, min: 3, max: 60, unit: "ngày",
+    desc: "Độ dài một mùa. Hết mùa: thư quà theo bậc CAO NHẤT đạt được + top 3, RP mới = min(825, RP·0,5).",
+    src: "J462 — RANKED.md §7", warn: "Đổi giữa mùa làm lệch số mùa.",
+  },
+  "ranked.min_lv": {
+    def: 30, min: 1, max: 200, unit: "cấp",
+    desc: "Cấp đội tối thiểu để vào Đấu Hạng.",
+    src: "J462", warn: null,
+  },
+  "ranked.npc_p0": {
+    def: 12000, min: 1000, max: 10000000, unit: "lực chiến",
+    desc: "Lực chiến Ảnh Phân Thân ở 0 RP (đối thủ hệ thống khi không có người thật trong khoảng RP).",
+    src: "J462 — prod 01/12 người cấp 30–55: 20k–95k", warn: null,
+  },
+  "ranked.npc_p1": {
+    def: 900000, min: 10000, max: 100000000, unit: "lực chiến",
+    desc: "Lực chiến Ảnh Phân Thân ở 1800 RP (mốc Truyền Thuyết). Giữa hai mốc tăng theo cấp số nhân. Người top prod 01/12 ~1,0M.",
+    src: "J462", warn: "Tăng ⇒ khó lên bậc cao hơn cho mọi người.",
+  },
+  "ranked.buy_base": {
+    def: 200, min: 0, max: 100000, unit: "KC",
+    desc: "Giá mua lượt thứ n trong ngày = buy_base·n (tối đa 5 lượt/ngày).",
+    src: "J462", warn: null,
+  },
   // J406 Thiền Chakra — quà thời gian online (online_gift.js, data/online_chakra.json).
   "online.enabled": {
     def: 1, min: 0, max: 1, unit: "0/1",
