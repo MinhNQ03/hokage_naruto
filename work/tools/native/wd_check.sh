@@ -170,6 +170,8 @@ fi
 say "signin $USER_ OK"
 
 # 5 mở app tới làng (nhận diện bằng điểm ảnh + logcat MainScene)
+# J461: bảng thông báo Android còn kéo xuống ⇒ che app, mọi chạm trượt, báo 'KHÔNG vào được làng' sau ~5 phút (1/12). Thu lại trước.
+$ADB shell cmd statusbar collapse >/dev/null 2>&1 || true
 # J374: hộp 'dữ liệu di động' dò ở y=622 (nền cam trên chữ); y=655 trúng chữ trắng 'Xác nhận'/'Hủy' ⇒ không nhận ra, kẹt 6 phút.
 px(){ $ADB exec-out screencap -p > /tmp/claude-1001/wdc_px.png 2>/dev/null; python3 -c "
 from PIL import Image; im=Image.open('/tmp/claude-1001/wdc_px.png').convert('RGB')

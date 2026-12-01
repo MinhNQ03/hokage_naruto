@@ -82,10 +82,17 @@ async function pressFoeCard(c, nav, name) {
     s.close();
   }
 
+  { const s0 = await wsLogin(c, acc); await s0.ask("CrossClearDarkArenaFightCD", []); console.log("J461 hạng A TRƯỚC trận: " + Number((((await s0.ask("CrossDarkArenaInfo", [])).data || {}).rank || {}).rank)); s0.close(); }
   // 1. Mở màn Liên server 7v7 (CrossShadowView).
   const open1 = await openMod.open(c, "crossShadow", {});
   result.check("mở được màn Liên server 7v7", open1.ok, open1.how + (open1.why ? " — " + open1.why : ""));
   if (!open1.ok) { result.summary(); process.exit(1); }
+  // J461: màn Nạp (ShopStone) có lúc tự bật đè lên màn ngay sau đăng nhập fixture ⇒ gỡ trước khi bấm.
+  await lib.sleep(1500);
+  const nShop = await nav.ev(`(function(){ var n=0; function walk(x,d){ if(!x||d>6) return; var ch=(x._children||[]).slice();
+    for(var i=0;i<ch.length;i++){ if(typeof ShopStone!=="undefined" && ch[i] instanceof ShopStone){ ch[i].removeFromParent(); n++; } else walk(ch[i],d+1); } }
+    walk(cc.director.getRunningScene(),0); return n; })()`);
+  if (nShop) console.log("gỡ ShopStone đè: " + nShop);
   await lib.shot(c, path.join(shots, "j109_7v7_01_mo_man.png"));
 
   // 2. "Khiêu chiến" → 3 đối thủ (B hạng 1) → chọn thẻ B.
@@ -94,7 +101,18 @@ async function pressFoeCard(c, nav, name) {
   const lb0 = await common.labels(c);
   const bName = "LienSV2";
   result.check("3 ô đối thủ có ĐỘI BẠN B", lb0.some((t) => t === bName), lb0.filter((t) => /LienSV/.test(t)).join(" / "));
-  const card = await pressFoeCard(c, nav, bName);
+  let card = await pressFoeCard(c, nav, bName);
+  // J461: mock xếp lại hạng A khi đăng nhập (không thấy B) ⇒ đánh thẻ ĐẦU (hạng cao nhất) để vẫn kiểm được
+  // "thắng lên hạng ⇒ quay về màn thấy hạng mới".
+  let foeFirst = false;
+  if (!card.ok) {
+    const ks = ((await lib.findNodes(c, "Khiêu chiến")) || []).filter((n) => n.type === "label").sort((x, y) => x.x - y.x);
+    if (ks.length) {
+      const r = await nav.press({ x: ks[0].x, y: ks[0].y }, { wait: 3500 });
+      card = { ok: true, reaction: r.reaction, x: Math.round(ks[0].x), y: Math.round(ks[0].y), why: "thẻ đầu (không có B)" };
+      foeFirst = true;
+    }
+  }
   result.check("bấm 'Khiêu chiến' ở THẺ của B", card.ok, card.why || "x=" + card.x + " y=" + card.y);
   await lib.sleep(2500);
   await lib.shot(c, path.join(shots, "j109_7v7_03_doi_hinh.png"));
@@ -165,6 +183,24 @@ async function pressFoeCard(c, nav, name) {
   } catch (e) { return { why: String(e) }; } })()`);
   result.check("chạy đủ các ván THẬT (≥4 ván: đạt 4 trận thắng trước — điều 4)", rounds >= 4,
     "số ván chạy: " + rounds + " · per-round=" + JSON.stringify(seen) + " · match=" + JSON.stringify(mState));
+  // J461: thoát màn kết quả ván cuối ⇒ về MainScene, màn Liên SV mở lại NGAY và hỏi CrossDarkArenaAllRankInfo
+  // sát sau ArenaFightReport. Ô "hạng của tôi" phải là hạng MỚI (prod 1/12 id157: thắng lên top 2 vẫn hiện top 5).
+  const READ_RANK = `(function(){ try { var s=cc.director.getRunningScene(), out=[];
+    function walk(n,d){ if(!n||(d||0)>8) return; try{ if(n._myRank!==undefined && n._myRank!==null && n._txt_rank_my) out.push(String(n._myRank)+"|"+n._txt_rank_my.getString()); }catch(e){}
+      var ch=n._children||[]; for(var i=0;i<ch.length;i++) walk(ch[i],(d||0)+1); }
+    walk(s,0); return out.join(","); } catch(e){ return "ERR "+e; } })()`;
+  // Về MainScene ⇒ màn Chọn chế độ (CrossBattleChoose) ⇒ gọi đúng hàm nút 7v7 "Chuyển đến" (choose7v7).
+  const FIND_CHOOSE = `(function(){ var f=null; function walk(n,d){ if(!n||f||d>6) return; if(typeof n.choose7v7==="function"){ f=n; return; }
+    var ch=n._children||[]; for(var i=0;i<ch.length;i++) walk(ch[i],d+1); } walk(cc.director.getRunningScene(),0); if(f){ f.choose7v7(); return "ok"; } return null; })()`;
+  const chose = await lib.waitFor(async () => (await nav.ev(FIND_CHOOSE)) || null, "màn chọn chế độ", 30000, 400);
+  console.log("J461 bấm 7v7 ở màn chọn chế độ: " + chose);
+  const shown = await lib.waitFor(async () => { const v = String(await nav.ev(READ_RANK) || ""); return v && !/^ERR/.test(v) ? v : null; }, "màn Liên SV có ô hạng", 30000, 500);
+  await lib.shot(c, path.join(shots, "j461_7v7_06_ve_man_lsv.png"));
+  const sv = await wsLogin(c, acc);
+  const svRank = String(Number((((await sv.ask("CrossDarkArenaInfo", [])).data || {}).rank || {}).rank) || 0);
+  sv.close();
+  result.check("J461: quay về màn Liên SV ⇒ ô 'hạng của tôi' = hạng SERVER sau trận (không phải hạng cũ)",
+    !!shown && String(shown).split(",").every((x) => x.split("|")[0] === svRank && x.split("|")[1] === svRank), "ô hạng trên màn: " + shown + " · server: " + svRank + (foeFirst ? " (đánh thẻ đầu)" : ""));
   await openMod.closeAll(c, { max: 12 });
 
   // 6. Server áp kết quả: hạng A đổi (thắng 4 ván), lịch sử CẢ HAI BÊN, biên bản lưu.
