@@ -526,14 +526,14 @@ async function limitedArena(call, p, acc, st, heroes, alive) {
   }
   const goal = goal0;                                        // bot leo top: hạng người theo ở ngày D
   const myRank = () => Number(((info.rank && typeof info.rank === "object") ? info.rank.rank : info.rank)) || 1e9;
-  let buys = 0;
+  let buys = 0, stuck = false;   // stuck: hết người hạng cao hơn đánh được / mua lỗi ⇒ đứng hạng này, KHÔNG hẹn quay lại
   while (alive() && (Number(info.fightCount) < target || (goal && myRank() > goal && (p.buy || Number(info.fightCount) < Number(info.freeFights)) && buys <= 10))) {
     const used = Number(info.fightCount) || 0;
     if (used >= Number(info.dailyFights)) {             // hết lượt ⇒ mua như người thật (nếu được)
       if (!info.buyAvailable || !p.buy) break;           // chỉ bot theo người NẠP mới mua lượt
       if (++buys > 10) break;                             // trần 10 lần mua/ngày
       const b = await call("LimitedArenaBuyFights", [info.day, info.revision]);
-      if (b.error || !b.data) break;
+      if (b.error || !b.data) { stuck = true; break; }
       info = b.data;
       continue;
     }
@@ -542,7 +542,8 @@ async function limitedArena(call, p, acc, st, heroes, alive) {
     const foes = ((await call("LimitedArenaOpponents")).data || {}).fighters || [];
     const myPow = Number(((info.rank && typeof info.rank === "object") ? info.rank : info).fight_value) || st.myPow || 0;
     const foe = climbPick(foes.filter((f) => f && Number(f.fighter_id || f.player_id)), myPow);
-    if (!foe) break;
+    // J448n: hết người đánh được, hoặc lượt (mua/vượt mục tiêu) mà đối thủ không cao hạng hơn ⇒ đứng (như Lôi Đài).
+    if (!foe || (Number(info.fightCount) >= target && goal && Number(foe.rank) >= myRank())) { stuck = true; break; }
     await sleep(rnd(2e3, 6e3));
     const r = await call("LimitedArenaFight", [Number(foe.fighter_id || foe.player_id), info.day, info.revision]);
     if (r.error || !r.data) break;           // gói lỗi vẫn có data ⇒ phải xét error trước
@@ -551,7 +552,7 @@ async function limitedArena(call, p, acc, st, heroes, alive) {
     info = (await call("LimitedArenaInfo")).data || info;
   }
   const canMore = p.buy || Number(info.fightCount) < Number(info.freeFights);
-  const left = Math.max(target - (Number(info.fightCount) || 0), goal && myRank() > goal && canMore && buys <= 10 ? 1 : 0);
+  const left = Math.max(target - (Number(info.fightCount) || 0), goal && myRank() > goal && canMore && buys <= 10 && !stuck ? 1 : 0);
   if (left > 0) st.pvpLeft = (st.pvpLeft || 0) + left;
 }
 async function darkArena(call, p, acc, st, heroes, owners, alive) {
@@ -793,7 +794,11 @@ async function service() {
         const now = Date.now(), day = vnDay(now), minute = Math.floor(((now + VN) % 86400e3) / 60e3);
         const only = process.env.BOTS_ONLY ? process.env.BOTS_ONLY.split(",") : null;   // test: chỉ vài bot
         for (const p of PROFILES.filter((x) => !only || only.includes(x.key))) {
-          if (!plans[p.key] || plans[p.key].day !== day) plans[p.key] = planDay(p, day);
+          if (!plans[p.key] || plans[p.key].day !== day) {
+            plans[p.key] = planDay(p, day);
+            // J448n: ghi lịch vào game trong ngày ⇒ trả lời "bot đã vào chưa / khi nào vào" bằng journal, không đoán.
+            log(`${p.key} lịch ${new Date(day * 86400e3).toISOString().slice(0, 10)}: ${plans[p.key].starts.map((m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0")).join(", ")} (giờ VN)`);
+          }
           const plan = plans[p.key];
           if (running.has(p.key) || plan.done >= plan.starts.length || minute < plan.starts[plan.done]) continue;
           const acc = accs[p.key] || await ensureAccount(p, accs);
@@ -859,4 +864,4 @@ if (require.main === module) {
   } else service();
 }
 
-module.exports = { planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
+module.exports = { limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
