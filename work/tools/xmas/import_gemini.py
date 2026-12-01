@@ -94,7 +94,20 @@ if '--online' in sys.argv: online_main(); sys.exit(0)
 # #FF00FF rồi thu vừa khung (giữ tỉ lệ, canh giữa, đáy cho bệ/rương). Thiếu file nào ⇒ giữ ảnh tạm cũ. Prompt: docs/design/ranked/GEMINI_RANKED.md
 RANKED_SIZE = {'bg_ranked': (1136, 640), 'mode_card': (330, 445), 'pedestal': (520, 120), 'btn_fight': (336, 120),
   'chest': (80, 68), 'chest_lock': (80, 68), 'chest_open': (82, 92),
+  'frame_main': (240, 300), 'title_plaque': (560, 110), 'tab_on': (70, 190), 'tab_off': (70, 190), 'lantern': (70, 120),
+  'btn_red': (170, 54), 'btn_gold': (170, 54),
   'crest_0': (256, 256), 'crest_1': (256, 256), 'crest_2': (256, 256), 'crest_3': (256, 256), 'crest_4': (256, 256), 'crest_5': (256, 256)}
+def precrop(im, pad=6):
+    # Cắt thô theo vùng KHÁC màu nền trước khi key(): vật mảnh giữa ảnh rộng (đèn lồng 1408x768) bị bộ lọc
+    # "hàng/cột ít điểm đục" của key() cắt thành dải ngang (02/12).
+    im = im.convert('RGB'); M = bgcolor(im)
+    m = im.point(lambda v: v).convert('RGB')
+    from PIL import ImageChops
+    diff = ImageChops.difference(im, Image.new('RGB', im.size, M)).convert('L').point(lambda v: 255 if v > 70 else 0)
+    bb = diff.getbbox()
+    if not bb: return im
+    return im.crop((max(0, bb[0] - pad), max(0, bb[1] - pad), min(im.width, bb[2] + pad), min(im.height, bb[3] + pad)))
+RANKED_STRETCH = ('frame_main', 'title_plaque', 'tab_on', 'tab_off', 'btn_red', 'btn_gold', 'btn_fight')
 def ranked_main():
     src = args[0] if args else os.path.expanduser('~/Pictures/ranked_gemini')
     out = os.path.join(os.path.dirname(__file__), '../../client/res/ranked')
@@ -108,7 +121,10 @@ def ranked_main():
             im = im.resize((round(im.width * s2), round(im.height * s2)), Image.LANCZOS)
             l, t = (im.width - W) // 2, (im.height - H) // 2
             im.crop((l, t, l + W, t + H)).save(os.path.join(out, name + '.jpg'), quality=88); print('OK', name, (W, H)); continue
-        im = key(im); im.thumbnail((W, H), Image.LANCZOS)
+        im = key(precrop(im))
+        if name in RANKED_STRETCH:   # khung/nút 9 mảnh: kéo KHÍT cỡ, không chừa viền trong suốt
+            im.resize((W, H), Image.LANCZOS).save(os.path.join(out, name + '.png'), optimize=True); print('OK', name, (W, H)); continue
+        im.thumbnail((W, H), Image.LANCZOS)
         c = Image.new('RGBA', (W, H), (0, 0, 0, 0))
         y = H - im.height if name.startswith(('chest', 'pedestal')) else (H - im.height) // 2
         c.paste(im, ((W - im.width) // 2, y), im); c.save(os.path.join(out, name + '.png'), optimize=True); print('OK', name, c.size)

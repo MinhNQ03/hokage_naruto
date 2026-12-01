@@ -25,6 +25,7 @@
     { "rank": 2, "min_tier": 4, "reward": [[4, 0, 7000]] },
     { "rank": 3, "min_tier": 4, "reward": [[4, 0, 5000]] }
   ],
+  "bounty": { "min": 5, "step": 4, "max": 40 },
   "fight": { "win_gold": 30000, "lose_gold": 10000 },
   "elo": { "k": 48, "win_min": 8, "win_max": 40, "streak_step": 4, "streak_max": 12, "revenge_mul": 1.25,
            "def_share": 0.5, "def_loss_cap": 60, "def_gain_cap": 40 },

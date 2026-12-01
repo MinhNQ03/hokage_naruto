@@ -135,7 +135,7 @@ function rollover(nowMs) {
     const mul = D.reset.mul, cap = D.reset.cap;
     for (const e of ranked) {
       e.rp = Math.min(cap, Math.round(num(e.rp) * mul));
-      e.peak = e.rp; e.streak = 0; e.w = 0; e.l = 0; e.dd = ""; e.dl = 0; e.dg = 0;
+      e.peak = e.rp; e.streak = 0; e.ms = 0; e.w = 0; e.l = 0; e.dd = ""; e.dl = 0; e.dg = 0;
       // Bậc MANG SANG từ reset coi như đã nhận quà (không cho nhận lại quà bậc mà không đánh trận nào).
       e.claimed = []; for (let t = 1; t <= tierOf(e.rp); t++) e.claimed.push(t);
     }
@@ -261,6 +261,8 @@ function winGain(myRp, foeRp) {
   return Math.max(x.win_min, Math.min(x.win_max, Math.round(x.k * (1 - expect(myRp, foeRp)))));
 }
 function lossCost(myRp, foeRp) { return Math.max(1, Math.round(D.elo.k * expect(myRp, foeRp) * TIERS[tierOf(myRp)].loss)); }
+// TRUY NÃ: chuỗi thắng ≥ bounty.min ⇒ ai hạ được người này nhận thêm step·chuỗi RP (trần max) và CẮT chuỗi của họ.
+const bountyOf = (x) => { const k = D.bounty || {}, s = num(x && x.streak); return s >= num(k.min || 5) ? Math.min(num(k.max || 40), num(k.step || 4) * s) : 0; };
 const streakBonus = (streakBefore) => Math.min(D.elo.streak_max, D.elo.streak_step * Math.max(0, streakBefore));   // thắng trận thứ (streak+1)
 
 // ---------------------------------------------------------------- Ảnh Phân Thân
@@ -351,7 +353,9 @@ function pickFoes(b, e, seed) {
     const cands = Object.values(board.entries).filter((x) => x && num(x.pid) !== myPid() && !used.has(num(x.pid)) &&
       Array.isArray(x.def) && x.def.length && num(x.rp) >= lo && num(x.rp) <= hi && num(b.hit[x.pid]) < cap);
     if (cands.length) {
-      const x = cands[hash(seed + i * 977) % cands.length];
+      const wanted = cands.filter((c) => bountyOf(c) > 0);   // người bị truy nã luôn được đưa lên làm mục tiêu
+      const pool = wanted.length ? wanted : cands;
+      const x = pool[hash(seed + i * 977) % pool.length];
       used.add(num(x.pid));
       out.push({ slot: i, fid: num(x.pid), real: 1, rp: num(x.rp) });
       return;
@@ -376,11 +380,13 @@ function foeCard(f, myRp, e) {
     sid = 0; fv = teamPower(recs); heroes = recs.map((h) => ({ hero_id: num(h.hero_id), quality: num(h.quality), lv: num(h.lv) }));
   }
   const streak = num(e && e.streak);
+  const bounty = f.real ? bountyOf(board.entries[f.fid]) : 0;
   return {
     fighter_id: f.fid, slot: f.slot, slot_key: slot.key, slot_name: slot.name, real: f.real ? 1 : 0,
     player_name: name, player_lv: lv, icon, frame, server_id: sid, fight_value: fv, rp: f.rp,
     tier: tierOf(f.rp), tier_name: tierLabel(f.rp), heroes,
-    win_rp: winGain(myRp, f.rp) + streakBonus(streak), lose_rp: Math.min(lossCost(myRp, f.rp), Math.max(0, myRp - floorOf(num(e && e.peak)))),
+    bounty, foe_streak: f.real ? num((board.entries[f.fid] || {}).streak) : 0,
+    win_rp: winGain(myRp, f.rp) + streakBonus(streak) + bounty, lose_rp: Math.min(lossCost(myRp, f.rp), Math.max(0, myRp - floorOf(num(e && e.peak)))),
   };
 }
 
@@ -413,7 +419,7 @@ function info() {
   return Object.assign(base, {
     rp, peak, tier: tierOf(rp), div: divOf(rp), tier_name: tierLabel(rp), peak_tier: tierOf(peak),
     mark_lo: prevMark(rp), mark_hi: nextMark(rp), floor: floorOf(peak),
-    streak: num(e.streak), w: num(e.w), l: num(e.l), rank: rankOf(e.pid, 0), rank_sv: rankOf(e.pid, e.sid),
+    streak: num(e.streak), ms: Math.max(num(e.ms), num(e.streak)), bounty: bountyOf(e), w: num(e.w), l: num(e.l), rank: rankOf(e.pid, 0), rank_sv: rankOf(e.pid, e.sid),
     claimed: (e.claimed || []).slice(),
     free: num(b.free), paid: num(b.paid), stock_max: D.fights.stock_max, daily: D.fights.daily,
     buys: num(b.buys), buy_max: D.fights.buy_max, buy_price: buyPrice(b),
@@ -492,15 +498,19 @@ function claim(tier) {
 // ---------------------------------------------------------------- lệnh: BXH
 function rowOf(x, rank) {
   return { rank, pid: num(x.pid), name: x.name || "Nhẫn giả", lv: num(x.lv), icon: num(x.icon) || 10010, frame: num(x.frame),
-    server_id: num(x.sid), rp: num(x.rp), tier: tierOf(num(x.rp)), tier_name: tierLabel(num(x.rp)), w: num(x.w), l: num(x.l), fv: num(x.fv) };
+    server_id: num(x.sid), rp: num(x.rp), tier: tierOf(num(x.rp)), tier_name: tierLabel(num(x.rp)), w: num(x.w), l: num(x.l), fv: num(x.fv),
+    streak: num(x.streak), ms: Math.max(num(x.ms), num(x.streak)), bounty: bountyOf(x) };
 }
 function boardInfo(scope) {
   rollover();
   const sid = scope === "server" ? mySid() : 0;
-  const list = Object.values(board.entries).filter((x) => x && (!sid || num(x.sid) === sid)).sort(cmpEntry);
+  // "streak": BXH chuỗi thắng cao nhất mùa (liên server); hoà ⇒ RP cao hơn đứng trên.
+  const ms = (x) => Math.max(num(x.ms), num(x.streak));
+  const sorter = scope === "streak" ? (a, b) => ms(b) - ms(a) || cmpEntry(a, b) : cmpEntry;
+  const list = Object.values(board.entries).filter((x) => x && (!sid || num(x.sid) === sid) && (scope !== "streak" || ms(x) > 0)).sort(sorter);
   const rows = list.slice(0, TOP_ROWS).map((x, i) => rowOf(x, i + 1));
   const at = list.findIndex((x) => num(x.pid) === myPid());
-  return { scope: sid ? "server" : "all", rows, mine: at >= 0 ? rowOf(list[at], at + 1) : null, total: list.length };
+  return { scope: scope === "streak" ? "streak" : sid ? "server" : "all", rows, mine: at >= 0 ? rowOf(list[at], at + 1) : null, total: list.length };
 }
 
 // ---------------------------------------------------------------- lệnh: nhật ký
@@ -602,11 +612,13 @@ function applyFight(st, sim) {
   try { rec = REPLAY.validRecord(sim && sim.fightData, seed, isWin) || ""; } catch (err) { rec = ""; }
   const rp0 = num(e.rp), tier0 = tierOf(rp0), peak0 = num(e.peak);
   const foeRp = num(st.foe.rp);
+  const x0 = st.foe.real ? board.entries[st.foe.fid] : null;
+  const bounty = isWin && x0 ? bountyOf(x0) : 0;   // tính TRƯỚC khi cắt chuỗi bên thủ
   let delta;
   if (isWin) {
     const bonus = streakBonus(num(e.streak));
-    delta = Math.round(winGain(rp0, foeRp) * (st.foe.revenge ? D.elo.revenge_mul : 1)) + bonus;
-    e.streak = num(e.streak) + 1; e.w = num(e.w) + 1;
+    delta = Math.round(winGain(rp0, foeRp) * (st.foe.revenge ? D.elo.revenge_mul : 1)) + bonus + bounty;
+    e.streak = num(e.streak) + 1; e.w = num(e.w) + 1; e.ms = Math.max(num(e.ms), e.streak);
   } else {
     delta = -Math.min(lossCost(rp0, foeRp), Math.max(0, rp0 - floorOf(peak0)));
     e.streak = 0; e.l = num(e.l) + 1;
@@ -630,6 +642,7 @@ function applyFight(st, sim) {
       x.dg = num(x.dg) + defDelta;
     }
     x.rp = xr + defDelta;
+    if (isWin && bounty) x.streak = 0;   // bị hạ ⇒ mất lệnh truy nã
     x.peak = Math.max(num(x.peak), x.rp);
   }
   const gold = isWin ? D.fight.win_gold : D.fight.lose_gold;
@@ -638,12 +651,12 @@ function applyFight(st, sim) {
   const id = nextNoteId();
   const now = Math.floor(Date.now() / 1000);
   const meFoe = { pid: myPid(), real: 1, name: e.name, lv: num(e.lv), icon: num(e.icon), frame: num(e.frame), server_id: num(e.sid), rp: rp0 };
-  b.hist.unshift({ id, t: now, as_def: 0, win: isWin ? 1 : 0, delta, rp: e.rp, foe: noteFoe(st.card, st.foe.real), revenge: st.foe.revenge ? 1 : 0, rec: rec ? 1 : 0, seen: 1 });
+  b.hist.unshift({ id, t: now, as_def: 0, win: isWin ? 1 : 0, delta, rp: e.rp, foe: noteFoe(st.card, st.foe.real), revenge: st.foe.revenge ? 1 : 0, bounty, rec: rec ? 1 : 0, seen: 1 });
   if (b.hist.length > HIST_MAX) b.hist.length = HIST_MAX;
   if (rec) { try { REPLAY.put(id, { atk_id: myPid(), def_id: st.foe.real ? st.foe.fid : 0 }, rec); } catch (err) { /* biên bản lỗi không mất trận */ } }
   if (x) {
     const did = nextNoteId();
-    const row = { id: did, t: now, as_def: 1, win: isWin ? 0 : 1, delta: defDelta, rp: x.rp, foe: meFoe, rec: rec ? 1 : 0, seen: 0 };
+    const row = { id: did, t: now, as_def: 1, win: isWin ? 0 : 1, delta: defDelta, rp: x.rp, foe: meFoe, bounty, rec: rec ? 1 : 0, seen: 0 };
     if (rec) {   // biên bản nằm ở kho replay của SERVER bên thủ (liên server) để họ "Xem lại" được
       const prevSid = global.__server_id;
       try { global.__server_id = num(x.sid) || prevSid; REPLAY.put(did, { atk_id: myPid(), def_id: num(x.pid) }, rec); } catch (err) { /* bỏ */ }
@@ -659,7 +672,7 @@ function applyFight(st, sim) {
     isWin: isWin ? 1 : 0, fight_data: rec, seed, note_id: id, delta, rp_before: rp0, rp_after: e.rp,
     tier_before: tier0, tier_after: tier1, tier_name: tierLabel(e.rp), tier_name_before: tierLabel(rp0),
     tier_up: tier1 > tierOf(peak0) ? 1 : 0, div_up: isWin && (tierLabel(e.rp) !== tierLabel(rp0)) ? 1 : 0,
-    streak: num(e.streak), gold, foe: st.card, def_delta: defDelta,
+    streak: num(e.streak), gold, foe: st.card, def_delta: defDelta, bounty, ms: num(e.ms),
   };
 }
 
@@ -699,7 +712,7 @@ function purgeServer(sid) {
 const whenReady = (fn) => (...a) => (ready() ? fn(...a) : { __async: ensureLoaded(), done: () => fn(...a) });
 
 module.exports = {
-  D, TIERS, PH_BASE, tierOf, divOf, tierLabel, floorOf, nextMark, prevMark, winGain, lossCost, expect, streakBonus, powerAt,
+  D, TIERS, PH_BASE, tierOf, divOf, tierLabel, floorOf, nextMark, prevMark, winGain, lossCost, expect, streakBonus, bountyOf, powerAt,
   seasonAt, seasonEndMs, seasonStartMs, ensureLoaded, flush, rollover, payout, tick, applyDefNote, seasonItems,
   board: () => board, _reset: () => { board = null; poolCache = { at: 0, list: [] }; },
   info: whenReady(info), opponents: whenReady(opponents), lineup: whenReady(lineup), buy: whenReady(buy), claim: whenReady(claim),

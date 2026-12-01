@@ -167,6 +167,22 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
     for (let i = 0; i < 5; i++) { const x = D(await A.ask("RankedOpponents", [1])); if (!x.fighters) ok = false; }
     const x6 = D(await A.ask("RankedOpponents", [1]));
     check(ok && x6.refresh_left === 0 && x6.fighters, "11: đổi đối thủ quá 5 lần vẫn được (trả KC)", JSON.stringify({ l: x6.refresh_left }));
+
+    // (12) TRUY NÃ: A thắng liền ≥5 ⇒ bị truy nã, có trong TOP CHUỖI; B hạ A ⇒ +thưởng, chuỗi A về 0
+    const a12 = await info(A);
+    check(a12.streak >= 5 && a12.bounty === Math.min(40, 4 * a12.streak) && a12.ms >= a12.streak, "12a: chuỗi ≥5 ⇒ bị truy nã + kỷ lục", JSON.stringify({ s: a12.streak, b: a12.bounty, ms: a12.ms }));
+    const top = D(await B.ask("RankedBoard", ["streak"]));
+    const ra = (top.rows || []).find((x) => Number(x.pid) === A.playerId);
+    check(top.scope === "streak" && ra && ra.ms >= 5 && ra.bounty > 0, "12b: TOP CHUỖI có A + dấu truy nã", JSON.stringify(ra || top).slice(0, 160));
+    let fA = null;
+    for (let k = 0; k < 6 && !fA; k++) { fA = (await foes(B, k > 0)).find((f) => Number(f.fighter_id) === A.playerId); }
+    if (fA) {
+      check(fA.bounty === a12.bounty && fA.foe_streak === a12.streak, "12c: thẻ đối thủ ghi treo thưởng", JSON.stringify({ b: fA.bounty, s: fA.foe_streak }));
+      r = await fight(B, fA, "WIN");
+      check(!errOf(r) && D(r).bounty === a12.bounty && D(r).delta >= a12.bounty, "12d: hạ kẻ bị truy nã ⇒ +thưởng", JSON.stringify({ e: errOf(r), b: D(r).bounty, d: D(r).delta }));
+      const a12b = await info(A);
+      check(a12b.streak === 0 && a12b.bounty === 0 && a12b.ms === a12.ms, "12e: A mất truy nã, giữ kỷ lục", JSON.stringify({ s: a12b.streak, ms: a12b.ms }));
+    } else check(false, "12c: B không bốc được A (RP lệch?)", a12.rp);
   } catch (e) {
     check(false, "ngoại lệ: " + e.message, e.stack);
   } finally {

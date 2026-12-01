@@ -12,8 +12,17 @@ var Ranked = {
         'pedestal.png': [520, 120], 'btn_fight.png': [336, 120], 'btn_gold.png': [170, 54], 'btn_blue.png': [170, 54],
         'btn_gray.png': [170, 54], 'card_easy.png': [250, 300], 'card_even.png': [250, 300], 'card_hard.png': [250, 300],
         'crest_0.png': [256, 256], 'crest_1.png': [256, 256], 'crest_2.png': [256, 256], 'crest_3.png': [256, 256],
-        'crest_4.png': [256, 256], 'crest_5.png': [256, 256]
+        'crest_4.png': [256, 256], 'crest_5.png': [256, 256],
+        // v2 (02/12): bộ sơn mài đỏ–vàng (Gemini; giữ chỗ: tools/ranked/gen_v2_placeholders.py)
+        'frame_main.png': [240, 300], 'title_plaque.png': [560, 110], 'tab_on.png': [70, 190], 'tab_off.png': [70, 190],
+        'lantern.png': [70, 120], 'btn_red.png': [170, 54], 'shine.png': [48, 160], 'glow.png': [128, 128],
+        'res/leaderboard/medal_1.png': [110, 98], 'res/leaderboard/medal_2.png': [109, 98], 'res/leaderboard/medal_3.png': [106, 98],
+        'res/leaderboard/row_red.png': [876, 70], 'res/leaderboard/row_gold.png': [876, 70], 'res/leaderboard/sparkle.png': [96, 96],
+        'res/leaderboard/icon_diamond.png': [30, 26]
     },
+    // 9 mảnh: lề không giãn theo từng ảnh
+    CAPS: { 'frame_main.png': [44, 44, 152, 212], 'panel.png': [22, 22, 52, 52], 'panel_hi.png': [22, 22, 52, 52], 'panel_dark.png': [22, 22, 52, 52] },
+    path: function (name) { return name.indexOf('res/') === 0 ? name : this.IMG + name; },
     // Màu bậc: thanh RP + chữ tên bậc.
     COLORS: [[230, 150, 90], [150, 210, 255], [255, 210, 90], [200, 130, 255], [255, 100, 80], [255, 200, 60]],
     view: null,
@@ -23,7 +32,7 @@ var Ranked = {
     num: function (v) { return String(Math.round(Number(v) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); },
     files: function () {
         var out = [];
-        for (var k in this.SIZES) out.push(this.IMG + k);
+        for (var k in this.SIZES) out.push(this.path(k));
         return out;
     },
     flash: function (msg) {
@@ -154,16 +163,108 @@ var RankedView = BaseLayer.extend({
         root.addChild(this._content, 2);
         this._top = new cc.Node();
         root.addChild(this._top, 50);
+        this._fx = new cc.Node();
+        root.addChild(this._fx, 1);
+        this._embers = 0;
+        this.schedule(this.spawnEmber, 0.28);
+        this.stars();
         this.request('RankedInfo', [], function (d) {
             this._info = d;
-            this.render();
-            if (Ranked._result) { var r = Ranked._result; Ranked._result = null; this.showResult(r); }
+            var first = function () {
+                this.render();
+                if (Ranked._result) { var r = Ranked._result; Ranked._result = null; this.showResult(r); }
+            };
+            if (!d.season || d.locked || !d.enabled) return first.call(this);
+            this.request('RankedBoard', [this._scope], function (b) { this._boardData = b; first.call(this); }, true);
         });
+    },
+
+    // ---------------------------------------------------------------- hiệu ứng (v2)
+    // Tàn lửa bay lên từ đáy màn (≤ 22 hạt, tự gỡ) — nền sống động.
+    spawnEmber: function () {
+        if (this._closed || this._embers >= 22) return;
+        var sp = cc.Sprite.create(Ranked.path('res/leaderboard/sparkle.png'));
+        if (!sp) return;
+        var self = this, sc = 0.08 + Math.random() * 0.12;
+        sp.setScale(sc);
+        sp.setColor(Math.random() < 0.7 ? cc.color(255, 150 + Math.floor(Math.random() * 60), 60) : cc.color(255, 230, 160));
+        sp.setPosition(40 + Math.random() * (this.W - 80), -10);
+        sp.setOpacity(0);
+        var up = 300 + Math.random() * 320, dur = 4 + Math.random() * 3, sway = (Math.random() - 0.5) * 120;
+        this._fx.addChild(sp);
+        this._embers += 1;
+        sp.runAction(cc.spawn(cc.moveBy(dur, sway, up), cc.rotateBy(dur, 240), cc.sequence(cc.fadeTo(0.6, 230), cc.delayTime(dur - 1.8), cc.fadeOut(1.2))));
+        sp.runAction(cc.sequence(cc.delayTime(dur + 0.05), cc.callFunc(function () { self._embers -= 1; sp.removeFromParent(true); })));
+    },
+    // Lấp lánh quanh một điểm (huy hiệu).
+    twinkle: function (x, y, r, n, parent) {
+        for (var i = 0; i < n; i++) {
+            var sp = this.pic('res/leaderboard/sparkle.png', x, y, 30, 30, 7, parent);
+            if (!sp) return;
+            var a = Math.PI * 2 * i / n + Math.random() * 0.6, rr = r * (0.75 + Math.random() * 0.35);
+            sp.setPosition(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+            sp.setScale(0);
+            var s0 = 0.28 + Math.random() * 0.2;
+            sp.runAction(cc.repeatForever(cc.sequence(cc.delayTime(Math.random() * 1.6),
+                cc.spawn(cc.scaleTo(0.35, s0), cc.rotateBy(0.7, 90)), cc.scaleTo(0.35, 0), cc.delayTime(0.6 + Math.random()))));
+        }
+    },
+    // Vệt sáng chéo quét qua vùng (x,y,w,h) mỗi `period` giây — hoà trộn cộng, mờ ở 2 đầu (không cần ClippingNode).
+    sweep: function (x, y, w, h, period, delay, parent, z) {
+        var sp = this.pic('shine.png', x - w / 2, y, h * 0.3, h * 0.95, z || 8, parent);
+        if (!sp) return;
+        sp.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        sp.setRotation(18);
+        sp.setOpacity(0);
+        var sx = sp.getScaleX(), sy = sp.getScaleY();
+        sp.runAction(cc.repeatForever(cc.sequence(
+            cc.delayTime(delay || 0),
+            cc.place(cc.p(x - w / 2 + h * 0.2, y)),
+            cc.spawn(cc.moveTo(0.75, x + w / 2 - h * 0.2, y).easing(cc.easeSineInOut()),
+                cc.sequence(cc.fadeTo(0.2, 210), cc.delayTime(0.35), cc.fadeTo(0.2, 0))),
+            cc.delayTime(Math.max(0.2, period - 0.75 - (delay || 0))))));
+        return sp;
+    },
+    // Sao nhấp nháy trên bầu trời nền (quanh trăng) — vẽ 1 lần vào lớp hiệu ứng.
+    stars: function () {
+        for (var i = 0; i < 9; i++) {
+            var sp = this.pic('res/leaderboard/sparkle.png', 380 + Math.random() * 380, 470 + Math.random() * 120, 20, 20, 0, this._fx);
+            if (!sp) return;
+            sp.setOpacity(0);
+            var s0 = 0.12 + Math.random() * 0.14;
+            sp.setScale(s0);
+            sp.runAction(cc.repeatForever(cc.sequence(cc.delayTime(Math.random() * 2.5), cc.fadeTo(0.4, 255), cc.scaleTo(0.25, s0 * 1.5),
+                cc.scaleTo(0.25, s0), cc.fadeTo(0.5, 0), cc.delayTime(0.8 + Math.random() * 2))));
+        }
+    },
+    // Chạy fn(k) với k 0→1 trong dur giây; tự dừng khi màn vẽ lại (không đụng node đã gỡ — JSB "Invalid Native Object").
+    tween: function (dur, fn) {
+        var self = this, id = this._renderId, t = 0;
+        var step = function (dt) {
+            if (self._closed || self._renderId !== id) { self.unschedule(step); return; }
+            t += dt;
+            var k = Math.min(1, t / dur);
+            fn.call(self, 1 - Math.pow(1 - k, 3));
+            if (k >= 1) self.unschedule(step);
+        };
+        this.schedule(step, 0);
+    },
+    // Vẽ một cột vào node riêng (để trượt vào khi mở màn).
+    column: function (draw, d, dx, dy, delay) {
+        var base = this._content, col = new cc.Node();
+        base.addChild(col, 1);
+        this._content = col;
+        try { draw.call(this, d); } finally { this._content = base; }
+        if (this._intro) {
+            col.setPosition(dx, dy);
+            col.runAction(cc.sequence(cc.delayTime(delay), cc.moveTo(0.5, 0, 0).easing(cc.easeBackOut())));
+        }
+        return col;
     },
 
     // ---------------------------------------------------------------- công cụ vẽ
     pic: function (name, x, y, w, h, z, parent) {
-        var sp = cc.Sprite.create(Ranked.IMG + name);
+        var sp = cc.Sprite.create(Ranked.path(name));
         if (!sp) return null;
         var nat = Ranked.SIZES[name] || [sp.width || 1, sp.height || 1];
         var sx = w ? w / nat[0] : (h ? h / nat[1] : 1);
@@ -176,8 +277,9 @@ var RankedView = BaseLayer.extend({
     nine: function (name, x, y, w, h, z, parent) {
         var sp = null;
         try {
-            sp = cc.Scale9Sprite.create(Ranked.IMG + name);
-            sp.setCapInsets(cc.rect(22, 22, 52, 52));
+            sp = cc.Scale9Sprite.create(Ranked.path(name));
+            var cap = Ranked.CAPS[name] || [22, 22, 52, 52];
+            sp.setCapInsets(cc.rect(cap[0], cap[1], cap[2], cap[3]));
             sp.setContentSize(w, h);
         } catch (e) { sp = null; }
         if (!sp) { sp = new cc.LayerColor(cc.color(14, 16, 34, 220), w, h); sp.setIgnoreAnchorPointForPosition(false); }
@@ -196,6 +298,17 @@ var RankedView = BaseLayer.extend({
         return l;
     },
     gold: function () { return cc.color(255, 222, 130); },
+    // Con dấu đỏ nghiêng (TRUY NÃ), nhịp đập — dùng ở thẻ đối thủ, dòng BXH, màn chính khi mình bị truy nã.
+    stamp: function (text, x, y, w, h, size, parent, z, rot) {
+        var n = new cc.Node();
+        n.setPosition(x, y);
+        n.setRotation(rot == null ? -10 : rot);
+        (parent || this._content).addChild(n, z || 6);
+        this.pic('btn_red.png', 0, 0, w, h, 0, n);
+        this.label(text, 0, 1, size, cc.color(255, 240, 200), n, cc.color(60, 0, 0), undefined, 1);
+        n.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(0.45, 1.08).easing(cc.easeSineInOut()), cc.scaleTo(0.45, 1).easing(cc.easeSineInOut()))));
+        return n;
+    },
     tierColor: function (t) { var c = Ranked.COLORS[t] || Ranked.COLORS[0]; return cc.color(c[0], c[1], c[2]); },
     // Nút ảnh + nhãn, bắt chạm khi THẢ TAY (J436b).
     button: function (text, x, y, w, h, cb, kind, parent, size) {
@@ -204,12 +317,12 @@ var RankedView = BaseLayer.extend({
         node.setPosition(x, y);
         node._rkBtn = text || kind;
         (parent || this._content).addChild(node, 6);
-        var file = kind === 'fight' ? 'btn_fight.png' : (kind === 'blue' ? 'btn_blue.png' : (kind === 'gray' ? 'btn_gray.png' : 'btn_gold.png'));
+        var file = kind === 'fight' ? 'btn_fight.png' : (kind === 'blue' ? 'btn_red.png' : (kind === 'gray' ? 'btn_gray.png' : 'btn_gold.png'));
         var nat = Ranked.SIZES[file];
         var bw = kind === 'fight' ? w * nat[0] / 300 : w, bh = kind === 'fight' ? h * nat[1] / 84 : h;
         this.pic(file, 0, 0, bw, bh, 0, node);
         if (text) {
-            var dark = kind === 'blue' ? cc.color(8, 24, 60) : (kind === 'gray' ? cc.color(30, 30, 36) : cc.color(90, 36, 0));
+            var dark = kind === 'blue' ? cc.color(70, 8, 8) : (kind === 'gray' ? cc.color(30, 30, 36) : cc.color(90, 36, 0));
             this.label(text, 0, 0, size || Math.max(14, Math.min(30, Math.floor(h * 0.42))), cc.color(255, 250, 235), node, dark);
         }
         var hit = new cc.LayerColor(cc.color(0, 0, 0, 0), w, h);
@@ -220,11 +333,12 @@ var RankedView = BaseLayer.extend({
             event: cc.EventListener.TOUCH_ONE_BY_ONE, swallowTouches: true,
             onTouchBegan: function (t) {
                 if (!Ranked.touchHit(hit, t)) return false;
-                node.setScale(0.95);
+                node.stopActionByTag(77);
+                node.setScale(0.92);
                 return true;
             },
             onTouchEnded: function (t) {
-                node.setScale(1);
+                var pop = cc.sequence(cc.scaleTo(0.08, 1.06), cc.scaleTo(0.1, 1)); pop.setTag(77); node.runAction(pop);
                 if (Ranked.touchHit(hit, t) && typeof cb === 'function' && !self._closed) cb.call(self);
             },
             onTouchCancelled: function () { node.setScale(1); }
@@ -330,14 +444,18 @@ var RankedView = BaseLayer.extend({
         c.removeAllChildren(true);
         if (this._arm) { try { juggler.remove(this._arm); } catch (e) { /* bỏ */ } this._arm = null; this._armKey = null; }
         var d = this._info || {};
+        this._renderId = (this._renderId || 0) + 1;
+        this._intro = !this._introDone;
+        this._introDone = true;
         this.drawTop(d);
         if (!d.enabled) return this.drawClosed('Đấu Hạng đang tạm đóng — hẹn bạn mùa sau!');
         if (!d.season) return this.drawClosed('Mùa 1 mở sau ' + Ranked.left(Number(d.start) - Number(d.now)));
         if (d.locked) return this.drawClosed('Cần cấp đội ' + d.min_lv + ' để vào Đấu Hạng');
-        this.drawLeft(d);
-        this.drawCenter(d);
-        this.drawBoard();
-        this.drawBottom(d);
+        // mở màn: trái trượt từ trái, BXH từ phải, đáy từ dưới; giữa hiện dần (chỉ lần đầu mở)
+        this.column(this.drawLeft, d, -420, 0, 0.05);
+        this.column(this.drawCenter, d, 0, -60, 0.15);
+        this.column(this.drawBoard, d, 420, 0, 0.1);
+        this.column(this.drawBottom, d, 0, -160, 0.25);
     },
     drawClosed: function (msg) {
         this.nine('panel.png', this.W / 2, this.H / 2, 620, 200, 2);
@@ -354,7 +472,19 @@ var RankedView = BaseLayer.extend({
         var line = new cc.LayerColor(cc.color(222, 178, 92, 200), this.W, 2);
         line.setPosition(0, this.H - 59);
         t.addChild(line, 1);
-        this.label('ĐẤU HẠNG NHẪN GIẢ', this.W / 2, this.H - 27, 30, this.gold(), t, cc.color(70, 30, 0));
+        // biển gỗ sơn mài treo + 2 đèn lồng đung đưa (v2)
+        for (var li = 0; li < 2; li++) {
+            var lt = this.pic('lantern.png', this.W / 2 + (li ? 236 : -236), this.H - 46, 40, 69, 1, t);
+            if (lt) {
+                lt.setAnchorPoint(0.5, 1);
+                lt.setRotation(li ? -4 : 4);
+                lt.runAction(cc.repeatForever(cc.sequence(cc.rotateTo(1.6 + li * 0.3, li ? 5 : -5).easing(cc.easeSineInOut()),
+                    cc.rotateTo(1.6 + li * 0.3, li ? -5 : 5).easing(cc.easeSineInOut()))));
+            }
+        }
+        this.pic('title_plaque.png', this.W / 2, this.H - 32, 540, 106, 2, t);
+        this.label('ĐẤU HẠNG NHẪN GIẢ', this.W / 2, this.H - 26, 27, cc.color(255, 232, 160), t, cc.color(70, 12, 0), undefined, 4);
+        this.sweep(this.W / 2, this.H - 26, 320, 46, 4.2, 0.6, t, 5);
         if (d.season) {
             this.label('MÙA ' + d.season, 150, this.H - 20, 20, cc.color(255, 255, 255), t, undefined, 0);
             this.label('Kết thúc sau ' + Ranked.left(Number(d.end) - Number(d.now)), 150, this.H - 42, 15, cc.color(255, 200, 140), t, undefined, 0);
@@ -372,22 +502,43 @@ var RankedView = BaseLayer.extend({
     },
     drawLeft: function (d) {
         var x = 190;
-        this.nine('panel.png', x, 330, 340, 500, 1);
+        this.nine('frame_main.png', x, 322, 344, 516, 1);
         var t = Number(d.tier) || 0;
         // tia sáng xoay phía sau huy hiệu (bậc Ám Bộ trở lên)
         if (t >= 3) {
             var rays = this.pic('rays.png', x, 470, 300, 300, 2);
             if (rays) { rays.setColor(this.tierColor(t)); rays.setOpacity(150); rays.runAction(cc.repeatForever(cc.rotateBy(18, 360))); }
         }
+        var gl = this.pic('glow.png', x, 470, 250, 250, 3);
+        if (gl) { gl.setColor(this.tierColor(t)); gl.setBlendFunc(cc.SRC_ALPHA, cc.ONE); gl.setOpacity(90);
+            gl.runAction(cc.repeatForever(cc.sequence(cc.spawn(cc.fadeTo(1.4, 190), cc.scaleBy(1.4, 1.12)), cc.spawn(cc.fadeTo(1.4, 90), cc.scaleBy(1.4, 1 / 1.12))))); }
         var cr = this.crest(t, x, 470, 170);
-        if (cr) cr.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(1.6, cr.getScaleX() * 1.04), cc.scaleTo(1.6, cr.getScaleX()))));
+        if (cr) {
+            var cs = cr.getScaleX();
+            var breathe = cc.repeatForever(cc.sequence(cc.scaleTo(1.6, cs * 1.04).easing(cc.easeSineInOut()), cc.scaleTo(1.6, cs).easing(cc.easeSineInOut())));
+            if (this._intro) {
+                cr.setScale(0);
+                cr.runAction(cc.sequence(cc.delayTime(0.35), cc.scaleTo(0.45, cs).easing(cc.easeBackOut()), cc.callFunc(function () { cr.runAction(breathe); })));
+            } else cr.runAction(breathe);
+        }
+        this.twinkle(x, 470, 92, 5);
         this.label(d.tier_name || '', x, 365, 30, this.tierColor(t), null, cc.color(20, 8, 30));
         var hi = d.mark_hi;
         var lo = Number(d.mark_lo) || 0;
         var rpTxt = hi == null ? Ranked.num(d.rp) + ' RP' : Ranked.num(d.rp) + ' / ' + Ranked.num(hi) + ' RP';
-        this.label(rpTxt, x, 332, 22, cc.color(255, 255, 255));
+        var rpLbl = this.label(rpTxt, x, 332, 22, cc.color(255, 255, 255));
         var ratio = hi == null ? 1 : (Number(d.rp) - lo) / Math.max(1, hi - lo);
-        this._mainBar = this.bar(x, 304, 290, 24, ratio, this.tierColor(t));
+        this._mainBar = this.bar(x, 304, 290, 24, this._intro ? 0 : ratio, this.tierColor(t));
+        if (ratio > 0.08) this.sweep(x - 145 + 145 * Math.min(1, ratio), 304, 290 * Math.min(1, ratio), 22, 3.2, 1.6, null, 6);
+        if (this._intro) {
+            var mb = this._mainBar, rpEnd = Number(d.rp) || 0;
+            this.scheduleOnce(function () {
+                this.tween(0.9, function (k) {
+                    this.setBar(mb, ratio * k);
+                    rpLbl.setString(hi == null ? Ranked.num(rpEnd * k) + ' RP' : Ranked.num(rpEnd * k) + ' / ' + Ranked.num(hi) + ' RP');
+                });
+            }, 0.5);
+        }
         this.label(Ranked.num(lo), x - 145, 284, 13, cc.color(200, 200, 215), null, undefined, 0);
         this.label(hi == null ? 'ĐỈNH' : Ranked.num(hi), x + 145, 284, 13, cc.color(200, 200, 215), null, undefined, 1);
         // thống kê
@@ -395,8 +546,19 @@ var RankedView = BaseLayer.extend({
         var rate = wl ? Math.round(Number(d.w) * 100 / wl) : 0;
         this.nine('panel_dark.png', x, 236, 300, 62, 2);
         this.label('Thắng ' + d.w + ' · Thua ' + d.l + ' · ' + rate + '%', x, 250, 16, cc.color(230, 235, 255));
-        var st = Number(d.streak) || 0;
-        this.label((st >= 2 ? 'Chuỗi thắng ' + st + '  ' : '') + 'Hạng #' + (d.rank || '-') + ' liên server · #' + (d.rank_sv || '-') + ' server', x, 225, 14, st >= 2 ? cc.color(255, 170, 80) : cc.color(190, 200, 225));
+        var st = Number(d.streak) || 0, ms = Math.max(st, Number(d.ms) || 0);
+        this.label('Chuỗi ' + st + ' (kỷ lục ' + ms + ') · #' + (d.rank || '-') + ' liên SV · #' + (d.rank_sv || '-') + ' SV', x, 225, 14, st >= 2 ? cc.color(255, 170, 80) : cc.color(190, 200, 225));
+        // chuỗi ≥3 ⇒ huy hiệu lửa cạnh huy hiệu bậc; ≥ mốc truy nã ⇒ con dấu TRUY NÃ (bị cả liên server săn)
+        if (st >= 3) {
+            var fg = this.pic('glow.png', x - 118, 400, 70, 70, 4);
+            if (fg) { fg.setColor(cc.color(255, 110, 20)); fg.setBlendFunc(cc.SRC_ALPHA, cc.ONE); fg.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.4, 120), cc.fadeTo(0.4, 255)))); }
+            this.label('x' + st, x - 118, 400, 22, cc.color(255, 220, 120), null, cc.color(120, 20, 0), undefined, 5);
+            this.label('CHUỖI', x - 118, 380, 11, cc.color(255, 200, 140), null, undefined, undefined, 5);
+        }
+        if (Number(d.bounty) > 0) {
+            this.stamp('TRUY NÃ', x + 116, 402, 96, 30, 14, null, 6, 10);
+            this.label('treo +' + d.bounty + ' RP', x + 116, 378, 11, cc.color(255, 170, 150), null, undefined, undefined, 6);
+        }
         // đường thăng bậc: 5 rương (Trung Nhẫn → Truyền Thuyết)
         this.label('ĐƯỜNG THĂNG BẬC', x, 186, 16, this.gold());
         var tiers = d.tiers || [];
@@ -422,32 +584,36 @@ var RankedView = BaseLayer.extend({
         var x = 568;
         // hào quang theo màu bậc sau lưng ninja + vòng sáng dưới chân
         var tc = this.tierColor(Number(d.tier) || 0);
-        var aura = this.pic('rays.png', x, 330, 420, 420, 0);
+        var aura = this.pic('rays.png', x, 344, 420, 420, 0);
         if (aura) { aura.setColor(tc); aura.setOpacity(110); aura.runAction(cc.repeatForever(cc.rotateBy(30, 360))); }
-        this.pic('pedestal.png', x, 228, 330, 76, 1);
-        var glow = this.pic('ring.png', x, 236, 300, 70, 1);
+        this.pic('pedestal.png', x, 244, 330, 76, 1);
+        var glow = this.pic('ring.png', x, 252, 300, 70, 1);
         if (glow) { glow.setColor(tc); glow.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(1.2, 120), cc.fadeTo(1.2, 255)))); }
         // mô hình ninja chủ lực (ninja đầu tiên của đội thủ)
         var lead = this.heroOf((d.def || [])[0]);
-        if (lead) this.showModel(lead, x, 330);
+        if (lead) this.showModel(lead, x, 346);
         // đội thủ: 5 đầu ninja
-        this.nine('panel_dark.png', x, 158, 330, 92, 2);
-        this.label('ĐỘI THỦ · Lực ' + Ranked.num(d.def_power), x, 192, 15, this.gold());
+        this.nine('panel_dark.png', x, 176, 330, 88, 2);
+        this.label('ĐỘI THỦ · Lực ' + Ranked.num(d.def_power), x, 208, 15, this.gold());
         var ids = d.def || [];
         for (var i = 0; i < 5; i++) {
             var hx = x - 120 + i * 60;
             var fr = new cc.LayerColor(cc.color(255, 255, 255, 22), 52, 52);
-            fr.setPosition(hx - 26, 128);
+            fr.setPosition(hx - 26, 146);
             this._content.addChild(fr, 3);
             var h = this.heroOf(ids[i]);
-            if (h) this.head(h.id, this.qualityOf(h), hx, 154, 50);
+            if (h) this.head(h.id, this.qualityOf(h), hx, 172, 50);
         }
-        this.button('ĐỘI CÔNG', x - 85, 84, 150, 46, function () { this.showTeam('atk'); }, 'blue', null, 17);
-        this.button('ĐỘI THỦ', x + 85, 84, 150, 46, function () { this.showTeam('def'); }, 'blue', null, 17);
+        this.button('ĐỘI CÔNG', x - 85, 106, 150, 42, function () { this.showTeam('atk'); }, 'blue', null, 17);
+        this.button('ĐỘI THỦ', x + 85, 106, 150, 42, function () { this.showTeam('def'); }, 'blue', null, 17);
     },
     drawBottom: function (d) {
         var x = 568;
-        this.button('ĐẤU HẠNG', x, 36, 270, 70, function () { this.showFoes(false); }, 'fight', null, 30);
+        var halo = this.pic('ring.png', x, 34, 320, 84, 5);
+        if (halo) { halo.setColor(cc.color(255, 120, 40)); halo.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.9, 60), cc.fadeTo(0.9, 230)))); }
+        var fb = this.button('ĐẤU HẠNG', x, 34, 252, 60, function () { this.showFoes(false); }, 'fight', null, 28);
+        this.sweep(0, 0, 200, 44, 3, 0.2, fb, 8);
+        if (Number(d.free) + Number(d.paid) > 0) fb.runAction(cc.repeatForever(cc.sequence(cc.delayTime(1.2), cc.scaleTo(0.22, 1.07), cc.scaleTo(0.22, 1), cc.scaleTo(0.18, 1.04), cc.scaleTo(0.18, 1))));
         var left = Number(d.free) + Number(d.paid);
         var info = 'Lượt: ' + left + (Number(d.paid) ? ' (' + d.paid + ' đã mua)' : '') + ' · tích tối đa ' + d.stock_max;
         this.label(info, x + 300, 50, 15, left ? cc.color(220, 255, 220) : cc.color(255, 150, 140), null, undefined, 0.5);
@@ -483,14 +649,21 @@ var RankedView = BaseLayer.extend({
 
     // ---------------------------------------------------------------- BXH (chia trang 7 dòng, dòng TÔI ghim)
     drawBoard: function () {
-        var x = 946, top = 548;
-        this.nine('panel.png', x, 330, 360, 500, 1);
+        var x = 922, top = 548;
+        this.nine('frame_main.png', x, 322, 328, 516, 1);
+        this.label(this._scope === 'all' ? 'BXH LIÊN SERVER' : (this._scope === 'streak' ? 'TOP CHUỖI THẮNG' : 'BXH SERVER'), x, top + 4, 20, cc.color(255, 225, 140), null, cc.color(70, 12, 0));
         var self = this;
-        var tabs = [['all', 'LIÊN SERVER'], ['server', 'SERVER']];
+        // tab cuộn giấy treo dọc bên phải khung (như bảng BXH sơn mài)
+        var tabs = [['all', 'LIÊN\nSV'], ['server', 'SV\nNHÀ'], ['streak', 'TOP\nCHUỖI']];
         for (var i = 0; i < tabs.length; i++) {
-            (function (key, name, tx) {
-                self.button(name, tx, top, 150, 40, function () { this._scope = key; this._page = 0; this._boardData = null; this.drawBoard(); }, key === self._scope ? 'gold' : 'gray', null, 15);
-            })(tabs[i][0], tabs[i][1], x - 80 + i * 160);
+            (function (key, name, ty) {
+                var on = key === self._scope;
+                var tb = self.pic(on ? 'tab_on.png' : 'tab_off.png', 1110, ty, 46, 124, 2);
+                if (tb && on) tb.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(1.2, tb.getScaleX() * 1.03, tb.getScaleY()), cc.scaleTo(1.2, tb.getScaleX(), tb.getScaleY()))));
+                var tl = self.label(name, 1110, ty, 13, on ? cc.color(120, 20, 10) : cc.color(235, 215, 180), null, on ? false : cc.color(40, 20, 10), undefined, 4);
+                if (tl.setHorizontalAlignment) tl.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
+                self.tap(1110, ty, 52, 124, function () { if (this._scope === key) return; this._scope = key; this._page = 0; this._boardData = null; this.render(); });
+            })(tabs[i][0], tabs[i][1], 486 - i * 136);
         }
         if (!this._boardData || this._boardData.scope !== this._scope) {
             if (!this._boardLoading) {
@@ -506,50 +679,81 @@ var RankedView = BaseLayer.extend({
         var rows = data.rows || [];
         var per = 7, pages = Math.max(1, Math.ceil(rows.length / per));
         this._page = Math.max(0, Math.min(pages - 1, this._page));
-        var y0 = top - 52;
-        if (!rows.length) this.label('Chưa có ai — hãy là người đầu tiên!', x, 360, 15, cc.color(200, 200, 210));
+        var y0 = top - 48;
+        if (!rows.length) this.label(this._scope === 'streak' ? 'Chưa ai có chuỗi thắng — mở màn đi!' : 'Chưa có ai — hãy là người đầu tiên!', x, 360, 15, cc.color(200, 200, 210));
         for (var k = 0; k < per; k++) {
             var r = rows[this._page * per + k];
             if (!r) break;
-            this.boardRow(r, x, y0 - k * 50, r.pid === (data.mine && data.mine.pid));
+            var rowN = this.boardRow(r, x, y0 - k * 50, r.pid === (data.mine && data.mine.pid), false, this._scope === 'streak');
+            if (this._intro && rowN) { rowN.setCascadeOpacityEnabled(true); rowN.setOpacity(0); rowN.runAction(cc.sequence(cc.delayTime(0.45 + k * 0.07), cc.fadeIn(0.3))); }
         }
         if (pages > 1) {
-            this.button('‹', x - 120, 126, 50, 34, function () { this._page -= 1; this.render(); }, 'gray', null, 22);
-            this.label((this._page + 1) + '/' + pages, x, 126, 15, cc.color(220, 220, 230));
-            this.button('›', x + 120, 126, 50, 34, function () { this._page += 1; this.render(); }, 'gray', null, 22);
+            this.button('‹', x - 110, 134, 50, 34, function () { this._page -= 1; this.render(); }, 'gray', null, 22);
+            this.label((this._page + 1) + '/' + pages, x, 134, 15, cc.color(220, 220, 230));
+            this.button('›', x + 110, 134, 50, 34, function () { this._page += 1; this.render(); }, 'gray', null, 22);
         }
-        if (data.mine) this.boardRow(data.mine, x, 96, true, true);
+        if (data.mine) {
+            var me = this.boardRow(data.mine, x, 96, true, true, this._scope === 'streak');
+            if (me) me.setCascadeOpacityEnabled(true);
+            if (me) me.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(1.1, 200), cc.fadeTo(1.1, 255))));
+        }
         // ít người ⇒ chỗ trống hiện quà top mùa (động lực leo top)
         if (rows.length <= 4) {
             var tr = (this._info && this._info.top_reward) || [];
-            var yy = y0 - Math.max(1, rows.length) * 50 - 30;
-            this.label('QUÀ TOP CUỐI MÙA (từ Kage)', x, yy, 15, this.gold());
-            for (var q = 0; q < tr.length; q++) {
+            var yy = y0 - Math.max(1, rows.length) * 50 - 34;
+            this.label('QUÀ TOP CUỐI MÙA (từ Kage)', x, yy, 16, this.gold(), null, cc.color(60, 10, 0));
+            var podium = [1, 0, 2];   // hạng 2 · hạng 1 (cao, giữa) · hạng 3
+            for (var q = 0; q < 3 && q < tr.length; q++) {
+                var qi = podium[q], it = tr[qi];
+                if (!it) continue;
                 var kc = 0;
-                for (var z = 0; z < tr[q].reward.length; z++) if (tr[q].reward[z][0] === 4) kc += tr[q].reward[z][2];
-                this.label('Hạng ' + tr[q].rank + ':  +' + Ranked.num(kc) + ' KC', x, yy - 28 - q * 26, 15, [cc.color(255, 215, 80), cc.color(215, 225, 240), cc.color(235, 160, 90)][q] || cc.color(230, 230, 230));
+                for (var z = 0; z < it.reward.length; z++) if (it.reward[z][0] === 4) kc += it.reward[z][2];
+                var px = x - 96 + q * 96, py = yy - 66 + (qi === 0 ? 14 : 0);
+                if (qi === 0) { var rr2 = this.pic('rays.png', px, py, 150, 150, 2); if (rr2) { rr2.setColor(cc.color(255, 200, 80)); rr2.setOpacity(150); rr2.runAction(cc.repeatForever(cc.rotateBy(10, 360))); } }
+                var md = this.pic('res/leaderboard/medal_' + it.rank + '.png', px, py, qi === 0 ? 84 : 68, null, 4);
+                if (md) md.runAction(cc.repeatForever(cc.sequence(cc.moveBy(1.2 + q * 0.2, 0, 4).easing(cc.easeSineInOut()), cc.moveBy(1.2 + q * 0.2, 0, -4).easing(cc.easeSineInOut()))));
+                this.pic('res/leaderboard/icon_diamond.png', px - 30, py - 52, 22, null, 4);
+                this.label('+' + Ranked.num(kc), px + 8, py - 52, 15, cc.color(150, 230, 255), null, undefined, undefined, 4);
             }
         }
     },
-    boardRow: function (r, x, y, mine, pinned) {
-        this.nine(mine ? 'panel_hi.png' : 'panel_dark.png', x, y, 336, 46, 2);
-        var medal = [null, cc.color(255, 210, 60), cc.color(210, 220, 235), cc.color(230, 150, 80)][r.rank] || null;
-        this.label(pinned ? 'TÔI' : '#' + r.rank, x - 150, y, r.rank <= 3 && !pinned ? 22 : 16, medal || cc.color(230, 230, 240), null, undefined, 0);
-        if (pinned) this.label('#' + r.rank, x - 150, y - 14, 11, cc.color(230, 230, 240), null, false, 0);
-        this.avatar(r.icon, x - 96, y, 38);
-        this.label(String(r.name || 'Nhẫn giả').slice(0, 14), x - 70, y + 8, 15, cc.color(255, 255, 255), null, undefined, 0);
-        this.label('S' + r.server_id + ' · ' + r.tier_name, x - 70, y - 11, 12, this.tierColor(r.tier), null, undefined, 0);
-        this.crest(r.tier, x + 92, y, 34);
-        this.label(Ranked.num(r.rp), x + 160, y, 17, this.gold(), null, undefined, 1);
+    boardRow: function (r, x, y, mine, pinned, streakMode) {
+        var base = this._content, row = new cc.Node();
+        base.addChild(row, 2);
+        this._content = row;
+        try {
+            this.pic(mine || r.rank === 1 ? 'res/leaderboard/row_gold.png' : 'res/leaderboard/row_red.png', x, y, 300, 46, 0);
+            if (!pinned && r.rank >= 1 && r.rank <= 3) this.pic('res/leaderboard/medal_' + r.rank + '.png', x - 122, y, 46, null, 4);
+            else {
+                this.label(pinned ? 'TÔI' : '#' + r.rank, x - 122, y + (pinned ? 6 : 0), pinned ? 15 : 16, pinned ? cc.color(255, 235, 150) : cc.color(235, 230, 240), null, undefined, undefined, 4);
+                if (pinned) this.label('#' + r.rank, x - 122, y - 12, 11, cc.color(240, 230, 220), null, undefined, undefined, 4);
+            }
+            this.avatar(r.icon, x - 80, y, 36);
+            this.label(String(r.name || 'Nhẫn giả').slice(0, 12), x - 56, y + 8, 14, cc.color(255, 255, 255), null, undefined, 0);
+            this.label('S' + r.server_id + ' · ' + r.tier_name, x - 56, y - 11, 11, this.tierColor(r.tier), null, undefined, 0);
+            this.crest(r.tier, x + 56, y, 34);
+            if (streakMode) {   // TOP CHUỖI: ô phải = kỷ lục chuỗi
+                this.label(String(r.ms || 0), x + 113, y + 5, 18, cc.color(255, 170, 70), null, cc.color(90, 10, 0), 0.5);
+                this.label('chuỗi', x + 113, y - 12, 10, cc.color(230, 210, 190), null, undefined, 0.5);
+            } else this.label(Ranked.num(r.rp), x + 113, y, 16, this.gold(), null, undefined, 0.5);   // ô tối bên phải của thanh
+            if (Number(r.bounty) > 0) this.stamp('TRUY NÃ', x + 56, y + 13, 56, 17, 9, null, 6, -8);   // đè lên huy hiệu, không che tên
+            else if (Number(r.streak) >= 3 && !streakMode) this.label('x' + r.streak, x + 30, y + 8, 12, cc.color(255, 150, 60), null, undefined, 0, 4);
+        } finally { this._content = base; }
+        return row;
     },
 
     // ---------------------------------------------------------------- popup chung
     popup: function (w, h, title) {
         this.closePopup();
         var p = this._popup = new cc.Node();
+        p.setContentSize(this.W, this.H);   // neo giữa ⇒ hiệu ứng phóng to từ tâm, toạ độ con giữ nguyên
+        p.setAnchorPoint(0.5, 0.5);
+        p.setPosition(this.W / 2, this.H / 2);
         this._root.addChild(p, 100);
         Ranked.blocker(p, this.W, this.H, 200);
-        var box = this.nine('panel.png', this.W / 2, this.H / 2, w, h, 1, p);
+        var box = this.nine('frame_main.png', this.W / 2, this.H / 2, w, h, 1, p);
+        p.setScale(0.85);
+        p.runAction(cc.scaleTo(0.22, 1).easing(cc.easeBackOut()));
         if (title) this.label(title, this.W / 2, this.H / 2 + h / 2 - 30, 24, this.gold(), p, cc.color(60, 25, 0), undefined, 5);
         this.button('✕', this.W / 2 + w / 2 - 30, this.H / 2 + h / 2 - 30, 46, 40, function () { this.closePopup(); }, 'gray', p, 20);
         return p;
@@ -585,6 +789,10 @@ var RankedView = BaseLayer.extend({
             this.label('Lực chiến ' + Ranked.num(f.fight_value), cx, cy + 14, 15, this.gold(), p, undefined, undefined, 5);
             var hs = f.heroes || [];
             for (var k = 0; k < 5 && k < hs.length; k++) this.head(hs[k].hero_id, hs[k].quality, cx - 104 + k * 52, cy - 26, 46, p);
+            if (Number(f.bounty) > 0) {
+                this.stamp('TRUY NÃ', cx + 108, cy + 146, 96, 30, 15, p, 7, 14);
+                this.label('chuỗi ' + f.foe_streak + ' · treo +' + f.bounty, cx + 108, cy + 122, 12, cc.color(255, 170, 140), p, undefined, undefined, 7);
+            }
             this.label('THẮNG  +' + f.win_rp + ' RP', cx, cy - 76, 22, accents[s] || accents[1], p, cc.color(0, 0, 0), undefined, 5);
             this.label(f.lose_rp > 0 ? 'Thua  −' + f.lose_rp + ' RP' : 'Thua  không mất RP', cx, cy - 104, 16, cc.color(255, 180, 170), p, undefined, undefined, 5);
             (function (self, foe) {
@@ -642,6 +850,10 @@ var RankedView = BaseLayer.extend({
         setRp(r0);
         var extra = [];
         if (Number(res.streak) >= 2 && win) extra.push('Chuỗi thắng ' + res.streak);
+        if (Number(res.bounty) > 0 && win) {
+            extra.unshift('Hạ kẻ bị TRUY NÃ +' + res.bounty + ' RP');
+            this.stamp('ĐÃ HẠ TRUY NÃ', this.W / 2 + 170, this.H / 2 + 150, 170, 40, 18, p, 8, 12);
+        }
         if (res.gold) extra.push('+' + Ranked.num(res.gold) + ' vàng');
         if (Number(res.def_delta)) extra.push('Đối thủ ' + (res.def_delta > 0 ? '+' : '') + res.def_delta + ' RP');
         this.label(extra.join(' · ') || ' ', this.W / 2, this.H / 2 - 146, 15, cc.color(220, 220, 235), p, undefined, undefined, 5);
