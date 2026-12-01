@@ -89,6 +89,30 @@ def online_main():
             c = Image.new('RGBA', (W, H), (0, 0, 0, 0)); c.paste(im, ((W - im.width) // 2, (H - im.height) // 2), im); im = c
         im.save(os.path.join(out, name + '.png'), optimize=True); print('OK', name, im.size)
 if '--online' in sys.argv: online_main(); sys.exit(0)
+# J462 Đấu Hạng: python3 -I work/tools/xmas/import_gemini.py --ranked [thư_mục, mặc định ~/Pictures/ranked_gemini]
+# Tên file = tên trong client/res/ranked (không đuôi). bg_ranked/mode_card = cắt phủ kín, lưu JPG; còn lại xoá nền
+# #FF00FF rồi thu vừa khung (giữ tỉ lệ, canh giữa, đáy cho bệ/rương). Thiếu file nào ⇒ giữ ảnh tạm cũ. Prompt: docs/design/ranked/GEMINI_RANKED.md
+RANKED_SIZE = {'bg_ranked': (1136, 640), 'mode_card': (330, 445), 'pedestal': (520, 120), 'btn_fight': (336, 120),
+  'chest': (80, 68), 'chest_lock': (80, 68), 'chest_open': (82, 92),
+  'crest_0': (256, 256), 'crest_1': (256, 256), 'crest_2': (256, 256), 'crest_3': (256, 256), 'crest_4': (256, 256), 'crest_5': (256, 256)}
+def ranked_main():
+    src = args[0] if args else os.path.expanduser('~/Pictures/ranked_gemini')
+    out = os.path.join(os.path.dirname(__file__), '../../client/res/ranked')
+    for f in sorted(os.listdir(src)):
+        name, ext = os.path.splitext(f)
+        if name not in RANKED_SIZE: print('BỎ QUA (tên lạ):', f); continue
+        W, H = RANKED_SIZE[name]
+        im = unwatermark(Image.open(os.path.join(src, f)))
+        if name in ('bg_ranked', 'mode_card'):
+            im = im.convert('RGB'); s2 = max(W / im.width, H / im.height)
+            im = im.resize((round(im.width * s2), round(im.height * s2)), Image.LANCZOS)
+            l, t = (im.width - W) // 2, (im.height - H) // 2
+            im.crop((l, t, l + W, t + H)).save(os.path.join(out, name + '.jpg'), quality=88); print('OK', name, (W, H)); continue
+        im = key(im); im.thumbnail((W, H), Image.LANCZOS)
+        c = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        y = H - im.height if name.startswith(('chest', 'pedestal')) else (H - im.height) // 2
+        c.paste(im, ((W - im.width) // 2, y), im); c.save(os.path.join(out, name + '.png'), optimize=True); print('OK', name, c.size)
+if '--ranked' in sys.argv: ranked_main(); sys.exit(0)
 for f in sorted(os.listdir(SRC)):
     name, ext = os.path.splitext(f)
     if name not in SIZE: print('BỎ QUA (tên lạ):', f); continue
