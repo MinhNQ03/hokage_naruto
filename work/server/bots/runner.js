@@ -189,6 +189,7 @@ async function session(p, acc, opt = {}) {
         if (g.data && g.data.grown) { log(`${p.key} ngày ${tpl.day}: theo người thật #${tpl.id} (bản chụp ngày ${tpl.n} = ${tpl.snap}) — cấp ${g.data.team_lv}, lực chiến ${g.data.power_before} → ${g.data.power}`); await say("levelup"); }
       }
     }
+    if (login.data && Number(login.data.player_id)) acc.charId = Number(login.data.player_id);   // J448u: nghiên cứu đội đọc DB theo id nhân vật
     const heroes = ((await call("GetHeros")).data || {}).heros || {};
     if (opt.firstOfDay !== false) { try { await dressUp(call, p, acc, heroes); } catch (e) { log(p.key, "đổi avatar/khung lỗi:", e.message); } }
     const best = opt.firstOfDay !== false && !process.env.BOTS_NO_TRAIN ? await trainLineup(p, Number(login.data.player_id)) : null;
@@ -753,6 +754,46 @@ async function limitedArena(call, p, acc, st, heroes, alive) {
   const left = stuck ? 0 : Math.max(target - (Number(info.fightCount) || 0), goal && myRank() > goal && canMore && buys <= 10 ? 1 : 0);
   if (left > 0) st.pvpLeft = (st.pvpLeft || 0) + left;
 }
+// J448u (người dùng 1/12: "các bot đấm DimSum ở Lôi Đài, sao để nằm top 1"): chủ server có trong danh sách ghép ⇒ MÔ PHỎNG
+// engine thật 3 ván với ĐÚNG đội thủ 3 đội của chủ (server_state dark_arena.cards[id].def_recs3) — thử ≤ 12 cách xếp 15
+// ninja mạnh nhất (hoán vị nhóm mạnh/vừa/yếu: chịu thua 1 ván để thắng 2 ván kia + xáo), chọn cách thắng nhiều ván nhất.
+// ≥ 2/3 ván ⇒ đặt đội công và đánh. Thua thật 3 lần ⇒ nghỉ tới khi lực chiến ×1.1 (pkFoes "dark:<id>").
+async function researchDark(p, botCharId, ownerId) {
+  const SNAP = require("../hero_snapshot"), SIM = require("../battle/pool"), C = require("../db/characters");
+  const t0 = Date.now();
+  try {
+    const r = await pool.query("SELECT data->'cards'->$2->'def_recs3' AS d FROM server_state WHERE server_id = $1 AND name = 'dark_arena'", [SERVER_ID, String(ownerId)]);
+    const raw = r.rows[0] && r.rows[0].d;
+    if (!Array.isArray(raw) || raw.length < 3) return null;
+    const def = raw.map((t) => SNAP.snapshotTeam(t || [], null));
+    const [bot] = await C.loadManyReadOnly([botCharId]);
+    if (!bot) return null;
+    const top = Object.values(bot.heroes).sort((a, b) => SNAP.heroPower(b, bot) - SNAP.heroPower(a, bot)).slice(0, 15).map((h) => Number(h.hero_id));
+    if (top.length < 15) return null;
+    const G = [top.slice(0, 5), top.slice(5, 10), top.slice(10, 15)];
+    const cands = new Map();
+    for (const o of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) { const c = o.map((i) => G[i]); cands.set(JSON.stringify(c), c); }
+    for (let i = 0; cands.size < 12 && i < 200; i++) {
+      const sh = top.slice().sort(() => Math.random() - 0.5); const c = [sh.slice(0, 5), sh.slice(5, 10), sh.slice(10, 15)];
+      cands.set(JSON.stringify(c), c);
+    }
+    let best = null;
+    for (const teams of cands.values()) {
+      if (Date.now() - t0 > 120e3 || stopping) break;
+      let wins = 0;
+      for (let k = 0; k < 3; k++) {
+        const atk = SNAP.snapshotTeam(teams[k].map((id) => bot.heroes[id]), bot.misc.secrets || [], bot);
+        try { const x = await SIM.simulate({ atk, def: def[k], seed: 1 + Math.floor(Math.random() * 2147483646) }, { timeoutMs: 30e3, kind: "bot_dark_research" }); if (x && x.result) wins++; } catch (_) {}
+        if (wins + (2 - k) < 2 && (!best || best.wins >= wins)) break;   // không thể ≥ 2 ván nữa và không hơn bản tốt nhất
+      }
+      if (!best || wins > best.wins) best = { teams, wins };
+      if (wins === 3) break;
+    }
+    if (best) log(`${p.key} Lôi Đài nghiên cứu đội vs chủ server #${ownerId}: ${cands.size} cách xếp, tốt nhất thắng ${best.wins}/3 ván (${Math.round((Date.now() - t0) / 1000)} s)`);
+    return best;
+  } catch (e) { log(p.key, "Lôi Đài nghiên cứu lỗi:", e.message); return null; }
+  finally { await SIM.shutdown().catch(() => {}); }
+}
 async function darkArena(call, p, acc, st, heroes, owners, alive) {
   if (!(await darkOn(p, acc))) return;
   const owned = Object.values(heroes);
@@ -784,8 +825,21 @@ async function darkArena(call, p, acc, st, heroes, owners, alive) {
     const mf = (await call("MatcDarkhFighters")).data || {};
     const foes = Object.values(mf).filter((x) => x && Number(x.player_id || x.fighter_id));
     if (!foes.length) break;
-    const foe = climbPick(foes, Number((info.rank || {}).fight_value) || st.myPow * 3 || 0);
-    if (dBuys && (!foe || Number(foe.rank) >= dRank())) break;   // lượt mua chỉ để leo; hết người cao hơn đánh được ⇒ đứng
+    let foe = null, vsOwner = false;
+    const myDPow = Number((info.rank || {}).fight_value) || 0;
+    const own = foes.find((x) => owners && owners.has(Number(x.player_id || x.fighter_id)));
+    if (own && !st.darkOwnerNo) {
+      const oid = Number(own.player_id || own.fighter_id);
+      if (!pkResting(pkFoeState(p)["dark:" + oid], myDPow)) {
+        const best = st.darkOwnerBest || (st.darkOwnerBest = await researchDark(p, Number(acc.charId) || 0, oid));
+        if (best && best.wins >= 2) {
+          if (!st.darkOwnerSet) { await call("SetDarkArenaLineup", [1, ...best.teams.map((t) => t.join(","))]); st.darkOwnerSet = 1; }
+          foe = own; vsOwner = true;
+        } else { st.darkOwnerNo = 1; pkFoeSave(p, "dark:" + oid, false, myDPow); }   // mô phỏng không thắng nổi ⇒ phiên này thôi
+      } else st.darkOwnerNo = 1;
+    }
+    if (!foe) foe = climbPick(foes, myDPow || st.myPow * 3 || 0);
+    if (dBuys && !vsOwner && (!foe || Number(foe.rank) >= dRank())) break;   // lượt mua chỉ để leo; hết người cao hơn đánh được ⇒ đứng
     await sleep(rnd(3e3, 8e3));
     const r = await call("DarkArenaFight", [Number(foe.player_id || foe.fighter_id)]);
     if (r.error || !r.data) {
@@ -798,6 +852,14 @@ async function darkArena(call, p, acc, st, heroes, owners, alive) {
       break;                                            // 0h–8h đóng / thiếu cấp / hết lượt / đang hồi
     }
     st.dark = (st.dark || 0) + 1;
+    if (vsOwner) {
+      const before = dRank();
+      const i2 = (await call("DarkArenaInfo")).data;
+      const win = i2 && i2.rank && Number(i2.rank.rank) < before;
+      pkFoeSave(p, "dark:" + Number(foe.player_id || foe.fighter_id), !!win, myDPow);
+      log(`${p.key} Lôi Đài đánh chủ server ${foe.player_name || ""}: ${win ? "THẮNG" : "thua"} (hạng ${before} → ${i2 && i2.rank ? i2.rank.rank : "?"})`);
+      if (!win && (pkFoeState(p)["dark:" + Number(foe.player_id || foe.fighter_id)] || {}).lost >= PK_MAX_LOSS) st.darkOwnerNo = 1;
+    }
     await sleep(rnd(3e3, 8e3));
     info = (await call("DarkArenaInfo")).data || info;
   }
@@ -1099,4 +1161,4 @@ if (require.main === module) {
   } else service();
 }
 
-module.exports = { top5Goal, ownerRank, researchLineup, crossArena, pickRealFoe, pkResting, crossBossDay, followMisc, missingOrders, dressUp, guildDay, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
+module.exports = { researchDark, top5Goal, ownerRank, researchLineup, crossArena, pickRealFoe, pkResting, crossBossDay, followMisc, missingOrders, dressUp, guildDay, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
