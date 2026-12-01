@@ -115,6 +115,11 @@ async function main() {
     await c.query("ROLLBACK");
   } finally { c.release(); }
 
+  // J448p (người dùng 1/12: "làm sao bao quát mọi thứ như user thật, không lẽ đi nhắc từng cái"): SO TOÀN DIỆN bot vs
+  // bản chụp người theo đang chép — cấp, lực chiến, số ninja, tổng nạp, VIP, avatar, và MỌI mục misc người thật có
+  // dữ liệu mà bot trống (tự lộ tính năng bot chưa làm: cây thông, khoáng mạch, tháp, thành tích…).
+  try { await parity(R, lines, warn); } catch (e) { warn.push("so với người thật lỗi: " + e.message); }
+
   const errs = (jr.match(/lỗi:|vòng lỗi|không được:/g) || []).length;
   if (errs > 10) warn.push(`${errs} dòng lỗi trong journal ngày ${label}`);
   const head = `[bots-check] ${label} (ngày server ${RH}h→${RH}h) — ${warn.length ? "CẢNH BÁO: " + warn.join("; ") : "OK"}`;
@@ -125,6 +130,44 @@ async function main() {
     const all = (old + out + "\n").split("\n").slice(-400).join("\n");
     fs.writeFileSync(REPORT, all, { mode: 0o640 });
   }
+}
+
+// Mục misc chỉ là bộ đếm/bộ nhớ đệm nội bộ — không phải hành vi người khác thấy.
+const MISC_SKIP = new Set(["arenaFoes", "arenaLast", "arenaPending", "darkArenaFoes", "darkArenaLast", "darkArenaPending", "cardsMigrated",
+  "chargesCd", "chargesCounters", "dialog", "secretSeq", "j421bComp", "wheelShardsConverted", "packBuysV", "shopRoll", "shopSlot", "shopSold", "evCycle"]);
+const filled = (v) => v != null && v !== 0 && v !== "" && !(Array.isArray(v) && !v.length) && !(typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length);
+async function parity(R, lines, warn) {
+  const accs = JSON.parse(fs.readFileSync(ACC_FILE, "utf8"));
+  lines.push("  so với người thật (bản chụp đang chép):");
+  const missAll = {};
+  for (const p of R.PROFILES.filter((x) => x.follow)) {
+    const acc = accs[p.key]; if (!acc) continue;
+    const tpl = await R.templateFor(p, acc);
+    if (!tpl) { warn.push(`${p.key}: không có bản chụp người theo #${p.follow}`); continue; }
+    const snap = JSON.parse(fs.readFileSync(path.join(STATE_DIR, "snap", String(p.follow), tpl.snap + ".json"), "utf8"));
+    let sd = snap.row.data; if (typeof sd === "string") sd = JSON.parse(sd);
+    const { rows } = await pool.query(`SELECT c.level, c.power_top5, c.recharge_total, c.data, (SELECT count(*) FROM character_heroes h WHERE h.character_id = c.id) AS nh
+      FROM characters c JOIN accounts a ON a.id = c.account_id WHERE a.username = $1 AND c.server_id = 3 ORDER BY c.id LIMIT 1`, [acc.username]);
+    if (!rows.length) { warn.push(`${p.key}: không thấy nhân vật`); continue; }
+    const b = rows[0]; let bd = b.data; if (typeof bd === "string") bd = JSON.parse(bd);
+    const rp = snap.row, ba = bd.attr || {}, sa = sd.attr || {};
+    const diff = [];
+    const lvB = Number(b.level), lvP = Number(rp.level), pwB = Number(b.power_top5), pwP = Number(rp.power_top5);
+    if (Math.abs(lvB - lvP) > 1) diff.push(`cấp ${lvB}/${lvP}`);
+    if (pwP && Math.abs(pwB - pwP) / pwP > 0.1) diff.push(`lực chiến ${pwB}/${pwP}`);
+    if (Number(b.nh) < snap.heroes.length - 1) diff.push(`ninja ${b.nh}/${snap.heroes.length}`);
+    const nB = Number(b.recharge_total) || 0, nP = Number(rp.recharge_total) || 0;
+    if (nP && nB < nP * 0.9) diff.push(`tổng nạp $${nB}/$${nP}`);
+    if ((Number(ba.vip_lv) || 0) < (Number(sa.vip_lv) || 0)) diff.push(`VIP ${ba.vip_lv || 0}/${sa.vip_lv}`);
+    if ((Number(ba.icon) || 0) % 100000 !== (Number(sa.icon) || 0) % 100000) diff.push(`avatar ${(Number(ba.icon) || 0) % 100000}/${(Number(sa.icon) || 0) % 100000}`);
+    const bm = bd.misc || {}, pm = sd.misc || {};
+    const miss = Object.keys(pm).filter((k) => !MISC_SKIP.has(k) && filled(pm[k]) && !filled(bm[k]));
+    for (const k of miss) (missAll[k] = missAll[k] || []).push(p.key);
+    lines.push(`     ${p.key}↔#${p.follow} ngày ${tpl.n}: ${diff.length ? diff.join(", ") : "khớp cấp/lực/ninja/nạp/VIP/avatar"}${miss.length ? " | bot trống: " + miss.join(",") : ""}`);
+    if (diff.length) warn.push(`${p.key} lệch người theo #${p.follow}: ${diff.join(", ")}`);
+  }
+  const ks = Object.keys(missAll);
+  if (ks.length) warn.push("hành vi người thật có mà bot chưa làm: " + ks.map((k) => `${k}(${missAll[k].join("")})`).join(", "));
 }
 
 main().then(() => pool.end()).then(() => process.exit(0)).catch((e) => { console.error("[bots-check] lỗi:", e.message); process.exit(1); });

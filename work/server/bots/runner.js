@@ -687,6 +687,26 @@ async function templateFor(p, acc) {
   return { id: p.follow, snap: snaps[0].date, n: snaps[0].n, day };
 }
 
+// Gói người theo đã mua tới hết ngày server upTo của họ, trừ gói bot đã mua (đếm theo từng gói) ⇒ danh sách còn thiếu.
+async function missingOrders(p, acc, tplN) {
+  if (!p.follow || !acc.username) return [];
+  const info = await followInfo(p.follow);
+  if (!info) return [];
+  const upTo = Math.max(botDay(acc), Number(tplN) || 0), RH = resetHour();
+  const { rows: want } = await pool.query(`SELECT COALESCE((o.raw->>'goods_id')::int, o.package_id) AS g FROM recharge_orders o
+     WHERE o.account_id = $1 AND o.status = 'paid' AND COALESCE(o.raw->>'source', '') <> 'bot_wallet'
+       AND ((o.paid_at AT TIME ZONE 'Asia/Ho_Chi_Minh') - $2 * interval '1 hour')::date
+         - (($3::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh') - $2 * interval '1 hour')::date + 1 <= $4
+     ORDER BY o.paid_at`, [info.account_id, RH, info.created, upTo]);
+  const { rows: have } = await pool.query(`SELECT COALESCE((o.raw->>'goods_id')::int, o.package_id) AS g FROM recharge_orders o
+     JOIN accounts a ON a.id = o.account_id WHERE a.username = $1 AND o.status = 'paid'`, [acc.username]);
+  const left = {};
+  for (const r of have) left[Number(r.g)] = (left[Number(r.g)] || 0) + 1;
+  const out = [];
+  for (const r of want) { const g = Number(r.g); if (!g) continue; if (left[g] > 0) left[g]--; else out.push(g); }
+  return out;
+}
+
 async function followOrders(p, acc, day = botDay(acc)) {
   if (!p.follow) return [];
   const info = await followInfo(p.follow);
@@ -856,27 +876,31 @@ async function service() {
           if (running.has(p.key) || plan.done >= plan.starts.length || minute < plan.starts[plan.done]) continue;
           const acc = accs[p.key] || await ensureAccount(p, accs);
           plan.done++;
-          // Thẻ ngày đầu (lần đầu chơi) + gói theo ngày, chỉ ở phiên đầu tiên có nạp của ngày.
+          // J448p (người dùng 1/12: "mạnh lên mà không nạp, không có trên BXH nạp thì giống người chỗ nào"):
+          // NẠP BÙ ĐỦ — tổng gói người theo đã mua tới ngày đang chép (≥ ngày D; bản chụp sớm nhất có thể là ngày 6)
+          // TRỪ tổng gói bot đã mua (đếm DB) = gói còn thiếu ⇒ mua ngay phiên này (≤ 12 gói/phiên). Gói mua hỏng hôm nay
+          // không thử lại trong ngày; hỏng 3 ngày ⇒ bỏ (vd thẻ đang hiệu lực). Không còn cờ "đã nạp hôm nay": so DB tự khớp.
           let pay = [];
-          // Ngày đã nạp ghi xuống file (không chỉ RAM): dịch vụ khởi động lại (deploy, RuntimeMaxSec=1d) không mua lại.
-          // Theo NGÀY SERVER (srvDay): phiên 0h–5h vẫn là ngày server hôm trước ⇒ chưa nạp, để phiên sau 5h nạp.
           const sd = srvDay(now);
-          if (!plan.firstPaid && Number(acc.paidDay) !== sd) {
-            plan.firstPaid = true;
-            {
-              const a = loadAccounts(); if (a[p.key]) { a[p.key].paidDay = sd; saveAccounts(a); } acc.paidDay = sd;
-            try { pay = await followOrders(p, acc); } catch (e) { log(p.key, "đọc đơn người thật lỗi:", e.message); }
-            if (pay.length) log(`${p.key} ngày ${botDay(acc)} mua như #${p.follow} ngày ${botDay(acc)} của họ: ${pay.join(",")}`);
+          try {
+            const tpl = await templateFor(p, acc);
+            const miss = await missingOrders(p, acc, tpl ? tpl.n : 0);
+            const a = loadAccounts(), me = a[p.key] || {}, rt = me.retry;
+            if (rt && rt.day !== sd && !rt.counted) {
+              me.failDays = me.failDays || {};
+              for (const g of rt.goods || []) me.failDays[g] = (me.failDays[g] || 0) + 1;
+              rt.counted = true; a[p.key] = me; saveAccounts(a);
             }
-          } else if (Number(acc.paidDay) === sd) {
-            // Thử lại gói hỏng của hôm nay (đọc file mới nhất — phiên trước có thể vừa ghi).
-            const a = loadAccounts(), rt = a[p.key] && a[p.key].retry;
-            if (rt && rt.day === sd && rt.tries < 3 && rt.goods && rt.goods.length) {
-              rt.tries++; saveAccounts(a);
-              pay = rt.goods.slice();
-              log(`${p.key} thử lại lần ${rt.tries}: ${pay.join(",")}`);
+            const today = rt && rt.day === sd ? (rt.goods || []).slice() : [];
+            for (const g of miss) {
+              const i = today.indexOf(g);
+              if (i >= 0) { today.splice(i, 1); continue; }
+              if ((me.failDays || {})[g] >= 3) continue;
+              pay.push(g);
             }
-          }
+            pay = pay.slice(0, 12);
+            if (pay.length) log(`${p.key} ngày ${botDay(acc)} nạp bù như #${p.follow} tới ngày ${Math.max(botDay(acc), tpl ? tpl.n : 0)} của họ: ${pay.join(",")}${miss.length > pay.length ? " (còn " + (miss.length - pay.length) + " gói phiên sau)" : ""}`);
+          } catch (e) { log(p.key, "đọc đơn người thật lỗi:", e.message); }
           running.add(p.key);
           // Chép mẫu ở phiên đầu ngày VÀ phiên có nạp (nạp sau 5h ⇒ mẫu theo tổng nạp mới).
           session(p, acc, { pay, payDay: sd, firstOfDay: plan.done === 1 || pay.length > 0 })
@@ -917,4 +941,4 @@ if (require.main === module) {
   } else service();
 }
 
-module.exports = { dressUp, guildDay, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
+module.exports = { missingOrders, dressUp, guildDay, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
