@@ -97,6 +97,27 @@ async function ownerCharIds() {
   return new Set(r.rows.map((x) => Number(x.id)));
 }
 
+// J448t (người dùng 1/12): "nếu bot đang hơn hạng DimSum đến nỗi không thể tìm thấy để đánh thì cứ cố gắng đánh top
+// 1 2 3 4 5 ở Đấu trường, Giới Hạn, Lôi Đài". Hạng chủ server (acc bot_owner, ưu tiên DimSum) đọc từ server_state
+// <board>.byRank (rank → id). Bot đứng TRÊN chủ (hoặc chủ không có trong bảng) ⇒ mục tiêu = top 5 (giữ nếu mục tiêu
+// người theo đã cao hơn). Chỉ SELECT.
+const BOARD = { arena: "arena", limited: "limitedArenaBoard", dark: "dark_arena" };
+async function ownerRank(kind) {
+  const owners = await ownerCharIds();
+  const r = await pool.query("SELECT data->'byRank' AS b FROM server_state WHERE server_id = $1 AND name = $2", [SERVER_ID, BOARD[kind]]);
+  const by = (r.rows[0] && r.rows[0].b) || {};
+  let best = 0;
+  for (const [rank, id] of Object.entries(by)) if (owners.has(Number(id)) && (!best || Number(rank) < best)) best = Number(rank);
+  return best;   // 0 = chủ không có trong bảng
+}
+async function top5Goal(kind, myRank, goal) {
+  if (!myRank || myRank >= 1e9) return goal;
+  const own = await ownerRank(kind).catch(() => -1);
+  if (own < 0) return goal;
+  const aboveOwner = !own || myRank < own;
+  return aboveOwner ? (goal ? Math.min(goal, 5) : 5) : goal;
+}
+
 // ---------------- MỘT PHIÊN chơi
 async function session(p, acc, opt = {}) {
   const st = { cmds: 0, err: 0, streak: 0, chat: 0, lastChat: 0, usd: 0, pk: 0, pkReadyAt: 0 };
@@ -182,7 +203,8 @@ async function session(p, acc, opt = {}) {
       st.teamLv = Number((ai.rank || {}).player_lv) || 0;
       const daily = Number(ai.dailyFights) || 5;     // tunable arena.daily_fights (mặc định 5, PkView DAILY_FIGHTS)
       let used = Number(ai.fightCount) || 0, skips = 0, buys = 0, stuckA = false;
-      const goal = p.climb ? await arenaRankGoal(p, acc) : 0;    // bot leo top: hạng người theo ở ngày D
+      let goal = p.climb ? await arenaRankGoal(p, acc) : 0;    // bot leo top: hạng người theo ở ngày D
+      if (p.climb) { const g5 = await top5Goal("arena", st.myRank, goal); if (g5 !== goal) { log(`${p.key} Đấu trường: đứng trên chủ server ⇒ leo top 5 (hạng ${st.myRank})`); goal = g5; } }
       const needUp = () => goal > 0 && st.myRank > goal;
       for (;;) {
         // Hết lượt mà chưa tới hạng người theo ⇒ MUA lượt như người nạp (goods2 3001: +5 lượt, 50 KC, cần VIP; ≤6 lần/ngày).
@@ -700,8 +722,8 @@ async function limitedArena(call, p, acc, st, heroes, alive) {
     const r = await call("LimitedArenaLineup", ["attack", team.join(","), info.day, info.revision]);
     if (r.data) info = r.data;
   }
-  const goal = goal0;                                        // bot leo top: hạng người theo ở ngày D
   const myRank = () => Number(((info.rank && typeof info.rank === "object") ? info.rank.rank : info.rank)) || 1e9;
+  const goal = p.climb ? await top5Goal("limited", myRank(), goal0) : goal0;   // người theo ngày D; trên chủ server ⇒ top 5
   let buys = 0, stuck = false;   // stuck: hết người hạng cao hơn đánh được / mua lỗi ⇒ đứng hạng này, KHÔNG hẹn quay lại
   while (alive() && (Number(info.fightCount) < target || (goal && myRank() > goal && (p.buy || Number(info.fightCount) < Number(info.freeFights)) && buys <= 10))) {
     const used = Number(info.fightCount) || 0;
@@ -744,7 +766,8 @@ async function darkArena(call, p, acc, st, heroes, owners, alive) {
     await call("SetDarkArenaLineup", [2, ...cols]);
     await call("SetDarkArenaLineup", [1, ...cols]);
   }
-  const dGoal = p.climb ? await darkRankGoal(p, acc) : 0;
+  let dGoal = p.climb ? await darkRankGoal(p, acc) : 0;
+  if (p.climb) dGoal = await top5Goal("dark", Number((info.rank || {}).rank) || 0, dGoal);   // trên chủ server ⇒ top 5
   const dRank = () => Number((info.rank || {}).rank) || 1e9;
   let dBuys = 0;
   for (;;) {
@@ -1076,4 +1099,4 @@ if (require.main === module) {
   } else service();
 }
 
-module.exports = { researchLineup, crossArena, pickRealFoe, pkResting, crossBossDay, followMisc, missingOrders, dressUp, guildDay, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
+module.exports = { top5Goal, ownerRank, researchLineup, crossArena, pickRealFoe, pkResting, crossBossDay, followMisc, missingOrders, dressUp, guildDay, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
