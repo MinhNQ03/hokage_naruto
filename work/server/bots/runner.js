@@ -210,6 +210,7 @@ async function session(p, acc, opt = {}) {
     // J448m: chạy TRƯỚC Giới Hạn/Lôi Đài/Liên server (ít lệnh, không để trần 120 lệnh/phiên ăn mất).
     // J448m (người dùng 30/11): bang hội như người theo ngày D — vào bang/lập bang, cho thuê lính, Boss Guild, lễ bái, quyên góp.
     if (alive()) { try { await guildDay(call, p, acc, st, heroes, alive, login.data.player_id); } catch (e) { log(p.key, "bang lỗi:", e.message); } }
+    if (alive()) { try { await crossBossDay(call, p, acc, st, heroes, alive); } catch (e) { log(p.key, "boss liên server lỗi:", e.message); } }
     // J448k: Đấu Trường Giới Hạn (cấm chọn) + Lôi Đài như người thật bot theo (người dùng 30/11).
     if (alive()) { try { await limitedArena(call, p, acc, st, heroes, alive); } catch (e) { log(p.key, "giới hạn lỗi:", e.message); } }
     if (alive()) { try { await darkArena(call, p, acc, st, heroes, owners, alive); } catch (e) { log(p.key, "lôi đài lỗi:", e.message); } }
@@ -220,7 +221,7 @@ async function session(p, acc, opt = {}) {
     c.close();
   }
   log(`phiên ${p.key} xong: ${Math.round((Date.now() - t0) / 60e3)}p, ${st.cmds} lệnh, ${st.err} lỗi, ${st.pk} PK` +
-    `, giới hạn ${st.la || 0}, lôi đài ${st.dark || 0}, liên server ${st.cross || 0}${st.guild ? ", " + st.guild + " boss " + (st.gboss || 0) + " lính " + (st.hires || 0) : ""}${st.pvpLeft ? " (còn " + st.pvpLeft + " trận, quay lại sau)" : ""}, ${st.chat} chat, nạp $${st.usd}` +
+    `, giới hạn ${st.la || 0}, lôi đài ${st.dark || 0}, liên server ${st.cross || 0}${st.guild ? ", " + st.guild + " boss " + (st.gboss || 0) + " lính " + (st.hires || 0) : ""}${st.csboss ? ", boss lsv " + st.csboss : ""}${st.pvpLeft ? " (còn " + st.pvpLeft + " trận, quay lại sau)" : ""}, ${st.chat} chat, nạp $${st.usd}` +
     (st.err ? " | lỗi theo lệnh " + JSON.stringify(st.errs) : ""));
   return st;
 }
@@ -431,6 +432,41 @@ async function dressUp(call, p, acc, heroes) {
     for (const fr of [frame, ...svip, 20, 10]) { if (fr === gotFrame) break; const r = await call("ChangeFrame", [fr]); if (!r.error) { gotFrame = fr; break; } }
   }
   if (gotFrame * 100000 + gotHead !== cur) log(`${p.key} avatar ${gotHead} khung ${gotFrame} (người theo #${p.follow}: ${head} / ${frame})`);
+}
+// Mục misc của người theo trong BẢN CHỤP ĐANG CHÉP (cùng bản templateFor chọn — kể cả bản sớm nhất khi thiếu ngày đầu).
+// Bản chụp = sao lưu ~10:30 sáng ngày dump ⇒ hoạt động "trong ngày" của họ ghi day = ngày dump hoặc ngày trước đó.
+async function followMisc(p, acc, key) {
+  const tpl = await templateFor(p, acc);
+  if (!tpl) return null;
+  let d;
+  try { d = JSON.parse(fs.readFileSync(path.join(STATE_DIR, "snap", String(p.follow), tpl.snap + ".json"), "utf8")); } catch (_) { return null; }
+  let data = d.row && d.row.data; if (typeof data === "string") data = JSON.parse(data);
+  const v = data && data.misc && data.misc[key];
+  if (!v) return null;
+  const prev = new Date(Date.parse(tpl.snap) - 86400e3).toISOString().slice(0, 10);
+  return !v.day || v.day >= prev ? v : null;
+}
+// J448r (người dùng 1/12: "đánh boss lsv … cái nào có BXH thì làm mỗi ngày như user"): Boss liên server — BXH sát thương
+// trong ngày (CrossBossRank). Đánh ĐÚNG số trận người theo đánh (misc.csBoss.fights), 5 ninja mạnh nhất chưa đánh hôm nay.
+// Mở 08:00–21:30 VN (cs_boss.startFight); ngoài giờ ⇒ phiên sau.
+async function crossBossDay(call, p, acc, st, heroes, alive) {
+  if (!p.follow) return;
+  const cb = await followMisc(p, acc, "csBoss");
+  const want = Number(cb && cb.fights) || 0;
+  if (!want) return;
+  const vnMin = Math.floor(((Date.now() + VN) % 86400e3) / 60e3);
+  if (vnMin < 8 * 60 || vnMin >= 21 * 60 + 30) return;   // planDay luôn có ≥1 phiên 08:00–21:30
+  const info = (await call("CrossBossInfo")).data || {};
+  let done = Number(info.fightCount) || 0;
+  const used = new Set(String(info.join_hero_ids || "").split(",").map(Number).filter((x) => x > 0));
+  while (alive() && done < want) {
+    const team = Object.values(heroes).filter((h) => !used.has(Number(h.hero_id))).sort((a, b) => powOf(b) - powOf(a)).slice(0, 5).map((h) => Number(h.hero_id));
+    if (!team.length) break;
+    await sleep(rnd(3e3, 8e3));
+    const r = await call("CrossBossFight", [team.join(","), 0]);
+    if (r.error) { log(p.key, "Boss liên server:", JSON.stringify(r.error).slice(0, 100)); break; }
+    team.forEach((id) => used.add(id)); done++; st.csboss = (st.csboss || 0) + 1;
+  }
 }
 const powOf = (h) => Number(h.fight_value || h.power) || ((Number(h.lv) || 0) * 1000 + (Number(h.quality) || 0) * 100 + (Number(h.star) || 0));
 async function guildDay(call, p, acc, st, heroes, alive, myId) {
@@ -859,6 +895,8 @@ function planDay(p, day) {
   // J448n (người dùng 1/12): bot ngày D phải khớp NGAY người theo ngày D (cấp/lực chiến/đội hình/thú) — chép mẫu ở phiên
   // đầu ngày ⇒ phiên đầu luôn trong 05:00–06:30 VN (sau reset 5h), không để lịch ngẫu nhiên kéo tới chiều (b1/b5 1/12).
   if (!starts.length || Math.min(...starts) > 390) starts.push(300 + Math.floor(rnd(0, 90)));
+  // J448r: hoạt động có giờ mở (Liên server/Boss lsv 08:00–21:30) ⇒ luôn có ≥1 phiên trong khung đó.
+  if (!starts.some((m) => m >= 480 && m < 1290)) starts.push(480 + Math.floor(rnd(0, 780)));
   starts.sort((a, b) => a - b);
   // Chỉ để TEST vòng dịch vụ: mọi phiên bắt đầu từ phút hiện tại (không dùng trên prod).
   if (process.env.BOTS_PLAN_NOW) { const m = Math.floor(((Date.now() + VN) % 86400e3) / 60e3); for (let i = 0; i < starts.length; i++) starts[i] = m; }
@@ -956,4 +994,4 @@ if (require.main === module) {
   } else service();
 }
 
-module.exports = { missingOrders, dressUp, guildDay, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
+module.exports = { crossBossDay, followMisc, missingOrders, dressUp, guildDay, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
