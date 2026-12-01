@@ -1700,13 +1700,34 @@ CoBoss.playBattle = function (data) {
         CoBoss.installReplay();
         var bg = Cache.pkBg || 'res/background/bg_1001.jpg';
         Loading.loadRes(NumUnit.prepareLoadingRes([bm]).concat(CoBoss.summonRes(data.fightData)).concat(res_fight).concat([bg]), function () {
+            CoBoss._playedId = bm._coboss.battleId;   // J459: đã tới màn trận ⇒ watchPlay không mở kết quả đè
             var scene = new ReplayScene();
             scene.setReplayData(bg, bm, false);
             cc.director.runScene(scene);
         });
+        CoBoss.watchPlay(bm._coboss.battleId);
     } catch (e) {
+        CoBoss.diagPlay('err', data && data.battleId, String(e && e.message || e));
         NumUnit.prompts('Không mở được trận Huyết Nguyệt — vào lại phòng để xem kết quả.');
     }
+};
+// J459: 10 s sau push mà vẫn không ở màn trận/màn tải ⇒ báo diag + mở thẳng bảng kết quả (người chơi luôn biết thắng/thua).
+CoBoss.diagPlay = function (stage, battleId, msg) {
+    try {
+        var s = cc.director.getRunningScene();
+        Netty.shared().sendPackage('ClientDiag', { k: 'cbplay', st: stage, id: Number(battleId) || 0, m: String(msg || '').slice(0, 200), run: (s && s.constructor && s.constructor.name) || '', ls: !!Loading.loadscene, ver: (cc.sys && cc.sys.os) + ' ' + (cc.sys && cc.sys.browserType) });
+    } catch (e) { /* diag không được làm hỏng luồng */ }
+};
+CoBoss.watchPlay = function (battleId) {
+    var t0 = Date.now();
+    var timer = function () {
+        var s = cc.director.getRunningScene();
+        if (Number(CoBoss._playedId) === Number(battleId) || s instanceof ReplayScene || (CoBoss.lastBattle && Number(CoBoss.lastBattle.battleId) !== Number(battleId))) return;
+        if (s && s === Loading.loadscene && Date.now() - t0 < 30000) { setTimeout(timer, 2000); return; }   // còn đang tải
+        CoBoss.diagPlay('stuck', battleId, 'loadscene=' + !!Loading.loadscene);
+        CoBoss.finishBattle(battleId);
+    };
+    setTimeout(timer, 10000);
 };
 CoBoss.installReplay = function () {
     if (ReplayLayer.prototype._cobossInstalled) return;

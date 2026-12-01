@@ -272,11 +272,25 @@ Loading.filterRes = function(resources) {
 // show 显示 %
 Loading.loadRes = function(resources, cb, per, show, type) {
     var newRes = resources || []
+    // J459: màn Loading bị runScene khác thay TRƯỚC khi vào (không bao giờ onExit) ⇒ Loading.loadscene mồ côi và
+    // MỌI loadRes sau im lặng không làm gì (01/12 web: Huyết Nguyệt Đánh Đơn đứng ở hub "ĐANG XEM TRẬN").
+    // Không còn chạy/chờ chạy và đã quá 3 s ⇒ bỏ cái cũ, tải bình thường.
+    if (Loading.loadscene) {
+        var lsRun = cc.director.getRunningScene(), lsNext = cc.director._nextScene;
+        if (Loading.loadscene !== lsRun && Loading.loadscene !== lsNext && Date.now() - (Loading._loadAt || 0) > 3000) {
+            try {
+                if (typeof Netty !== "undefined" && Netty.shared().isConnected())
+                    Netty.shared().sendPackage("ClientDiag", {k: "loadstale", age: Math.round((Date.now() - (Loading._loadAt || 0)) / 1000), run: (lsRun && lsRun.constructor && lsRun.constructor.name) || "", ver: (cc.sys && cc.sys.os) + " " + (cc.sys && cc.sys.browserType)});
+            } catch (e) {}
+            Loading.loadscene = null;
+        }
+    }
     if (!Loading.loadscene)
     {
         if (show === undefined)
             show = false;
         Loading.loadscene = new Loading.loadingScene();
+        Loading._loadAt = Date.now();
         Loading.loadscene.initBg(show, type);
         Loading.loadscene.initWithResources(newRes, cb, per);
 
