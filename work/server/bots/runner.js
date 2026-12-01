@@ -696,7 +696,11 @@ async function guildDay(call, p, acc, st, heroes, alive, myId) {
   if (p.guildTo && pg && Number(pg.group_id) !== Number(p.guildTo)) {
     const others = Object.entries(loadAccounts()).filter(([k]) => k !== p.key).map(([, x]) => Number(x.guildMovedAt) || 0);
     const gap = (acc.guildGapH || (acc.guildGapH = Math.round(rnd(2, 5) * 10) / 10)) * 3600e3;
-    if (Number(pg.role) === 1 || others.some((t) => Date.now() - t < gap)) return;   // chưa tới lượt ⇒ phiên sau
+    // J467: guildNow (người dùng ra lệnh chuyển ngay) ⇒ không giãn giờ; chủ bang chỉ rời (= giải tán) khi bang chỉ còn mình
+    // hoặc các bot khác đã chuyển xong, để bot thành viên tự rời trước (giữ nhật ký bang tự nhiên).
+    if (Number(pg.role) === 1 && !p.guildNow) return;
+    if (Number(pg.role) === 1 && Number(pg.group_id) && Object.entries(loadAccounts()).some(([k, x]) => k !== p.key && Number(x.guildId) === Number(pg.group_id) && !Number(x.guildMovedAt))) return;
+    if (!p.guildNow && others.some((t) => Date.now() - t < gap)) return;   // chưa tới lượt ⇒ phiên sau
     const r = await call("ExitGroup", []);
     if (r.error) { log(p.key, "rời bang lỗi:", JSON.stringify(r.error).slice(0, 100)); return; }
     const a = loadAccounts(); a[p.key] = Object.assign(a[p.key] || {}, { guildMovedAt: Date.now(), guildId: 0, guildApplied: 0, roleSet: 0 }); saveAccounts(a);
