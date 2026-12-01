@@ -7,6 +7,12 @@
  "label_fmt": "{v}",
  "menu": "Soul Exchange",
  "content_note": "Mỗi mục đổi được 99999 lần.",
+ "frame": {
+  "sort": 4770,
+  "cycle": "forever",
+  "from": 1704038400,
+  "to": 1924963140
+ },
  "tiers": [
   {
    "value": 10,

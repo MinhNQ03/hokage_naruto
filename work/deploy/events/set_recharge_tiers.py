@@ -37,9 +37,12 @@ kind = int(spec["kind"])
 only = spec.get("only_types")
 match = lambda e: int(e.get("kind", 0)) == kind and (only is None or int(e.get("types", 0)) == int(only))
 same = [e for e in events if match(e)]
-if not same:
+# 1/12: spec có "frame" {sort, cycle, from, to} ⇒ kind chưa có dòng nào thì tự dựng khung (thay bước Chu kỳ).
+if not same and not spec.get("frame"):
     sys.exit("LỖI: chưa có dòng nào kind %d — tạo khung sự kiện trong admin (Chu kỳ) trước" % kind)
-tpl = sorted(same, key=lambda e: int(e["id"]))[0]
+tpl = sorted(same, key=lambda e: int(e["id"]))[0] if same else dict(spec["frame"], kind=kind, id=0)
+if not same:
+    print("kind %d: chưa có — tạo khung mới từ spec.frame %s" % (kind, json.dumps(spec["frame"])))
 keep = {k: tpl[k] for k in ("kind", "sort", "cycle", "from", "to") if k in tpl}
 # Spec được đặt chu kỳ riêng (vd apple_exchange "week": trần lượt đổi reset mỗi tuần — activity_store.resetIfNewCycle).
 for k in ("cycle", "from", "to"):
