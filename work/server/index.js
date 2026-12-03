@@ -553,6 +553,17 @@ wss.on("connection", (ws, req) => {
     if (LOG_CMDS) console.log("[WS] <- " + name + " " + JSON.stringify(params));
 
     if (name === "Login") { handleLogin(ws, params); return; }
+    // J468: kẹt đăng nhập = đã GetHeros nhưng không BeastInfo (bước kế) và không RuleVars (code gốc không có lệnh này).
+    // RuleVars đơn lẻ KHÔNG đủ: prod 29/11–3/12 có 15/577 lượt khoẻ gửi nó SAU GetHeros ⇒ phải chờ.
+    if (name === "RuleVars" || name === "BeastInfo") { ws._j468ok = true; clearTimeout(ws._j468t); }
+    else if (name === "GetHeros" && !ws._j468ok && !ws._j468t && ws._state && !ws._state.is_bot) {
+      const st468 = ws._state, ip468 = (req && req.headers && req.headers["x-forwarded-for"]) || (req && req.socket && req.socket.remoteAddress);
+      ws._j468t = setTimeout(() => {
+        if (ws._j468ok || require("./bots").isBot(st468)) return;
+        console.log("[stuck] pid=" + (st468.player && st468.player.id) + " kẹt sau GetHeros (code gốc) ⇒ mở khoá bản nóng n=" + HOTFIX.unlock(ip468) + " ip=" + ip468);
+      }, Number(process.env.STUCK_MS) || 8000);
+      if (ws._j468t.unref) ws._j468t.unref();
+    }
     // J379: chưa Login thì chỉ được hỏi giờ server; trước đây socket lạ chạy MỌI lệnh trên state mặc định
     // dùng chung (chat/bang/BXH dưới tên người chơi 0).
     if (SEC.ON && !ws._state && name !== "Time") {
