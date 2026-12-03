@@ -182,7 +182,7 @@ function guildBonus(owner) {
   const id = Number(owner && owner.player && owner.player.id) || 0;
   if (!id) return out;
   let g = null;
-  try { g = require("./guild_store").guildOf(id); } catch (e) { g = null; }
+  try { g = require("./guild_store").guildOf(id, owner.server_id); } catch (e) { g = null; }
   if (!g || !Array.isArray(g.skills)) return out;
   const per = Number(TUNE.get("guild.skill_pct_per_level")) || 0;
   for (const s of g.skills) {

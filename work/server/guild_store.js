@@ -187,10 +187,12 @@ function guildById(id) {
 // T58: chỉ mục id nhân vật → id bang, kiểm lại mỗi lần (g.members[id]) nên không bao giờ sai, chỉ nhanh.
 // Trượt chỉ mục mới quét (người không ở bang / vừa đổi bang).
 const guildIdx = new Map(); // `${bag}` không cần: id nhân vật là duy nhất toàn DB
-function guildOf(characterId) {
+// J470: `serverId` rõ ràng cho đường chạy SAU một bước chờ (lưu nhân vật, dựng BXH): lúc đó global.__server_id đã là
+// của người khác ⇒ không thấy bang ⇒ lực chiến thiếu % kỹ năng bang.
+function guildOf(characterId, serverId) {
   const id = Number(characterId) || 0;
   if (!id) return null;
-  const guilds = bag().guilds;
+  const guilds = bag(Number(serverId) || undefined).guilds;
   const hit = guilds[guildIdx.get(id)];
   if (hit && hit.members[id]) return hit;
   for (const g of Object.values(guilds)) if (g.members[id]) { guildIdx.set(id, g.id); return g; }
@@ -326,6 +328,7 @@ function join(g, characterId, role, from) {
   // T175: vào MỘT bang ⇒ huỷ đơn còn treo ở MỌI bang (trước chỉ xoá đơn của bang này ⇒ bang khác vẫn duyệt
   // được ⇒ một người ở 2 bang; danh sách đơn của bang kia vẫn hiện người đã có bang).
   for (const other of list()) delete other.applies[id];
+  powerStale([id]);
   return g.members[id];
 }
 function leave(g, characterId) {
@@ -333,11 +336,21 @@ function leave(g, characterId) {
   delete g.members[id];
   delete g.pendingGold[id];
   removeHires(g, id);      // rời bang thì lính đang phái cũng về đội (không còn trại lính của bang)
+  powerStale([id]);
   return size(g);
 }
 function dissolve(g) {
   const b = bag();
   delete b.guilds[g.id];
+  powerStale(Object.keys(g.members || {}));
+}
+// J470: bang đổi (vào/rời/giải tán/nâng kỹ năng) ⇒ lực chiến đã lưu của thành viên (kể cả đang offline) không còn đúng:
+// đánh dấu NULL, BXH tự tính bù ở lần dựng kế tiếp. Chỉ khi kho bang đã nạp (phiên chơi thật, cùng luật với save()).
+function powerStale(ids, serverId) {
+  const sid = Number(serverId === undefined ? global.__server_id : serverId) || 1;
+  const list = (ids || []).map(Number).filter((x) => x > 0);
+  if (!list.length || !loaded.has(sid)) return Promise.resolve();
+  return require("./leaderboard").markStale(list, sid);
 }
 
 // ---------------------------------------------------------------- T12m: gỡ thành viên (xoá tài khoản)
@@ -821,6 +834,7 @@ function growthView(g) {
 }
 
 module.exports = {
+  powerStale,
   KEY, NAME, ROLE, JOIN, LOG, CAPACITY, NAME_MAX, MIN_LV, MAX_LEVEL, START_FUND, DONATIONS, donateCost, SKILLS, WORSHIP,
   WORSHIP_PER_DAY, OPEN_LV, CREATE_STONE,
   touchMember, bag, blank, ensureLoaded, save, idle, queued: () => queued,
