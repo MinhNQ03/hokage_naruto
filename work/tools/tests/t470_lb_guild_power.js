@@ -27,6 +27,32 @@ let fail = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); i
   await G.powerStale([PID], 77); ok(true, "kho bang chưa nạp ⇒ không chạm DB");
   const t0 = process.hrtime.bigint(); for (let i = 0; i < 100; i++) LB.secretSig({ misc: { secrets: Array(300).fill(st.misc.secrets[0]) } });
   const ms = Number(process.hrtime.bigint() - t0) / 1e8; ok(ms < 1, "chữ ký 300 bí kíp: " + ms.toFixed(3) + " ms/lần");
+  // Đấu trường (thẻ đội thủ) và BXH phải ra CÙNG số khi cùng 5 ninja — nguồn chỉ số mới chỉ vào một bên sẽ đỏ ở đây.
+  const SNAP = require(SV + "/hero_snapshot"), AL = require(SV + "/arena_ladder");
+  const top = Object.keys(heroes).map((id) => S.refreshStats(Object.assign({}, heroes[id])))
+    .map((h) => [h, SNAP.snapshot(S.withFriendship(h, st), st.misc.secrets).fight_value]).sort((a, b) => b[1] - a[1]).slice(0, 5).map((x) => x[0]);
+  const card = AL.teamPower(SNAP.snapshotTeam(top, st.misc.secrets, st)), lb = LB.top5Power(heroes, st.misc.secrets, st);
+  ok(Math.abs(card - lb) <= 5, "Đấu trường " + card + " = BXH " + lb);
+  // Tính lại mỗi đêm: sửa dòng lệch, không đụng dòng đúng, không đè điểm vừa lưu giữa chừng, một người lỗi không chặn người sau.
+  const pool = require(SV + "/db/config").pool, ids = [PID, PID + 1, PID + 2, PID + 3], writes = [];
+  const truth = LB.top5Power(heroes, [], Object.assign({}, st, { misc: { secrets: [] } }));
+  const noG = LB.top5Power(heroes, [], { heroes, items: {}, attr: { vip_lv: 0 }, misc: {}, player: { id: 1 }, server_id: SID });
+  const stored = { [ids[0]]: truth - 500, [ids[1]]: "x", [ids[2]]: noG, [ids[3]]: 1 };
+  G.ensureLoaded = async () => {};
+  pool.query = async (sql, a) => {
+    if (/^\s*SELECT id FROM characters/.test(sql)) return { rows: ids.map((id) => ({ id: String(id) })) };
+    if (/FROM characters WHERE id/.test(sql)) { if (a[0] === ids[1]) throw new Error("hỏng giả"); return { rows: [{ id: String(a[0]), server_id: SID, vip_lv: 0, data: {}, power_top5: stored[a[0]] }] }; }
+    if (/character_heroes/.test(sql)) return { rows: Object.keys(heroes).map((h) => ({ hero_id: h, data: heroes[h] })) };
+    if (/character_items/.test(sql)) return { rows: [] };
+    if (/^UPDATE/.test(sql)) { const now = a[0] === ids[3] ? 999 : stored[a[0]]; if (Number(now) !== Number(a[2])) return { rowCount: 0 }; writes.push(a); return { rowCount: 1 }; }
+    throw new Error("SQL lạ: " + sql);
+  };
+  const both = [LB.sweepAll(1), LB.sweepAll(1)]; ok(both[0] === both[1], "gọi chồng ⇒ chỉ chạy một lượt");
+  const r = await both[0];
+  ok(r.seen === 3 && r.bad === 1 && r.fixed === 1, "lượt đêm: " + JSON.stringify(r));
+  ok(writes.length === 1 && writes[0][0] === PID && writes[0][1] === truth, "chỉ ghi dòng lệch, đúng " + truth);
+  const at = (h, m) => Date.UTC(2026, 11, 3, h - 7, m);
+  ok(LB.msToSweep(at(23, 0)) === 1800000 && LB.msToSweep(at(23, 30)) === 86400000 && LB.msToSweep(at(23, 45)) === 85500000, "hẹn đúng 23:30 VN");
   console.log(fails()); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("FAIL", e.stack); process.exit(1); });
 function fails() { return fail ? "CÓ FAIL " + fail : "ALL PASS"; }
