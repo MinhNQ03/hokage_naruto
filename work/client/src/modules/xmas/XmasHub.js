@@ -277,24 +277,27 @@ var Xmas = {
         try { if (parent && parent._xmasSnow) { parent._xmasSnow.removeFromParent(true); parent._xmasSnow = null; } } catch (e) { /* */ }
     },
     // Icon làng: hỏi XmasInfo (lệnh đọc) một lần; phase khác off mới hiện.
+    // J469: icon tạo NGAY từ RuleVars (xmas_on/xmas_min_lv, có trước khi vào làng) — như Huyết Nguyệt, không chờ XmasInfo.
+    // XmasInfo chỉ còn lo chấm đỏ: gói mất/về chậm không làm mất icon.
+    entryOn: function () {
+        return Number(CoBoss.rv('xmas_on', 0)) === 1 && Number(gamePlayer.team_lv) >= Number(CoBoss.rv('xmas_min_lv', 0));
+    },
+    // Gọi mỗi khung (MainScene.updateZhuanPanPos): chưa có icon trên hàng hiện tại ⇒ gắn.
+    ensureEntry: function (layer) {
+        var host = layer && layer.zhuangPanMenu;
+        if (!host || host._xmasEntry || host._xmasFail || !this.entryOn()) return;
+        try {
+            this.addEntry(layer, host);
+            this.addSnow(layer, 3, cc.winSize.width, cc.winSize.height);
+            this.addTapSnow(layer);
+            this.refreshEntry(host, false);
+        } catch (e) { host._xmasFail = true; cc.log('Xmas entry: ' + e); }
+    },
+    // Quay lại làng ⇒ làm mới chấm đỏ.
     installEntry: function (layer) {
         var host = layer && layer.zhuangPanMenu;
-        if (!host) return;
-        if (host._xmasEntry) { this.refreshEntry(host, false); return; }   // quay lại làng ⇒ làm mới chấm đỏ
-        if (host._xmasAsked) return;
-        host._xmasAsked = true;
-        var self = this;
-        EventDispatcher.shared().addListener('XmasInfo', function (cmd, packet) {
-            EventDispatcher.shared().removeListenerByDelgate(host, 'XmasInfo');
-            if (pkgReader.getPkgError(packet)) { host._xmasAsked = false; return; }
-            host._xmasGot = true;   // J469: server đã trả lời ⇒ không hỏi lại
-            var d = (packet && packet.data) || {};
-            if (!d.phase || d.phase === 'off' || d.phase === 'closed') return;
-            try { self.addEntry(layer, host); } catch (e) { cc.log('Xmas entry: ' + e); }
-            self.noteInfo(d);
-            if (d.phase === 'open' || d.phase === 'shop' || d.phase === 'teaser') { self.addSnow(layer, 3, cc.winSize.width, cc.winSize.height); self.addTapSnow(layer); }
-        }, host);
-        Netty.shared().sendPackage('XmasInfo', []);
+        if (host && host._xmasEntry) this.refreshEntry(host, false);
+        else this.ensureEntry(layer);
     },
     addEntry: function (layer, host) {
         if (host._xmasEntry) return;
@@ -330,12 +333,15 @@ var Xmas = {
     },
     // Hỏi lại XmasInfo cho chấm đỏ (lệnh đọc). Một lần/lượt, cách nhau ≥ 15 s; không hỏi khi Hub đang mở (Hub tự báo noteInfo).
     refreshEntry: function (host, periodic) {
-        if (!host || !host._xmasEntry || host._xmasRefreshing || this.view) return;
+        if (!host || !host._xmasEntry || this.view) return;
         var now = Date.now();
+        if (host._xmasRefreshing && now - host._xmasRefAt < 15000) return;   // gói trả lời mất ⇒ hết 15 s được hỏi lại
+        if (!Netty.shared().isConnected()) return;
         if (!periodic && host._xmasRefAt && now - host._xmasRefAt < 15000) return;
         host._xmasRefAt = now;
         host._xmasRefreshing = true;
         var self = this;
+        EventDispatcher.shared().removeListenerByDelgate(host, 'XmasInfo');
         EventDispatcher.shared().addListener('XmasInfo', function (cmd, packet) {
             EventDispatcher.shared().removeListenerByDelgate(host, 'XmasInfo');
             host._xmasRefreshing = false;

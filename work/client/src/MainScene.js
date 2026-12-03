@@ -2844,32 +2844,26 @@ var MainSceneLayer = cc.Layer.extend({
 
 
     updateZhuanPanPos: function() {
-        if (!ActivityDataManager.instance().isGetDataDone())
+        // J469: hàng icon dựng MỘT lần ngay khi vào làng, không chờ dữ liệu vòng quay (có lúc > 10 s) và KHÔNG xoá dựng lại
+        // (xoá cả hàng giữa update huỷ spine đang chạy ⇒ đứng hình). Dữ liệu về ⇒ chỉ thêm MEDAL/Facebook.
+        if (!this.zhuangPanMenu)
         {
-            return
+            var row = cc.Menu.create();
+            this.addChild(row, tagMain.PLAYER_ICON);
+            row.setPosition(this.btn_gift.x + (this.btn_gift.isVisible() ? 105 : 0), this.btn_gift.y);
+            this.zhuangPanMenu = row;
         }
 
-        if (this._isLoadZhuanPan) { return }
+        if (this._isLoadZhuanPan || !ActivityDataManager.instance().isGetDataDone()) { return }
 
-        if (this.zhuangPanMenu)
-        {
-            this.zhuangPanMenu.removeFromParent(false)
-        }
-
-        var menu_player = cc.Menu.create();
-        this.addChild(menu_player, tagMain.PLAYER_ICON);
-        this.zhuangPanMenu = menu_player
-
-        if (this.btn_gift.isVisible())
-        {
-            menu_player.setPosition(this.btn_gift.x + 105, this.btn_gift.y);
-        }
-        else
-        {
-            menu_player.setPosition(this.btn_gift.x, this.btn_gift.y);
-        }
-
-        var x = 0
+        var menu_player = this.zhuangPanMenu;
+        // vòng quay hết hạn (goItemZhuan) ⇒ gỡ riêng nút cũ của đợt trước
+        var olds = this._zhuanItems || [];
+        for (var oi = 0; oi < olds.length; oi++) olds[oi].removeFromParent(false);
+        var before = menu_player.getChildren().slice();
+        // đứng ngay TRƯỚC Battle Pass như thứ tự cũ; UiConfigView.layoutEvents (cùng khung) xếp lại cách đều 105
+        var bp = menu_player._battlePassBadge;
+        var x = bp ? bp.getPositionX() - 0.9 : 0, step = bp ? 0.3 : 105;
         if (ActivityDataManager.instance().getItemZhuan() ||
             ActivityDataManager.instance().getStoneZhuan() ||
             ActivityDataManager.instance().getGoldZhuan())
@@ -2878,7 +2872,7 @@ var MainSceneLayer = cc.Layer.extend({
             btn._uiKey = "medal"; // J154: khoá 'medal' của cấu hình giao diện (UiConfigView cuối file)
             btn.setPosition(x, 0);
             menu_player.addChild(btn)
-            x = x + 105
+            x = x + step
             btn.setScale(0.9)
 
             // 特效
@@ -2892,7 +2886,7 @@ var MainSceneLayer = cc.Layer.extend({
             var fb_group_btn = new cc.MenuItemImage(resPlist.fbGroup, resPlist.fbGroup, this.openFbGroup, this);
             fb_group_btn.setPosition(x, 0);
             menu_player.addChild(fb_group_btn)
-            x = x + 105
+            x = x + step
         }
 
         if(fbData && fbData.facebook_page_url && fbData.facebook_page_url != "")
@@ -2900,9 +2894,10 @@ var MainSceneLayer = cc.Layer.extend({
             var fb_page_btn = new cc.MenuItemImage(resPlist.fbPage, resPlist.fbPage, this.openFbPage, this);
             fb_page_btn.setPosition(x, 0);
             menu_player.addChild(fb_page_btn)
-            x = x + 105
+            x = x + step
         }
 
+        this._zhuanItems = menu_player.getChildren().filter(function(n) { return before.indexOf(n) < 0; });
         this._isLoadZhuanPan = true
     },
 
@@ -4223,35 +4218,15 @@ var RaidTeamView=BaseLayer.extend({
         if(update)update.apply(this,arguments);
         // J279: icon làng giờ là Huyết Nguyệt (CoBoss), KHÔNG gắn thêm icon RAID BOSS cũ nữa.
         CoBoss.installEntry(this);
-        ensureEventEntries(this);
+        Xmas.ensureEntry(this);
+        OnlineGift.installEntry(this);
     };
-    // J469: hàng icon (zhuangPanMenu) chỉ dựng khi dữ liệu hoạt động về đủ — máy/mạng chậm có khi > 10 s (pid 21 02/12: 12 s),
-    // hoặc dựng lại khi vòng quay hết hạn. Trước đây Lễ Tuyết/Thiền Chakra chỉ thử tới 2,5 s sau onEnter ⇒ mất icon tới lần về làng sau.
-    // Gọi mỗi khung: hàng mới ⇒ gắn ngay; gói trả lời mất ⇒ hỏi lại tối đa 4 lần, cách 15 s, chỉ khi còn kết nối.
-    function ensureEventEntries(layer){
-        var host=layer.zhuangPanMenu;
-        if(!host||(host._evTries||0)>=5)return;
-        var now=Date.now();
-        if(host._evTryAt&&now-host._evTryAt<15000)return;
-        if(!Netty.shared().isConnected())return;
-        host._evTryAt=now;host._evTries=(host._evTries||0)+1;
-        try{
-            if(!host._xmasEntry&&!host._xmasGot){
-                if(host._xmasAsked&&host._evTries>1){EventDispatcher.shared().removeListenerByDelgate(host,'XmasInfo');host._xmasAsked=false;}
-                Xmas.installEntry(layer);
-            }
-        }catch(eX){}
-        try{if(!host._onlineEntry)OnlineGift.installEntry(layer);}catch(eO){}
-    }
     var enter=MainSceneLayer.prototype.onEnter;
     // J279b2: lối vào làng giờ mở "Huyết Nguyệt Thảo Phạt" (CoBoss). Giữ RaidTeam để tham chiếu/thử cũ,
     // nhưng KHÔNG gắn icon thứ hai (thiết kế: một lối vào duy nhất, cùng vị trí icon RAID BOSS cũ).
     MainSceneLayer.prototype.onEnter=function(){enter.apply(this,arguments);var self=this;try{CoBoss.registerItemAliases();}catch(eA){}try{Hero.preloadSkinHeads();}catch(eH){}CoBoss.installEntry(this);CoBoss.installInviteWatcher(this);try{Xmas.installEntry(this);}catch(eX){}try{OnlineGift.installEntry(this);}catch(eO){}
         // zhuangPanMenu có thể được dựng SAU onEnter ⇒ thử lại vài nhịp (idempotent, không nhân đôi icon).
         this.scheduleOnce(function(){CoBoss.installEntry(self);},0.6);
-        this.scheduleOnce(function(){try{Xmas.installEntry(self);}catch(eX){}},0.8);
-        this.scheduleOnce(function(){try{OnlineGift.installEntry(self);}catch(eO){}},1.2);
-        this.scheduleOnce(function(){try{Xmas.installEntry(self);}catch(eX){}},2.5);
         this.scheduleOnce(function(){CoBoss.installEntry(self);},1.8);
         this.scheduleOnce(function(){CoBoss.installEntry(self);},4);
         this.scheduleOnce(function(){CoBoss.installEntry(self);},8);
