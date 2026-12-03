@@ -287,6 +287,7 @@ var Xmas = {
         EventDispatcher.shared().addListener('XmasInfo', function (cmd, packet) {
             EventDispatcher.shared().removeListenerByDelgate(host, 'XmasInfo');
             if (pkgReader.getPkgError(packet)) { host._xmasAsked = false; return; }
+            host._xmasGot = true;   // J469: server đã trả lời ⇒ không hỏi lại
             var d = (packet && packet.data) || {};
             if (!d.phase || d.phase === 'off' || d.phase === 'closed') return;
             try { self.addEntry(layer, host); } catch (e) { cc.log('Xmas entry: ' + e); }

@@ -4223,7 +4223,26 @@ var RaidTeamView=BaseLayer.extend({
         if(update)update.apply(this,arguments);
         // J279: icon làng giờ là Huyết Nguyệt (CoBoss), KHÔNG gắn thêm icon RAID BOSS cũ nữa.
         CoBoss.installEntry(this);
+        ensureEventEntries(this);
     };
+    // J469: hàng icon (zhuangPanMenu) chỉ dựng khi dữ liệu hoạt động về đủ — máy/mạng chậm có khi > 10 s (pid 21 02/12: 12 s),
+    // hoặc dựng lại khi vòng quay hết hạn. Trước đây Lễ Tuyết/Thiền Chakra chỉ thử tới 2,5 s sau onEnter ⇒ mất icon tới lần về làng sau.
+    // Gọi mỗi khung: hàng mới ⇒ gắn ngay; gói trả lời mất ⇒ hỏi lại tối đa 4 lần, cách 15 s, chỉ khi còn kết nối.
+    function ensureEventEntries(layer){
+        var host=layer.zhuangPanMenu;
+        if(!host||(host._evTries||0)>=5)return;
+        var now=Date.now();
+        if(host._evTryAt&&now-host._evTryAt<15000)return;
+        if(!Netty.shared().isConnected())return;
+        host._evTryAt=now;host._evTries=(host._evTries||0)+1;
+        try{
+            if(!host._xmasEntry&&!host._xmasGot){
+                if(host._xmasAsked&&host._evTries>1){EventDispatcher.shared().removeListenerByDelgate(host,'XmasInfo');host._xmasAsked=false;}
+                Xmas.installEntry(layer);
+            }
+        }catch(eX){}
+        try{if(!host._onlineEntry)OnlineGift.installEntry(layer);}catch(eO){}
+    }
     var enter=MainSceneLayer.prototype.onEnter;
     // J279b2: lối vào làng giờ mở "Huyết Nguyệt Thảo Phạt" (CoBoss). Giữ RaidTeam để tham chiếu/thử cũ,
     // nhưng KHÔNG gắn icon thứ hai (thiết kế: một lối vào duy nhất, cùng vị trí icon RAID BOSS cũ).
