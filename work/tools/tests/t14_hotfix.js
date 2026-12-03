@@ -1265,7 +1265,7 @@ async function main() {
     const k2 = runBoot(devSafe); reach(k2);             // mở lại, tới màn cập nhật, lại bị giết
     const k3 = runBoot(devSafe);
     check("J427 tới màn cập nhật rồi bị giết 2 lần ⇒ KHÔNG safe mode (vẫn chạy bản gói nóng)",
-      k1.skipWritable === false && k2.skipWritable === false && k3.skipWritable === false && k3.count === 1, JSON.stringify([k1, k2, k3]));
+      k1.skipWritable === false && k2.skipWritable === false && k3.skipWritable === false && k3.count === -7, JSON.stringify([k1, k2, k3]));
     try { fs.unlinkSync(counterP); } catch (e) {}
     const n1 = runBoot(devSafe); const n2 = runBoot(devSafe);   // luật cũ: không xoá ở màn cập nhật
     check("J427 ĐỐI CHỨNG ÂM: không gọi updaterReached ⇒ lần 2 rơi safe mode (đúng lỗi 28/11)",
@@ -1273,6 +1273,20 @@ async function main() {
     reach(n2);                                            // đang safe mode: KHÔNG được xoá mốc (J56)
     const n3 = runBoot(devSafe);
     check("J427 đang safe mode thì updaterReached KHÔNG xoá mốc bản hỏng (giữ J56)", n3.skipWritable === true && n3.reason === "safe-mode", JSON.stringify(n3));
+    // J468: tắt ngang TRƯỚC màn cập nhật (khoảng hở của J427)
+    try { fs.unlinkSync(counterP); } catch (e) {}
+    reach(runBoot(devSafe));
+    const cut = []; for (let i = 0; i < 9; i++) cut.push(runBoot(devSafe));
+    check("J468 bản đã chạy tốt: tắt ngang 9 lần liền trước màn cập nhật ⇒ VẪN chạy bản nóng", cut.every((b) => b.skipWritable === false), JSON.stringify(cut.map((b) => b.count)));
+    const c10 = runBoot(devSafe);
+    check("J468 hỏng 10 lần LIÊN TIẾP ⇒ vẫn còn safe mode bảo vệ", c10.skipWritable === true && c10.reason === "safe-mode", JSON.stringify(c10));
+    fs.writeFileSync(counterP, JSON.stringify({ version: "1.0.5.1", count: -8 }));
+    const o1 = runBoot(devSafe), o2 = runBoot(devSafe);
+    check("J468 số âm của bản KHÁC không che bản đang chạy", o1.count === 1 && o2.skipWritable === true, JSON.stringify([o1, o2]));
+    { const w = UPD.loadClient({ writableDir: devSafe.writable, bundleDir: devSafe.bundle }); fs.unlinkSync(counterP);
+      w.ctx.HotfixBoot.grant("1.0.5.2", w.ctx.HotfixBoot.FRESH); }
+    const f = []; for (let i = 0; i < 4; i++) f.push(runBoot(devSafe));
+    check("J468 bản vừa cài: 3 lần tắt ngang vẫn chạy, lần 4 mới safe mode", f.slice(0, 3).every((b) => !b.skipWritable) && f[3].skipWritable === true, JSON.stringify(f.map((b) => b.count)));
     try { fs.unlinkSync(counterP); } catch (e) {}
   }
   fs.writeFileSync(path.join(devSafe.writable, "hotfix_boot.json"), JSON.stringify({ version: "1.0.5.2", count: 2 }));
