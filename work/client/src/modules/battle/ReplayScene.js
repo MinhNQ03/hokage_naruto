@@ -1021,6 +1021,10 @@ ReplayLayer.create = function(bg, bm, lock, firstplay, bm_arr) {
  * 战斗场景
  */
 var ReplayScene = cc.Scene.extend({
+    ctor: function() {
+        try { if (typeof ArenaRunout !== "undefined") ArenaRunout.flush(); } catch (e) { cc.log("ArenaRunout.flush: " + e); }   // J479
+        this._super();
+    },
     bg: null,
     bm: null,
     lock: true,

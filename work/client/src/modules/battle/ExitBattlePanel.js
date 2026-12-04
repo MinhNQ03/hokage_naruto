@@ -58,7 +58,8 @@ var ExitBattlePanel = BaseLayer.extend({
                     if (curscene.layer && curscene.layer.finishArenaFight) {
                         curscene.layer.finishArenaFight();
                     }
-                    if(BattleManager.shared()){
+                    // J479: trận đã giao ArenaRunout chạy nền ⇒ singleton là manager MỚI (chưa có trận), quit() sẽ ném.
+                    if(!(curscene.layer && curscene.layer._arenaBg) && BattleManager.shared()){
                         BattleManager.shared().quit();
                     }
                 }
