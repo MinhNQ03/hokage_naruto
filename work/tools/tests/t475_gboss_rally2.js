@@ -49,6 +49,31 @@ i = info(); ok(i.rally_used === 1 && i.rally_next_at === Math.floor(new Date(202
 me = { member: guild.members[2], guild }; r = rally(); ok(isErr(r) && /Bang chủ/.test(JSON.stringify(r)), "thành viên thường không hiệu triệu được");
 ok(info().can_rally === false, "thành viên thường: can_rally false");
 
+// --- J475c quà phát bản 04/12: bang ĐÃ hiệu triệu hôm 04/12 được +1 lượt (bản ghi cũ y Dead God prod: hiệu triệu 11:37)
+me = { member: guild.members[1], guild };
+const g2 = { id: 10, level: 10, members: { 1: { role: G.ROLE.BOSS, joined_at: 0 } } };
+const g3 = { id: 11, level: 10, members: { 1: { role: G.ROLE.BOSS, joined_at: 0 } } };
+const g4 = { id: 12, level: 10, members: { 1: { role: G.ROLE.BOSS, joined_at: 0 } } };
+now = new Date(2026, 11, 4, 13, 0, 0).getTime();
+for (const g of [g2, g3, g4]) GB.sync(g);
+g2.boss.tier = 12; g2.boss.rally = { by: 25, day: "2026-12-04", until: Math.floor(new Date(2026, 11, 4, 12, 37, 35).getTime() / 1000) };
+g3.boss.tier = 7;  g3.boss.rally = { by: 1, day: "2026-12-04", until: Math.floor(new Date(2026, 11, 4, 9, 0, 0).getTime() / 1000) };
+g4.boss.tier = 7;  g4.boss.rally = { by: 1, day: "2026-12-03", until: Math.floor(new Date(2026, 11, 3, 21, 0, 0).getTime() / 1000) };
+me = { member: g2.members[1], guild: g2 }; i = info();
+ok(i.rally_used === 1 && i.rally_max === 3 && i.rally_next_at === Math.floor(new Date(2026, 11, 4, 15, 37, 35).getTime() / 1000) && i.can_rally, "Dead God (bậc 12, đã HT 11:37): 2 lượt bậc cao + 1 quà = 3, lần 2 mở 15:37");
+r = rally(); ok(isErr(r) && /mở lúc 15:37/.test(JSON.stringify(r)), "13:00 chưa đủ 4 giờ ⇒ báo mở lúc 15:37");
+now = new Date(2026, 11, 4, 15, 40, 0).getTime(); r = rally(); ok(!isErr(r) && r.rally_used === 2 && r.rally_max === 3, "15:40 lần 2 được, vẫn còn quà (max 3)");
+now = new Date(2026, 11, 4, 19, 50, 0).getTime(); r = rally(); ok(!isErr(r) && r.rally_used === 3, "19:50 lần 3 (quà) được");
+now = new Date(2026, 11, 4, 23, 59, 0).getTime(); r = rally(); ok(isErr(r) && /đủ 3 lần/.test(JSON.stringify(r)), "lần 4 bị chặn");
+now = new Date(2026, 11, 4, 13, 0, 0).getTime();
+me = { member: g3.members[1], guild: g3 }; i = info(); ok(i.rally_used === 1 && i.rally_max === 2 && i.can_rally, "bang bậc 7 đã HT hôm nay: 1 + quà 1 = 2 lượt");
+me = { member: g4.members[1], guild: g4 }; i = info(); ok(i.rally_used === 0 && i.rally_max === 1, "bang HT hôm qua: KHÔNG có quà (1 lượt như thường)");
+r = rally(); i = info(); ok(!isErr(r) && i.rally_max === 1 && !i.can_rally, "bang HT hôm qua hiệu triệu hôm nay ⇒ vẫn không có quà");
+me = { member: g3.members[1], guild: g3 }; for (let k = 0; k < 5; k++) info(); ok(info().rally_max === 2, "gọi info nhiều lần (như khởi động lại) không cộng thêm quà");
+now = new Date(2026, 11, 5, 10, 0, 0).getTime(); GB.sync(g3); i = info(); ok(i.rally_used === 0 && i.rally_max === 1, "05/12: hết quà, bậc 7 về 1 lượt");
+me = { member: g2.members[1], guild: g2 }; GB.sync(g2); i = info(); ok(i.rally_max === 2, "05/12: Dead God bậc 12 về 2 lượt");
+me = { member: guild.members[2], guild };
+
 // --- rules có tham số mới
 const R = info().rules; ok(R.rally_hi_tier === 10 && R.rally_hi_daily === 2 && R.rally_gap_h === 4, "rules: rally_hi_tier 10 / hi_daily 2 / gap 4h");
 Date.now = real;

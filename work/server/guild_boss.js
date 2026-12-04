@@ -267,10 +267,21 @@ const armorNow = (b) => SB.armorOf(Object.keys(b.dayMembers).length, T("armor_st
 const rallyOn = (b) => Number(b.rally.until) > nowSec();
 // J475: Hiệu triệu — từ bậc `rally_hi_tier` được `rally_hi_daily` lần/ngày, lần sau cách lần trước ≥ `rally_gap_h` giờ
 // (tính từ lúc BẮT ĐẦU lần trước). Bản ghi cũ {day, until, by} chưa có n/at ⇒ coi như đã hiệu triệu 1 lần.
+// J475c — quà phát bản (lệnh người dùng 04/12): bang ĐÃ hiệu triệu trong ngày RALLY_GIFT_DAY được +1 lượt hiệu triệu NGAY
+// ngày đó (vẫn theo giãn cách rally_gap_h). Chỉ đúng ngày này ⇒ khởi động lại không cộng thêm, ngày khác không có tác dụng.
+const RALLY_GIFT_DAY = "2026-12-04";
+function rallyGift(b) {
+  const r = b.rally;
+  if (!r || b.day !== RALLY_GIFT_DAY || r.giftChk === RALLY_GIFT_DAY) return;
+  r.giftChk = RALLY_GIFT_DAY;                       // xét ĐÚNG 1 lần, lần đầu thấy bang trong ngày (trước mọi lần hiệu triệu sau khi phát)
+  if (r.day === RALLY_GIFT_DAY) { r.giftDay = RALLY_GIFT_DAY; r.gift = 1; }
+}
 function rallyState(b) {
+  rallyGift(b);
   const r = b.rally || {};
   const used = r.day === b.day ? Math.max(1, Number(r.n) || 1) : 0;
-  const max = b.tier >= T("rally_hi_tier") ? Math.max(1, T("rally_hi_daily")) : 1;
+  const gift = r.giftDay && r.giftDay === b.day ? Number(r.gift) || 0 : 0;
+  const max = (b.tier >= T("rally_hi_tier") ? Math.max(1, T("rally_hi_daily")) : 1) + gift;
   const at = Number(r.at) || Math.max(0, Number(r.until || 0) - T("rally_min") * 60);
   const nextAt = used > 0 && used < max ? Math.max(at + Math.round(T("rally_gap_h") * 3600), Number(r.until) || 0) : 0;
   return { used, max, nextAt };
@@ -324,7 +335,10 @@ function rally() {
     return E.invalidMsg("Hiệu triệu lần " + (rs.used + 1) + " mở lúc " + hhmm(rs.nextAt) + " (còn " +
       (m >= 60 ? Math.floor(m / 60) + " giờ " : "") + (m % 60) + " phút)");
   }
-  b.rally = { day: b.day, until: now + T("rally_min") * 60, by: S.currentPlayerId(), n: rs.used + 1, at: now };
+  const keep = {};   // J475c: giữ dấu đã xét quà + quà phát bản
+  if (b.rally && b.rally.giftChk) keep.giftChk = b.rally.giftChk;
+  if (b.rally && b.rally.giftDay === b.day) { keep.giftDay = b.rally.giftDay; keep.gift = b.rally.gift; }
+  b.rally = Object.assign({ day: b.day, until: now + T("rally_min") * 60, by: S.currentPlayerId(), n: rs.used + 1, at: now }, keep);
   G.save();
   const chat = CHAT.say(CHAT.TYPE.GUILD, "Hiệu triệu đánh Boss! Mọi người cùng đánh " + nameOf(b.tier) + " — sát thương +" +
     Math.round(T("rally_bonus") * 100) + "% trong " + T("rally_min") + " phút.");
