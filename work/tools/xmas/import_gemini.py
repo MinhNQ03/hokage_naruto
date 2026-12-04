@@ -96,6 +96,8 @@ RANKED_SIZE = {'bg_ranked': (1136, 640), 'mode_card': (330, 445), 'pedestal': (5
   'chest': (80, 68), 'chest_lock': (80, 68), 'chest_open': (82, 92),
   'frame_main': (240, 300), 'title_plaque': (560, 110), 'tab_on': (70, 190), 'tab_off': (70, 190), 'lantern': (70, 120),
   'btn_red': (170, 54), 'btn_gold': (170, 54),
+  'draft_bg': (1090, 610), 'match_card': (320, 380), 'slot_enemy': (120, 120), 'slot_ally': (120, 120), 'slot_empty': (120, 120),
+  'ban_seal': (128, 128), 'focus_ring': (150, 150), 'vs_emblem': (220, 220), 'match_radar': (360, 360),
   'crest_0': (256, 256), 'crest_1': (256, 256), 'crest_2': (256, 256), 'crest_3': (256, 256), 'crest_4': (256, 256), 'crest_5': (256, 256)}
 def precrop(im, pad=6):
     # Cắt thô theo vùng KHÁC màu nền trước khi key(): vật mảnh giữa ảnh rộng (đèn lồng 1408x768) bị bộ lọc
@@ -107,7 +109,7 @@ def precrop(im, pad=6):
     bb = diff.getbbox()
     if not bb: return im
     return im.crop((max(0, bb[0] - pad), max(0, bb[1] - pad), min(im.width, bb[2] + pad), min(im.height, bb[3] + pad)))
-RANKED_STRETCH = ('frame_main', 'title_plaque', 'tab_on', 'tab_off', 'btn_red', 'btn_gold', 'btn_fight')
+RANKED_STRETCH = ('frame_main', 'title_plaque', 'tab_on', 'tab_off', 'btn_red', 'btn_gold', 'btn_fight', 'slot_enemy', 'slot_ally', 'slot_empty', 'match_card')
 def ranked_main():
     src = args[0] if args else os.path.expanduser('~/Pictures/ranked_gemini')
     out = os.path.join(os.path.dirname(__file__), '../../client/res/ranked')
@@ -116,7 +118,7 @@ def ranked_main():
         if name not in RANKED_SIZE: print('BỎ QUA (tên lạ):', f); continue
         W, H = RANKED_SIZE[name]
         im = unwatermark(Image.open(os.path.join(src, f)))
-        if name in ('bg_ranked', 'mode_card'):
+        if name in ('bg_ranked', 'mode_card', 'draft_bg'):
             im = im.convert('RGB'); s2 = max(W / im.width, H / im.height)
             im = im.resize((round(im.width * s2), round(im.height * s2)), Image.LANCZOS)
             l, t = (im.width - W) // 2, (im.height - H) // 2

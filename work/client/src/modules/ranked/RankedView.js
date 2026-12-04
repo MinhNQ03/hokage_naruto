@@ -18,7 +18,11 @@ var Ranked = {
         'lantern.png': [70, 120], 'btn_red.png': [170, 54], 'shine.png': [48, 160], 'glow.png': [128, 128],
         'res/leaderboard/medal_1.png': [110, 98], 'res/leaderboard/medal_2.png': [109, 98], 'res/leaderboard/medal_3.png': [106, 98],
         'res/leaderboard/row_red.png': [876, 70], 'res/leaderboard/row_gold.png': [876, 70], 'res/leaderboard/sparkle.png': [96, 96],
-        'res/leaderboard/icon_diamond.png': [30, 26]
+        'res/leaderboard/icon_diamond.png': [30, 26],
+        // đợt 3 (04/12): màn CẤM – CHỌN + GHÉP TRẬN (Gemini; giữ chỗ: tools/ranked/gen_v3_placeholders.py)
+        'draft_bg.jpg': [1090, 610], 'slot_enemy.png': [120, 120], 'slot_ally.png': [120, 120], 'slot_empty.png': [120, 120],
+        'ban_seal.png': [128, 128], 'focus_ring.png': [150, 150], 'vs_emblem.png': [220, 220], 'match_card.png': [320, 380],
+        'match_radar.png': [360, 360]
     },
     // 9 mảnh: lề không giãn theo từng ảnh
     CAPS: { 'frame_main.png': [44, 44, 152, 212], 'panel.png': [22, 22, 52, 52], 'panel_hi.png': [22, 22, 52, 52], 'panel_dark.png': [22, 22, 52, 52] },
@@ -213,7 +217,7 @@ var RankedView = BaseLayer.extend({
     sweep: function (x, y, w, h, period, delay, parent, z) {
         var sp = this.pic('shine.png', x - w / 2, y, h * 0.3, h * 0.95, z || 8, parent);
         if (!sp) return;
-        sp.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+        sp.setBlendFunc(cc.ONE, cc.ONE);
         sp.setRotation(18);
         sp.setOpacity(0);
         var sx = sp.getScaleX(), sy = sp.getScaleY();
@@ -512,7 +516,7 @@ var RankedView = BaseLayer.extend({
             if (rays) { rays.setColor(this.tierColor(t)); rays.setOpacity(150); rays.runAction(cc.repeatForever(cc.rotateBy(18, 360))); }
         }
         var gl = this.pic('glow.png', x, 470, 250, 250, 3);
-        if (gl) { gl.setColor(this.tierColor(t)); gl.setBlendFunc(cc.SRC_ALPHA, cc.ONE); gl.setOpacity(90);
+        if (gl) { gl.setColor(this.tierColor(t)); gl.setBlendFunc(cc.ONE, cc.ONE); gl.setOpacity(90);
             gl.runAction(cc.repeatForever(cc.sequence(cc.spawn(cc.fadeTo(1.4, 190), cc.scaleBy(1.4, 1.12)), cc.spawn(cc.fadeTo(1.4, 90), cc.scaleBy(1.4, 1 / 1.12))))); }
         var cr = this.crest(t, x, 470, 170);
         if (cr) {
@@ -553,7 +557,7 @@ var RankedView = BaseLayer.extend({
         // chuỗi ≥3 ⇒ huy hiệu lửa cạnh huy hiệu bậc; ≥ mốc truy nã ⇒ con dấu TRUY NÃ (bị cả liên server săn)
         if (st >= 3) {
             var fg = this.pic('glow.png', x - 118, 400, 70, 70, 4);
-            if (fg) { fg.setColor(cc.color(255, 110, 20)); fg.setBlendFunc(cc.SRC_ALPHA, cc.ONE); fg.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.4, 120), cc.fadeTo(0.4, 255)))); }
+            if (fg) { fg.setColor(cc.color(255, 110, 20)); fg.setBlendFunc(cc.ONE, cc.ONE); fg.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.4, 120), cc.fadeTo(0.4, 255)))); }
             this.label('x' + st, x - 118, 400, 22, cc.color(255, 220, 120), null, cc.color(120, 20, 0), undefined, 5);
             this.label('CHUỖI', x - 118, 380, 11, cc.color(255, 200, 140), null, undefined, undefined, 5);
         }
@@ -587,30 +591,31 @@ var RankedView = BaseLayer.extend({
         // hào quang theo màu bậc sau lưng ninja + vòng sáng dưới chân
         var tc = this.tierColor(Number(d.tier) || 0);
         var aura = this.pic('rays.png', x, 344, 420, 420, 0);
-        if (aura) { aura.setColor(tc); aura.setOpacity(130); aura.runAction(cc.repeatForever(cc.rotateBy(30, 360))); }
+        if (aura) { aura.setColor(tc); aura.setOpacity(170); aura.setBlendFunc(cc.ONE, cc.ONE); aura.runAction(cc.repeatForever(cc.rotateBy(30, 360))); }
         var aura2 = this.pic('rays.png', x, 344, 330, 330, 0);   // lớp tia thứ 2 xoay ngược (như poster)
-        if (aura2) { aura2.setColor(cc.color(255, 170, 70)); aura2.setOpacity(90); aura2.setBlendFunc(cc.SRC_ALPHA, cc.ONE); aura2.runAction(cc.repeatForever(cc.rotateBy(20, -360))); }
+        if (aura2) { aura2.setColor(cc.color(255, 170, 70)); aura2.setOpacity(200); aura2.setBlendFunc(cc.ONE, cc.ONE); aura2.runAction(cc.repeatForever(cc.rotateBy(20, -360))); }
         // hào quang lửa quanh nhân vật: 2 quầng cộng sáng chập chờn
-        var fireC = [[300, 400, cc.color(255, 100, 20), 0.16], [200, 290, cc.color(255, 200, 80), 0.21]];
+        var fireC = [[520, 600, cc.color(255, 90, 20), 0.16, 230], [360, 440, cc.color(255, 170, 60), 0.21, 200]];
         for (var fc = 0; fc < fireC.length; fc++) {
-            var fg = this.pic('glow.png', x, 318, fireC[fc][0], fireC[fc][1], 1);
+            var fg = this.pic('glow.png', x, 372, fireC[fc][0], fireC[fc][1], 1);   // blend ONE,ONE: texture premultiplied (SRC_ALPHA ⇒ alpha nhân 2 lần, gần như vô hình)
             if (!fg) continue;
-            fg.setColor(fireC[fc][2]); fg.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+            fg.setColor(fireC[fc][2]); fg.setBlendFunc(cc.ONE, cc.ONE);
             var gx = fg.getScaleX(), gy = fg.getScaleY(), dt = fireC[fc][3];
-            fg.runAction(cc.repeatForever(cc.sequence(cc.spawn(cc.scaleTo(dt, gx * 1.06, gy * 1.1), cc.fadeTo(dt, 230)),
-                cc.spawn(cc.scaleTo(dt * 1.3, gx * 0.95, gy * 0.96), cc.fadeTo(dt * 1.3, 150)))));
+            fg.runAction(cc.repeatForever(cc.sequence(cc.spawn(cc.scaleTo(dt, gx * 1.06, gy * 1.1), cc.fadeTo(dt, fireC[fc][4])),
+                cc.spawn(cc.scaleTo(dt * 1.3, gx * 0.95, gy * 0.96), cc.fadeTo(dt * 1.3, fireC[fc][4] * 0.6)))));
+            fg.setOpacity(fireC[fc][4] * 0.8);
         }
         // tàn lửa bốc lên từ bệ (gắn vào node riêng ⇒ tự dừng khi màn vẽ lại / đóng, không chạm node đã xoá)
         var fireN = new cc.Node();
         this._content.addChild(fireN, 3);
         fireN._n = 0;
         fireN.schedule(function () {
-            if (fireN._n >= 18) return;
+            if (fireN._n >= 26) return;
             var sp = cc.Sprite.create(Ranked.path('res/leaderboard/sparkle.png'));
             if (!sp) return;
-            sp.setScale(0.06 + Math.random() * 0.1);
+            sp.setScale(0.13 + Math.random() * 0.17);
             sp.setColor(Math.random() < 0.75 ? cc.color(255, 130 + Math.floor(Math.random() * 80), 40) : cc.color(255, 235, 170));
-            sp.setBlendFunc(cc.SRC_ALPHA, cc.ONE);
+            sp.setBlendFunc(cc.ONE, cc.ONE);
             sp.setPosition(x + (Math.random() - 0.5) * 230, 236 + Math.random() * 20);
             sp.setOpacity(0);
             fireN.addChild(sp);
@@ -619,7 +624,7 @@ var RankedView = BaseLayer.extend({
             sp.runAction(cc.sequence(cc.spawn(cc.moveBy(d, (Math.random() - 0.5) * 70, 170 + Math.random() * 170), cc.rotateBy(d, 200),
                 cc.sequence(cc.fadeTo(0.25, 255), cc.delayTime(d - 0.75), cc.fadeOut(0.5))),
                 cc.callFunc(function () { fireN._n -= 1; sp.removeFromParent(true); })));
-        }, 0.11);
+        }, 0.08);
         this.pic('pedestal.png', x, 244, 330, 76, 1);
         var glow = this.pic('ring.png', x, 252, 300, 70, 1);
         if (glow) { glow.setColor(tc); glow.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(1.2, 120), cc.fadeTo(1.2, 255)))); }
@@ -818,8 +823,10 @@ var RankedView = BaseLayer.extend({
         var p = this.popup(760, 500, 'GHÉP TRẬN');
         var cx = this.W / 2, cy = this.H / 2;
         if (!instant) {
-            var ray = this.pic('rays.png', cx, cy + 10, 380, 380, 2, p);
-            if (ray) { ray.setColor(cc.color(255, 190, 80)); ray.runAction(cc.repeatForever(cc.rotateBy(2, 360))); }
+            var ray = this.pic('rays.png', cx, cy + 10, 420, 420, 2, p);
+            if (ray) { ray.setColor(cc.color(255, 190, 80)); ray.setOpacity(150); ray.runAction(cc.repeatForever(cc.rotateBy(6, 360))); }
+            var radar = this.pic('match_radar.png', cx, cy + 10, 330, 330, 3, p);
+            if (radar) radar.runAction(cc.repeatForever(cc.rotateBy(1.4, 360)));
             var cr = [];
             for (var t = 0; t < 6; t++) cr.push(this.crest(t, cx, cy + 10, 150, p, 4));
             for (var q = 0; q < cr.length; q++) if (cr[q]) { cr[q].setOpacity(0); cr[q].runAction(cc.sequence(cc.delayTime(q * 0.12), cc.fadeIn(0.06), cc.delayTime(0.08), cc.fadeOut(0.06))); }
@@ -831,8 +838,12 @@ var RankedView = BaseLayer.extend({
         }
         if (!f) { this.label('Chưa ghép được — thử lại', cx, cy, 18, cc.color(220, 220, 230), p); return; }
         var real = Number(f.real) === 1;
-        this.pic('card_even.png', cx, cy + 20, 340, 360, 2, p);
-        this.label(real ? 'NGƯỜI CHƠI · S' + f.server_id : 'ẢNH PHÂN THÂN', cx, cy + 178, 18, cc.color(255, 255, 255), p, cc.color(0, 0, 0), undefined, 5);
+        var glow = this.pic('glow.png', cx, cy + 20, 520, 520, 1, p);
+        if (glow) { glow.setColor(real ? cc.color(255, 120, 60) : cc.color(140, 120, 255)); glow.setBlendFunc(cc.ONE, cc.ONE); glow.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.8, 120), cc.fadeTo(0.8, 230)))); }
+        var card = this.pic('match_card.png', cx, cy + 20, 320, 380, 2, p);
+        if (card) { card.setScale(card.getScaleX() * 0.6, card.getScaleY() * 0.6); card.runAction(cc.scaleBy(0.25, 1 / 0.6).easing(cc.easeBackOut())); }
+        this.sweep(cx, cy + 20, 320, 380, 2.6, 0.4, p, 6);
+        this.label(real ? 'NGƯỜI CHƠI · S' + f.server_id : 'ẢNH PHÂN THÂN', cx, cy + 172, 18, cc.color(255, 255, 255), p, cc.color(0, 0, 0), undefined, 5);
         if (Number(f.bounty) > 0) this.stamp('TRUY NÃ', cx + 120, cy + 172, 96, 30, 15, p, 7, 14);
         this.crest(f.tier, cx - 70, cy + 116, 70, p, 5);
         this.avatar(f.icon, cx + 30, cy + 116, 70, p);
@@ -865,105 +876,122 @@ var RankedView = BaseLayer.extend({
             this.drawDraft();
         });
     },
+    // Ô ninja có khung (ảnh Gemini): kind 'enemy' | 'ally' | 'empty'; trả về ảnh đầu (có thể null).
+    slotHead: function (heroId, quality, x, y, size, parent, kind, focus) {
+        if (focus) {
+            var fr = this.pic('focus_ring.png', x, y, size * 1.35, size * 1.35, 3, parent);
+            if (fr) { fr.runAction(cc.repeatForever(cc.rotateBy(4, 360))); fr.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.5, 150), cc.fadeTo(0.5, 255)))); }
+        }
+        var hd = heroId ? this.head(heroId, quality, x, y, size * 0.8, parent) : null;
+        this.pic(kind === 'enemy' ? 'slot_enemy.png' : (kind === 'empty' || !heroId ? 'slot_empty.png' : 'slot_ally.png'), x, y, size, size, 5, parent);
+        return hd;
+    },
+    banMark: function (x, y, size, parent) {
+        var b = this.pic('ban_seal.png', x, y, size, size, 6, parent);
+        if (b) { var s0 = b.getScaleX(); b.setScale(s0 * 1.8); b.setOpacity(0); b.runAction(cc.spawn(cc.scaleTo(0.18, s0).easing(cc.easeBackOut()), cc.fadeIn(0.12))); }
+        return b;
+    },
     isFocus: function (id) { var f = (this._draft && this._draft.d.focus) || (this._info && this._info.focus) || []; return f.indexOf(Number(id)) >= 0; },
     focusMark: function (x, y, p) {   // dấu Tâm Điểm: vòng vàng nhấp nháy + "+20%"
         var g = this.pic('glow.png', x, y, 74, 74, 3, p);
-        if (g) { g.setColor(cc.color(255, 200, 60)); g.setBlendFunc(cc.SRC_ALPHA, cc.ONE); g.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.5, 90), cc.fadeTo(0.5, 230)))); }
+        if (g) { g.setColor(cc.color(255, 200, 60)); g.setBlendFunc(cc.ONE, cc.ONE); g.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.5, 90), cc.fadeTo(0.5, 230)))); }
     },
     drawDraft: function () {
         var D = this._draft, d = D.d, self = this;
-        var p = this.popup(1090, 610, 'CẤM – CHỌN');
+        var p = this.popup(1090, 610, null);
         var cx = this.W / 2, cy = this.H / 2;
+        this.pic('draft_bg.jpg', cx, cy, 1046, 566, 1, p);
+        var tl = this.label('CẤM – CHỌN', cx, cy + 270, 26, this.gold(), p, cc.color(70, 15, 0), undefined, 6);
         var mul = Math.round((Number(d.focus_mul) || 1) * 100 - 100);
-        // 1) kho đối thủ: chạm để cấm
         var pool = d.pool || [], nb = Number(d.ban_foe) || 0;
-        this.label('① ĐỘI ' + String((D.foe && D.foe.player_name) || 'ĐỐI THỦ').toUpperCase().slice(0, 16) + (nb ? ' — chạm CẤM ' + nb + ' ninja (' + D.bans.length + '/' + nb + ')' : ' — ít ninja, không được cấm'),
-            cx, cy + 246, 16, cc.color(255, 200, 170), p, undefined, undefined, 5);
+        // ── ĐỘI ĐỊCH (nửa trên): chạm để cấm
+        this.label('ĐỘI ĐỊCH · ' + String((D.foe && D.foe.player_name) || '').slice(0, 16), cx - 500, cy + 232, 17, cc.color(255, 200, 180), p, cc.color(60, 0, 0), 0, 6);
+        this.label(nb ? 'Chạm để CẤM ' + nb + ' ninja  (' + D.bans.length + '/' + nb + ')' : 'Đội ít ninja — không được cấm', cx + 500, cy + 232, 16,
+            D.bans.length < nb ? cc.color(255, 230, 140) : cc.color(160, 240, 170), p, cc.color(40, 0, 0), 1, 6);
         var left = [], foePow = 0;
         for (var i = 0; i < pool.length; i++) if (D.bans.indexOf(pool[i].hero_id) < 0) left.push(pool[i]);
         var fight5 = left.slice(0, 5);
         for (var q = 0; q < fight5.length; q++) foePow += Number(fight5[q].power) || 0;
+        var gap = 112, x0 = cx - (pool.length - 1) * gap / 2;
         for (var k = 0; k < pool.length; k++) {
             (function (h, hx) {
                 var banned = D.bans.indexOf(h.hero_id) >= 0, plays = fight5.indexOf(h) >= 0;
-                if (self.isFocus(h.hero_id)) self.focusMark(hx, cy + 186, p);
-                var hd = self.head(h.hero_id, h.quality, hx, cy + 190, 72, p);
-                if (hd && banned) hd.setColor(cc.color(150, 150, 150));
-                self.label(Ranked.num(h.power), hx, cy + 144, 12, banned ? cc.color(140, 140, 140) : cc.color(235, 225, 200), p, undefined, undefined, 5);
-                if (banned) { var x1 = self.label('✕', hx, cy + 190, 56, cc.color(255, 60, 40), p, cc.color(60, 0, 0), undefined, 6); x1.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(0.4, 1.2), cc.scaleTo(0.4, 1)))); }
-                else if (!plays) self.label('dự bị', hx, cy + 226, 11, cc.color(200, 200, 210), p, undefined, undefined, 6);
-                self.tap(hx, cy + 186, 84, 96, function () {
+                var hd = self.slotHead(h.hero_id, h.quality, hx, cy + 158, 96, p, 'enemy', self.isFocus(h.hero_id) && !banned);
+                if (hd && banned) hd.setColor(cc.color(110, 110, 110));
+                if (banned) self.banMark(hx, cy + 158, 104, p);
+                self.label(Ranked.num(h.power), hx, cy + 98, 13, banned ? cc.color(150, 150, 150) : cc.color(255, 225, 200), p, cc.color(30, 0, 0), undefined, 6);
+                if (!banned && !plays) self.label('dự bị', hx, cy + 216, 12, cc.color(220, 220, 230), p, cc.color(0, 0, 0), undefined, 7);
+                self.tap(hx, cy + 158, 100, 110, function () {
                     var at = D.bans.indexOf(h.hero_id);
                     if (at >= 0) D.bans.splice(at, 1);
                     else if (D.bans.length < nb) D.bans.push(h.hero_id);
                     else { Ranked.flash('Chỉ được cấm ' + nb + ' — chạm ninja đã cấm để bỏ'); return; }
                     self.drawDraft();
                 }, p);
-            })(pool[k], cx - (pool.length - 1) * 46 + k * 92);
+            })(pool[k], x0 + k * gap);
         }
-        this.label('Đội ra trận của đối thủ (5 con đầu còn lại): lực ' + Ranked.num(foePow), cx, cy + 118, 14, this.gold(), p, undefined, undefined, 5);
-        // 2) mình bị cấm
-        var mb = d.my_banned || [];
-        this.label('② Đối thủ cấm của bạn:', cx - 500, cy + 76, 15, cc.color(255, 170, 150), p, undefined, 0, 5);
-        if (!mb.length) this.label('không (bạn có ít ninja)', cx - 330, cy + 76, 14, cc.color(200, 200, 210), p, undefined, 0, 5);
-        for (var b = 0; b < mb.length; b++) {
-            var bh = this.heroOf(mb[b]);
-            if (bh) { var hb = this.head(bh.id, this.qualityOf(bh), cx - 300 + b * 56, cy + 76, 46, p); if (hb) hb.setColor(cc.color(150, 150, 150)); }
-            this.label('✕', cx - 300 + b * 56, cy + 76, 34, cc.color(255, 60, 40), p, cc.color(60, 0, 0), undefined, 6);
-        }
-        this.label('(2 ninja mạnh nhất)', cx - 300 + mb.length * 56 + 10, cy + 76, 12, cc.color(190, 190, 205), p, undefined, 0, 5);
-        // Tâm Điểm hôm nay
-        var fo = d.focus || [];
-        this.label('TÂM ĐIỂM +' + mul + '%:', cx + 190, cy + 76, 15, cc.color(255, 215, 90), p, undefined, 1, 5);
-        for (var z = 0; z < fo.length; z++) { this.focusMark(cx + 225 + z * 54, cy + 76, p); this.head(fo[z], 15, cx + 225 + z * 54, cy + 76, 44, p); }
-        // 3) đội mình: 5 ô
+        // ── dải giữa: bị cấm (trái) · ĐỊCH lực – VS – TA lực · Tâm Điểm (phải)
         var myPow = 0;
-        this.label('③ ĐỘI RA TRẬN — chạm để bỏ', cx - 500, cy + 22, 15, cc.color(170, 220, 255), p, undefined, 0, 5);
+        for (var a = 0; a < D.pick.length; a++) { var hh = this.heroOf(D.pick[a]); if (hh) myPow += hh.getPower ? hh.getPower() : 0; }
+        var vs = this.pic('vs_emblem.png', cx, cy + 36, 108, 108, 6, p);
+        if (vs) vs.runAction(cc.repeatForever(cc.sequence(cc.scaleBy(0.6, 1.06), cc.scaleBy(0.6, 1 / 1.06))));
+        this.label(Ranked.num(foePow), cx - 70, cy + 44, 24, cc.color(255, 120, 100), p, cc.color(50, 0, 0), 1, 7);
+        this.label('lực địch', cx - 70, cy + 20, 12, cc.color(255, 190, 180), p, undefined, 1, 7);
+        this.label(Ranked.num(myPow), cx + 70, cy + 44, 24, myPow >= foePow ? cc.color(140, 240, 160) : cc.color(150, 200, 255), p, cc.color(0, 20, 50), 0, 7);
+        this.label('lực ta', cx + 70, cy + 20, 12, cc.color(190, 210, 255), p, undefined, 0, 7);
+        var mb = d.my_banned || [];
+        this.label(mb.length ? 'Bạn bị cấm' : 'Không bị cấm', cx - 438, cy + 66, 14, cc.color(255, 170, 150), p, cc.color(0, 0, 0), undefined, 7);
+        for (var b = 0; b < mb.length; b++) {
+            var bh = this.heroOf(mb[b]), bx = cx - 468 + b * 60;
+            var bhd = this.slotHead(mb[b], bh ? this.qualityOf(bh) : 1, bx, cy + 22, 56, p, 'enemy');
+            if (bhd) bhd.setColor(cc.color(120, 120, 120));
+            this.pic('ban_seal.png', bx, cy + 22, 60, 60, 7, p);
+        }
+        var fo = d.focus || [];
+        this.label('TÂM ĐIỂM +' + mul + '%', cx + 410, cy + 66, 14, cc.color(255, 215, 90), p, cc.color(60, 20, 0), undefined, 7);
+        for (var z = 0; z < fo.length; z++) this.slotHead(fo[z], 15, cx + 350 + z * 60, cy + 22, 56, p, 'ally', true);
+        // ── ĐỘI TA (nửa dưới): 5 ô ra trận
+        this.label('ĐỘI RA TRẬN', cx - 500, cy - 30, 16, cc.color(180, 215, 255), p, cc.color(0, 10, 40), 0, 7);
         for (var s5 = 0; s5 < 5; s5++) {
-            var sx = cx - 160 + s5 * 80, sy = cy - 14;
-            var slot = new cc.LayerColor(cc.color(255, 220, 140, 40), 70, 70); slot.setPosition(sx - 35, sy - 35); p.addChild(slot, 2);
+            var sx = cx - 220 + s5 * 110, sy = cy - 60;
             var ph = this.heroOf(D.pick[s5]);
             if (ph) {
-                myPow += ph.getPower ? ph.getPower() : 0;
-                if (this.isFocus(ph.id)) this.focusMark(sx, sy, p);
-                this.head(ph.id, this.qualityOf(ph), sx, sy, 66, p);
-                (function (id, x0, y0) { self.tap(x0, y0, 72, 72, function () { D.pick.splice(D.pick.indexOf(id), 1); self.drawDraft(); }, p); })(ph.id, sx, sy);
-            }
+                this.slotHead(ph.id, this.qualityOf(ph), sx, sy, 92, p, 'ally', this.isFocus(ph.id));
+                (function (id, x1, y1) { self.tap(x1, y1, 96, 96, function () { D.pick.splice(D.pick.indexOf(id), 1); self.drawDraft(); }, p); })(ph.id, sx, sy);
+            } else this.slotHead(0, 0, sx, sy, 92, p, 'empty');
         }
-        var win = myPow >= foePow;
-        this.label('Lực ' + Ranked.num(myPow) + (win ? '  (mạnh hơn)' : '  (yếu hơn)'), cx + 250, cy - 14, 17, win ? cc.color(140, 235, 150) : cc.color(255, 150, 130), p, undefined, 0, 5);
-        // 4) kho mình (không có ninja bị cấm): 1 hàng × 9, chia trang
+        // ── kho ninja của ta (không có con bị cấm): 1 hàng × 9, chia trang
         var all = D.all, per = 9, pages = Math.max(1, Math.ceil(all.length / per));
         D.page = Math.max(0, Math.min(pages - 1, D.page));
         for (var g = 0; g < per; g++) {
             var hero = all[D.page * per + g];
             if (!hero) break;
             (function (hr, gx) {
-                var on = D.pick.indexOf(hr.id) >= 0, gy = cy - 132;
-                var cell = new cc.LayerColor(on ? cc.color(255, 200, 80, 120) : cc.color(255, 255, 255, 20), 86, 100); cell.setPosition(gx - 43, gy - 54); p.addChild(cell, 2);
-                if (self.isFocus(hr.id)) self.focusMark(gx, gy + 6, p);
-                self.head(hr.id, self.qualityOf(hr), gx, gy + 6, 70, p);
-                self.label(Ranked.num(hr.getPower ? hr.getPower() : 0), gx, gy - 42, 12, on ? cc.color(255, 240, 180) : cc.color(220, 220, 230), p, undefined, undefined, 5);
-                self.tap(gx, gy, 86, 100, function () {
+                var on = D.pick.indexOf(hr.id) >= 0, gy = cy - 160;
+                var hd2 = self.slotHead(hr.id, self.qualityOf(hr), gx, gy, 80, p, 'ally', self.isFocus(hr.id));
+                if (hd2 && on) hd2.setColor(cc.color(130, 130, 130));
+                if (on) self.label('✓', gx, gy, 36, cc.color(140, 240, 160), p, cc.color(0, 40, 0), undefined, 8);
+                self.label(Ranked.num(hr.getPower ? hr.getPower() : 0), gx, gy - 50, 12, cc.color(220, 225, 240), p, cc.color(0, 0, 20), undefined, 7);
+                self.tap(gx, gy, 86, 96, function () {
                     var at = D.pick.indexOf(hr.id);
                     if (at >= 0) D.pick.splice(at, 1);
                     else if (D.pick.length < 5) D.pick.push(hr.id);
-                    else { Ranked.flash('Tối đa 5 ninja — chạm ô trên để bỏ bớt'); return; }
+                    else { Ranked.flash('Tối đa 5 ninja — chạm ô ra trận để bỏ bớt'); return; }
                     self.drawDraft();
                 }, p);
-            })(hero, cx - 4 * 96 + g * 96);
+            })(hero, cx - 4 * 94 + g * 94);
         }
         if (pages > 1) {
-            this.button('‹', cx - 480, cy - 132, 40, 60, function () { D.page -= 1; this.drawDraft(); }, 'gray', p, 24);
-            this.button('›', cx + 480, cy - 132, 40, 60, function () { D.page += 1; this.drawDraft(); }, 'gray', p, 24);
+            this.button('‹', cx - 490, cy - 160, 40, 60, function () { D.page -= 1; this.drawDraft(); }, 'gray', p, 24);
+            this.button('›', cx + 490, cy - 160, 40, 60, function () { D.page += 1; this.drawDraft(); }, 'gray', p, 24);
         }
         var ready = D.bans.length === nb && D.pick.length > 0;
-        var go = this.button(ready ? 'VÀO TRẬN!' : (D.bans.length < nb ? 'CẤM THÊM ' + (nb - D.bans.length) : 'CHỌN NINJA'), cx, cy - 248, 240, 54, function () {
+        var go = this.button(ready ? 'VÀO TRẬN!' : (D.bans.length < nb ? 'CẤM THÊM ' + (nb - D.bans.length) : 'CHỌN NINJA'), cx, cy - 250, 250, 56, function () {
             if (D.bans.length !== nb) { Ranked.flash('Hãy cấm đủ ' + nb + ' ninja của đối thủ'); return; }
             if (!D.pick.length) { Ranked.flash('Chọn ít nhất 1 ninja'); return; }
             this.fight(D.foe, D.revenge, D.bans, D.pick);
-        }, ready ? 'gold' : 'gray', p, 22);
-        if (ready && go) go.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(0.5, 1.06), cc.scaleTo(0.5, 1))));
+        }, ready ? 'fight' : 'gray', p, 24);
+        if (ready && go) { go.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(0.5, 1.06), cc.scaleTo(0.5, 1)))); this.sweep(cx, cy - 250, 250, 56, 1.8, 0.2, p, 9); }
     },
     fight: function (foe, revengeId, bans, picks) {
         var cmd = revengeId ? 'RankedRevenge' : 'RankedFight';
@@ -1110,22 +1138,20 @@ var RankedView = BaseLayer.extend({
     },
     drawTeam: function () {
         var side = this._teamSide;
-        var p = this.popup(940, 560, side === 'def' ? 'KHO THỦ 7 NINJA — đối thủ cấm 2, 5 con đầu còn lại ra trận' : 'ĐỘI CÔNG — chọn sẵn cho bước Cấm – Chọn');
+        var p = this.popup(940, 560, side === 'def' ? 'KHO THỦ 7 NINJA — địch cấm 2, 5 con đầu ra trận' : 'ĐỘI CÔNG — chọn sẵn cho bước Cấm – Chọn');
         var max = this._teamMax || 5, gap = max > 5 ? 104 : 120;
         var pick = this._teamPick, all = this._teamAll;
         var power = 0, self = this;
         // 5 ô đã chọn
         for (var i = 0; i < max; i++) {
             var sx = this.W / 2 - (max - 1) * gap / 2 + i * gap, sy = this.H / 2 + 170;
-            var slot = new cc.LayerColor(cc.color(255, 220, 140, 40), 86, 86);
-            slot.setPosition(sx - 43, sy - 43);
-            p.addChild(slot, 2);
             var h = this.heroOf(pick[i]);
+            if (!h) this.slotHead(0, 0, sx, sy, 90, p, 'empty');
             if (h) {
                 power += h.getPower ? h.getPower() : 0;
-                this.head(h.id, this.qualityOf(h), sx, sy, 80, p);
+                this.slotHead(h.id, this.qualityOf(h), sx, sy, 90, p, 'ally');
                 (function (id) { self.tap(sx, sy, 86, 86, function () { this._teamPick.splice(this._teamPick.indexOf(id), 1); this.drawTeam(); }, p); })(h.id);
-            } else this.label(String(i + 1), sx, sy, 26, cc.color(255, 255, 255, 120), p, false, undefined, 3);
+            }
         }
         this.label('Lực chiến ' + Ranked.num(power) + ' · chạm ninja để thêm/bỏ (tối đa ' + max + ')', this.W / 2, this.H / 2 + 108, 16, this.gold(), p, undefined, undefined, 5);
         // lưới ninja sở hữu: 2 hàng × 6, chia trang
@@ -1136,10 +1162,8 @@ var RankedView = BaseLayer.extend({
             if (!hero) break;
             var gx = this.W / 2 - 330 + (k % 6) * 132, gy = this.H / 2 + 20 - Math.floor(k / 6) * 132;
             var on = pick.indexOf(hero.id) >= 0;
-            var cell = new cc.LayerColor(on ? cc.color(255, 200, 80, 120) : cc.color(255, 255, 255, 20), 104, 120);
-            cell.setPosition(gx - 52, gy - 66);
-            p.addChild(cell, 2);
-            this.head(hero.id, this.qualityOf(hero), gx, gy + 6, 84, p);
+            var hdT = this.slotHead(hero.id, this.qualityOf(hero), gx, gy + 6, 100, p, 'ally');
+            if (hdT && on) { hdT.setColor(cc.color(130, 130, 130)); this.label('✓', gx, gy + 6, 40, cc.color(140, 240, 160), p, cc.color(0, 40, 0), undefined, 8); }
             this.label(Ranked.num(hero.getPower ? hero.getPower() : 0), gx, gy - 52, 13, on ? cc.color(255, 240, 180) : cc.color(220, 220, 230), p, undefined, undefined, 5);
             (function (id) {
                 self.tap(gx, gy, 104, 120, function () {

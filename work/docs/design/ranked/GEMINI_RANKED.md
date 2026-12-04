@@ -51,3 +51,17 @@ Câu chung đã gắn trong mỗi prompt: nền hồng #FF00FF phẳng (để sc
 
 ## Giữ ảnh tạm (code vẽ, đủ dùng)
 panel*, bar_*, btn_gold/blue/gray, card_easy/even/hard, rays, ring, chest_light — viền/khung đơn giản, code nhuộm màu.
+
+## ĐỢT 3 — màn CẤM – CHỌN + GHÉP TRẬN (04/12, thay ô vuông code tô)
+Lưu vào `~/Pictures/ranked_gemini/` đúng tên, rồi `python3 -I work/tools/xmas/import_gemini.py --ranked`.
+Khung có "tâm hồng #FF00FF" ⇒ script xoá thành trong suốt (ảnh ninja hiện qua).
+
+- **draft_bg.png** — Wide 16:9 game UI background for a ninja draft / ban-pick screen, split horizontally: upper half deep crimson red lacquer with faint enemy war banners and smoke, lower half deep indigo blue lacquer with faint moonlit clouds, a glowing jagged golden lightning seam across the middle, ornate thin gold border, dark vignette, painted anime mobile game art, no text, no letters, no characters.
+- **vs_emblem.png** — Game UI emblem, two crossed kunai behind a round bronze ninja seal disc with swirling fire and blue chakra on opposite sides, sparks, glossy metal, thick dark outline, centered, flat solid magenta #FF00FF background, no text, no letters, no watermark.
+- **slot_enemy.png** — Game UI square hero portrait frame, red and black lacquer with gold ornate corners, small flame motifs, thick border, the INSIDE of the frame is flat solid magenta #FF00FF, outside background also flat magenta #FF00FF, front view, no text.
+- **slot_ally.png** — Same square hero portrait frame but deep blue and silver with gold corners, small wave/cloud motifs, inside flat solid magenta #FF00FF, outside flat magenta #FF00FF, no text.
+- **slot_empty.png** — Square empty hero slot frame, dark grey stone with faint gold edge and a small engraved plus sign in the center, dim, outside flat magenta #FF00FF background, no text.
+- **ban_seal.png** — Red ink ninja seal stamp meaning "forbidden": a bold brush-stroke circle with a diagonal slash, rough ink texture, slightly transparent look, sparks of red chakra, flat solid magenta #FF00FF background, no text, no letters.
+- **focus_ring.png** — Golden flame ring aura for highlighting a hero portrait, circular ring of bright gold-orange fire with small sparkles, the center of the ring is flat solid magenta #FF00FF, outside flat magenta #FF00FF, no text.
+- **match_card.png** — Vertical 5:6 game card for an opponent preview, dark navy lacquer card with thick ornate gold frame, red silk banner area at the top (empty), subtle cloud pattern, darker middle area for text, mobile game style, flat solid magenta #FF00FF background, no text, no letters.
+- **match_radar.png** — Circular matchmaking radar seal: concentric glowing gold rings, ninja rune circles, compass ticks, a bright sweeping light wedge, mystical, centered, flat solid magenta #FF00FF background, no text, no letters.
