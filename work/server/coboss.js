@@ -1269,7 +1269,9 @@ function finish(job, res, err) {
   job.battleMs = fightMsOf(job.fightData);
   const u = unitsOf(job, res);
   // `fightData.d[unit]` = TỔNG SÁT THƯƠNG GÂY RA của unit đó (ReplayData.js:215, dmgTotal) ⇒ máu boss mất = tổng của đội công, KHÔNG phải d của boss.
-  job.bossHpPct = job.win ? 100 : Math.min(100, Math.round((u.units.reduce((a, c) => a + c, 0) / job.bossHp) * 1000) / 10);
+  // J472: % máu boss mất = máu đội boss THỰC MẤT (engine defLost); rec.d thiếu ~5–10% sát thương. Thiếu defLost ⇒ như cũ.
+  const lostHp = res && Number.isFinite(Number(res.defLost)) ? Number(res.defLost) : u.units.reduce((a, c) => a + c, 0);
+  job.bossHpPct = job.win ? 100 : Math.min(100, Math.round((lostHp / job.bossHp) * 1000) / 10);
   const rows = [];
   for (const sp of job.spans) {
     const mine = u.units.slice(sp.from, sp.from + sp.n);

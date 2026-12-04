@@ -23,7 +23,7 @@ parentPort.on('message', (job) => {
   try {
     const r = engine.simulate({ atk: job.atk, def: job.def, seed: job.seed });
     if (!r.replay) throw new Error('engine không sinh biên bản');
-    parentPort.postMessage({ id: job.id, result: r.result, fightData: r.fightData, ms: Number(process.hrtime.bigint() - t) / 1e6,
+    parentPort.postMessage({ id: job.id, result: r.result, fightData: r.fightData, defLost: r.defLost, ms: Number(process.hrtime.bigint() - t) / 1e6,
       heapMb: Math.round(v8.getHeapStatistics().used_heap_size / 1048576) });
   } catch (e) {
     parentPort.postMessage({ id: job.id, error: String((e && e.message) || e) });

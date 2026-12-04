@@ -302,15 +302,21 @@ EventDispatcher.reportListenerError = function (key, e) {
     EventDispatcher._listenerErrorCount++;
     cc.log("[listener] lỗi khi xử lý '" + key + "': " + ((e && (e.stack || e.message)) || e));
     try { Loading.remove(); } catch (err) {}
+    // J425: lỗi TRONG lượt đăng nhập (chưa vào làng) ⇒ lưu chẩn đoán vào máy + đếm cho tự chữa gói nóng.
+    try {
+        if (typeof LoginHeal !== "undefined" && !LoginHeal.inGame)
+            LoginHeal.fail(key + " " + String((e && e.message) || e).slice(0, 150), false, e);
+    } catch (errH) {}
     // Gửi stack lên server (ClientDiag, 1 lần/30 s/khoá) để đọc trên VPS: máy thật lỗi mà log máy không đọc được.
     try {
         var dn = Date.now();
         EventDispatcher._diagAt = EventDispatcher._diagAt || {};
         if (dn - (EventDispatcher._diagAt[key] || 0) > 30000 && typeof Netty !== "undefined" && Netty && Netty.shared) {
             EventDispatcher._diagAt[key] = dn;
-            var st = String((e && (e.stack || e.message)) || e).split("\n").slice(0, 3);
-            st.unshift("key=" + key);
-            Netty.shared().sendPackage("ClientDiag", {k: "lerr", errs: st.slice(0, 3), ver: (cc.sys && cc.sys.os) + " " + (cc.sys && cc.sys.osVersion)});
+            var pk = EventDispatcher.diagPack(key, e);
+            // J418: lỗi ở màn đăng nhập/lúc mất mạng ⇒ socket chưa nối, sendPackage bỏ im lặng ⇒ xếp hàng, gửi bù sau PlayerInfo.
+            if (Netty.shared().isConnected() && typeof Cache !== "undefined" && Cache.currentPlayerId) Netty.shared().sendPackage("ClientDiag", pk);
+            else { pk.late = 1; (EventDispatcher._pendingDiag = EventDispatcher._pendingDiag || []).length < 5 && EventDispatcher._pendingDiag.push(pk); }
         }
     } catch (err3) {}
     var now = Date.now();
@@ -318,6 +324,40 @@ EventDispatcher.reportListenerError = function (key, e) {
     if (now - last < 3000) return;
     EventDispatcher._listenerErrorAt[key] = now;
     try { NumUnit.prompts("Có lỗi khi hiển thị dữ liệu, vui lòng thử lại"); } catch (err2) {}
+};
+
+// J426: gói chẩn đoán ĐẦY ĐỦ cho mọi lỗi listener: câu lỗi (stack JSB không chứa message), 6 dòng stack đã bỏ
+// tiền tố đường dẫn máy, phiên bản gói nóng, màn đang chạy. Thiếu câu lỗi/số dòng ⇒ chỉ đoán được (J426).
+EventDispatcher._stripPath = function (s) {
+    return String(s).replace(/\/var\/mobile\/Containers\/Data\/Application\/[^\/]+\/Documents\//g, "")
+        .replace(/\/data\/user\/0\/[^\/]+\/files\//g, "").replace(/https?:\/\/[^\/\s]+\//g, "");
+};
+EventDispatcher.hfVersion = function () {
+    if (EventDispatcher._hfVer !== undefined) return EventDispatcher._hfVer;
+    EventDispatcher._hfVer = "";
+    try {
+        if (typeof HotfixFS !== "undefined" && typeof hotfixWritableRoot === "function") {
+            var st = HotfixFS.readJson(hotfixWritableRoot() + "hf_vn/project.manifest");
+            if (st && st.version) EventDispatcher._hfVer = String(st.version);
+        }
+    } catch (e) {}
+    return EventDispatcher._hfVer;
+};
+EventDispatcher.diagPack = function (key, e) {
+    var msg = "";
+    try { msg = (e && e.name ? e.name + ": " : "") + ((e && e.message) || String(e)); } catch (e1) { msg = "?"; }
+    var lines = [];
+    try {
+        lines = String((e && e.stack) || "").split("\n").filter(function (l) { return l && l.trim(); }).slice(0, 6)
+            .map(function (l) { return EventDispatcher._stripPath(l).slice(0, 200); });
+    } catch (e2) {}
+    lines.unshift("key=" + key);
+    var pk = {k: "lerr", msg: EventDispatcher._stripPath(msg).slice(0, 300), errs: lines,
+        ver: (cc.sys && cc.sys.os) + " " + (cc.sys && cc.sys.osVersion)};
+    var hf = EventDispatcher.hfVersion(); if (hf) pk.hf = hf;
+    try { var sc = cc.director.getRunningScene(); if (sc && sc._className) pk.sc = sc._className; } catch (e3) {}
+    try { if (typeof Cache !== "undefined" && Cache.currentPlayerId) pk.uid = Cache.currentPlayerId; } catch (e4) {}
+    return pk;
 };
 
 EventDispatcher.shared = function () {

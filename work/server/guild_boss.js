@@ -442,7 +442,15 @@ function applyFight(job, res, err) {
   try { isWin = Number(res && res.result) === 1 || (res && res.result) === true; } catch (e) { isWin = false; }
   let rec = "";
   try { rec = REPLAY.validRecord(res && res.fightData, job.seed, isWin) || ""; } catch (e) { rec = ""; }
-  const raw = err || !res ? 0 : CSB.damageOf(rec, job.atk.length);
+  // J472: sát thương = máu boss THỰC MẤT trong trận người chơi vừa xem (engine defLost). rec.d thiếu ~5–10% ⇒ boss
+  // chết trên màn nhưng server trừ thiếu, ra ngoài boss còn sống (testgamenaruto id38 03/12). Thắng ⇒ boss chắc chắn hết
+  // máu trận (= máu còn lại lúc vào) dù defLost thiếu. Không có defLost (engine cũ) ⇒ như trước.
+  const fromD = CSB.damageOf(rec, job.atk.length);
+  const lost = res && Number.isFinite(Number(res.defLost)) ? Math.floor(Number(res.defLost)) : -1;
+  const pool0 = Math.floor(Number(job.def && job.def[0] && job.def[0].maxhp) || 0);
+  // Thắng: boss hết máu trận ⇒ ≥ máu còn lại; giữ phần vượt của rec.d (đòn kết liễu) cho luật TRÀN J306.
+  // Chưa thắng: đúng máu boss mất trên màn (defLost), không theo rec.d (lệch ±10–20%).
+  let raw = isWin ? Math.max(fromD, pool0, lost) : (lost >= 0 ? lost : fromD);
   const out = { useZip: 0, fightData: rec, raw_damage: raw, damage: 0, mul: 1, hp: 0, hp_max: 0, killed: false, killer: "", tier: job.tier, reward: { group_point: 0, gold: 0 } };
   if (!g || !mem) { out.error_note = "Bạn không còn trong bang này, sát thương không tính"; return out; }
   const b = sync(g);

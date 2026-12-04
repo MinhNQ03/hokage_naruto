@@ -1048,17 +1048,37 @@ Hero.getBaseAwakenIconId = function(hero) {
 // dựng được từ res/skin_art/heads/head_<id>s<skin>.png (nạp lười, 100x100); mọi lỗi ⇒ id gốc. Chỉ dùng cho tên "#head_<id>.jpg" —
 // mô hình/skeleton dùng getBaseAwakenIconId (getModelId) để khỏi thành "10710s1s1".
 Hero.SKIN_HEADS = { "10190s1": 1, "10191s1": 1, "10710s1": 1, "10711s1": 1, "11000s1": 1, "11001s1": 1 };
+// J435c (web): textureCache.addImage trên web là BẤT ĐỒNG BỘ ⇒ frame từ texture chưa nạp ⇒ ô/nút đầu cỡ 0 ở MỌI màn
+// (Đấu trường, Tranh Bá…) lần đầu mở. Chỉ đăng ký frame khi texture ĐÃ nạp; chưa nạp ⇒ trả false (dùng đầu gốc) và nạp nền.
+Hero._skinHeadReg = function(key) {
+    var frame = "head_" + key + ".jpg";
+    if (cc.spriteFrameCache.getSpriteFrame(frame)) return true;
+    var tex = cc.textureCache.addImage("res/skin_art/heads/head_" + key + ".png");
+    if (!tex) return false;
+    var reg = function() {
+        if (!cc.spriteFrameCache.getSpriteFrame(frame))
+            cc.spriteFrameCache.addSpriteFrame(new cc.SpriteFrame(tex, cc.rect(0, 0, 100, 100)), frame);
+    };
+    if (typeof tex.isLoaded === "function" && !tex.isLoaded()) {
+        if (!tex._j435wait && tex.addEventListener) { tex._j435wait = 1; tex.addEventListener("load", reg); }
+        return false;
+    }
+    reg();
+    return true;
+};
+// Nạp sẵn 6 đầu skin khi vào làng ⇒ mở màn chọn ninja là có ngay đầu skin.
+Hero.preloadSkinHeads = function() {
+    try { for (var k in Hero.SKIN_HEADS) Hero._skinHeadReg(k); } catch (e) { /* bỏ */ }
+    // Cùng gốc: khung avatar tĩnh 801..811 (Player.getFrame dựng frame từ tệp rời) ⇒ nạp sẵn để nút dùng khung không cỡ 0.
+    try { var l = []; for (var f = 801; f <= 811; f++) l.push("res/avatar_frames/" + f + ".png"); cc.loader.load(l, function() {}); } catch (e2) { /* bỏ */ }
+};
 Hero.getHeroAwakenIconId = function(hero) {
     var base = Hero.getBaseAwakenIconId(hero);
     try {
         var w = Number(hero && hero.skinWear), key = base + "s" + w;
         if (!w || !Hero.SKIN_HEADS[key]) return base;
         var frame = "head_" + key + ".jpg";
-        if (!cc.spriteFrameCache.getSpriteFrame(frame)) {
-            var tex = cc.textureCache.addImage("res/skin_art/heads/head_" + key + ".png");
-            if (!tex) return base;
-            cc.spriteFrameCache.addSpriteFrame(new cc.SpriteFrame(tex, cc.rect(0, 0, 100, 100)), frame);
-        }
+        if (!cc.spriteFrameCache.getSpriteFrame(frame) && !Hero._skinHeadReg(key)) return base;
         return cc.spriteFrameCache.getSpriteFrame(frame) ? key : base;
     } catch (e) { return base; }
 };
