@@ -206,7 +206,8 @@ var GuildBossRulesView = GuildBossPanel.extend({
             "3. Bậc Boss: bậc càng cao máu, giáp và sát thương của Vĩ thú càng mạnh. Máu bậc 1 là " + U.dot(R.hp_t1) + ", bậc 5 là " +
                 U.dot(R.hp_t5) + ", bậc 10 là " + U.dot(R.hp_t10) + ". Hạ Boss thì bậc kế xuất hiện ngay; đầu tuần (thứ Hai 00:00) Boss lùi " + R.retreat_tiers + " bậc.",
             "4. Phá giáp: thêm một thành viên khác nhau đã đánh trong ngày, cả bang gây thêm +" + U.pct(R.armor_step) + " sát thương, cộng dồn tối đa +" + U.pct(R.armor_cap) + ".",
-            "5. Hiệu triệu: Bang chủ/Phó bang bấm 1 lần/ngày, trong " + R.rally_min + " phút cả bang gây thêm +" + U.pct(R.rally_bonus) + " sát thương.",
+            "5. Hiệu triệu: Bang chủ/Phó bang bấm 1 lần/ngày, trong " + R.rally_min + " phút cả bang gây thêm +" + U.pct(R.rally_bonus) + " sát thương." +
+                ((Number(R.rally_hi_daily) || 1) > 1 ? " Boss từ bậc " + R.rally_hi_tier + " trở lên: được " + R.rally_hi_daily + " lần/ngày, lần sau cách lần trước ít nhất " + R.rally_gap_h + " giờ." : ""),
             "6. Sát thương = sát thương gốc x (1 + phá giáp + hiệu triệu)." + (spill
                 ? " Đòn kết liễu còn dư thì sát thương dư TRÀN sang bậc kế và tính là đóng góp của bạn ở bậc đó (một trận không hạ được 2 bậc)."
                 : " Đòn kết liễu chỉ tính phần máu còn lại."),

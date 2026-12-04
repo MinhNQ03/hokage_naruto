@@ -730,8 +730,26 @@ const DEFS = {
   },
   "guild_boss.rally_min": {
     def: 60, min: 1, max: 1440, unit: "phút",
-    desc: "Boss Guild: thời gian một lần Hiệu triệu (Chủ/Phó bấm 1 lần/ngày/bang) có hiệu lực.",
+    desc: "Boss Guild: thời gian một lần Hiệu triệu (Chủ/Phó bấm 1 lần/ngày/bang; từ bậc rally_hi_tier: rally_hi_daily lần, J475) có hiệu lực.",
     src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.rally_hi_tier": {
+    def: 10, min: 1, max: 999, unit: "bậc",
+    desc: "Boss Guild (J475): boss đang ở bậc này trở lên thì bang được Hiệu triệu rally_hi_daily lần/ngày (thấp hơn: 1 lần/ngày).",
+    src: "work/server/guild_boss.js rallyState (J475)",
+    warn: null,
+  },
+  "guild_boss.rally_hi_daily": {
+    def: 2, min: 1, max: 10, unit: "lần/ngày",
+    desc: "Boss Guild (J475): số lần Hiệu triệu mỗi ngày khi boss từ bậc rally_hi_tier (1 = như cũ).",
+    src: "work/server/guild_boss.js rallyState (J475)",
+    warn: null,
+  },
+  "guild_boss.rally_gap_h": {
+    def: 4, min: 0, max: 24, step: 0.5, unit: "giờ",
+    desc: "Boss Guild (J475): lần Hiệu triệu sau phải cách lúc BẮT ĐẦU lần trước ít nhất bấy nhiêu giờ (và lần trước phải hết hiệu lực).",
+    src: "work/server/guild_boss.js rallyState (J475)",
     warn: null,
   },
   "guild_boss.rally_bonus": {

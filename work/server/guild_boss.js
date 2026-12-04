@@ -79,6 +79,7 @@ function rules() {
   return {
     open_guild_lv: T("open_guild_lv"), daily_fights: T("daily_fights"), max_hires: T("max_hires"),
     armor_step: T("armor_step"), armor_cap: T("armor_cap"), rally_min: T("rally_min"), rally_bonus: T("rally_bonus"),
+    rally_hi_tier: T("rally_hi_tier"), rally_hi_daily: T("rally_hi_daily"), rally_gap_h: T("rally_gap_h"),
     hp_base: T("hp_base"), hp_mul: T("hp_mul"), hp_mul_after9: T("hp_mul_after9"), join_hours: T("join_hours"),
     retreat_tiers: T("retreat_tiers"), spill_on: T("spill_on"), full_share: T("full_share"), min_gold_share: T("min_gold_share"), fight_gold: T("fight_gold"), fight_gold_day_cap: T("fight_gold_day_cap"),
     point_base: T("point_base"), dmg_per_point: T("dmg_per_point"), point_fight_cap: T("point_fight_cap"),
@@ -264,6 +265,17 @@ function gate() {
 
 const armorNow = (b) => SB.armorOf(Object.keys(b.dayMembers).length, T("armor_step"), T("armor_cap"));
 const rallyOn = (b) => Number(b.rally.until) > nowSec();
+// J475: Hiệu triệu — từ bậc `rally_hi_tier` được `rally_hi_daily` lần/ngày, lần sau cách lần trước ≥ `rally_gap_h` giờ
+// (tính từ lúc BẮT ĐẦU lần trước). Bản ghi cũ {day, until, by} chưa có n/at ⇒ coi như đã hiệu triệu 1 lần.
+function rallyState(b) {
+  const r = b.rally || {};
+  const used = r.day === b.day ? Math.max(1, Number(r.n) || 1) : 0;
+  const max = b.tier >= T("rally_hi_tier") ? Math.max(1, T("rally_hi_daily")) : 1;
+  const at = Number(r.at) || Math.max(0, Number(r.until || 0) - T("rally_min") * 60);
+  const nextAt = used > 0 && used < max ? Math.max(at + Math.round(T("rally_gap_h") * 3600), Number(r.until) || 0) : 0;
+  return { used, max, nextAt };
+}
+const hhmm = (sec) => { const d = new Date(sec * 1000); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
 const mulNow = (b) => 1 + armorNow(b) + (rallyOn(b) ? T("rally_bonus") : 0);
 
 // ---------------------------------------------------------------------------------------------
@@ -279,6 +291,7 @@ function info() {
   const joinedAt = Number((g.members[me] || {}).joined_at) || 0;
   const rewardWait = Math.max(0, Math.ceil((joinedAt + T("join_hours") * 3600 - Math.floor(Date.now() / 1000)) / 3600)) || 0;
   const killName = b.lastKill ? b.lastKill.name : "";
+  const rs = rallyState(b);
   return {
     tier: b.tier, name: nameOf(b.tier), hero_id: HERO_OF[b.tier] || 0, beast_id: 30000 + beastIdx(b.tier),
     hp: b.hp, hp_max: b.hpMax,
@@ -286,7 +299,8 @@ function info() {
     fights_left: Math.max(0, T("daily_fights") - cb.fights), join_hero_ids: cb.joinHeroIds.join(","),
     used_hires: cb.usedHires.slice(), armor: armorNow(b), distinct_today: Object.keys(b.dayMembers).length,
     mul: mulNow(b), rally_until: rallyOn(b) ? b.rally.until : 0,
-    can_rally: isLeader(gt.entry.member) && b.rally.day !== b.day,
+    can_rally: isLeader(gt.entry.member) && rs.used < rs.max,   // J475: còn lượt hôm nay (đang chờ giãn cách thì server báo giờ mở)
+    rally_used: rs.used, rally_max: rs.max, rally_next_at: rs.nextAt,
     my_damage_day: m.dDay, my_damage_week: m.dWeek, week_best_tier: b.tier, week_damage: b.dealt,
     guild_level: Number(g.level), rules: rules(), reward_wait_hours: rewardWait,
   };
@@ -298,12 +312,25 @@ function rally() {
   if (!isLeader(gt.entry.member)) return E.invalidMsg("Chỉ Bang chủ / Phó bang mới được hiệu triệu");
   const g = gt.entry.guild;
   const b = sync(g);
-  if (b.rally.day === b.day) return E.invalidMsg("Hôm nay bang đã hiệu triệu đánh Boss rồi, mai hiệu triệu tiếp");
-  b.rally = { day: b.day, until: nowSec() + T("rally_min") * 60, by: S.currentPlayerId() };
+  const rs = rallyState(b), now = nowSec();
+  if (rs.used >= rs.max) {
+    if (rs.max > 1) return E.invalidMsg("Hôm nay bang đã hiệu triệu đủ " + rs.max + " lần, mai hiệu triệu tiếp");
+    return E.invalidMsg("Hôm nay bang đã hiệu triệu đánh Boss rồi, mai hiệu triệu tiếp" +
+      (T("rally_hi_daily") > 1 ? " (Boss từ bậc " + T("rally_hi_tier") + " được hiệu triệu " + T("rally_hi_daily") + " lần/ngày)" : ""));
+  }
+  if (rallyOn(b)) return E.invalidMsg("Hiệu triệu đang mở, hãy gọi cả bang vào đánh");
+  if (rs.nextAt > now) {
+    const m = Math.ceil((rs.nextAt - now) / 60);
+    return E.invalidMsg("Hiệu triệu lần " + (rs.used + 1) + " mở lúc " + hhmm(rs.nextAt) + " (còn " +
+      (m >= 60 ? Math.floor(m / 60) + " giờ " : "") + (m % 60) + " phút)");
+  }
+  b.rally = { day: b.day, until: now + T("rally_min") * 60, by: S.currentPlayerId(), n: rs.used + 1, at: now };
   G.save();
   const chat = CHAT.say(CHAT.TYPE.GUILD, "Hiệu triệu đánh Boss! Mọi người cùng đánh " + nameOf(b.tier) + " — sát thương +" +
     Math.round(T("rally_bonus") * 100) + "% trong " + T("rally_min") + " phút.");
-  return { rally_until: b.rally.until, mul: mulNow(b), chat: chat && chat.chat ? chat.chat : null };
+  const rs2 = rallyState(b);
+  return { rally_until: b.rally.until, mul: mulNow(b), chat: chat && chat.chat ? chat.chat : null,
+    rally_used: rs2.used, rally_max: rs2.max, rally_next_at: rs2.nextAt };
 }
 
 // ---- Trận

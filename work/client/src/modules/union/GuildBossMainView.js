@@ -318,7 +318,11 @@ var GuildBossMainView = BaseLayer.extend({
             this._rRally.setString("Hiệu triệu +" + GuildBossUtil.pct(rb) + ": còn " + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s);
             this._rRally.setColor(gameColor.gold);
         } else {
-            this._rRally.setString("Hiệu triệu: chưa kích hoạt");
+            var nx = (Number(this._info.rally_next_at) || 0) - GuildBossUtil.nowSec();   // J475: lần 2 (bậc cao) đang chờ giãn cách
+            if (nx > 0) {
+                var h = Math.floor(nx / 3600), mm = Math.floor((nx % 3600) / 60);
+                this._rRally.setString("Hiệu triệu lần " + ((Number(this._info.rally_used) || 0) + 1) + ": sau " + h + ":" + (mm < 10 ? "0" : "") + mm);
+            } else this._rRally.setString("Hiệu triệu: chưa kích hoạt");
             this._rRally.setColor(cc.color(200, 200, 200, 255));
         }
     },
@@ -342,7 +346,7 @@ var GuildBossMainView = BaseLayer.extend({
 
     onRally: function() {
         if (!this._info.can_rally) {
-            NumUnit.prompts((Number(this._info.rally_until) || 0) > GuildBossUtil.nowSec() ? "Hôm nay bang đã hiệu triệu rồi" : "Chỉ Bang chủ / Phó bang hiệu triệu được, 1 lần mỗi ngày");
+            NumUnit.prompts((Number(this._info.rally_until) || 0) > GuildBossUtil.nowSec() ? "Hôm nay bang đã hiệu triệu rồi" : "Chỉ Bang chủ / Phó bang hiệu triệu được, hôm nay bang đã dùng hết lượt hiệu triệu");
             return;
         }
         var self = this;
