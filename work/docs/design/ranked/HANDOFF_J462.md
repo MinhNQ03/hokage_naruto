@@ -51,6 +51,17 @@ Poster chốt (KHÔNG lộ phần thưởng — người dùng muốn giữ tò 
 - Bẫy: Waydroid "PASS" mà chỉ thấy nền = mock thiếu bảng ⇒ server tự CREATE TABLE + client thử lại/bảng lỗi. LUÔN xem ảnh.
 - Bẫy: LabelTTF.setDimensions cắt giữa chữ tiếng Việt ⇒ `drawRuleLines` tự ngắt theo từ.
 
+## ★ VIỆC MAI (người dùng 05/12): LÀM LẠI UI/UX popup META
+- Người dùng chê popup META "xấu, lỏ, chữ nhiều, bố cục đơn điệu, ô trống to". Tham khảo kiểu trang tướng LoL (op.gg):
+  thẻ chỉ số gọn (ảnh tướng to + % đậm màu xanh/đỏ + số trận nhỏ mờ), lưới icon thay chữ, tab (Cấm / Chọn / Thắng /
+  Cặp đôi mạnh / Khắc chế), hàng có thanh % , màu theo tốt/xấu, ít câu chữ.
+- Ý tưởng: tab trái dọc; ô top = thẻ chân dung + thanh %; thêm "khắc chế/bị khắc" theo hệ, "cặp đôi" (cặp ninja
+  thắng nhiều khi đi cùng) — cần server đếm cặp; hồ sơ = thẻ số to (tỉ lệ thắng vòng tròn); danh hiệu = huy hiệu ảnh
+  (Gemini) thay dòng chữ; trạng thái trống = ảnh minh hoạ nhỏ, không ô đen to.
+- Áp cùng tinh thần cho màn Cấm – Chọn/kết quả nếu còn nặng chữ. Tự thiết kế rồi chụp web + Waydroid trước khi báo.
+- Còn dở: xem ảnh Waydroid lượt 3 (Cấm – Chọn, tools/reports/wd/ mới nhất); merge master (chỉ STATUS_LOG xung đột,
+  giữ cả hai) rồi chạy lại unit/t462/load; `bash tools/click/env.sh down 7`.
+
 ## DỰ ĐỊNH TIẾP
 - Sau khi test xong hiệu ứng ⇒ xin người dùng "phát" + hỏi **ngày mở mùa** (`ranked.season_start`).
   Phát = `update.sh --ref task/J462-ranked` (server) + gói nóng (src + `res/ranked` + `res/leaderboard`) + web. Đọc skill/memory deploy trước.
