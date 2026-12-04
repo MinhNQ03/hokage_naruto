@@ -193,6 +193,7 @@ if [ -n "$GUARD_FILES" ]; then
   GT=$(mktemp -d)
   git -C "$REPO" archive "$SHA" -- work/server work/tools/tests | tar -x -C "$GT" || die "J477: không dựng được cây $SHA để kiểm"
   ln -s "$REPO/work/server/node_modules" "$GT/work/server/node_modules" 2>/dev/null || true
+  for d in decoded client; do [ -e "$GT/work/$d" ] || ln -s "$REPO/work/$d" "$GT/work/$d"; done   # dữ liệu game (ConfigData…), chỉ đọc
   if ! (cd "$GT/work" && timeout 1200 node tools/tests/t477_boss_guard.js > "$GT/t477.log" 2>&1); then
     grep -E "FAIL|TỔNG" "$GT/t477.log" | head -20 >&2
     die "J477: cổng sát thương boss ĐỎ (log: $GT/t477.log) — không phát. Cố ý đổi số thì ghi vàng mới bằng T477_RECORD=1 T477_REASON=\"…\" (commit kèm) sau khi kiểm MỌI chế độ boss bằng đội thật."
