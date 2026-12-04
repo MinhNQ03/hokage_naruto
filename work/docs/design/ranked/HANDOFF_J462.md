@@ -68,6 +68,10 @@ Poster chốt (KHÔNG lộ phần thưởng — người dùng muốn giữ tò 
 - ĐẤT DIỄN MỌI NINJA (đề xuất 05/12, chờ làm): Tâm Điểm bốc từ ninja ÍT dùng (thay vì phổ biến); thưởng
   "ngựa ô" nhỏ cho ninja tỉ lệ chọn thấp tuần trước (chỉ trong rank, có trần, tính gộp server); cấm 2 mạnh nhất ⇒
   kho 7 cần chiều sâu; vai theo hàng (type); cặp/duyên; danh hiệu thắng bằng ninja ít dùng. Phẩm thấp quá thì không cứu.
+- DUYÊN ĐẤU HẠNG (đề xuất 05/12, chờ làm): chỉ áp trong rank, KHÔNG đè duyên gốc Config; 2–3 người, nhỏ, có trần tổng.
+  Loại: Đồng đội (Đội 7, Ino-Shika-Cho, Đội Guy, Tam Nhẫn, chị em Cát) · Huyết thống (Uchiha, Hyuga, Senju/Hokage) ·
+  Cặp Akatsuki · KÌNH ĐỊCH (Naruto–Sasuke, Hashirama–Madara, Kakashi–Guy): gặp kình địch bên kia ⇒ cả 2 +chỉ số.
+  Mỗi duyên ghi nguồn cốt truyện; chỉ dùng ninja CÓ trong Config.hero (đối chiếu trước); không chế quan hệ.
 - Kèm (chốt 05/12): (a) hiệu ứng LẬT THẺ trước trận dùng `tac` server trả về (không tự tính), bỏ qua được, có cả ReplayScene;
   ấn hệ sáng trên ninja khắc. (b) META thêm % thẻ thủ: GỘP cả server, số HÔM QUA, không bao giờ theo từng người.
   Vá lỗ hổng: thủ chưa tự chọn ⇒ lá ẩn ngẫu nhiên theo (người, ngày) như NPC dòng 861 (hiện mặc định công Ám Sát LUÔN thắng
