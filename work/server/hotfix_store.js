@@ -17,6 +17,7 @@ const path = require("path");
 
 const ROOT = path.resolve(process.env.HOTFIX_DIR || path.join(__dirname, "..", "hotfix-data"));
 const LANG_RE = /^[a-z]{2,3}$/;
+const FALLBACK_LANG = "vn";
 // Khoá tài nguyên trong manifest: chỉ chữ/số/._-/ và dấu cách, bắt đầu bằng ký tự thường.
 const ASSET_RE = /^[A-Za-z0-9_][A-Za-z0-9._/ -]*$/;
 const MIME = {
@@ -184,10 +185,13 @@ function serve(req, res, pathname) {
   if (typeof pathname !== "string" || pathname.indexOf(prefix) !== 0) return false;
   const m = /^\/static\/hotfix\/([^/]+)\/(.+)$/.exec(pathname);
   if (!m) { notFound(res, "Đường dẫn cập nhật nóng không hợp lệ"); return true; }
-  const lang = m[1];
+  let lang = m[1];
   let rel;
   try { rel = decodeURIComponent(m[2]); } catch (e) { notFound(res, "Đường dẫn cập nhật nóng không hợp lệ"); return true; }
   if (!LANG_RE.test(lang)) { notFound(res, "Ngôn ngữ không hợp lệ"); return true; }
+  // J478: chỉ phát gói nóng "vn"; người chơi đổi ngôn ngữ (vd en) từng nhận 404 ⇒ chạy code GỐC trong
+  // APK ⇒ kẹt GetHeros (ninja thêm sau). Ngôn ngữ chưa có bản riêng ⇒ phát bản vn.
+  if (lang !== FALLBACK_LANG && !currentDir(lang)) lang = FALLBACK_LANG;
   if (rel === "version.manifest" || rel === "project.manifest") {
     const got = readManifest(lang, rel);
     if (!got) { notFound(res, "Chưa phát hành bản cập nhật nóng cho ngôn ngữ này"); return true; }

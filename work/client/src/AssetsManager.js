@@ -381,7 +381,8 @@ function hotfixHttpGet(scene, url, timeoutSec, cb) {
 // file trạng thái CUỐI CÙNG) → khởi động lại. Mọi lỗi chỉ dừng cập nhật rồi vào game bằng bản đang có.
 function HotfixUpdater(scene) {
     this.scene = scene;
-    this.lang = (typeof languagePack === "string" && languagePack) ? languagePack : "vn";
+    // J478: lớp gói nóng LUÔN là hf_vn (main.js/HotfixBoot cũng chỉ biết hf_vn); ngôn ngữ chỉ đổi chữ.
+    this.lang = "vn";
     this.root = hotfixWritableRoot();
     // J55: KHÔNG dùng writable/res_<lang>/ — đoạn JS nhúng trong libcocos2djs.so của gói Android xoá
     // res_en/ res_vn/ res_common/ (28 script × .js/.jsc) mỗi lần mở app ⇒ bản cập nhật sẽ biến mất.
@@ -896,7 +897,7 @@ var AssetsManagerLoaderScene = cc.Sprite.extend({
         if (cc.sys.isNative && typeof jsb !== "undefined" && jsb.fileUtils) {
             // J427: xem chú thích ở HotfixBoot.updaterReached
             try { HotfixBoot.updaterReached(); } catch (eB) { cc.log("HotfixBoot.updaterReached: " + eB); }
-            languageWritablePath = hotfixWritableRoot() + "hf_" + (languagePack || "vn") + "/";
+            languageWritablePath = hotfixWritableRoot() + "hf_vn/"; // J478
             this.startUpdater();
             return;
         } else {

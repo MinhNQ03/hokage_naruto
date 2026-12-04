@@ -99,7 +99,7 @@ var InitLayer = cc.Layer.extend({
             var hotfixSkip = !!(typeof window !== "undefined" && window.hotfixBoot && window.hotfixBoot.skipWritable);
             var newPaths = [];
             if (!hotfixSkip) {
-                newPaths.push(writableRoot + "hf_" + curLanguage + "/");
+                newPaths.push(writableRoot + "hf_vn/"); // J478: đổi ngôn ngữ KHÔNG đổi lớp gói nóng
             }
             newPaths.push("res_" + curLanguage + "/", "res_common/");
             for (var p = 0; p < searchPaths.length; p++) {
