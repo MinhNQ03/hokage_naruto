@@ -96,7 +96,7 @@ cmd_hotfix() {   # lớp đè = client hiện tại so với APK vừa dựng �
   local n; n=$(( $(date +%s) / 60 ))
   mkdir -p "$HF"
   HOTFIX_ALLOW_DIRTY=1 $NODE "$ROOT/work/tools/hotfix/make.js" --base "$APK" \
-    --version "$VER.$n" --server "$(hostip):$MOCK" --out "$HF" | tail -5
+    --version "$VER.$n" --server "$(hostip):$MOCK" --out "$HF" ${HF_CLIENT:+--client "$HF_CLIENT"} | tail -5   # J473: HF_CLIENT=<src bản phát> ⇒ kiểm đúng bộ sẽ phát (bỏ tệp web-only)
   ln -sfn "$VER.$n" "$HF/vn/current"                     # cùng cách deploy/hotfix.sh đổi symlink
   mkdir -p "$HF/vn/releases"; rm -rf "$HF/vn/releases/$VER.$n"
   mv "$HF/vn/$VER.$n" "$HF/vn/releases/$VER.$n"; ln -sfn "releases/$VER.$n" "$HF/vn/current"
