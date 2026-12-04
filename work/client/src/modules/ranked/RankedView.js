@@ -20,7 +20,7 @@ var Ranked = {
         'res/leaderboard/row_red.png': [876, 70], 'res/leaderboard/row_gold.png': [876, 70], 'res/leaderboard/sparkle.png': [96, 96],
         'res/leaderboard/icon_diamond.png': [30, 26],
         // đợt 3 (04/12): màn CẤM – CHỌN + GHÉP TRẬN (Gemini; giữ chỗ: tools/ranked/gen_v3_placeholders.py)
-        'draft_bg.jpg': [1090, 610], 'popup_bg.jpg': [1090, 610], 'win_banner.png': [560, 204], 'lose_banner.png': [560, 204], 'slot_enemy.png': [120, 120], 'slot_ally.png': [120, 120], 'slot_empty.png': [120, 120],
+        'draft_bg.jpg': [1090, 610], 'popup_bg.jpg': [1090, 610], 'log_empty.png': [220, 220], 'win_banner.png': [560, 204], 'lose_banner.png': [560, 204], 'slot_enemy.png': [120, 120], 'slot_ally.png': [120, 120], 'slot_empty.png': [120, 120],
         'ban_seal.png': [128, 128], 'focus_ring.png': [150, 150], 'vs_emblem.png': [220, 220], 'match_card.png': [320, 380],
         'match_radar.png': [360, 360]
     },
@@ -1205,7 +1205,11 @@ var RankedView = BaseLayer.extend({
         var p = this.popup(900, 560, 'NHẬT KÝ ĐẤU HẠNG');
         var per = 6, pages = Math.max(1, Math.ceil(rows.length / per));
         this._histPage = Math.max(0, Math.min(pages - 1, this._histPage));
-        if (!rows.length) this.label('Chưa có trận nào mùa này.', this.W / 2, this.H / 2, 18, cc.color(210, 210, 225), p, undefined, undefined, 5);
+        if (!rows.length) {
+            var le = this.pic('log_empty.png', this.W / 2, this.H / 2 + 40, 200, 200, 4, p);
+            if (le) le.runAction(cc.repeatForever(cc.sequence(cc.moveBy(1.4, 0, 8).easing(cc.easeSineInOut()), cc.moveBy(1.4, 0, -8).easing(cc.easeSineInOut()))));
+            this.label('Chưa có trận nào mùa này — vào ĐẤU HẠNG nào!', this.W / 2, this.H / 2 - 85, 18, cc.color(255, 225, 150), p, cc.color(40, 20, 0), undefined, 5);
+        }
         for (var k = 0; k < per; k++) {
             var h = rows[this._histPage * per + k];
             if (!h) break;
