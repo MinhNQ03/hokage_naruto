@@ -425,11 +425,35 @@ function onKill(g, b, kill) {
   return { tier: kill.tier, name: nameOf(kill.tier), exp: row.guild_exp, fund: row.guild_fund, eligible: Object.keys(rewards).length };
 }
 
+// J476 — MỖI trận Boss Guild ghi MỘT dòng `[gboss] {json}` (journalctl … | grep '\[gboss\]'). Đủ để tái hiện ĐÚNG
+// trận (seed + id ninja + lính thuê + máu boss lúc vào) và thấy ngay số nào lệch: recD (tổng số trên màn) / defLost
+// (máu thực mất, đã trừ phần cắt) / cut (máu bị cắt bởi hiệu ứng maxhp −%) / raw (số dùng) / dealt (sau hệ số).
+// flag: "ratio" thua mà defLost > 3×recD + 1e6 · "big" thua mà raw > 30% máu lúc vào · "cut" có hiệu ứng cắt máu ·
+// "nodef" engine không trả defLost · "simerr" lỗi mô phỏng (đã hoàn lượt) · "left" người đánh đã rời bang. CHỈ GHI, không đổi luật.
+function fightLog(job, o) {
+  try {
+    const flags = [];
+    if (o.err) flags.push("simerr");
+    if (o.left) flags.push("left");
+    if (!o.err && o.lost < 0) flags.push("nodef");
+    if (o.cut > 0) flags.push("cut");
+    if (!o.err && !o.win && o.lost > 3 * o.recD + 1e6) flags.push("ratio");
+    if (!o.err && !o.win && o.pool0 > 0 && o.raw > 0.3 * o.pool0) flags.push("big");
+    console.log("[gboss] " + JSON.stringify({
+      sid: job.sid, gid: job.gid, pid: job.pid, tier: job.tier, seed: job.seed, ids: job.ids, hire: job.hireKey || "",
+      hp0: o.pool0, win: o.win ? 1 : 0, recD: o.recD, defLost: o.lost, cut: o.cut, raw: o.raw, mul: o.mul, dealt: o.dealt,
+      spill: o.spill || 0, killed: o.killed ? 1 : 0, hp1: o.hp1, simMs: o.ms, flag: flags.join(",") || undefined,
+      err: o.err ? String(o.err).slice(0, 160) : undefined,
+    }));
+  } catch (e) { console.log("[gboss] log lỗi: " + (e && e.message)); }
+}
+
 function applyFight(job, res, err) {
   if (err) console.log("[guild_boss] sim loi: " + (err && err.message));
   const st = S.getState();
   // J458: lỗi mô phỏng ⇒ HOÀN lượt + ninja (lính thuê: được thuê lại, vàng thuê lần trước không hoàn), không ghi 0 sát thương.
   if (err || !res) {
+    fightLog(job, { err: (err && err.message) || "không có kết quả", pool0: Math.floor(Number(job.def && job.def[0] && job.def[0].maxhp) || 0), lost: -1, cut: 0, recD: 0, raw: 0, dealt: 0 });
     const cb = bagOf(st);
     cb.fights = Math.max(0, (Number(cb.fights) || 0) - 1);
     cb.joinHeroIds = (cb.joinHeroIds || []).filter((id) => job.ids.indexOf(Number(id)) < 0 && job.ids.indexOf(String(id)) < 0);
@@ -452,7 +476,11 @@ function applyFight(job, res, err) {
   // Chưa thắng: đúng máu boss mất trên màn (defLost), không theo rec.d (lệch ±10–20%).
   let raw = isWin ? Math.max(fromD, pool0, lost) : (lost >= 0 ? lost : fromD);
   const out = { useZip: 0, fightData: rec, raw_damage: raw, damage: 0, mul: 1, hp: 0, hp_max: 0, killed: false, killer: "", tier: job.tier, reward: { group_point: 0, gold: 0 } };
-  if (!g || !mem) { out.error_note = "Bạn không còn trong bang này, sát thương không tính"; return out; }
+  const cut = res && Number(res.defCut) > 0 ? Math.floor(Number(res.defCut)) : 0;
+  if (!g || !mem) {
+    fightLog(job, { left: true, win: isWin, pool0, recD: fromD, lost, cut, raw, dealt: 0, ms: res && res.ms });
+    out.error_note = "Bạn không còn trong bang này, sát thương không tính"; return out;
+  }
   const b = sync(g);
   const me = memOf(b, job.pid, job.name);
   b.dayMembers[job.pid] = 1;                          // người KHÁC NHAU đã đánh trong ngày ⇒ phá giáp
@@ -494,6 +522,7 @@ function applyFight(job, res, err) {
   out.hp = b.hp;
   out.hp_max = b.hpMax;
   out.next_tier = b.tier;
+  fightLog(job, { win: isWin, pool0, recD: fromD, lost, cut, raw, mul, dealt: total, spill: spillDmg, killed: h.killed, hp1: b.hp, ms: res && res.ms });
   G.save();
   if (h.killed) wakeMembers(g, b);
   return out;

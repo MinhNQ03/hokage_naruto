@@ -68,7 +68,7 @@ function spawn() {
     if (!cur || cur.id !== m.id) return;
     const job = cur; cur = null; clearTimeout(job.timer);
     if (m.error) { stats.errors++; job.reject(Object.assign(new Error('BATTLE_ERROR: ' + m.error), { code: 'BATTLE_ERROR' })); }
-    else { stats.done++; stats.msTotal += m.ms; job.resolve({ result: m.result, fightData: m.fightData, defLost: m.defLost, ms: m.ms, waitMs: job.startedAt - job.queuedAt, queueLen: job.qlen }); }
+    else { stats.done++; stats.msTotal += m.ms; job.resolve({ result: m.result, fightData: m.fightData, defLost: m.defLost, defCut: m.defCut, ms: m.ms, waitMs: job.startedAt - job.queuedAt, queueLen: job.qlen }); }
     w.jobs = (w.jobs || 0) + 1;
     if (m.heapMb > RECYCLE_MB) {
       stats.recycles = (stats.recycles || 0) + 1;

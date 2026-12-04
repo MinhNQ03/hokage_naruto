@@ -213,7 +213,7 @@ function simulate(input) {
   if (!bm && input.bmString) bm = ctx.run('(function(s){return BattleModle.getModleFromString(s.split(","));})')(input.bmString);
   if (!bm) bm = buildBm(input.atk, input.def);
   const seed = Number(input.seed) || 0;
-  ctx.set('__defLostOut', -1); ctx.set('__bm', bm); ctx.set('__seed', seed); ctx.set('__fid', input.arenaFoeId || 1);
+  ctx.set('__defLostOut', -1); ctx.set('__defCutOut', 0); ctx.set('__bm', bm); ctx.set('__seed', seed); ctx.set('__fid', input.arenaFoeId || 1);
   const json = ctx.run(`(function(){
     var bm = __bm; bm.arenaFoeId = __fid; bm.arenaSeed = __seed; bm.seed = __seed;
     var mgr = BattleManager.shared();
@@ -239,17 +239,18 @@ function simulate(input) {
     mgr.runOutBattle();
     // J472: máu đội THỦ thực mất (max − còn lại) — nguồn thật cho boss máu chung. rec.d (dmgTotal) thiếu một số
     // đường sát thương (~5–10%) ⇒ boss chết trong trận nhưng server trừ thiếu, ra ngoài boss còn sống.
-    var dg = bm.defenceGroupBackup || bm.defenceGroup || [], lost = 0;
-    for (var k = 0; k < dg.length; k++) { var u = dg[k]; if (u && u.getMaxHp) { u.__live = false; lost += Math.max(0, u.getMaxHp() - Math.max(0, u.getHp()) - (u.__hpCut || 0)); } }
-    __defLostOut = lost;
+    var dg = bm.defenceGroupBackup || bm.defenceGroup || [], lost = 0, cut = 0;
+    for (var k = 0; k < dg.length; k++) { var u = dg[k]; if (u && u.getMaxHp) { u.__live = false; lost += Math.max(0, u.getMaxHp() - Math.max(0, u.getHp()) - (u.__hpCut || 0)); cut += (u.__hpCut || 0); } }
+    __defLostOut = lost; __defCutOut = cut;   // J476: phần cắt ra riêng để ghi log [gboss]/[coboss-fight]
     return arenaReplayJson(bm);
   })()`);
   const defLost = Number(ctx.run('typeof __defLostOut === "number" ? __defLostOut : -1'));
+  const defCut = Number(ctx.run('typeof __defCutOut === "number" ? __defCutOut : 0')) || 0;
   const replay = json ? JSON.parse(json) : null;
   // `fightData` = chuỗi gửi cho client: đúng biên bản client + `winsize` (cỡ màn hình thiết kế đã dùng để mô phỏng).
   let fightData = json;
   if (replay) { replay.winsize = [WINW(ctx), 640]; fightData = JSON.stringify(replay); delete replay.winsize; }
-  return { result: !!(replay && replay.result), replayJson: json, fightData, replay, defLost: defLost >= 0 ? Math.floor(defLost) : undefined };
+  return { result: !!(replay && replay.result), replayJson: json, fightData, replay, defLost: defLost >= 0 ? Math.floor(defLost) : undefined, defCut: Math.floor(defCut) };
 }
 
 // Danh sách file vendor: [đường tương đối trong vendor/, đường tuyệt đối bản gốc trong client].
