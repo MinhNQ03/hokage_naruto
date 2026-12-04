@@ -21,9 +21,9 @@ ctx.run(cut(NEW('modules/Shadow/ShadowEmbattleView.js'), 'var ShadowArenaLocal =
 ctx.run(cut(OLD('modules/crossPK/CrossPKEmbattleView.js'), 'var CrossArenaLive = {', /\n};\n/).replace(/^var CrossArenaLive = /, 'CrossOld = '));
 ctx.run(cut(NEW('modules/crossPK/CrossPKEmbattleView.js'), 'var CrossArenaLive = {', /\n};\n/).replace(/^var CrossArenaLive = /, 'CrossNew = '));
 ctx.run(`
-__sent = [];
+__sent = []; __diag = [];
 cc.director = { getScheduler: function(){ return { scheduleCallbackForTarget: function(){}, unscheduleCallbackForTarget: function(){}, setTimeScale: function(){} }; } };
-Netty = { shared: function(){ return { sendPackage: function(c, p){ __sent.push([c, p]); } }; } };
+Netty = { shared: function(){ return { sendPackage: function(c, p){ if (c === "ClientDiag") { __diag.push(p); return; } __sent.push([c, p]); } }; } };
 __hostile = function(){
   BattleManager.destroyInstance(); BattleManager.shared().resetActionSpeed(1);
   BattleAI.destroyInstance(); BattleActionGenerater.destroyInstance();

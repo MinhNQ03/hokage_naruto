@@ -957,6 +957,7 @@ var FightLayer = cc.Layer.extend({
             var t0 = Date.now();
             try { mgr.runOutBattle(); } catch (e) { cc.log("arena runOutBattle error: " + e); }
             cc.log("[runout] arena sync ms=" + (Date.now() - t0));
+            ArenaRunout.diag({mode: "sync", tag: "arena", ms: Date.now() - t0});
         }
         // T45d (1 ván: Đấu trường thường / Liên server 1v1): server_settle cũng báo kết quả THẬT của trận
         // người chơi vừa xem thay vì Quit; không có biên bản ⇒ Quit cho server tự chốt (không mất lượt).
@@ -1936,6 +1937,7 @@ var ArenaRunout = {
     flush: function() {
         var job = ArenaRunout.job;
         if (!job) return;
+        job.flushed = 1;
         while (!ArenaRunout._run(job, 1e9)) { }
         ArenaRunout._done(job);
     },
@@ -1945,7 +1947,19 @@ var ArenaRunout = {
     _done: function(job) {
         if (ArenaRunout.job === job) ArenaRunout.job = null;
         ArenaRunout._stop();
-        cc.log("[runout] " + job.tag + " bg cpu=" + job.cpu + " wall=" + (Date.now() - job.t0) + " steps=" + job.n);
+        var wall = Date.now() - job.t0;
+        cc.log("[runout] " + job.tag + " bg cpu=" + job.cpu + " wall=" + wall + " steps=" + job.n);
+        ArenaRunout.diag({mode: "bg", tag: job.tag, cpu: job.cpu, wall: wall, n: job.n, flush: job.flushed ? 1 : 0,
+            err: job.runErr ? String(job.runErr).slice(0, 200) : undefined});
+    },
+    // J479: gửi 1 dòng [diag] k:"runout" lên server (grep journal prod) — lỗi gửi không ảnh hưởng trận.
+    diag: function(o) {
+        try {
+            o.k = "runout";
+            o.native = (cc.sys && cc.sys.isNative) ? 1 : 0;
+            o.ver = (cc.sys && cc.sys.os) || "";
+            if (typeof Netty !== "undefined" && Netty.shared) Netty.shared().sendPackage("ClientDiag", o);
+        } catch (e) { }
     }
 };
 

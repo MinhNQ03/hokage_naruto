@@ -19,9 +19,9 @@ ctx.run(cut('var ArenaRunout = {', /\n};\n/).replace(/^var ArenaRunout = /, 'Are
 const meth = (name) => cut('    ' + name + ': function', /\n    },\n/).replace(/^\s*\w+: /, '').replace(/,\n$/, '');
 ctx.set('__layerSrc', '({ arenaReplayData: function(bm){ return arenaReplayJson(bm); }, seed: 0, reportArenaFight: ' + meth('reportArenaFight') + ', sendArenaQuit: ' + meth('sendArenaQuit') + ' })');
 ctx.run(`
-__sent = [];
+__sent = []; __diag = [];
 cc.director = { getScheduler: function(){ return { scheduleCallbackForTarget: function(){}, unscheduleCallbackForTarget: function(){}, setTimeScale: function(){} }; } };
-Netty = { shared: function(){ return { sendPackage: function(c, p){ __sent.push([c, p]); } }; } };
+Netty = { shared: function(){ return { sendPackage: function(c, p){ if (c === "ClientDiag") { __diag.push(p); return; } __sent.push([c, p]); } }; } };
 __reset = function(){ ArenaRunout.job = null; BattleManager.destroyInstance(); BattleAI.destroyInstance(); BattleActionGenerater.destroyInstance(); __sent.length = 0; }
 __start = function(bm, seed, watch){
   __reset();
