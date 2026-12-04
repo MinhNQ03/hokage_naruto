@@ -119,6 +119,13 @@ function rawUnit(tier) {
   if (!qs.length) return null;
   return { rec: S.npcHeroQ(id, lv, Math.max(...qs)) };   // phẩm cao nhất của Vĩ thú (11)
 }
+// J480: biên bản trận gửi client ghi chỉ số bằng int 32 bit (đọc có dấu) ⇒ công/thủ > 2^31−1 đọc ra số âm (bậc ≈34+).
+// Chặn trần ở 2^31−1: ở mức đó 1 đòn đã giết cả đội nên lối chơi không đổi. Máu đi khối đuôi 480480 riêng (không chặn).
+const I31 = 2147483647;
+function capStats(rec) {
+  for (const k of ["atk", "mp", "def", "mp_def"]) if (Number(rec[k]) > I31) rec[k] = I31;
+  return rec;
+}
 function teamFor(tier, hpPool, over) {   // over: chỉ cho sim cân bằng (atk_base/boss_def/boss_def_step)   // T193: đội = ĐÚNG Vĩ thú của bậc (chapter_npc vĩ thú, cấp theo bậc, trần engine 270)
   const u = rawUnit(tier);
   if (!u) return [];
@@ -138,7 +145,7 @@ function teamFor(tier, hpPool, over) {   // over: chỉ cho sim cân bằng (atk
   // mới là sức đánh thật và trận cuối vẫn khớp phần máu còn lại.
   const pool = Math.floor(Number(hpPool));
   if (Number.isFinite(pool) && pool > 0) { rec.hp = pool; rec.maxhp = pool; }
-  return [rec];
+  return [capStats(rec)];
 }
 // J408: đội Vĩ thú theo ID tuỳ chọn (Lục–Cửu Vĩ, không nằm trong TIER_BEAST). Logic như teamFor, nhưng
 // id truyền vào và chỉ số (def/atk/cấp) lấy theo statTier. teamFor cũ giữ nguyên hành vi.
@@ -158,7 +165,7 @@ function teamForBeast(id, statTier, hpPool) {
   rec.energy_guard = 1;
   const pool = Math.floor(Number(hpPool));
   if (Number.isFinite(pool) && pool > 0) { rec.hp = pool; rec.maxhp = pool; }
-  return [rec];
+  return [capStats(rec)];
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -350,6 +350,21 @@ BattleModle.getDataString = function(bm){
         pw.appendByte(ctail.length);
         for(var ck=0;ck<ctail.length;ck++){ pw.appendByte(ctail[ck][0]); pw.appendByte(ctail[ck][1]); }
     }
+    // J480: khối đuôi PHẦN CAO của máu (hp/maxhp ≥ 2^32, Boss Guild bậc ≥13). appendInt chỉ giữ 32 bit thấp ⇒ ghi thêm
+    // bội số 2^32 — CHỈ ghi khi có ≥1 đơn vị vượt ⇒ chuỗi cũ giữ nguyên từng byte; client cũ gặp dấu lạ thì bỏ qua.
+    // [dấu 480480 (int)][N (byte)] rồi N mục [nhóm 0/1 (byte)][chỉ số trong nhóm (byte)][hp cao (int)][maxhp cao (int)]
+    var htail = [], P32 = 4294967296;
+    for(var hi=0;hi<2;hi++){
+        for(var hj=0;hj<gl[hi].length && hj<255;hj++){
+            var hu = gl[hi][hj], hh = Math.floor(Math.max(0, hu.getHp()) / P32), hm = Math.floor(Math.max(0, hu.getMaxHp()) / P32);
+            if(hh > 0 || hm > 0) htail.push([hi, hj, hh, hm]);
+        }
+    }
+    if(htail.length > 0){
+        pw.appendInt(480480);
+        pw.appendByte(htail.length);
+        for(var hk=0;hk<htail.length;hk++){ pw.appendByte(htail[hk][0]); pw.appendByte(htail[hk][1]); pw.appendInt(htail[hk][2]); pw.appendInt(htail[hk][3]); }
+    }
     return pw.getPackage();
 }
 
@@ -457,7 +472,7 @@ BattleModle.getModleFromString = function(arr){
     // J384/J386: các khối đuôi (xem getDataString): 384384 = cờ Boss Guild, 386386 = skin đang mặc. Đọc lần lượt;
     // gặp dấu lạ ⇒ trả vị trí đọc về rồi dừng. Chuỗi cũ/lạ không có đuôi ⇒ bỏ qua, không ném lỗi.
     try {
-        for(var guardLoop=0; guardLoop<5 && pr._index + 5 <= pr._package.length; guardLoop++){
+        for(var guardLoop=0; guardLoop<8 && pr._index + 5 <= pr._package.length; guardLoop++){
             var mark = pr._index, tag = pr.readInt();
             if(tag == 384384){
                 var gn = pr.readByte();
@@ -486,6 +501,13 @@ BattleModle.getModleFromString = function(arr){
                     var sg = pr.readByte(), su = pr.readByte(), sw = pr.readByte();
                     var sunit = (sg == 0 ? bm.attackGroup : bm.defenceGroup)[su];
                     if(sunit && sunit.hero) sunit.hero.skinWear = sw;
+                }
+            } else if(tag == 480480){
+                var hn = pr.readByte();
+                for(var hi2=0;hi2<hn;hi2++){
+                    var hg = pr.readByte(), hx = pr.readByte(), hhi = pr.readInt() >>> 0, hmi = pr.readInt() >>> 0;
+                    var hunit = (hg == 0 ? bm.attackGroup : bm.defenceGroup)[hx];
+                    if(hunit){ hunit.setMaxHp(hunit.getMaxHp() + hmi * 4294967296); if(hhi > 0) hunit.setHp(hunit.getHp() + hhi * 4294967296); }
                 }
             } else { pr._index = mark; break; }
         }
