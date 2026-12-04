@@ -2,7 +2,7 @@
 """J366: nhận ảnh Gemini từ ~/Pictures/xmas_gemini/ ⇒ xoá nền hồng tím (#FF00FF) ⇒ thu đúng cỡ ⇒ client/res/xmas/.
 Chạy: python3 -I work/tools/xmas/import_gemini.py [thư_mục]"""
 import os, sys
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 SKIN = '--skin' in sys.argv
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
 SRC = args[0] if args else os.path.expanduser('~/Pictures/xmas_gemini')
@@ -20,14 +20,46 @@ def bgcolor(im):
             for x in range(x0, x0 + 10): pts.append(im.getpixel((x, y))[:3])
     return tuple(sorted(p[i] for p in pts)[len(pts) // 2] for i in range(3))
 
+def bg_region(im, M, dr, db):
+    # Mặt nạ nền: BFS qua điểm "hơi hồng" (m>0.08) bắt đầu từ hạt giống = mảng hồng THUẦN (m>=0.95) chạm mép
+    # hoặc rộng >=1% ảnh (lòng khung ô ninja). Tím đậm trong vật thể (Tử Tinh) thành mảng nhỏ không nối ⇒ giữ nguyên.
+    w, h = im.size; d = list(im.convert('RGB').getdata()); N = w * h
+    mm = [min((r - g) / dr, (b - g) / db) for (r, g, b) in d]
+    soft = bytearray(1 if v >= 0.75 else 0 for v in mm)   # lõi nền chỉ lan qua hồng ĐẬM: lòng nút/bệ tím–hồng (m≈0.4–0.6) không bị khoét
+    pure = bytearray(1 if v >= 0.95 else 0 for v in mm)
+    seen = bytearray(N); seeds = []
+    for i in range(N):
+        if not pure[i] or seen[i]: continue
+        comp = [i]; seen[i] = 1; k = 0; edge = False
+        while k < len(comp):
+            j = comp[k]; k += 1; x, y = j % w, j // w
+            if x == 0 or y == 0 or x == w - 1 or y == h - 1: edge = True
+            for n in ((j - 1) if x else -1, (j + 1) if x < w - 1 else -1, j - w, j + w):
+                if 0 <= n < N and pure[n] and not seen[n]: seen[n] = 1; comp.append(n)
+        if edge or len(comp) >= N * 0.01: seeds.extend(comp)
+    out = bytearray(N); st = seeds
+    for i in st: out[i] = 1
+    while st:
+        nx = []
+        for j in st:
+            x = j % w
+            for n in ((j - 1) if x else -1, (j + 1) if x < w - 1 else -1, j - w, j + w):
+                if 0 <= n < N and soft[n] and not out[n]: out[n] = 1; nx.append(n)
+        st = nx
+    for _ in range(3):   # nới 3px: viền chống răng cưa trộn hồng (|r−b| lớn) vẫn được tách
+        add = [j for j in range(N) if not out[j] and mm[j] > 0.08 and ((j % w and out[j - 1]) or (j % w < w - 1 and out[j + 1]) or (j >= w and out[j - w]) or (j + w < N and out[j + w]))]
+        for j in add: out[j] = 1
+    return out
 def key(im):
     # Tách nền bằng "trộn ngược" theo màu nền đo được M: P = a·C + (1−a)·M.
     # Lượng nền m = min((r−g)/(Mr−Mg), (b−g)/(Mb−Mg)) ⇒ a = 1 − m, C = (P − m·M)/a.
     # Quầng sáng/viền mờ trên nền hồng về đúng màu gốc + trong suốt một phần (không ám hồng, không khung tối).
     im = im.convert('RGBA'); M = bgcolor(im); px = im.load(); w, h = im.size
     dr, db = max(1, M[0] - M[1]), max(1, M[2] - M[1])
+    bgm = bg_region(im, M, dr, db)   # 04/12: chỉ vùng hồng NỐI với nền thật — vệt tím trong vật thể (bệ, nút tím) không bị khoét
     for y in range(h):
         for x in range(w):
+            if not bgm[y * w + x]: continue
             r, g, b, a0 = px[x, y]
             m = min((r - g) / dr, (b - g) / db)
             if m <= 0.08: continue
@@ -121,7 +153,10 @@ def ranked_main():
         W, H = RANKED_SIZE[name]
         im = unwatermark(Image.open(os.path.join(src, f)))
         if name in ('bg_ranked', 'mode_card', 'draft_bg', 'popup_bg'):
-            im = im.convert('RGB'); s2 = max(W / im.width, H / im.height)
+            im = im.convert('RGB'); n = 300; iw, ih = im.size
+            fm = Image.new('L', (n, n), 0); ImageDraw.Draw(fm).ellipse([40, 40, n + 120, n + 120], fill=255); fm = fm.filter(ImageFilter.GaussianBlur(25))
+            im.paste(im.crop((iw - 2 * n, ih - n, iw - n, ih)).filter(ImageFilter.GaussianBlur(8)), (iw - n, ih - n), fm)   # vá dấu ✦ Gemini (nền kín): mảng bên trái làm mờ, mép mềm
+            s2 = max(W / im.width, H / im.height)
             im = im.resize((round(im.width * s2), round(im.height * s2)), Image.LANCZOS)
             l, t = (im.width - W) // 2, (im.height - H) // 2
             im.crop((l, t, l + W, t + H)).save(os.path.join(out, name + '.jpg'), quality=88); print('OK', name, (W, H)); continue

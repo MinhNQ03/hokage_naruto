@@ -487,9 +487,9 @@ var RankedView = BaseLayer.extend({
                     cc.rotateTo(1.6 + li * 0.3, li ? -5 : 5).easing(cc.easeSineInOut()))));
             }
         }
-        this.pic('title_plaque.png', this.W / 2, this.H - 32, 540, 106, 2, t);
-        this.label('ĐẤU HẠNG NHẪN GIẢ', this.W / 2, this.H - 26, 27, cc.color(255, 232, 160), t, cc.color(70, 12, 0), undefined, 4);
-        this.sweep(this.W / 2, this.H - 26, 320, 46, 4.2, 0.6, t, 5);
+        this.pic('title_plaque.png', this.W / 2, this.H - 30, 520, 96, 2, t);
+        this.label('ĐẤU HẠNG NHẪN GIẢ', this.W / 2, this.H - 42, 27, cc.color(255, 232, 160), t, cc.color(50, 0, 80), undefined, 4);
+        this.sweep(this.W / 2, this.H - 42, 320, 40, 4.2, 0.6, t, 5);
         if (d.season) {
             this.label('MÙA ' + d.season, 150, this.H - 20, 20, cc.color(255, 255, 255), t, undefined, 0);
             this.label('Kết thúc sau ' + Ranked.left(Number(d.end) - Number(d.now)), 150, this.H - 42, 15, cc.color(255, 200, 140), t, undefined, 0);
@@ -632,8 +632,8 @@ var RankedView = BaseLayer.extend({
         if (lead) this.showModel(lead, x, 346);
         var fo = d.focus || [];
         if (fo.length) {
-            this.label('TÂM ĐIỂM HÔM NAY +' + Math.round((Number(d.focus_mul) || 1) * 100 - 100) + '%', x, 556, 14, cc.color(255, 215, 90), null, cc.color(70, 20, 0));
-            for (var f = 0; f < fo.length; f++) { this.focusMark(x - 50 + f * 50, 520); this.head(fo[f], 15, x - 50 + f * 50, 520, 42); }
+            this.label('TÂM ĐIỂM HÔM NAY +' + Math.round((Number(d.focus_mul) || 1) * 100 - 100) + '%', x, 545, 14, cc.color(255, 215, 90), null, cc.color(40, 0, 70));
+            for (var f = 0; f < fo.length; f++) { this.focusMark(x - 50 + f * 50, 510); this.head(fo[f], 15, x - 50 + f * 50, 510, 42); }
         }
         // đội thủ: 5 đầu ninja
         this.nine('panel_dark.png', x, 176, 330, 88, 2);
@@ -703,7 +703,7 @@ var RankedView = BaseLayer.extend({
                 var on = key === self._scope;
                 var tb = self.pic(on ? 'tab_on.png' : 'tab_off.png', 1110, ty, 46, 124, 2);
                 if (tb && on) tb.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(1.2, tb.getScaleX() * 1.03, tb.getScaleY()), cc.scaleTo(1.2, tb.getScaleX(), tb.getScaleY()))));
-                var tl = self.label(name, 1110, ty, 13, on ? cc.color(120, 20, 10) : cc.color(235, 215, 180), null, on ? false : cc.color(40, 20, 10), undefined, 4);
+                var tl = self.label(name, 1110, ty, 13, on ? cc.color(255, 240, 200) : cc.color(200, 190, 215), null, on ? cc.color(60, 0, 90) : cc.color(20, 15, 30), undefined, 4);
                 if (tl.setHorizontalAlignment) tl.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
                 self.tap(1110, ty, 52, 124, function () { if (this._scope === key) return; this._scope = key; this._page = 0; this._boardData = null; this.render(); });
             })(tabs[i][0], tabs[i][1], 486 - i * 136);
@@ -765,7 +765,8 @@ var RankedView = BaseLayer.extend({
         base.addChild(row, 2);
         this._content = row;
         try {
-            this.pic(mine || r.rank === 1 ? 'res/leaderboard/row_gold.png' : 'res/leaderboard/row_red.png', x, y, 300, 46, 0);
+            var rw = this.pic(mine || r.rank === 1 ? 'res/leaderboard/row_gold.png' : 'res/leaderboard/row_red.png', x, y, 300, 46, 0);
+            if (rw && !(mine || r.rank === 1)) rw.setColor(cc.color(150, 120, 255));   // hàng đỏ (ảnh BXH chung) nhuộm tím — tông Tử Tinh
             if (r.rank === 1 && !pinned) this.sweep(x, y, 300, 46, 3.2, 0.6, null, 5);   // top 1 loé sáng
             if (!pinned && r.rank >= 1 && r.rank <= 3) this.pic('res/leaderboard/medal_' + r.rank + '.png', x - 122, y, 46, null, 4);
             else {
