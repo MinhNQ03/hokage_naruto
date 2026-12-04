@@ -14,6 +14,7 @@ const rowsDb = new Map();
 let dbFail = false, ins = 0;
 dbcfg.pool = { query: async (q, args) => {
   if (dbFail) throw new Error("db sập (giả)");
+  if (/^CREATE /.test(q)) return { rows: [] };
   if (/^SELECT pid, data FROM ranked_entries/.test(q)) return { rows: [...rowsDb].map(([pid, d]) => ({ pid, data: JSON.parse(d) })) };
   if (/^SELECT/.test(q)) return { rows: stored ? [{ data: JSON.parse(stored) }] : [] };
   if (/INSERT INTO ranked_entries/.test(q)) { ins += args[0].length; args[0].forEach((p, i) => rowsDb.set(Number(p), args[2][i])); return { rows: [] }; }
@@ -105,6 +106,26 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
   // Lực Ảnh Phân Thân bám lực người đánh: 0 RP ×0.6, Kage ×0.95; không thấp hơn thang RP
   ck(Math.round(R.phantomWant(0, 1, 100000)) === 60000 && Math.round(R.phantomWant(1200, 1, 2e6)) === 1900000 && Math.round(R.phantomWant(0, 1, 1000)) === 4000,
     "Ảnh Phân Thân = max(thang RP, lực mình × 0.6→0.95)", R.phantomWant(0, 1, 100000));
+
+  // CHIẾN THUẬT: Ngũ Hành (Hỏa>Phong>Thể>Thổ>Thủy>Hỏa), Cộng hưởng, Bí Thuật (Ám Sát>Thiết Bích>Bão Táp>Ám Sát)
+  {
+    const H = require(SRV + "/state").CONFIG.hero;
+    const byEl = (el, pos) => (Array.isArray(H) ? H : Object.values(H)).filter((h) => h.hero_type === el && (!pos || h.type === pos)).map((h) => h.id);
+    const fire = byEl(3).slice(0, 5), wind = byEl(2).slice(0, 5);
+    ck(R.elOf(fire[0]) === 3 && R.elOf(wind[0]) === 2 && R.elemNet([3], [2]) === 1 && R.elemNet([2], [3]) === -1 && R.elemNet([3, 2, 5, 1, 4], [3, 2, 5, 1, 4]) === 0,
+      "Ngũ Hành: Hỏa khắc Phong, đối xứng ⇒ 0");
+    const rs = R.resonance([3, 3, 3, 1, 2]), r5 = R.resonance([1, 2, 3, 4, 5]);
+    ck(rs.same === 3 && Math.abs(rs.pct - 0.04) < 1e-9 && !rs.ngu && r5.ngu === 1 && r5.pct === 0, "Cộng hưởng 3 cùng hệ +4%; đủ 5 hệ = NGŨ HÀNH");
+    const mk = (ids) => ids.map((id) => ({ hero_id: id, hp: 1000, atk: 100, def: 100, mp: 100, mp_def: 100 }));
+    const t = R.tactics(mk(fire), mk(wind), 2, 1);   // 5 Hỏa vs 5 Phong: ròng +25 ⇒ trần 15%; Ám Sát khắc Thiết Bích
+    const back = t.atk.find((r) => R.posOf(r.hero_id) === 3), front = t.atk.find((r) => R.posOf(r.hero_id) !== 3);
+    ck(t.info.net === 25 && t.info.atk.el === 15 && t.info.atk.res === 10 && t.info.win === "atk" && t.info.def.card_mul === 0,
+      "5 Hỏa vs 5 Phong: ưu thế +15% (trần), cộng hưởng +10%, Ám Sát thắng lá Thiết Bích", JSON.stringify(t.info));
+    ck(t.atk.every((r) => r.hp === 1250) && (!back || back.atk === Math.round(100 * (1.25 + 0.25 * 1.5))) && (!front || front.atk === 125) && t.def.every((r) => r.hp === 1100),
+      "nhân chỉ số: hp ×1.25, hàng sau công ×1.625, bên thủ chỉ cộng hưởng ×1.1", JSON.stringify({ b: back && back.atk, f: front && front.atk, d: t.def[0].hp }));
+    const tn = R.tactics(mk(fire), mk(byEl(1).slice(0, 1).concat(byEl(2).slice(0, 1), byEl(3).slice(0, 1), byEl(4).slice(0, 1), byEl(5).slice(0, 1))), 3, 3);
+    ck(tn.info.def.ngu === 1 && tn.info.win === "" && tn.info.atk.card_mul === 1, "đội NGŨ HÀNH: bị khắc chỉ thiệt ½; lá giống nhau ⇒ cả hai giữ", JSON.stringify(tn.info));
+  }
 
   console.log("\nTỔNG: " + pass + " PASS / " + fail + " FAIL");
   process.exit(fail ? 1 : 0);

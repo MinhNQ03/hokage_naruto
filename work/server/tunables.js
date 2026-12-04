@@ -1902,7 +1902,82 @@ const DEFS = {
     def: 5, min: 0, max: 100, unit: "trận",
     desc: "Quà TOP 3 cuối mùa chỉ xét người đã THẮNG ít nhất ngần này trận trước người thật trong mùa.",
     src: "J462 04/12 — chặn leo top chỉ bằng Ảnh Phân Thân / acc phụ", warn: "0 = tắt điều kiện.",
+  },  "ranked.tac_on": {
+    def: 1, min: 0, max: 1, unit: "",
+    desc: "Bật chiến thuật Đấu Hạng (Ngũ Hành khắc chế + Cộng hưởng + Bí Thuật). 0 = tắt, trận như cũ.",
+    src: "J462 05/12", warn: null,
   },
+  "ranked.el_step": {
+    def: 0.02, min: 0, max: 0.1, unit: "×",
+    desc: "Ưu thế hệ: +chỉ số mỗi cặp khắc ròng (Hỏa>Phong>Thể>Thổ>Thủy>Hỏa).",
+    src: "J462 05/12", warn: null,
+  },
+  "ranked.el_cap": {
+    def: 0.15, min: 0, max: 0.5, unit: "×",
+    desc: "Trần ưu thế hệ (cộng vào mọi chỉ số đội có lợi).",
+    src: "J462 05/12", warn: null,
+  },
+  "ranked.res3": {
+    def: 0.04, min: 0, max: 0.3, unit: "×",
+    desc: "Cộng hưởng 3 ninja cùng hệ: +chỉ số cả đội.",
+    src: "J462 05/12", warn: null,
+  },
+  "ranked.res4": {
+    def: 0.07, min: 0, max: 0.3, unit: "×",
+    desc: "Cộng hưởng 4 ninja cùng hệ.",
+    src: "J462 05/12", warn: null,
+  },
+  "ranked.res5": {
+    def: 0.1, min: 0, max: 0.3, unit: "×",
+    desc: "Cộng hưởng 5 ninja cùng hệ.",
+    src: "J462 05/12", warn: null,
+  },
+  "ranked.card_def": {
+    def: 0.2, min: 0, max: 1, unit: "×",
+    desc: "Bí Thuật Thiết Bích: hàng trước + giữa +máu/thủ.",
+    src: "J462 05/12", warn: null,
+  },
+  "ranked.card_atk": {
+    def: 0.25, min: 0, max: 1, unit: "×",
+    desc: "Bí Thuật Ám Sát: hàng sau +công.",
+    src: "J462 05/12", warn: null,
+  },
+  "ranked.card_all": {
+    def: 0.1, min: 0, max: 1, unit: "×",
+    desc: "Bí Thuật Bão Táp: cả đội +công.",
+    src: "J462 05/12", warn: null,
+  },
+  "ranked.card_win": {
+    def: 1.5, min: 1, max: 3, unit: "×",
+    desc: "Lá khắc được lá địch: lá địch mất tác dụng, lá mình × hệ số này.",
+    src: "J462 05/12", warn: null,
+  },
+  "ranked.meta_min": {
+    def: 20, min: 1, max: 1000, unit: "trận",
+    desc: "Báo cáo Meta: tối thiểu số trận để xếp tỉ lệ thắng ninja.",
+    src: "J462 05/12", warn: null,
+  },
+  "ranked.title_streak": {
+    def: 8, min: 1, max: 100, unit: "trận",
+    desc: "Danh hiệu Bất Bại: chuỗi thắng tối thiểu.",
+    src: "J462 05/12", warn: null,
+  },
+  "ranked.title_bounty": {
+    def: 3, min: 1, max: 100, unit: "lần",
+    desc: "Danh hiệu Thợ Săn Tiền Thưởng: hạ truy nã tối thiểu.",
+    src: "J462 05/12", warn: null,
+  },
+  "ranked.title_wall": {
+    def: 10, min: 1, max: 1000, unit: "trận",
+    desc: "Danh hiệu Bức Tường Thép: thủ thắng tối thiểu.",
+    src: "J462 05/12", warn: null,
+  },
+  "ranked.title_upset": {
+    def: 5, min: 1, max: 1000, unit: "trận",
+    desc: "Danh hiệu Lấy Yếu Thắng Mạnh: thắng đội mạnh hơn ≥10% tối thiểu.",
+    src: "J462 05/12", warn: null,
+  },
+
   // J406 Thiền Chakra — quà thời gian online (online_gift.js, data/online_chakra.json).
   "online.enabled": {
     def: 1, min: 0, max: 1, unit: "0/1",

@@ -217,6 +217,27 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
       check(!g.err && after.fv > before.fv, "14: B nhận ninja mới lúc offline ⇒ đăng nhập là đội thủ trên bảng cập nhật (A thấy lực mới)",
         JSON.stringify({ err: g.err, before: before.fv, after: after.fv }));
     }
+    // (16) CHIẾN THUẬT: lá thủ lưu trên thẻ; trận ghi lại Ngũ Hành/Cộng hưởng/Bí Thuật; META + hồ sơ
+    {
+      const c = D(await A.ask("RankedCard", ["def", 2]));
+      check(c.dcard === 2 && !!errOf(await A.ask("RankedCard", ["def", 9])), "16a: đặt lá thủ Ám Sát; lá lạ bị từ chối", JSON.stringify(c));
+      let fB = null;
+      for (let k = 0; k < 8 && !fB; k++) fB = (await foes(C, k > 0)).find((f) => Number(f.fighter_id) === A.playerId);
+      if (fB) {
+        const d16 = D(await C.ask("RankedDraft", [fB.fighter_id, fB.slot]));
+        check(d16.tac && d16.tac.on === 1 && d16.pool.every((h) => h.el >= 1 && h.el <= 5), "16b: Cấm – Chọn gửi luật chiến thuật + hệ từng ninja", JSON.stringify((d16.pool || []).map((h) => h.el)));
+        const ids = d16.pool.map((h) => h.hero_id);
+        const nb = d16.ban_foe;
+        const r16 = await C.ask("RankedFight", [fB.fighter_id, fB.slot, "WIN", ids.slice(0, nb).join(","), d16.atk.join(","), 1]);
+        const tac = D(r16).foe && D(r16).foe.tac;
+        check(!errOf(r16) && tac && tac.atk.card === 1 && tac.def.card === 2 && tac.win === "def" && tac.atk.card_mul === 0 && tac.def.card_mul === 1.5,
+          "16c: Thiết Bích gặp Ám Sát ⇒ lá thủ thắng (×1.5), lá công mất tác dụng", JSON.stringify({ e: errOf(r16), tac }));
+      } else check(false, "16b: C không bốc được A", "");
+      const m = D(await A.ask("RankedMeta", []));
+      const ia = await info(A);
+      check(m.n >= 3 && m.pick.length >= 1 && m.me.w === ia.w && m.me.fav.length >= 1 && m.titles && m.titles.names[1], "16d: META liên server + hồ sơ (ninja tủ)",
+        JSON.stringify({ n: m.n, pick: m.pick.length, ban: m.ban.length, me: m.me }).slice(0, 220));
+    }
     // (15) CHỐT MÙA trên DB thật: lùi ngày bắt đầu 15 ngày ⇒ mùa 1→2, quà mùa qua thư đúng 1 thư/người,
     //      khởi động lại server không gửi lại, RP reset mềm.
     {
@@ -244,6 +265,8 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
       check(JSON.stringify(m2) === JSON.stringify(m1), "15c: khởi động lại server ⇒ không gửi lại thư mùa", JSON.stringify(m2));
       const a15c = await info(A);
       check(a15c.season === 2 && a15c.rp === a15b.rp, "15d: bảng mùa 2 nạp lại đúng sau restart", JSON.stringify({ s: a15c.season, rp: a15c.rp }));
+      const m15 = D(await A.ask("RankedMeta", []));
+      check(m15.titles.season === 1 && m15.n === 0 && m15.me.bk === 0, "15e: danh hiệu mùa 1 lưu qua restart, META + thống kê mùa 2 về 0", JSON.stringify(m15.titles).slice(0, 200));
     }
   } catch (e) {
     check(false, "ngoại lệ: " + e.message, e.stack);

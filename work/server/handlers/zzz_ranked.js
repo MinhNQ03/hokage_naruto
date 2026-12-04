@@ -24,15 +24,20 @@ module.exports = {
   // Cấm – Chọn: RankedDraft [fighter_id, slot] | [0, null, note_id] → kho đối thủ 7, số được cấm, ninja mình bị cấm.
   RankedDraft: (p = []) => R.draft((p || [])[0], (p || [])[1], (p || [])[2]),
   // [fighter_id, slot, force, "cấm,cấm", "chọn,…"] / RankedRevenge [note_id, force, "cấm", "chọn"]
-  RankedFight: (p = []) => fight((p || [])[0], (p || [])[1], 0, (p || [])[2], (p || [])[3], (p || [])[4]),
-  RankedRevenge: (p = []) => fight(0, null, (p || [])[0], (p || [])[1], (p || [])[2], (p || [])[3]),
+  // + tham số cuối = Bí Thuật (1 Thiết Bích, 2 Ám Sát, 3 Bão Táp; bỏ trống = lá đã lưu)
+  RankedFight: (p = []) => fight((p || [])[0], (p || [])[1], 0, (p || [])[2], (p || [])[3], (p || [])[4], (p || [])[5]),
+  RankedRevenge: (p = []) => fight(0, null, (p || [])[0], (p || [])[1], (p || [])[2], (p || [])[3], (p || [])[4]),
+  // [ "atk"|"def", 1..3 ] — lá Bí Thuật mặc định (lá thủ bên công không thấy trước trận)
+  RankedCard: (p = []) => R.setCard(String((p || [])[0] || "atk"), (p || [])[1]),
+  // báo cáo meta (cấm/chọn/thắng theo ninja, liên server) + hồ sơ + danh hiệu mùa trước
+  RankedMeta: () => R.metaInfo(),
 };
 
 // Bảng chung nạp từ lúc khởi động (index.js). Chưa nạp xong ⇒ TỪ CHỐI (không chạy startFight trong callback
 // async: lúc đó state hiện hành có thể là của người khác).
-function fight(fid, slot, revengeId, force, bans, picks) {
+function fight(fid, slot, revengeId, force, bans, picks, card) {
   if (!R.ready()) { R.ensureLoaded().catch(() => null); return require("../errors").E.invalid("Đấu Hạng đang khởi động — thử lại sau vài giây"); }
-  const st = R.startFight(fid, slot, revengeId, force, bans, picks);
+  const st = R.startFight(fid, slot, revengeId, force, bans, picks, card);
   if (st.fail) return st.fail;
   return { __async: st.sim.then((sim) => ({ st, sim }), (err) => ({ st, sim: null, err })), barrier: true, done: finish };
 }

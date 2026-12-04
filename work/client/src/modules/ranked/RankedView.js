@@ -172,15 +172,44 @@ var RankedView = BaseLayer.extend({
         this._embers = 0;
         this.schedule(this.spawnEmber, 0.28);
         this.stars();
+        this._bootTry = 0;
+        this.boot();
+    },
+    // Nạp màn lần đầu. Server chưa sẵn sàng / mất mạng ⇒ tự thử lại 3 lần, rồi hiện thông báo + THỬ LẠI / QUAY LẠI
+    // (trước đây lỗi ⇒ chỉ còn nền, không có nút thoát).
+    boot: function () {
         this.request('RankedInfo', [], function (d) {
+            this.bootMsg(null);
             this._info = d;
             var first = function () {
                 this.render();
                 if (Ranked._result) { var r = Ranked._result; Ranked._result = null; this.showResult(r); }
             };
             if (!d.season || d.locked || !d.enabled) return first.call(this);
-            this.request('RankedBoard', [this._scope], function (b) { this._boardData = b; first.call(this); }, true);
+            this.request('RankedBoard', [this._scope], function (b) { this._boardData = b; first.call(this); }, true,
+                function () { this._boardData = { rows: [] }; first.call(this); });
+        }, this._bootTry > 0, function (msg) {
+            this._bootTry += 1;
+            if (this._bootTry <= 3) {
+                this.bootMsg('Đang kết nối Đấu Hạng… (' + this._bootTry + '/3)', false);
+                this.scheduleOnce(this.boot, 3);
+            } else this.bootMsg('Đấu Hạng tạm thời chưa sẵn sàng\n' + msg, true);
         });
+    },
+    bootMsg: function (text, buttons) {
+        if (this._bootNode) { this._bootNode.removeFromParent(true); this._bootNode = null; }
+        if (!text || this._closed) return;
+        var n = new cc.Node();
+        this.addChild(n, 60);
+        this._bootNode = n;
+        var bg = new cc.LayerColor(cc.color(0, 0, 0, 170), 560, buttons ? 220 : 110);
+        bg.setPosition(this.W / 2 - 280, this.H / 2 - (buttons ? 110 : 55));
+        n.addChild(bg);
+        var l = this.label(text, this.W / 2, this.H / 2 + (buttons ? 45 : 0), 22, cc.color(255, 236, 190), n);
+        try { l.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER); } catch (e) { /* bỏ */ }
+        if (!buttons) return;
+        this.button('THỬ LẠI', this.W / 2 - 110, this.H / 2 - 55, 180, 56, function () { this._bootTry = 0; this.bootMsg(null); this.boot(); }, 'gold', n, 20);
+        this.button('QUAY LẠI', this.W / 2 + 110, this.H / 2 - 55, 180, 56, function () { this.close(); }, 'blue', n, 20);
     },
 
     // ---------------------------------------------------------------- hiệu ứng (v2)
@@ -416,7 +445,8 @@ var RankedView = BaseLayer.extend({
     },
 
     // ---------------------------------------------------------------- mạng
-    request: function (cmd, args, cb, quiet) {
+    // fail(msg): gọi khi server báo lỗi / hết giờ (thay cho chỉ nháy chữ) — màn mở đầu cần để không đứng trống.
+    request: function (cmd, args, cb, quiet, fail) {
         if (this._pending) return;
         this._pending = true;
         var self = this;
@@ -426,14 +456,14 @@ var RankedView = BaseLayer.extend({
             if (self._closed || !self._pending) return;
             EventDispatcher.shared().removeListenerByDelgate(self, cmd);
             done();
-            Ranked.flash('Mất kết nối — thử lại.');
+            if (fail) fail.call(self, 'Mất kết nối'); else Ranked.flash('Mất kết nối — thử lại.');
         };
         EventDispatcher.shared().addListener(cmd, function (c, packet) {
             EventDispatcher.shared().removeListenerByDelgate(self, cmd);
             if (self._closed) { done(); return; }
             self.unschedule(timeout);
             done();
-            if (pkgReader.getPkgError(packet)) { Ranked.flash(Ranked.errText(packet)); return; }
+            if (pkgReader.getPkgError(packet)) { if (fail) fail.call(self, Ranked.errText(packet)); else Ranked.flash(Ranked.errText(packet)); return; }
             if (cb) cb.call(self, (packet && packet.data) || {});
         }, this);
         Netty.shared().sendPackage(cmd, args || []);
