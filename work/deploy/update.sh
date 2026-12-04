@@ -199,6 +199,12 @@ if [ -n "$GUARD_FILES" ]; then
     die "J477: cổng sát thương boss ĐỎ (log: $GT/t477.log) — không phát. Cố ý đổi số thì ghi vàng mới bằng T477_RECORD=1 T477_REASON=\"…\" (commit kèm) sau khi kiểm MỌI chế độ boss bằng đội thật."
   fi
   log "J477: cổng sát thương boss XANH ($(grep TỔNG "$GT/t477.log"))"
+  # J480: client đọc biên bản boss máu lớn (2^31 / 2^32 / 34 tỷ) — máu đọc âm ⇒ boss biến mất giữa trận (04/12 bậc 12)
+  if ! (cd "$GT/work" && timeout 600 node tools/tests/t480_gboss_hp_overflow.js > "$GT/t480.log" 2>&1); then
+    grep -E "FAIL|PASS /" "$GT/t480.log" | head -20 >&2
+    die "J480: client đọc máu boss lớn SAI (log: $GT/t480.log) — không phát."
+  fi
+  log "J480: máu boss lớn XANH ($(tail -1 "$GT/t480.log"))"
   rm -rf "$GT"
 fi
 
