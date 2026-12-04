@@ -272,6 +272,14 @@ async function session(p, acc, opt = {}) {
     if (login.data && Number(login.data.player_id)) acc.charId = Number(login.data.player_id);   // J448u: nghiên cứu đội đọc DB theo id nhân vật
     st.charId = Number(acc.charId) || 0;
     const heroes = ((await call("GetHeros")).data || {}).heros || {};
+    // J474: phiên CANH GIỜ tổng kết (opt.snipe = "1v1" | "7v7,3v3") ⇒ chỉ đánh Liên server, bỏ mọi việc khác (ít lệnh, ít CPU).
+    if (opt.snipe) {
+      const ai = (await call("ArenaInfo")).data || {};
+      st.teamLv = Number((ai.rank || {}).player_lv) || 0; st.myPow = Number((ai.rank || {}).fight_value) || 0;
+      if (st.teamLv >= 70) { try { await crossArena(call, p, st, heroes, alive, acc, Number(login.data.player_id), opt.snipe.split(",")); } catch (e) { log(p.key, "liên server (canh giờ) lỗi:", e.message); } }
+      log(`phiên ${p.key} canh giờ ${opt.snipe} xong: ${Math.round((Date.now() - t0) / 1000)}s, ${st.cmds} lệnh, liên server ${st.cross || 0} trận${st.crossWin ? " (thắng " + st.crossWin + ")" : ""}`);
+      return st;
+    }
     if (opt.firstOfDay !== false) { try { await dressUp(call, p, acc, heroes); } catch (e) { log(p.key, "đổi avatar/khung lỗi:", e.message); } }
     const best = opt.firstOfDay !== false && !process.env.BOTS_NO_TRAIN ? await trainLineup(p, Number(login.data.player_id)) : null;
     await setLineup(call, heroes, best);
@@ -283,6 +291,7 @@ async function session(p, acc, opt = {}) {
       st.myPow = myPow;
       st.myRank = Number((ai.rank || {}).rank) || 0;
       st.teamLv = Number((ai.rank || {}).player_lv) || 0;
+      if (st.teamLv && Number(acc.teamLv) !== st.teamLv) { acc.teamLv = st.teamLv; const a = loadAccounts(); a[p.key] = Object.assign(a[p.key] || {}, { teamLv: st.teamLv }); saveAccounts(a); }
       const daily = Number(ai.dailyFights) || 5;     // tunable arena.daily_fights (mặc định 5, PkView DAILY_FIGHTS)
       let used = Number(ai.fightCount) || 0, skips = 0, buys = 0, stuckA = false;
       let goal = p.climb ? await arenaRankGoal(p, acc) : 0;    // bot leo top: hạng người theo ở ngày D
@@ -478,12 +487,87 @@ async function researchLineup(p, botCharId, foe) {
   } catch (e) { log(p.key, "nghiên cứu đội lỗi:", e.message); return null; }
   finally { await simDone(SIM); }
 }
-async function crossArena(call, p, st, heroes, alive, acc, botCharId) {
+// J474 (người dùng 4/12: "7vs7 thắng 4 trận là được, tối ưu CPU nhất, canh đánh lúc gần tổng kết"):
+//  · Giờ tổng kết (cross_arena.js MAIL_HOUR / MAIL_HOUR_7V7): 1v1 20:00, 7v7 + 3v3 22:00. Bot GIỮ CROSS_RESERVE lượt
+//    tới khung [tổng kết − 16', tổng kết − 1') rồi mới đánh nốt + mua lượt ⇒ người khác không kịp đánh tụt bot trước giờ chốt.
+//    planDay thêm 1 phiên canh giờ cho mỗi khung (chỉ bot cấp ≥ 70, acc.teamLv).
+//  · 7v7/3v3 (đội i đấu đội thủ i, thắng ⌊n/2⌋+1 ván — cross_arena.js fight): xếp đội kiểu ĐIỀN KỴ bằng SỐ HỌC (không mô
+//    phỏng): dồn ninja mạnh vào `need` đội đánh `need` vị trí thủ YẾU nhất, các vị trí còn lại mỗi đội ≥1 ninja (chấp thua).
+//    Số học chỉ để LỌC (đo prod 4/12: trội 1.65× theo chỉ số mà mô phỏng thua ván đầu — kỹ năng/thức tỉnh quyết định) ⇒
+//    đối thủ hạng cao nhất có trội ≥ CROSS_TRY được MÔ PHỎNG ĐÚNG `need` ván then chốt, dừng ở ván thua đầu; ≤ 2 đối thủ/trận,
+//    kết quả nhớ theo ngày (st/acc) ⇒ ≤ 8 ván mô phỏng cho 1 trận thật thay vì 7 ván × nhiều cách xếp.
+const CROSS_RESERVE = 2, CROSS_TRY = 0.9;
+const crossSeen = new Map();   // "bot:mode:foe:day" → true thắng đủ / false (không thử lại trong ngày)
+const CROSS_SETTLE = { "1v1": 20 * 60, "7v7": 22 * 60, "3v3": 22 * 60 };
+const vnMinute = (t = Date.now()) => Math.floor(((t + VN) % 86400e3) / 60e3);
+const inSnipeWindow = (mode, m = vnMinute()) => m >= CROSS_SETTLE[mode] - 16 && m < CROSS_SETTLE[mode] - 1;
+function crossPowers(SNAP, bot, ids) {
+  const secrets = (bot.misc && bot.misc.secrets) || [], out = new Map();
+  for (const id of ids) { const h = bot.heroes[id]; if (!h) continue; const r = SNAP.snapshotTeam([h], secrets, bot)[0]; out.set(id, r ? SNAP.power(r) : 0); }   // CÙNG thang chỉ số với đội thủ (fight_value của bot to hơn hẳn ⇒ lệch)
+  return out;
+}
+// → { cols: [[id..] × teams theo vị trí], minMargin, targets: [vị trí chủ lực] } | null
+function crossPlan(SNAP, pw, poolIds, foe, teams, force) {
+  const need = Math.floor(teams / 2) + 1;
+  const dp = [];
+  for (let i = 0; i < teams; i++) { let r = []; try { r = JSON.parse(foe["def_heros_" + (i + 1)] || "[]"); } catch (_) {} dp.push(SNAP.snapshotTeam(r, null).reduce((t, h) => t + SNAP.power(h), 0)); }
+  const ids = poolIds.filter((id) => pw.has(id)).sort((a, b) => pw.get(b) - pw.get(a));
+  if (ids.length < teams) return null;
+  const order = dp.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
+  const tg = force ? order.filter((t) => force.includes(t.i)) : order.slice(0, need);
+  const T = tg.map((t) => ({ pos: t.i, foe: t.v, ids: [], pow: 0 }));
+  const fodder = order.filter((t) => !tg.includes(t)).map((t) => ({ pos: t.i, ids: [] }));
+  const strongN = Math.min(need * 5, ids.length - fodder.length);
+  // Tham lam: ninja mạnh nhất vào đội chủ lực đang có tỉ lệ (lực mình / lực thủ) THẤP nhất ⇒ nâng đội yếu nhất trước.
+  for (const id of ids.slice(0, strongN)) {
+    const open = T.filter((t) => t.ids.length < 5);
+    if (!open.length) break;
+    open.sort((a, b) => a.pow / (a.foe || 1) - b.pow / (b.foe || 1));
+    open[0].ids.push(id); open[0].pow += pw.get(id);
+  }
+  const rest = ids.filter((id) => !T.some((t) => t.ids.includes(id)));
+  rest.forEach((id, i) => { const f = fodder.filter((x) => x.ids.length < 5); if (f.length) f[i % f.length].ids.push(id); });
+  if (fodder.some((f) => !f.ids.length) || T.some((t) => !t.ids.length)) return null;
+  const cols = Array.from({ length: teams }, () => []);
+  for (const t of T) cols[t.pos] = t.ids;
+  for (const f of fodder) cols[f.pos] = f.ids;
+  const minMargin = Math.min(...T.map((t) => (t.foe ? t.pow / t.foe : 99)));
+  return { cols, minMargin, targets: T.map((t) => t.pos), need, weak: order.slice(0, need + 1).map((t) => t.i) };
+}
+// Các cách xếp thay thế: chọn `need` vị trí chủ lực trong `need+1` vị trí thủ yếu nhất (7v7: 5 tổ hợp, 3v3: 3).
+function crossAlts(SNAP, pw, poolIds, foe, teams, base) {
+  const out = [base], w = base.weak;
+  for (let skip = w.length - 1; skip >= 0; skip--) {
+    const f = w.filter((_, i) => i !== skip);
+    if (JSON.stringify(f.slice().sort()) === JSON.stringify(base.targets.slice().sort())) continue;
+    const pl = crossPlan(SNAP, pw, poolIds, foe, teams, f);
+    if (pl) out.push(pl);
+  }
+  return out;
+}
+async function crossVerify(SNAP, SIM, bot, plan, foe) {
+  let wins = 0;
+  for (const i of plan.targets) {
+    let r = []; try { r = JSON.parse(foe["def_heros_" + (i + 1)] || "[]"); } catch (_) {}
+    const atk = SNAP.snapshotTeam(plan.cols[i].map((id) => bot.heroes[id]), (bot.misc && bot.misc.secrets) || [], bot);
+    try { const x = await SIM.simulate({ atk, def: SNAP.snapshotTeam(r, null), seed: 1 + Math.floor(Math.random() * 2147483646) }, { timeoutMs: 30e3, kind: "bot_cross_plan" }); if (x && x.result) wins++; else return wins; } catch (_) { return wins; }
+  }
+  return wins;
+}
+async function crossArena(call, p, st, heroes, alive, acc, botCharId, onlyModes) {
   const hour = new Date(Date.now() + VN).getUTCHours();
   if (hour < 8) return;
-  const byPow = Object.values(heroes).sort((a, b) => (b.lv || 0) - (a.lv || 0) || (b.quality || 0) - (a.quality || 0) || (b.star || 0) - (a.star || 0));
+  const SNAP = require("../hero_snapshot"), C = require("../db/characters");
+  let bot = null, pw = null;
+  try { [bot] = await C.loadManyReadOnly([botCharId]); } catch (_) {}
+  if (bot) pw = crossPowers(SNAP, bot, Object.keys(bot.heroes).map(Number));
+  const powSort = (a, b) => (pw ? (pw.get(Number(b.hero_id)) || 0) - (pw.get(Number(a.hero_id)) || 0) : 0) || (b.lv || 0) - (a.lv || 0) || (b.quality || 0) - (a.quality || 0);
+  const byPow = Object.values(heroes).sort(powSort);
   for (const m of CROSS_MODES) {
     if (!alive()) return;
+    if (onlyModes && !onlyModes.includes(m.id)) continue;
+    const win = inSnipeWindow(m.id), after = vnMinute() >= CROSS_SETTLE[m.id];
+    const freeCap = win || after ? 5 : 5 - CROSS_RESERVE;   // giữ lượt cho khung canh giờ
     const pool = (m.awake ? byPow.filter((h) => Number(h.quality) >= 12) : byPow).map((h) => Number(h.hero_id));
     // Điều kiện server: mỗi đội ≥ 1 ninja (7v7: ≥ 7 ninja); 3v3 cần 15 ninja đã thức tỉnh — thiếu thì không gọi lệnh.
     if (pool.length < (m.awake ? 15 : m.teams)) continue;
@@ -491,9 +575,9 @@ async function crossArena(call, p, st, heroes, alive, acc, botCharId) {
     if (!info || !info.rank) continue;                   // chưa đủ điều kiện khác ⇒ bỏ chế độ này
     const teams = Number(info.team_num) || m.teams;
     if (pool.length < teams) continue;
-    // Chia xoay vòng (đội 1 lấy ninja mạnh nhất, đội 2 mạnh nhì…) ⇒ đội nào cũng có người, tối đa 5/đội.
+    // J474: đội THỦ chia rắn (1→n, n→1) theo LỰC CHIẾN thật ⇒ các đội đều nhau, kẻ địch khó chọn 4 vị trí yếu để Điền Kỵ.
     const groups = Array.from({ length: teams }, () => []);
-    pool.slice(0, teams * 5).forEach((id, i) => groups[i % teams].push(id));
+    pool.slice(0, teams * 5).forEach((id, i) => { const r = Math.floor(i / teams), c = i % teams; groups[r % 2 ? teams - 1 - c : c].push(id); });
     const cols = groups.map((g) => g.join(","));
     if (!st["xl_" + m.id]) {                             // xếp đội công + thủ một lần mỗi phiên
       await call(m.lineup, [1, ...cols]);
@@ -506,8 +590,10 @@ async function crossArena(call, p, st, heroes, alive, acc, botCharId) {
       // J460 (người dùng 1/12 "bot lv70 không thấy đánh vào top lsv"): 5 trận/ngày từ hạng ~1400 chỉ lên ~80–170, dải ghép
       // ở đó toàn NPC ⇒ không bao giờ gặp người thật S1/S2 (J448s không chạy). Bot mua lượt (buy) hết lượt mà chưa vào
       // top CROSS_TOP ⇒ mua goods2 (1v1 18001 / 7v7 15001, +3 lượt) như người nạp, ≤ CROSS_BUYS lần/chế độ/ngày VN.
+      if ((Number(info.fightCount) || 0) >= freeCap && freeCap < 5) break;   // J474: phần còn lại để dành khung canh giờ
       if ((Number(info.fightCount) || 0) >= 5) {
         const rk = Number((info.rank || {}).rank) || 0;
+        if (!(win || after)) break;                         // J474: mua lượt chỉ trong/sau khung canh giờ (đánh dồn trước giờ chốt)
         if (!(p.buy && m.goods && rk > CROSS_TOP && crossBuyLeft(p, m.id) > 0)) break;
         const b = await call("BuyGoods2", [m.goods]);
         if (b.error) { log(p.key, "Liên server " + m.id + " mua lượt lỗi:", JSON.stringify(b.error).slice(0, 100)); crossBuyUse(p, m.id, CROSS_BUYS); break; }   // hết lượt mua/thiếu VIP ⇒ thôi tới hết ngày
@@ -518,7 +604,44 @@ async function crossArena(call, p, st, heroes, alive, acc, botCharId) {
       }
       const myPow = Number((info.rank || {}).fight_value) || 0, myRank = Number((info.rank || {}).rank) || 0;
       let foe = null, real = false;
-      if (m.id !== "3v3") {
+      if (m.teams > 1 && bot && pw) {
+        // J474: Điền Kỵ — số học trước, mô phỏng chỉ khi sát nút.
+        const mf = (await call(m.match)).data || {};
+        const foes = Object.entries(mf).filter(([, x]) => x && Number(x.fighter_id || x.player_id))
+          .map(([k, x]) => ({ ...x, rank: Number(x.rank) || Number(k), fid: Number(x.fighter_id || x.player_id) }))
+          .filter((x) => !myRank || x.rank < myRank).sort((a, b) => a.rank - b.rank);
+        const plans = foes.map((f) => ({ f, pl: crossPlan(SNAP, pw, pool, f, teams) })).filter((x) => x.pl);
+        const ck = (x) => `${p.key}:${m.id}:${x.f.fid}:${vnDay()}`;
+        if (crossSeen.size > 500) crossSeen.clear();
+        let pick = null;
+        for (const x of plans) { const v = crossSeen.get(ck(x)); if (v) { pick = { f: x.f, pl: v }; break; } }
+        if (!pick) {
+          const SIM = require("../battle/pool");
+          const close = plans.filter((x) => x.pl.minMargin >= CROSS_TRY && !crossSeen.has(ck(x))).slice(0, 2);
+          if (close.length) {
+            simUse();
+            try {
+              let budget = 16;                                // trần ván mô phỏng cho MỘT trận thật
+              for (const x of close) {
+                let best = 0, ok = null, tried = 0;
+                for (const pl of crossAlts(SNAP, pw, pool, x.f, teams, x.pl)) {
+                  if (budget <= 0 || !alive()) break;
+                  const w = await crossVerify(SNAP, SIM, bot, pl, x.f);
+                  budget -= Math.min(pl.need, w + 1); tried++; best = Math.max(best, w);
+                  if (w >= pl.need) { ok = pl; break; }
+                }
+                log(`${p.key} ${m.id} thử Điền Kỵ vs ${x.f.player_name || x.f.fid} (hạng ${x.f.rank}): trội ${x.pl.minMargin.toFixed(2)}× theo chỉ số, ${tried} cách xếp, tốt nhất ${ok ? x.pl.need : best}/${x.pl.need} ván then chốt`);
+                crossSeen.set(ck(x), ok ? ok : false);
+                if (ok) { pick = { f: x.f, pl: ok }; break; }
+              }
+            } finally { await simDone(SIM); }
+          }
+        }
+        if (!pick) break;                                    // không ai hạng trên thắng chắc ⇒ giữ hạng, không phí lượt
+        await call(m.lineup, [1, ...pick.pl.cols.map((c) => c.join(","))]);
+        foe = pick.f; real = !require("../arena_ladder").isNpcId(pick.f.fid);
+        log(`${p.key} ${m.id} Điền Kỵ vs ${foe.player_name || foe.fid} (S${foe.server_id || "?"}, hạng ${foe.rank}, mình ${myRank}): chủ lực ở vị trí ${pick.pl.targets.map((i) => i + 1)}, trội ≥ ${pick.pl.minMargin.toFixed(2)}×`);
+      } else if (m.id !== "3v3") {
         const skip = st.pkSkip = st.pkSkip || new Set();   // trong phiên: người vừa mô phỏng thua ⇒ không mô phỏng lại
         const pick = await pickRealFoe(call, m, p, myRank, myPow, alive, skip);
         if (pick.foe && m.id === "1v1") {
@@ -1204,7 +1327,7 @@ async function buy(call, goodsId, st) {
 }
 
 // ---------------- LỊCH theo ngày (giờ VN): số phiên + giờ bắt đầu theo phân bố online thật
-function planDay(p, day) {
+function planDay(p, day, acc) {
   const n = Math.round(rnd(p.sessions[0], p.sessions[1]));
   const hours = HOUR_W.map((w, h) => ({ w, h }));
   const starts = [];
@@ -1214,10 +1337,16 @@ function planDay(p, day) {
   if (!starts.length || Math.min(...starts) > 390) starts.push(300 + Math.floor(rnd(0, 90)));
   // J448r: hoạt động có giờ mở (Liên server/Boss lsv 08:00–21:30) ⇒ luôn có ≥1 phiên trong khung đó.
   if (!starts.some((m) => m >= 480 && m < 1290)) starts.push(480 + Math.floor(rnd(0, 780)));
+  // J474: bot cấp ≥ 70 ⇒ thêm phiên CANH GIỜ trước tổng kết Liên server (1v1 20:00, 7v7 + 3v3 22:00), vào lúc −15…−13'.
+  const snipe = {};
+  if (acc && Number(acc.teamLv) >= 70) {
+    const a = CROSS_SETTLE["1v1"] - 15 + Math.floor(rnd(0, 3)), b = CROSS_SETTLE["7v7"] - 15 + Math.floor(rnd(0, 3));
+    snipe[a] = "1v1"; snipe[b] = "7v7,3v3"; starts.push(a, b);
+  }
   starts.sort((a, b) => a - b);
   // Chỉ để TEST vòng dịch vụ: mọi phiên bắt đầu từ phút hiện tại (không dùng trên prod).
   if (process.env.BOTS_PLAN_NOW) { const m = Math.floor(((Date.now() + VN) % 86400e3) / 60e3); for (let i = 0; i < starts.length; i++) starts[i] = m; }
-  return { day, starts, done: 0, firstPaid: false };
+  return { day, starts, done: 0, firstPaid: false, snipe };
 }
 
 let stopping = false;
@@ -1236,13 +1365,14 @@ async function service() {
         const only = process.env.BOTS_ONLY ? process.env.BOTS_ONLY.split(",") : null;   // test: chỉ vài bot
         for (const p of PROFILES.filter((x) => !only || only.includes(x.key))) {
           if (!plans[p.key] || plans[p.key].day !== day) {
-            plans[p.key] = planDay(p, day);
+            plans[p.key] = planDay(p, day, accs[p.key]);
             // J448n: ghi lịch vào game trong ngày ⇒ trả lời "bot đã vào chưa / khi nào vào" bằng journal, không đoán.
             log(`${p.key} lịch ${new Date(day * 86400e3).toISOString().slice(0, 10)}: ${plans[p.key].starts.map((m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0")).join(", ")} (giờ VN)`);
           }
           const plan = plans[p.key];
           if (running.has(p.key) || plan.done >= plan.starts.length || minute < plan.starts[plan.done]) continue;
           const acc = accs[p.key] || await ensureAccount(p, accs);
+          const snipeMode = plan.snipe && plan.snipe[plan.starts[plan.done]];   // J474: phiên canh giờ tổng kết
           plan.done++;
           // J448p (người dùng 1/12: "mạnh lên mà không nạp, không có trên BXH nạp thì giống người chỗ nào"):
           // NẠP BÙ ĐỦ — tổng gói người theo đã mua tới ngày đang chép (≥ ngày D; bản chụp sớm nhất có thể là ngày 6)
@@ -1273,7 +1403,7 @@ async function service() {
           } catch (e) { log(p.key, "đọc đơn người thật lỗi:", e.message); }
           running.add(p.key);
           // Chép mẫu ở phiên đầu ngày VÀ phiên có nạp (nạp sau 5h ⇒ mẫu theo tổng nạp mới).
-          session(p, acc, { pay, payDay: sd, firstOfDay: plan.done === 1 || pay.length > 0 })
+          session(p, acc, snipeMode ? { snipe: snipeMode, firstOfDay: false } : { pay, payDay: sd, firstOfDay: plan.done === 1 || pay.length > 0 })
             .then((st) => {
               // J448k: còn trận mà đang hồi (10 phút) ⇒ quay lại ĐÚNG 10–11 phút sau (người dùng 30/11: "nghiêm cấm lâu hơn"),
               // ≤ 40 lượt thêm/ngày.
@@ -1311,4 +1441,4 @@ if (require.main === module) {
   } else service();
 }
 
-module.exports = { darkOn, limitedTarget, followDayDate, researchDark, top5Goal, ownerRank, researchLineup, crossArena, pickRealFoe, pkResting, crossBossDay, followMisc, missingOrders, dressUp, guildDay, followGuildMisc, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
+module.exports = { crossAlts, crossPlan, crossPowers, crossVerify, inSnipeWindow, CROSS_SETTLE, darkOn, limitedTarget, followDayDate, researchDark, top5Goal, ownerRank, researchLineup, crossArena, pickRealFoe, pkResting, crossBossDay, followMisc, missingOrders, dressUp, guildDay, followGuildMisc, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
