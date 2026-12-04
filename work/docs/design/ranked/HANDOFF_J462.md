@@ -62,6 +62,9 @@ Poster chốt (KHÔNG lộ phần thưởng — người dùng muốn giữ tò 
   ảnh (Gemini) treo như bảng truy nã; hồ sơ = số to + vòng tỉ lệ thắng kiểu ấn chú. Có thể thêm "cặp đôi mạnh" (server
   đếm cặp ninja thắng khi đi cùng) và "khắc chế" theo hệ.
 - Áp cùng tinh thần cho màn Cấm – Chọn/kết quả nếu còn nặng chữ. Tự thiết kế rồi chụp web + Waydroid trước khi báo.
+- ★ ƯU TIÊN (người dùng 05/12): BUILD ĐỘI HÌNH NINJA là CHÍNH, thẻ Bí Thuật chỉ là PHỤ — đừng lạc đề.
+  Trọng số chiến thuật dồn vào đội hình (hệ khắc, cộng hưởng, vị trí hàng, cặp ninja/duyên, cấm–chọn); thẻ hạ
+  nhỏ (~±10%), lật thẻ làm gọn. META ưu tiên: ninja/đội hình/cặp mạnh, % thẻ chỉ 1 dòng nhỏ.
 - Kèm (chốt 05/12): (a) hiệu ứng LẬT THẺ trước trận dùng `tac` server trả về (không tự tính), bỏ qua được, có cả ReplayScene;
   ấn hệ sáng trên ninja khắc. (b) META thêm % thẻ thủ: GỘP cả server, số HÔM QUA, không bao giờ theo từng người.
   Vá lỗ hổng: thủ chưa tự chọn ⇒ lá ẩn ngẫu nhiên theo (người, ngày) như NPC dòng 861 (hiện mặc định công Ám Sát LUÔN thắng
