@@ -395,8 +395,7 @@ var RankedView = BaseLayer.extend({
                 sp.setScale(box / Math.max(sp.width, sp.height) * 0.86);
                 sp.setPosition(x, y);
                 (parent || this._content).addChild(sp, 4);
-                var fr = cc.Sprite.create(gamePlayer.getFrame(id));
-                if (fr && fr.width > 1) { fr.setScale(box / Math.max(fr.width, fr.height)); fr.setPosition(x, y); (parent || this._content).addChild(fr, 5); }
+                this.pic('slot_enemy.png', x, y, box * 1.12, box * 1.12, 5, parent);   // khung avatar game co sai tỉ lệ (ô xanh lá) ⇒ dùng khung Gemini
                 return sp;
             }
         } catch (e) { /* rơi xuống đầu ninja */ }
