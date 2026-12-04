@@ -52,12 +52,15 @@ Poster chốt (KHÔNG lộ phần thưởng — người dùng muốn giữ tò 
 - Bẫy: LabelTTF.setDimensions cắt giữa chữ tiếng Việt ⇒ `drawRuleLines` tự ngắt theo từ.
 
 ## ★ VIỆC MAI (người dùng 05/12): LÀM LẠI UI/UX popup META
-- Người dùng chê popup META "xấu, lỏ, chữ nhiều, bố cục đơn điệu, ô trống to". Tham khảo kiểu trang tướng LoL (op.gg):
-  thẻ chỉ số gọn (ảnh tướng to + % đậm màu xanh/đỏ + số trận nhỏ mờ), lưới icon thay chữ, tab (Cấm / Chọn / Thắng /
-  Cặp đôi mạnh / Khắc chế), hàng có thanh % , màu theo tốt/xấu, ít câu chữ.
-- Ý tưởng: tab trái dọc; ô top = thẻ chân dung + thanh %; thêm "khắc chế/bị khắc" theo hệ, "cặp đôi" (cặp ninja
-  thắng nhiều khi đi cùng) — cần server đếm cặp; hồ sơ = thẻ số to (tỉ lệ thắng vòng tròn); danh hiệu = huy hiệu ảnh
-  (Gemini) thay dòng chữ; trạng thái trống = ảnh minh hoạ nhỏ, không ô đen to.
+- Người dùng chê popup META "xấu, lỏ, chữ nhiều, bố cục đơn điệu, ô trống to". Ảnh op.gg/LoL CHỈ để học TƯ DUY làm UI
+  chuyên nghiệp — KHÔNG chép bố cục/kiểu web. Giữ chất riêng Ninja Naruto (cuộn giấy, khung gỗ sơn mài, ấn chú, Kunai,
+  biểu tượng làng, tông Tử Tinh hiện có) nhưng đẹp và chuyên nghiệp ngang tầm.
+- Bài học rút ra từ op.gg: (1) số là nhân vật chính — % to, màu theo tốt/xấu, phụ chú nhỏ mờ; (2) hình thay chữ — ảnh
+  ninja, icon hệ, huy hiệu; (3) phân cấp rõ: 1 điểm nhấn/khối, nhóm theo tab; (4) mật độ đều, không ô trống to — trạng
+  thái trống có minh hoạ + lời mời; (5) mỗi khối trả lời 1 câu hỏi người chơi ("nên cấm ai?", "chọn ai?", "tôi mạnh ở đâu?").
+- Hướng Ninja: tab dạng thẻ cuộn bên trái; top ninja = thẻ bài chân dung có ấn hệ + thanh chakra %; danh hiệu = huy hiệu
+  ảnh (Gemini) treo như bảng truy nã; hồ sơ = số to + vòng tỉ lệ thắng kiểu ấn chú. Có thể thêm "cặp đôi mạnh" (server
+  đếm cặp ninja thắng khi đi cùng) và "khắc chế" theo hệ.
 - Áp cùng tinh thần cho màn Cấm – Chọn/kết quả nếu còn nặng chữ. Tự thiết kế rồi chụp web + Waydroid trước khi báo.
 - Còn dở: xem ảnh Waydroid lượt 3 (Cấm – Chọn, tools/reports/wd/ mới nhất); merge master (chỉ STATUS_LOG xung đột,
   giữ cả hai) rồi chạy lại unit/t462/load; `bash tools/click/env.sh down 7`.
