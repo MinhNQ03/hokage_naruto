@@ -381,6 +381,7 @@ const CARDS = {
   2: { name: "Ám Sát", pos: [3], keys: ["atk", "mp"], tun: "ranked.card_atk", def: 0.25 },                  // hàng sau: công
   3: { name: "Bão Táp", pos: [], keys: ["atk", "mp"], tun: "ranked.card_all", def: 0.1 },                   // cả đội: công
 };
+const ACARD0 = 2;   // lá công mặc định Ám Sát: khắc lá thủ mặc định (Thiết Bích) — người mới không thiệt; thủ giỏi đổi Bão Táp để bắt bài
 const CARD_BEATS = { 2: 1, 1: 3, 3: 2 };   // Ám Sát > Thiết Bích > Bão Táp > Ám Sát
 const TITLES = { 1: "Nhẫn Giả Tối Thượng", 2: "Bất Bại", 3: "Thợ Săn Tiền Thưởng", 4: "Bức Tường Thép", 5: "Lấy Yếu Thắng Mạnh" };
 let heroIdx = null;   // ConfigData.hero là MẢNG ⇒ dựng chỉ mục theo id một lần
@@ -397,7 +398,8 @@ function tacRules() {
   return { on: tacOn() ? 1 : 0, beats: EL_BEATS, el_step: T("ranked.el_step", 0.02), el_cap: T("ranked.el_cap", 0.15),
     res: [0, 0, 0, T("ranked.res3", 0.04), T("ranked.res4", 0.07), T("ranked.res5", 0.1)], ngu: 0.5,
     cards: Object.keys(CARDS).map((k) => ({ id: num(k), name: CARDS[k].name, pos: CARDS[k].pos, keys: CARDS[k].keys, pct: T(CARDS[k].tun, CARDS[k].def) })),
-    card_beats: CARD_BEATS, card_win: T("ranked.card_win", 1.5), titles: TITLES };
+    card_beats: CARD_BEATS, card_win: T("ranked.card_win", 1.5), titles: TITLES,
+    need: { 2: T("ranked.title_streak", 8), 3: T("ranked.title_bounty", 3), 4: T("ranked.title_wall", 10), 5: T("ranked.title_upset", 5) } };
 }
 // Cộng hưởng: nhiều ninja cùng hệ ⇒ +% cả đội; đủ 5 hệ khác nhau (NGŨ HÀNH) ⇒ bị khắc chỉ thiệt một nửa.
 function resonance(els) {
@@ -442,7 +444,7 @@ function setCard(side, c) {
   const b = bag();
   if (side === "def") { b.dcard = c; myEntry(true); } else b.acard = c;
   save();
-  return { acard: cardId(b.acard) || 3, dcard: cardId(b.dcard) || 1 };
+  return { acard: cardId(b.acard) || ACARD0, dcard: cardId(b.dcard) || 1 };
 }
 // Kho đối thủ (tối đa 7): người thật = x.def; Ảnh Phân Thân = đội mẫu + ninja NPC co về cùng mức lực/người.
 function foePool(foe) {
@@ -650,7 +652,7 @@ function info() {
     win_gold: D.fight.win_gold, lose_gold: D.fight.lose_gold,
     focus: focusIds(), focus_mul: num(DR().focus_mul), def_max: num(DR().pool) || 7,
     ph_win_mul: gainMul(null, { real: 0 }), top_min_real: topMinReal(),
-    tac: tacRules(), acard: cardId(b.acard) || 3, dcard: cardId(b.dcard) || 1, titles: titlesOf(myPid()),
+    tac: tacRules(), acard: cardId(b.acard) || ACARD0, dcard: cardId(b.dcard) || 1, titles: titlesOf(myPid()),
   });
 }
 function rankOf(pid, sid) {
@@ -703,7 +705,7 @@ function draft(fid, slot, revengeId) {
   return {
     foe: foeCard(r.foe, num(e.rp), e), pool: pool.map(heroBrief), ban_foe: banCount(pool.length, DR().ban_foe),
     my_banned: myBans(), pick_max: TEAM, focus: focusIds(), focus_mul: num(DR().focus_mul), atk: atkIds(b),
-    tac: tacRules(), acard: cardId(b.acard) || 3,
+    tac: tacRules(), acard: cardId(b.acard) || ACARD0,
   };
 }
 
@@ -853,7 +855,7 @@ function startFight(fid, slot, revengeId, force, banRaw, pickRaw, cardRaw) {
   const pa = teamPower(atkRecs), pd = teamPower(defRecs);
   let tac = null;
   if (tacOn()) {
-    const ac = cardId(cardRaw) || cardId(b.acard) || 3;
+    const ac = cardId(cardRaw) || cardId(b.acard) || ACARD0;
     if (cardId(cardRaw)) b.acard = ac;
     const xd = foe.real ? board.entries[foe.fid] : null;
     const dc = xd ? (cardId(xd.card) || 1) : 1 + (hash(num(foe.fid) * 7 + myPid() + num(b.fseq)) % 3);

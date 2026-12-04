@@ -44,6 +44,13 @@ Poster chốt (KHÔNG lộ phần thưởng — người dùng muốn giữ tò 
   tải `node tools/tests/t462_ranked_load.js [--n 20000]` 7/7 (2.000 người: ghi/trận p95 < 15 ms; 20.000: chốt mùa 6,9 s, RAM 28 MB).
 - ⚠ Nhánh ĐI SAU master (a1c70d55 J479c) ⇒ merge master trước khi phát, chạy lại 3 test.
 
+## 05/12 — CHIẾN THUẬT (RANKED.md §3c)
+- Server 5a44f6b9 + client: icon hệ, ▲/▼, bảng Ngũ Hành/Cộng hưởng, chọn Bí Thuật ở Cấm – Chọn; dòng chiến thuật ở kết quả;
+  Bí Thuật thủ/công ở màn Đội; nút META (popup meta + hồ sơ + danh hiệu); ★ danh hiệu trên BXH; Luật 2 trang (ngắt theo từ).
+- Test: unit 36/36 · t462 55/55 · load 7/7 · web chụp đủ 6 màn (slot 7) · Waydroid xem mục dưới.
+- Bẫy: Waydroid "PASS" mà chỉ thấy nền = mock thiếu bảng ⇒ server tự CREATE TABLE + client thử lại/bảng lỗi. LUÔN xem ảnh.
+- Bẫy: LabelTTF.setDimensions cắt giữa chữ tiếng Việt ⇒ `drawRuleLines` tự ngắt theo từ.
+
 ## DỰ ĐỊNH TIẾP
 - Sau khi test xong hiệu ứng ⇒ xin người dùng "phát" + hỏi **ngày mở mùa** (`ranked.season_start`).
   Phát = `update.sh --ref task/J462-ranked` (server) + gói nóng (src + `res/ranked` + `res/leaderboard`) + web. Đọc skill/memory deploy trước.

@@ -47,6 +47,24 @@ thủ; Giới Hạn có danh sách tướng theo kỳ. Đấu Hạng khác: bên
 - Truy Nã: chuỗi thắng ≥5 ⇒ treo 4·chuỗi RP (trần 40); ghép trận ưu tiên người bị truy nã trong tầm ±300; hạ được ⇒
   nhận thưởng + cắt chuỗi họ. Thủ thắng KHÔNG nối chuỗi (chống treo máy lên truy nã). TOP CHUỖI = kỷ lục chuỗi mùa.
 
+## 3c. Chiến thuật: Ngũ Hành · Cộng hưởng · Bí Thuật · META · Danh hiệu (04–05/12)
+Mọi hiệu ứng = NHÂN CHỈ SỐ trước trận (như Tâm Điểm) ⇒ không đổi engine; biên bản/xem lại giữ đúng. Server tính
+(`tactics()` trong server/ranked.js), client vẽ lại cùng công thức từ `tac` (RankedInfo/RankedDraft) — đã đối chiếu
+web: client "ĐỊCH khắc +12%, Phong ×3 +4%" = server `def.el 12, def.res 4`.
+- Hệ = ConfigData hero.hero_type (1 Thổ 2 Phong 3 Hỏa 4 Thủy 5 Thể); vị trí = hero.type (1 trước, 2 giữa, 3 sau).
+- NGŨ HÀNH: Hỏa>Phong>Thể>Thổ>Thủy>Hỏa. net = Σ mọi cặp (ta khắc +1, bị khắc −1); bên lợi +`el_step`·|net|
+  (2%/cặp, trần `el_cap` 15%). Đội đủ 5 hệ (NGŨ HÀNH TỀ TỤ) ⇒ bên kia khắc chỉ được ½.
+- CỘNG HƯỞNG: 3/4/5 cùng hệ +4/7/10% (`res3..5`). ⇒ đánh đổi: dồn 1 hệ (mạnh, dễ bị khắc) vs rải 5 hệ (an toàn).
+- BÍ THUẬT (oẳn tù tì): Thiết Bích = hàng trước+giữa +20% máu/thủ/kháng; Ám Sát = hàng sau +25% công; Bão Táp = cả đội
+  +10% công. Ám Sát > Thiết Bích > Bão Táp > Ám Sát: lá thắng ×1,5 (`card_win`), lá thua mất. Lá thủ đặt ở màn Đội thủ,
+  bên công KHÔNG thấy. Mặc định: công Ám Sát, thủ Thiết Bích (người mới không thiệt; thủ giỏi đổi Bão Táp). Ảnh Phân Thân bốc lá theo hash (fid, pid, lượt).
+- Cấm – Chọn hiện icon hệ mỗi ô + ▲n/▼n (khắc/bị khắc bao nhiêu con bên kia; ô địch ▲ đỏ = nên cấm) + bảng ưu thế sống.
+- META (`RankedMeta`): top cấm / chọn / tỉ lệ thắng (≥ `meta_min` 20 trận) toàn 3 server mùa này + hồ sơ (công, thủ,
+  chuỗi, hạ truy nã, thắng kèo dưới, ninja ruột).
+- DANH HIỆU (chốt mùa, người cao nhất mỗi mục, đeo ★ trên BXH cả mùa sau): Nhẫn Giả Tối Thượng (top 1), Bất Bại (chuỗi
+  ≥8), Thợ Săn Tiền Thưởng (hạ ≥3 truy nã), Bức Tường Thép (giữ thủ ≥10), Lấy Yếu Thắng Mạnh (≥5 trận thắng khi lực
+  địch >110% mình). Tắt cả hệ chiến thuật: `ranked.tac_on`=0.
+
 ## 4. Ghép đối thủ (CŨ 3 ô — nay 1 ô `match` ±150 RP, nới ±300 rồi mới Ảnh Phân Thân; đổi đối thủ 1 lần miễn phí/ngày, sau 50 KC)
 - DỄ: người thật RP ∈ [mình−220, mình−60]; CÂN SỨC: [mình−60, mình+60]; THỬ THÁCH: [mình+60, mình+280].
 - Ưu tiên người thật trong bảng LIÊN SERVER (đã từng vào Rank mùa này, có đội thủ), khác chính mình, chưa bị mình
@@ -108,8 +126,10 @@ Phục thù: dòng "bị đánh" có nút PHỤC THÙ (1 lần/dòng, tốn 1 l�
 ## 11. Lệnh client ↔ server
 RankedInfo · RankedOpponents [refresh] · RankedFight [fid, season, slot] · RankedLineup [side, "ids"] ·
 RankedBuy · RankedClaim [tier] · RankedBoard [scope] · RankedHistory · RankedRevenge [noteId] · RankedDraft · RankedPeek [pid] (đội thủ 5 ninja + lực của 1 người trên BXH, chạm dòng BXH).
+RankedFight/RankedRevenge thêm tham số cuối = lá Bí Thuật (0 = lá đã lưu) · RankedCard ["atk"|"def", 1..3] · RankedMeta.
 Tunables: ranked.enabled, ranked.season_start, ranked.season_days, ranked.min_lv, ranked.npc_p0, ranked.npc_p1,
-ranked.buy_base, ranked.ph_me_lo/hi/rp, ranked.ph_win_mul, ranked.top_min_real. Dữ liệu bậc/quà: server/data/ranked.json.
+ranked.buy_base, ranked.ph_me_lo/hi/rp, ranked.ph_win_mul, ranked.top_min_real, ranked.tac_on, el_step, el_cap,
+res3/4/5, card_def/atk/all, card_win, meta_min, title_streak/bounty/wall/upset. Dữ liệu bậc/quà: server/data/ranked.json.
 
 ## 12. Giai đoạn 2 (chưa làm)
 Luật mùa (buff hệ), cửa hàng Huy chương, Thẻ Mùa, Top Bang, khung avatar Truyền Thuyết (cần art), bot S3 đánh Rank.
