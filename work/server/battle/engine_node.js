@@ -219,12 +219,28 @@ function simulate(input) {
     var mgr = BattleManager.shared();
     mgr.init();
     mgr.beginWithModle(bm, true, __seed);
+    // J475b: hiệu ứng "máu tối đa ±%" (SKILLEFFECT_MAXHP, vd Mu −32%) đổi maxhp rồi nhân máu hiện tại theo cùng tỉ lệ;
+    // hết trận engine trả maxhp gốc nhưng máu đã bị cắt vẫn giữ ⇒ (max − còn lại) đếm phần CẮT thành "sát thương"
+    // (id25 04/12: 1,57 tỷ/trận thay cho ~10 triệu). Ghi phần máu đổi do hiệu ứng này (setMaxHp rồi setHp đúng tỉ lệ)
+    // để trừ ra. Chỉ quan sát, không đổi diễn biến trận (client mô phỏng lại phải ra y hệt).
+    var dg0 = bm.defenceGroupBackup || bm.defenceGroup || [];
+    for (var q = 0; q < dg0.length; q++) (function(u){
+      if (!u || !u.setMaxHp || !u.setHp || !u.getHp) return;
+      u.__hpCut = 0; u.__mhRatio = 0; u.__live = true;
+      var oM = u.setMaxHp, oH = u.setHp;
+      u.setMaxHp = function(v){ var old = this.getMaxHp(); this.__mhRatio = (this.__live && old > 0) ? Math.floor(v) / old : 0; return oM.apply(this, arguments); };
+      u.setHp = function(v){
+        var r = this.__mhRatio; this.__mhRatio = 0;
+        if (r && r !== 1) { var h0 = this.getHp(); if (h0 > 0 && Math.abs(v - h0 * r) <= Math.max(2, Math.abs(h0 * r) * 1e-6)) this.__hpCut += h0 - v; }
+        return oH.apply(this, arguments);
+      };
+    })(dg0[q]);
     mgr.ai.autoFight(true);
     mgr.runOutBattle();
     // J472: máu đội THỦ thực mất (max − còn lại) — nguồn thật cho boss máu chung. rec.d (dmgTotal) thiếu một số
     // đường sát thương (~5–10%) ⇒ boss chết trong trận nhưng server trừ thiếu, ra ngoài boss còn sống.
     var dg = bm.defenceGroupBackup || bm.defenceGroup || [], lost = 0;
-    for (var k = 0; k < dg.length; k++) { var u = dg[k]; if (u && u.getMaxHp) lost += Math.max(0, u.getMaxHp() - Math.max(0, u.getHp())); }
+    for (var k = 0; k < dg.length; k++) { var u = dg[k]; if (u && u.getMaxHp) { u.__live = false; lost += Math.max(0, u.getMaxHp() - Math.max(0, u.getHp()) - (u.__hpCut || 0)); } }
     __defLostOut = lost;
     return arenaReplayJson(bm);
   })()`);
