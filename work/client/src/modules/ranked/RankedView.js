@@ -627,9 +627,13 @@ var RankedView = BaseLayer.extend({
         this.pic('pedestal.png', x, 244, 330, 76, 1);
         var glow = this.pic('ring.png', x, 252, 300, 70, 1);
         if (glow) { glow.setColor(tc); glow.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(1.2, 120), cc.fadeTo(1.2, 255)))); }
-        // mô hình ninja chủ lực (ninja đầu tiên của đội thủ)
-        var lead = this.heroOf((d.def || [])[0]);
-        if (lead) this.showModel(lead, x, 346);
+        // J462 04/12: sân khấu = ninja theo AVATAR người chơi (mặc định của mình; chạm 1 dòng BXH ⇒ ninja avatar người đó; thiếu mô hình ⇒ Naruto)
+        this._stageCol = this._content;
+        var myIcon = 0; try { myIcon = Number(gamePlayer.icon) || 0; } catch (e) { myIcon = 0; }
+        this._myIcon = myIcon;
+        this._stageName = this.label('', x, 266, 15, cc.color(255, 240, 200), null, cc.color(40, 0, 70), undefined, 4);
+        this.setStage(this._stageWho ? this._stageWho.icon : myIcon, this._stageWho ? this._stageWho.name : '');
+        this.tap(x, 360, 220, 220, function () { if (this._stageWho) { this._stageWho = null; this.setStage(this._myIcon, ''); } });
         var fo = d.focus || [];
         if (fo.length) {
             this.label('TÂM ĐIỂM HÔM NAY +' + Math.round((Number(d.focus_mul) || 1) * 100 - 100) + '%', x, 545, 14, cc.color(255, 215, 90), null, cc.color(40, 0, 70));
@@ -669,6 +673,35 @@ var RankedView = BaseLayer.extend({
     },
     qualityOf: function (h) {
         try { return (h.quality && h.quality.quality) || 1; } catch (e) { return 1; }
+    },
+    // keys thử lần lượt: id avatar (vd 10251 thức tỉnh) → id gốc (10250) → Naruto 10010
+    setStage: function (icon, name) {
+        var hid = Math.round((Number(icon) || 0) % 100000);
+        if (hid < 10000) hid = 10010;   // avatar động 9001–9004 / trống
+        var keys = [String(hid)];
+        if (hid % 10) keys.push(String(hid - hid % 10));
+        if (keys.indexOf('10010') < 0) keys.push('10010');
+        if (this._stageName) this._stageName.setString(name ? name : '');
+        if (this._arm) { try { juggler.remove(this._arm); } catch (e) { /* bỏ */ } this._arm.removeFromParent(true); this._arm = null; }
+        this.loadArm(keys, 0, 568, 346);
+    },
+    loadArm: function (keys, i, x, y) {
+        var self = this, key = keys[i], col = this._stageCol;
+        if (!key || !col) return;
+        this._armKey = key;
+        var files = ['res/character/skeleton_' + key + '.json', 'res/character/texture_' + key + '.json', 'res/character/texture_' + key + '.png'];
+        cc.loader.load(files, function (err) {
+            if (self._closed || self._armKey !== key || self._arm || self._stageCol !== col) return;
+            var arm = null;
+            if (!err) { try { arm = DragonBonesNode.create('skeleton_' + key, 'texture_' + key, 'character_' + key); } catch (e) { arm = null; } }
+            if (!arm) { self.loadArm(keys, i + 1, x, y); return; }
+            arm.setScale(1.5);
+            arm.setPosition(x, y - 95);
+            col.addChild(arm, 2);
+            arm.gotoAndPlay('wait');
+            arm.setOpacity(0); arm.runAction(cc.fadeIn(0.25));
+            self._arm = arm;
+        });
     },
     showModel: function (hero, x, y) {
         var self = this;
@@ -765,6 +798,7 @@ var RankedView = BaseLayer.extend({
         base.addChild(row, 2);
         this._content = row;
         try {
+            if (r.icon) this.tap(x, y, 300, 46, function () { this._stageWho = mine ? null : { icon: r.icon, name: r.name }; this.setStage(r.icon, mine ? '' : r.name); });
             var rw = this.pic(mine || r.rank === 1 ? 'res/leaderboard/row_gold.png' : 'res/leaderboard/row_red.png', x, y, 300, 46, 0);
             if (rw && !(mine || r.rank === 1)) rw.setColor(cc.color(150, 120, 255));   // hàng đỏ (ảnh BXH chung) nhuộm tím — tông Tử Tinh
             if (r.rank === 1 && !pinned) this.sweep(x, y, 300, 46, 3.2, 0.6, null, 5);   // top 1 loé sáng
