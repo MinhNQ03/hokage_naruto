@@ -878,6 +878,11 @@ async function handleLogin(ws, params) {
     // mail_kind_uniq) nên đăng nhập lại không gửi trùng; phải ghi TRƯỚC refresh để thư có ngay lần đầu.
     await mailStore.sendNewbie(id).catch((e) => console.log("[mail] không gửi được thư tân thủ: " + e.message));
     await mailStore.refresh(ws._state).catch((e) => console.log("[mail] không nạp được thư: " + e.message));
+    // J471: đăng nhập máy mới ⇒ đá phiên cũ của cùng tài khoản (bot được nhiều socket).
+    if (TUNE.get("login.kick_dup") && !(acc.rows[0] && acc.rows[0].is_bot)) {
+      const k = adminNotify.kickDup(ws);
+      if (k) console.log("[login] kickdup pid=" + id + " acc=" + session.accountId + " ngắt=" + k);
+    }
     // T7a: báo web admin là nhân vật đang online + áp hàng đợi admin_pending còn sót (nếu có).
     adminNotify.onLogin(ws);
     // T4a: Đăng nhập tích luỹ (Hoạt động types 7) — đếm mỗi ngày một lần cho đúng nhân vật vừa vào.

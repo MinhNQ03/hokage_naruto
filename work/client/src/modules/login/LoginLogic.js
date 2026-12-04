@@ -16,7 +16,7 @@ var LoginLogic = {
 
     // 断线重连
     reLogin: function() {
-        if (this._reconnecting || this.isAutoReconnecting) return;
+        if (Game._kickedOut || this._reconnecting || this.isAutoReconnecting) return;
         Game.cancelResumeProbe();
         Netty.shared().disconnect();
         cc.log("手动断线重连开始！");
@@ -168,6 +168,7 @@ var LoginLogic = {
 
     // 连接服务器，进入游戏
     getLogin: function(severInfo) {
+        Game._kickedOut = false;   // J471: người chơi tự vào server ⇒ cho tự kết nối lại như thường
         Loading.add();
         Netty.shared().connectToServer(severInfo);
 

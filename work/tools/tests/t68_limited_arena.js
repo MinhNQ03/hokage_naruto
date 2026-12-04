@@ -284,6 +284,7 @@ async function main() {
   const rankNow = Number(D(await s.ask("LimitedArenaInfo", [])).rank) || 0;
   const histNow = D(await s.ask("LimitedArenaHistory", [])).history || [];
   const s2 = await login(acc);
+  // J471: Login lần 2 cùng tài khoản ĐÁ socket `s` (1 tài khoản 1 máy) ⇒ từ đây chỉ dùng s2.
   // BUG người dùng (b): "đánh xong không có lịch sử" ⇒ lịch sử phải SỐNG qua lần Đăng nhập mới
   // (state nạp lại, misc đọc từ DB) chứ không chỉ đúng trong phiên vừa đánh.
   const hist2 = D(await s2.ask("LimitedArenaHistory", [])).history || [];
@@ -316,14 +317,14 @@ async function main() {
   // ---- 8) J129 (B): Admin đổi danh sách tướng giữa kỳ ⇒ đội đã lưu không còn tướng bị cấm ------
   // Gốc info() cũ: attack/defense trả NGUYÊN b.attack/b.defense đã lưu, kể cả tướng admin vừa bỏ.
   const X = allowed[0];                        // có trong cả đội tấn công (allowed[0..2]) và thủ (allowed[0..3])
-  const beforeB = D(await s.ask("LimitedArenaInfo", []));
+  const beforeB = D(await s2.ask("LimitedArenaInfo", []));
   const heroesB = [].concat(beforeB.attack || [], beforeB.defense || []).map((h) => Number(h.hero_id));
   check(heroesB.indexOf(X) >= 0, "Trước khi admin đổi: đội đã lưu CÓ tướng X #" + X, JSON.stringify(heroesB));
   await LAADMIN.save(actx(1, {}, { heroes: allowed.filter((id) => id !== X), cycle: "week", reason: "J129: bỏ tướng X giữa kỳ" }));
   await sleep(1200);                           // hết hạn cache cấu hình 1 s
-  await s.ask("LimitedArenaInfo", []);         // chính lần gọi này KÍCH HOẠT nạp lại ở nền (còn trả giá trị cũ)
+  await s2.ask("LimitedArenaInfo", []);         // chính lần gọi này KÍCH HOẠT nạp lại ở nền (còn trả giá trị cũ)
   await sleep(400);
-  const afterB = D(await s.ask("LimitedArenaInfo", []));
+  const afterB = D(await s2.ask("LimitedArenaInfo", []));
   const seenB = [].concat(afterB.attack || [], afterB.defense || []).map((h) => Number(h.hero_id));
   check((afterB.heroIds || []).indexOf(X) < 0 && seenB.indexOf(X) < 0,
     "Admin bỏ X khỏi danh sách ⇒ info KHÔNG còn X trong attack/defense (đối chứng âm: trước đó có X)",
