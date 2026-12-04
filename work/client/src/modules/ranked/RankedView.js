@@ -1345,18 +1345,19 @@ var RankedView = BaseLayer.extend({
             '• Mỗi mùa ' + Math.round((Number(d.end) - Number(d.start)) / 86400 || 14) + ' ngày. Leo bậc bằng RP: Hạ Nhẫn → Trung Nhẫn → Thượng Nhẫn → Ám Bộ → Kage → Truyền Thuyết.',
             '• ĐẤU HẠNG ⇒ ghép 1 đối thủ gần RP nhất. CẤM – CHỌN: xem kho 7 ninja của họ, cấm 2; họ cấm 2 ninja mạnh nhất của bạn; bạn chọn 5 để khắc 5 con còn lại.',
             '• Ninja TÂM ĐIỂM (đổi mỗi ngày): 3 ninja được +' + Math.round((Number(d.focus_mul) || 1.2) * 100 - 100) + '% chỉ số trong Đấu Hạng, cho cả hai bên. Chuỗi thắng ≥5 bị TRUY NÃ.',
-            '• Đối thủ là người chơi thật mọi server; không có ai đúng sức thì gặp Ảnh Phân Thân (đội thật được chỉnh theo bậc).',
+            '• Đối thủ là người thật mọi server; không ai gần RP ⇒ gặp Ảnh Phân Thân (mạnh theo đội bạn), thắng được ' + Math.round((d.ph_win_mul === undefined ? 0.75 : Number(d.ph_win_mul)) * 100) + '% RP.',
+            '• Thắng cùng một người trong mùa: từ lần thứ 4 chỉ được ½ RP, từ lần thứ 7 được ¼ RP (phục thù không tính).',
             '• Thắng liên tiếp được thưởng chuỗi (+4/+8/+12 RP). Đã chạm bậc lớn nào thì RP không rơi dưới mốc bậc đó.',
             '• Bị đánh khi vắng mặt chỉ mất một nửa và tối đa 60 RP/ngày; phòng thủ thắng được tối đa 40 RP/ngày.',
             '• Bị đánh thua ⇒ PHỤC THÙ trong Nhật ký: thắng được ×1,25 RP (mỗi trận một lần).',
             '• ' + d.daily + ' lượt miễn phí/ngày, tích tối đa ' + d.stock_max + ' lượt. Mua thêm tối đa ' + d.buy_max + ' lượt/ngày.',
             '• Quà THĂNG BẬC: nhận một lần mỗi mùa trên Đường thăng bậc.',
-            '• Quà CUỐI MÙA (thư) theo bậc CAO NHẤT đạt được trong mùa (cần đánh ≥ 5 trận) + top 1–3 liên server (từ Kage).',
+            '• Quà CUỐI MÙA (thư) theo bậc CAO NHẤT trong mùa (cần ≥ 5 trận). Top 1–3 liên server: từ Kage, thắng ≥ ' + (d.top_min_real === undefined ? 5 : Number(d.top_min_real)) + ' người thật.',
             '• Mùa mới: RP = một nửa RP cũ (tối đa 825 — Ám Bộ III).'
         ];
         for (var i = 0; i < lines.length; i++) {
-            var l = this.label(lines[i], this.W / 2 - 430, this.H / 2 + 222 - i * 41, 15, cc.color(235, 235, 245), p, undefined, 0, 5);
-            try { l.setDimensions(cc.size(860, 0)); } catch (e) { /* bỏ */ }
+            var l = this.label(lines[i], this.W / 2 - 430, this.H / 2 + 226 - i * 38, 15, cc.color(235, 235, 245), p, undefined, 0, 5);
+            try { l.setDimensions(cc.size(850, 0)); } catch (e) { /* bỏ */ }
         }
     },
 

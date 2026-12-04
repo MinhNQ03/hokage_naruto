@@ -87,38 +87,83 @@ let board = null;          // bộ nhớ; null = chưa nạp
 let loading = null;
 let saveTimer = null;
 let saveChain = Promise.resolve();
-function blank() { return { season: 0, entries: {}, payout: null, seq: 0 }; }
+// GHI THEO DÒNG (23_j462): chỉ thẻ đã đổi. dirtyAll = cả bảng (chốt mùa / chuyển dữ liệu cũ); metaDirty = ô server_state.
+const dirty = new Set();
+let dirtyAll = false, metaDirty = false;
+const TABLE = "ranked_entries";
+const touch = (pid) => { pid = num(pid); if (pid) dirty.add(pid); };
+const metaOf = () => ({ v: 2, season: num(board.season), payout: board.payout || null, focus: board.focus || null });
+function blank() { return { season: 0, entries: {}, payout: null, focus: null }; }
 function ensureLoaded() {
   if (board) return Promise.resolve(board);
   if (loading) return loading;
-  loading = dbcfg.pool.query("SELECT data FROM server_state WHERE server_id = 0 AND name = $1", [NAME])
-    .then((r) => {
-      const d = r.rows[0] && r.rows[0].data;
-      board = Object.assign(blank(), d && typeof d === "object" ? d : {});
-      if (!board.entries || typeof board.entries !== "object") board.entries = {};
-      return board;
+  const q = (sql, a) => dbcfg.pool.query(sql, a);
+  loading = Promise.all([
+    q("SELECT data FROM server_state WHERE server_id = 0 AND name = $1", [NAME]),
+    q("SELECT pid, data FROM " + TABLE, []),
+  ]).then(([m, r]) => {
+    const d = m.rows[0] && m.rows[0].data;
+    const nb = blank();
+    if (d && typeof d === "object") { nb.season = num(d.season); nb.payout = d.payout || null; nb.focus = d.focus || null; }
+    // Dữ liệu kiểu cũ (entries trong server_state) ⇒ chuyển sang bảng dòng một lần.
+    if (d && d.entries && typeof d.entries === "object" && Object.keys(d.entries).length) {
+      for (const [pid, e] of Object.entries(d.entries)) if (e && num(pid)) nb.entries[num(pid)] = e;
+      dirtyAll = true; metaDirty = true;
+      console.log("[ranked] chuyển " + Object.keys(nb.entries).length + " thẻ từ server_state sang " + TABLE);
+    }
+    for (const row of r.rows) if (row.data && typeof row.data === "object") nb.entries[num(row.pid)] = row.data;
+    board = nb;
+    if (dirtyAll) saveNow();
+    return board;
+  })
+    .catch((e) => {
+      // Nạp lỗi ⇒ KHÔNG dựng bảng rỗng (bảng rỗng + ghi đè = mất RP mọi người). Lệnh sau sẽ thử nạp lại.
+      console.log("[ranked] nạp bảng lỗi: " + e.message);
+      throw e;
     })
-    .catch((e) => { console.log("[ranked] nạp bảng lỗi: " + e.message); board = blank(); return board; })
     .finally(() => { loading = null; });
   return loading;
 }
 const ready = () => !!board;
 function saveNow() {
   if (!board) return saveChain;
-  const data = JSON.stringify(board);
-  saveChain = saveChain.then(() => dbcfg.pool.query(
-    `INSERT INTO server_state (server_id, name, data, updated_at) VALUES (0, $1, $2, now())
-     ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`, [NAME, data],
-  )).catch((e) => console.log("[ranked] lưu bảng lỗi: " + e.message));
+  const pids = dirtyAll ? Object.keys(board.entries).map(Number) : Array.from(dirty);
+  dirty.clear(); dirtyAll = false;
+  const up = [], del = [];
+  for (const pid of pids) { const e = board.entries[pid]; if (e) up.push([pid, num(e.sid), JSON.stringify(e)]); else del.push(pid); }
+  const meta = metaDirty ? JSON.stringify(metaOf()) : null;
+  metaDirty = false;
+  if (!up.length && !del.length && !meta) return saveChain;
+  const q = (sql, a) => dbcfg.pool.query(sql, a);
+  saveChain = saveChain.then(async () => {
+    for (let i = 0; i < up.length; i += 200) {
+      const c = up.slice(i, i + 200);
+      await q("INSERT INTO " + TABLE + " (pid, sid, data, updated_at) SELECT p, s, d::jsonb, now() FROM unnest($1::bigint[], $2::int[], $3::text[]) AS t(p, s, d) " +
+        "ON CONFLICT (pid) DO UPDATE SET sid = EXCLUDED.sid, data = EXCLUDED.data, updated_at = now()", [c.map((x) => x[0]), c.map((x) => x[1]), c.map((x) => x[2])]);
+    }
+    if (del.length) await q("DELETE FROM " + TABLE + " WHERE pid = ANY($1::bigint[])", [del]);
+    if (meta) {
+      await q(`INSERT INTO server_state (server_id, name, data, updated_at) VALUES (0, $1, $2, now())
+        ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`, [NAME, meta]);
+    }
+  }).catch((e) => {
+    // DB chập chờn: đánh dấu lại để lần ghi sau thử tiếp (bộ nhớ vẫn là bản mới nhất).
+    console.log("[ranked] lưu bảng lỗi (" + (up.length + del.length) + " dòng): " + e.message);
+    for (const x of up) dirty.add(x[0]);
+    for (const pid of del) dirty.add(pid);
+    if (meta) metaDirty = true;
+    schedule();
+  });
   return saveChain;
 }
-// Gộp nhiều lần ghi trong 1,5 s (bảng chứa đội thủ của mọi người — không ghi lại sau MỖI thay đổi nhỏ).
-function save() {
+// Gộp ghi trong 1,5 s. save() trong lệnh của người chơi ⇒ ghi kèm thẻ của chính họ.
+function schedule() {
   if (saveTimer) return;
   saveTimer = setTimeout(() => { saveTimer = null; saveNow(); }, 1500);
   if (saveTimer.unref) saveTimer.unref();
 }
-function flush() { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; } return saveNow(); }
+function save() { touch(myPid()); schedule(); }
+function flush() { touch(myPid()); if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; } return saveNow(); }
 
 // Sang mùa mới: xếp hàng phát quà mùa cũ (async, bền qua restart) + reset mềm RP. Gọi trong mọi lệnh + nhịp phút.
 function rollover(nowMs) {
@@ -131,18 +176,21 @@ function rollover(nowMs) {
     board.payout = { season: old, queue: ranked.map((e) => num(e.pid)), top: ranked.slice(0, 3).map((e) => num(e.pid)),
       snap: Object.fromEntries(ranked.map((e) => [e.pid, { rp: num(e.rp), peak: num(e.peak), claimed: (e.claimed || []).slice(), sid: num(e.sid), n: num(e.w) + num(e.l) }])) };
     // Top 3 chỉ tính người ĐÃ ĐÁNH đủ số trận tối thiểu (người treo không chiếm suất top).
-    board.payout.top = ranked.filter((e) => num(e.w) + num(e.l) >= minFights()).slice(0, 3).map((e) => num(e.pid));
+    // + phải THẮNG đủ người thật (T ranked.top_min_real): không leo top chỉ bằng Ảnh Phân Thân.
+    board.payout.top = ranked.filter((e) => num(e.w) + num(e.l) >= minFights() && num(e.rw) >= topMinReal()).slice(0, 3).map((e) => num(e.pid));
     const mul = D.reset.mul, cap = D.reset.cap;
     for (const e of ranked) {
       e.rp = Math.min(cap, Math.round(num(e.rp) * mul));
-      e.peak = e.rp; e.streak = 0; e.ms = 0; e.w = 0; e.l = 0; e.dd = ""; e.dl = 0; e.dg = 0;
+      e.peak = e.rp; e.streak = 0; e.ms = 0; e.w = 0; e.l = 0; e.rw = 0; e.dd = ""; e.dl = 0; e.dg = 0;
       // Bậc MANG SANG từ reset coi như đã nhận quà (không cho nhận lại quà bậc mà không đánh trận nào).
       e.claimed = []; for (let t = 1; t <= tierOf(e.rp); t++) e.claimed.push(t);
     }
     console.log("[ranked] chốt mùa " + old + ": " + ranked.length + " người, sang mùa " + cur);
   }
   board.season = cur;
-  saveNow();
+  dirtyAll = true; metaDirty = true;
+  // Lưu bảng đã reset TRƯỚC rồi mới phát quà (sập giữa chừng ⇒ hàng đợi nằm trong meta, nhịp phút phát tiếp).
+  saveNow().then(() => payout()).catch((e) => console.log("[ranked] phát quà sau chốt mùa: " + e.message));
 }
 const cmpEntry = (a, b) => num(b.rp) - num(a.rp) || num(b.w) - num(a.w) || num(a.pid) - num(b.pid);
 
@@ -167,9 +215,11 @@ async function payout() {
       }
       p.queue.shift();
       sent += 1;
-      await saveNow();
     }
-    if (!p.queue.length) { board.payout = null; await saveNow(); }
+    // thư unique theo kind ⇒ sập giữa lô thì gửi lại vô hại; lưu hàng đợi sau mỗi lô (không sau từng người)
+    if (!p.queue.length) board.payout = null;
+    metaDirty = true;
+    await saveNow();
   } catch (e) { console.log("[ranked] phát quà mùa lỗi: " + e.message); }
   finally { paying = false; }
   return sent;
@@ -182,6 +232,7 @@ function addItems(out, list) {
   return out;
 }
 const minFights = () => num(D.season_min_fights) || 5;
+const topMinReal = () => Math.max(0, T("ranked.top_min_real", 5));
 function seasonItems(p, pid, s) {
   if (num(s.n) < minFights()) return [];   // không đánh đủ trận trong mùa ⇒ không quà mùa (chặn treo nhận quà)
   const peakT = tierOf(num(s.peak));
@@ -204,7 +255,7 @@ function bag() {
   const b = S.miscGet(BAG, () => ({}));
   const season = seasonAt(Date.now());
   const today = dayKey();
-  if (b.season !== season) { b.season = season; b.foes = []; b.hit = {}; b.hist = Array.isArray(b.hist) ? b.hist : []; b.revenged = {}; }
+  if (b.season !== season) { b.season = season; b.foes = []; b.hit = {}; b.hist = Array.isArray(b.hist) ? b.hist : []; b.revenged = {}; b.sw = {}; }
   if (b.day !== today) {
     const gap = b.day ? Math.max(1, dayIndex(today) - dayIndex(b.day)) : 1;
     const base = b.day ? num(b.free) : 0;
@@ -217,6 +268,7 @@ function bag() {
   if (!Array.isArray(b.def)) b.def = [];
   if (!b.hit || typeof b.hit !== "object") b.hit = {};
   if (!b.revenged || typeof b.revenged !== "object") b.revenged = {};
+  if (!b.sw || typeof b.sw !== "object") b.sw = {};
   b.paid = num(b.paid);
   return b;
 }
@@ -282,6 +334,11 @@ let focusCache = { day: "", ids: [] };
 function focusIds() {
   const day = dayKey();
   if (focusCache.day === day && focusCache.ids.length) return focusCache.ids;
+  // đã chốt hôm nay (lưu trong meta) ⇒ giữ nguyên dù server khởi động lại giữa ngày
+  if (board && board.focus && board.focus.day === day && Array.isArray(board.focus.ids) && board.focus.ids.length) {
+    focusCache = { day, ids: board.focus.ids.map(num) };
+    return focusCache.ids;
+  }
   const cnt = {};
   for (const x of Object.values((board && board.entries) || {})) for (const h of (x && x.def) || []) { const id = num(h.hero_id); if (id) cnt[id] = (cnt[id] || 0) + 1; }
   let pool = Object.keys(cnt).map(Number).sort((a, b) => cnt[b] - cnt[a] || a - b).slice(0, 24);
@@ -290,6 +347,7 @@ function focusIds() {
   const ids = [], seed = dayIndex(day) * 7919;
   for (let i = 0; ids.length < num(DR().focus_n) && i < pool.length * 3; i++) { const id = pool[hash(seed + i) % pool.length]; if (ids.indexOf(id) < 0) ids.push(id); }
   focusCache = { day, ids };
+  if (board) { board.focus = { day, ids }; metaDirty = true; schedule(); }
   return ids;
 }
 const applyFocus = (recs) => { const f = focusIds(), m = num(DR().focus_mul) || 1; return recs.map((r) => (f.indexOf(num(r.hero_id)) >= 0 ? scaleRecs([r], m)[0] : r)); };
@@ -367,8 +425,19 @@ function npcNearest(want) {
   if (!npcPow) npcPow = NPC_RANKS.map((rank) => ({ rank, p: teamPower(LADDER.npcTeam(rank)) || 1 }));
   return npcPow.slice().sort((a, b) => Math.abs(Math.log(a.p / want)) - Math.abs(Math.log(b.p / want)))[0];
 }
-function makePhantom(rp, mul, seed) {
-  const want = powerAt(rp) * (mul || 1);
+// k(RP): bậc thấp 0.6 (leo nhanh, cảm giác mạnh), tới mốc ranked.ph_me_rp (Kage) 0.95 (cân sức).
+function phantomWant(rp, mul, myPow) {
+  const lo = T("ranked.ph_me_lo", 0.6), hi = T("ranked.ph_me_hi", 0.95), at = Math.max(1, T("ranked.ph_me_rp", 1200));
+  const k = lo + (hi - lo) * Math.min(1, Math.max(0, rp) / at);
+  return Math.max(powerAt(rp) * (mul || 1), num(myPow) * k);
+}
+// Lực đội công THẬT của người đánh: 5 ninja mạnh nhất SAU khi bị cấm 2 ninja mạnh nhất (luật Cấm – Chọn).
+function myEffPower() {
+  const all = rankedIds(), nb = banCount(all.length, DR().ban_me);
+  return teamPower(snapTeam(all.slice(nb, nb + TEAM)));
+}
+function makePhantom(rp, mul, seed, myPow) {
+  const want = phantomWant(rp, mul, myPow);
   const pool = templates().filter((t) => t.pid !== myPid());
   let spec;
   const near = pool.map((t) => ({ t, d: Math.abs(Math.log(t.p / want)) })).sort((a, b) => a.d - b.d).slice(0, 4);
@@ -395,6 +464,7 @@ function pickFoes(b, e, seed) {
   const myRp = num(e.rp);
   const used = new Set();
   const cap = D.match.same_foe_per_day;
+  let myPow;   // chỉ tính khi cần Ảnh Phân Thân
   const out = [];
   D.match.slots.forEach((slot, i) => {
     const within = (lo, hi) => Object.values(board.entries).filter((x) => x && num(x.pid) !== myPid() && !used.has(num(x.pid)) &&
@@ -412,10 +482,19 @@ function pickFoes(b, e, seed) {
     }
     const rp = Math.max(0, myRp + slot.target);
     const mul = slot.npc_mul_low && myRp + slot.target < 0 ? slot.npc_mul_low : 1;
-    const ph = makePhantom(rp, mul, seed + i * 31);
+    if (myPow === undefined) myPow = myEffPower();
+    const ph = makePhantom(rp, mul, seed + i * 31, myPow);
     out.push({ slot: i, fid: PH_BASE + (hash(seed + i) % 90000000), real: 0, rp, ph: ph.spec, name: phantomName(seed + i * 7) });
   });
   return out;
+}
+// Hệ số RP khi THẮNG (không áp cho thưởng chuỗi/truy nã): Ảnh Phân Thân ×ph_win_mul; cùng một người thật
+// trong mùa: lần 1–3 ×1, 4–6 ×0.5, từ 7 ×0.25 (acc phụ nuôi nhau không leo top được).
+function gainMul(b, foe) {
+  if (!foe.real) return Math.min(1, Math.max(0, T("ranked.ph_win_mul", 0.75)));
+  if (foe.revenge) return 1;
+  const n = num(b && b.sw && b.sw[foe.fid]);
+  return n >= 6 ? 0.25 : n >= 3 ? 0.5 : 1;
 }
 function foeCard(f, myRp, e) {
   const slot = D.match.slots[f.slot] || {};
@@ -436,7 +515,7 @@ function foeCard(f, myRp, e) {
     player_name: name, player_lv: lv, icon, frame, server_id: sid, fight_value: fv, rp: f.rp,
     tier: tierOf(f.rp), tier_name: tierLabel(f.rp), heroes,
     bounty, foe_streak: f.real ? num((board.entries[f.fid] || {}).streak) : 0,
-    win_rp: winGain(myRp, f.rp) + streakBonus(streak) + bounty, lose_rp: Math.min(lossCost(myRp, f.rp), Math.max(0, myRp - floorOf(num(e && e.peak)))),
+    win_rp: Math.max(1, Math.round(winGain(myRp, f.rp) * gainMul(bag(), f))) + streakBonus(streak) + bounty, lose_rp: Math.min(lossCost(myRp, f.rp), Math.max(0, myRp - floorOf(num(e && e.peak)))),
   };
 }
 
@@ -478,6 +557,7 @@ function info() {
     def_new: (b.hist || []).filter((h) => h.as_def && !h.seen).length,
     win_gold: D.fight.win_gold, lose_gold: D.fight.lose_gold,
     focus: focusIds(), focus_mul: num(DR().focus_mul), def_max: num(DR().pool) || 7,
+    ph_win_mul: gainMul(null, { real: 0 }), top_min_real: topMinReal(),
   });
 }
 function rankOf(pid, sid) {
@@ -631,9 +711,13 @@ function simJob(atk, def, seed, force) {
         });
       }
       return sim;
-    } catch (e) { /* rơi xuống so lực */ }
+    } catch (e) { console.log("[ranked] engine ném lỗi đồng bộ: " + e.message); return Promise.resolve(null); }
   }
-  return Promise.resolve({ result: teamPower(atk) >= teamPower(def) ? 1 : 0, fightData: "", fallback: true });
+  // Engine đang hỏng/khởi động ⇒ KHÔNG xử thắng thua bằng so lực (thua oan không biết vì sao): trả null ⇒ hoàn lượt.
+  // Chỉ máy dev tắt hẳn engine (BATTLE_SERVER=0) mới so lực.
+  if (process.env.BATTLE_SERVER === "0") return Promise.resolve({ result: teamPower(atk) >= teamPower(def) ? 1 : 0, fightData: "", fallback: true });
+  console.log("[ranked] engine không dùng được (" + (SIM.status ? SIM.status() : "?") + ") ⇒ hoàn lượt");
+  return Promise.resolve(null);
 }
 // Phần ĐỒNG BỘ: kiểm + TRỪ LƯỢT + đánh dấu đối thủ. Trả {fail} hoặc st để chờ engine.
 function startFight(fid, slot, revengeId, force, banRaw, pickRaw) {
@@ -710,8 +794,9 @@ function applyFight(st, sim) {
   let delta;
   if (isWin) {
     const bonus = streakBonus(num(e.streak));
-    delta = Math.round(winGain(rp0, foeRp) * (st.foe.revenge ? D.elo.revenge_mul : 1)) + bonus + bounty;
+    delta = Math.max(1, Math.round(winGain(rp0, foeRp) * (st.foe.revenge ? D.elo.revenge_mul : 1) * gainMul(b, st.foe))) + bonus + bounty;
     e.streak = num(e.streak) + 1; e.w = num(e.w) + 1; e.ms = Math.max(num(e.ms), e.streak);
+    if (st.foe.real) { e.rw = num(e.rw) + 1; if (!st.foe.revenge) b.sw[st.foe.fid] = num(b.sw[st.foe.fid]) + 1; }
   } else {
     delta = -Math.min(lossCost(rp0, foeRp), Math.max(0, rp0 - floorOf(peak0)));
     e.streak = 0; e.l = num(e.l) + 1;
@@ -737,6 +822,7 @@ function applyFight(st, sim) {
     x.rp = xr + defDelta;
     if (isWin && bounty) x.streak = 0;   // bị hạ ⇒ mất lệnh truy nã
     x.peak = Math.max(num(x.peak), x.rp);
+    touch(x.pid);
   }
   const gold = isWin ? D.fight.win_gold : D.fight.lose_gold;
   if (gold > 0) S.grantActive([{ type: 3, item_id: 0, amount: gold }]);
@@ -786,23 +872,42 @@ function applyDefNote(st, e) {
   return true;
 }
 
+// Login (index.js, trong state người chơi, TRƯỚC mọi await): làm mới tên/avatar/đội thủ trên bảng nếu đã có thẻ.
+function onLogin() {
+  if (!board) return false;
+  const pid = myPid(), e = board.entries[pid];
+  if (!e) return false;
+  const sig = (x) => JSON.stringify(x.def || []) + "|" + x.name + "|" + x.icon + "|" + x.lv + "|" + x.frame;
+  const before = sig(e);
+  const a = me();
+  e.name = String(a.team_name || e.name || ""); e.lv = num(a.team_lv) || num(e.lv) || 1;
+  e.icon = num(a.icon) || num(e.icon) || 10010; e.frame = num(a.frame) || 0;
+  const def = snapTeam(defIds(bag()));
+  if (def.length) { e.def = def; e.fv = teamPower(def.slice(0, TEAM)); }
+  if (sig(e) === before) return false;
+  touch(pid); schedule();
+  return true;
+}
+
 // Xoá nhân vật (account_delete.purgeLocal) / reset một server (admin_notify): gỡ khỏi bảng chung.
 function purge(pid) {
   if (!board || !board.entries[num(pid)]) return false;
   delete board.entries[num(pid)];
-  flush();
+  touch(pid);
+  saveNow();
   return true;
 }
 function purgeServer(sid) {
   if (!board) return 0;
   let n = 0;
-  for (const [pid, e] of Object.entries(board.entries)) if (num(e && e.sid) === num(sid)) { delete board.entries[pid]; n += 1; }
-  if (n) flush();
+  for (const [pid, e] of Object.entries(board.entries)) if (num(e && e.sid) === num(sid)) { delete board.entries[pid]; touch(pid); n += 1; }
+  if (n) saveNow();
   return n;
 }
 
 // Bọc lệnh: chờ nạp bảng lần đầu.
-const whenReady = (fn) => (...a) => (ready() ? fn(...a) : { __async: ensureLoaded(), done: () => fn(...a) });
+const whenReady = (fn) => (...a) => (ready() ? fn(...a)
+  : { __async: ensureLoaded().catch(() => null), done: () => (ready() ? fn(...a) : E.invalid("Đấu Hạng đang khởi động — thử lại sau vài giây")) });
 
 module.exports = {
   D, TIERS, PH_BASE, tierOf, divOf, tierLabel, floorOf, nextMark, prevMark, winGain, lossCost, expect, streakBonus, bountyOf, powerAt,
@@ -810,5 +915,6 @@ module.exports = {
   board: () => board, _reset: () => { board = null; poolCache = { at: 0, list: [] }; },
   info: whenReady(info), opponents: whenReady(opponents), lineup: whenReady(lineup), buy: whenReady(buy), claim: whenReady(claim),
   boardInfo: whenReady(boardInfo), peek: whenReady(peek), history: whenReady(history), replay, draft: whenReady(draft), focusIds, foePool, myBans, banCount,
-  startFight, applyFight, refund, ready, purge, purgeServer,
+  startFight, applyFight, refund, ready, purge, purgeServer, onLogin, phantomWant, gainMul,
+  _touch: touch,   // test tải
 };

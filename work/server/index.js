@@ -860,6 +860,8 @@ async function handleLogin(ws, params) {
       // J121: tài khoản đã kẹt cấp VIP (exp đủ mốc nhưng lên cấp theo quy ước cũ lệch 1 hàng) tự lên
       // cấp ngay lúc Login, không cần nạp thêm — dùng CHUNG hàm kiểm với addVipExp (state.js).
       S.checkVipLevelUp();
+      // J462: làm mới đội thủ Đấu Hạng trên bảng liên server (đồng bộ, trước mọi await — state đang đúng người).
+      try { require("./ranked").onLogin(); } catch (e) { console.log("[ranked] làm mới đội thủ lúc Login: " + e.message); }
       const loginCap = (swept || merged) ? flagCap : persist.capture(ws._state);
       // J135: KHO DỰ TRỮ (thể lực + điểm kỹ năng) — cộng TOÀN BỘ kho đã tích (kể cả lúc offline) ngay
       // khi đăng nhập, được vượt trần. Đặt SAU `loginCap` để phần vừa cộng nằm trong lần ghi của Login,

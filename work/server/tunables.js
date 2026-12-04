@@ -1878,6 +1878,31 @@ const DEFS = {
     desc: "Giá mua lượt thứ n trong ngày = buy_base·n (tối đa 5 lượt/ngày).",
     src: "J462", warn: null,
   },
+  "ranked.ph_me_lo": {
+    def: 0.6, min: 0, max: 2, unit: "×",
+    desc: "Ảnh Phân Thân ở 0 RP mạnh ít nhất = lực đội công thật của người đánh (sau khi bị cấm 2) × hệ số này. Bậc thấp yếu hơn ⇒ leo nhanh, sướng tay.",
+    src: "J462 04/12 — chặn tài khoản mạnh cày Ảnh Phân Thân leo top", warn: null,
+  },
+  "ranked.ph_me_hi": {
+    def: 0.95, min: 0, max: 2, unit: "×",
+    desc: "Hệ số trên ở mốc ranked.ph_me_rp trở lên (≈ cân sức ⇒ bậc cao phải thắng người thật).",
+    src: "J462 04/12", warn: "Giảm ⇒ bậc cao lại leo được bằng Ảnh Phân Thân.",
+  },
+  "ranked.ph_me_rp": {
+    def: 1200, min: 1, max: 5000, unit: "RP",
+    desc: "Mốc RP mà hệ số Ảnh Phân Thân đạt ranked.ph_me_hi (1200 = vào Kage). Giữa 0 và mốc tăng tuyến tính.",
+    src: "J462 04/12", warn: null,
+  },
+  "ranked.ph_win_mul": {
+    def: 0.75, min: 0, max: 1, unit: "×",
+    desc: "RP khi THẮNG Ảnh Phân Thân = RP thường × hệ số này (thua giữ nguyên). Thắng người thật luôn lợi hơn.",
+    src: "J462 04/12", warn: null,
+  },
+  "ranked.top_min_real": {
+    def: 5, min: 0, max: 100, unit: "trận",
+    desc: "Quà TOP 3 cuối mùa chỉ xét người đã THẮNG ít nhất ngần này trận trước người thật trong mùa.",
+    src: "J462 04/12 — chặn leo top chỉ bằng Ảnh Phân Thân / acc phụ", warn: "0 = tắt điều kiện.",
+  },
   // J406 Thiền Chakra — quà thời gian online (online_gift.js, data/online_chakra.json).
   "online.enabled": {
     def: 1, min: 0, max: 1, unit: "0/1",

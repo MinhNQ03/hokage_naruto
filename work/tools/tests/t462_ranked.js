@@ -20,8 +20,9 @@ async function login(acc) {
   const s = await WSC.connect(H.mockPort, { defaultTimeoutMs: 60000 });
   const r = await s.ask("Login", [acc.accountId, acc.key, 1]);
   s.playerId = Number(D(r).player_id) || 0;
-  if (!s.playerId) throw new Error("Login lỗi");
+  if (!s.playerId) throw new Error("Login lỗi " + JSON.stringify(r).slice(0, 200));
   await s.ask("PlayerInfo", []);
+  s.acc = acc;
   return s;
 }
 async function offline(s) {
@@ -36,7 +37,7 @@ async function offline(s) {
 async function makePlayer(tag, aid, adjust) {
   const stamp = Date.now() + tag;
   const up = await signup("t462" + tag + stamp, "pw" + stamp);
-  const acc = { accountId: Number(up[0]), key: up[1] };
+  const acc = { accountId: Number(up[0]), key: up[1], user: "t462" + tag + stamp, pass: "pw" + stamp };
   let s = await login(acc);
   const id = s.playerId;
   await offline(s);
@@ -47,6 +48,7 @@ async function makePlayer(tag, aid, adjust) {
     await sleep(150);
   }
   s = await login(acc);
+  s.acc = acc;
   return s;
 }
 const info = async (s) => D(await s.ask("RankedInfo", []));
@@ -203,6 +205,46 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
       r = await A.ask("RankedFight", [ph.fighter_id, ph.slot, "WIN", ids[0] + "," + ids[1], d13.atk.join(",")]);
       check(!errOf(r) && (D(r).foe.bans || []).join() === ids[0] + "," + ids[1], "13c: cấm đúng 2 ⇒ vào trận, ghi lại ninja bị cấm", JSON.stringify({ e: errOf(r), b: D(r).foe && D(r).foe.bans }));
     } else check(false, "13a: không gặp Ảnh Phân Thân sau 8 lần đổi", "");
+    // (14) Đội thủ trên bảng được làm mới lúc ĐĂNG NHẬP (chủ không cần mở màn Đấu Hạng)
+    {
+      const before = D(await A.ask("RankedPeek", [B.playerId]));
+      await offline(B);
+      const g = await adjust.grantBag(actx(aid, [B.playerId], { reason: "T462 login", items: [10370, 10170, 10290].map((id) => ({ kind: "hero", ref_id: id, delta: 1 })) }))
+        .catch((err) => ({ err: err.message }));
+      B = await login(B.acc);
+      await sleep(300);
+      const after = D(await A.ask("RankedPeek", [B.playerId]));
+      check(!g.err && after.fv > before.fv, "14: B nhận ninja mới lúc offline ⇒ đăng nhập là đội thủ trên bảng cập nhật (A thấy lực mới)",
+        JSON.stringify({ err: g.err, before: before.fv, after: after.fv }));
+    }
+    // (15) CHỐT MÙA trên DB thật: lùi ngày bắt đầu 15 ngày ⇒ mùa 1→2, quà mùa qua thư đúng 1 thư/người,
+    //      khởi động lại server không gửi lại, RP reset mềm.
+    {
+      const a15 = await info(A), b15 = await info(B);
+      const d = new Date(Date.now() - 15 * 86400000);
+      const ymd = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+      await sql("INSERT INTO server_tunables (server_id, key, value) VALUES (0, 'ranked.season_start', $1) ON CONFLICT (server_id, key) DO UPDATE SET value = EXCLUDED.value", [ymd], SCHEMA);
+      await sql("SELECT pg_notify($1, 'x')", [(process.env.TUNE_CHANNEL_BASE || "ninja_tunables") + "@" + SCHEMA], SCHEMA);
+      let a15b = null;
+      for (let k = 0; k < 40; k++) { await sleep(250); a15b = await info(A); if (a15b.season === 2) break; }
+      const mails = async () => sql("SELECT character_id, count(*)::int AS n FROM mail WHERE params->>'kind' = 'ranked_s1' GROUP BY character_id", [], SCHEMA);
+      let m1 = [];
+      for (let k = 0; k < 40; k++) { m1 = await mails(); if (m1.some((r) => Number(r.character_id) === A.playerId)) break; await sleep(250); }
+      const nA = (m1.find((r) => Number(r.character_id) === A.playerId) || {}).n;
+      check(a15b && a15b.season === 2 && a15b.rp === Math.min(825, Math.round(a15.rp * 0.5)) && a15b.streak === 0,
+        "15a: sang mùa 2 ⇒ RP = ½ (trần 825), chuỗi về 0", JSON.stringify({ s: a15b && a15b.season, rp0: a15.rp, rp: a15b && a15b.rp }));
+      check(nA === 1 && m1.every((r) => r.n === 1), "15b: quà mùa 1 qua thư — đúng 1 thư mỗi người", JSON.stringify({ a: nA, rows: m1, bFights: b15.w + b15.l }));
+      await H.stopMock(); await H.startMock();
+      // phiên /auth nằm trong RAM ⇒ sau restart đăng nhập lại bằng mật khẩu như người thật
+      const relog = async (acc) => { const r = await (await fetch(H.mock + "/auth?api=signin", { method: "POST", body: JSON.stringify([acc.user, acc.pass]) })).json();
+        const a2 = { accountId: Number(r[0]), key: r[1], user: acc.user, pass: acc.pass }; const s2 = await login(a2); s2.acc = a2; return s2; };
+      A = await relog(A.acc); B = await relog(B.acc);
+      await info(A); await sleep(1500);
+      const m2 = await mails();
+      check(JSON.stringify(m2) === JSON.stringify(m1), "15c: khởi động lại server ⇒ không gửi lại thư mùa", JSON.stringify(m2));
+      const a15c = await info(A);
+      check(a15c.season === 2 && a15c.rp === a15b.rp, "15d: bảng mùa 2 nạp lại đúng sau restart", JSON.stringify({ s: a15c.season, rp: a15c.rp }));
+    }
   } catch (e) {
     check(false, "ngoại lệ: " + e.message, e.stack);
   } finally {

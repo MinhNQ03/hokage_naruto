@@ -9,7 +9,17 @@ const realGet = TUNE.get;
 TUNE.get = (k) => (k in tv ? tv[k] : realGet(k));
 const dbcfg = require(SRV + "/db/config");
 let stored = null;
-dbcfg.pool = { query: async (q, args) => { if (/^SELECT/.test(q)) return { rows: stored ? [{ data: JSON.parse(stored) }] : [] }; stored = args[1]; return { rows: [] }; } };
+// DB giả: server_state (meta) + ranked_entries (mỗi người một dòng). dbFail = giả lỗi nạp.
+const rowsDb = new Map();
+let dbFail = false, ins = 0;
+dbcfg.pool = { query: async (q, args) => {
+  if (dbFail) throw new Error("db sập (giả)");
+  if (/^SELECT pid, data FROM ranked_entries/.test(q)) return { rows: [...rowsDb].map(([pid, d]) => ({ pid, data: JSON.parse(d) })) };
+  if (/^SELECT/.test(q)) return { rows: stored ? [{ data: JSON.parse(stored) }] : [] };
+  if (/INSERT INTO ranked_entries/.test(q)) { ins += args[0].length; args[0].forEach((p, i) => rowsDb.set(Number(p), args[2][i])); return { rows: [] }; }
+  if (/DELETE FROM ranked_entries/.test(q)) { args[0].forEach((p) => rowsDb.delete(Number(p))); return { rows: [] }; }
+  stored = args[1]; return { rows: [] };
+} };
 const mail = require(SRV + "/mail_store");
 const sent = [];
 mail.sendSystem = async (pid, m) => { sent.push({ pid, m }); return 1; };
@@ -42,19 +52,20 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
   const b = R.board();
   b.season = 1;
   b.entries = {
-    11: { pid: 11, sid: 1, rp: 2100, peak: 2100, w: 50, claimed: [1, 2, 3, 4, 5] },
-    22: { pid: 22, sid: 2, rp: 1500, peak: 1700, w: 40, claimed: [1] },
-    33: { pid: 33, sid: 1, rp: 1300, peak: 1300, w: 30, claimed: [] },
+    11: { pid: 11, sid: 1, rp: 2100, peak: 2100, w: 50, rw: 9, claimed: [1, 2, 3, 4, 5] },
+    22: { pid: 22, sid: 2, rp: 1500, peak: 1700, w: 40, rw: 5, claimed: [1] },
+    33: { pid: 33, sid: 1, rp: 1300, peak: 1300, w: 30, rw: 7, claimed: [] },
+    77: { pid: 77, sid: 2, rp: 1950, peak: 1950, w: 30, rw: 4, claimed: [1, 2, 3, 4] },   // cày Ảnh Phân Thân: thắng người thật 4 < 5
     44: { pid: 44, sid: 3, rp: 20, peak: 20, w: 3, l: 2, claimed: [] },
     55: { pid: 55, sid: 1, rp: 1900, peak: 1900, w: 2, l: 0, claimed: [] },   // treo: 2 trận, RP cao
   };
   R.rollover(ms(2026, 12, 15) + 60000);
-  ck(b.season === 2 && b.payout && b.payout.season === 1 && b.payout.queue.join() === "11,55,22,33,44" && b.payout.top.join() === "11,22,33", "sang mùa 2: xếp hàng phát quà mùa 1");
+  ck(b.season === 2 && b.payout && b.payout.season === 1 && b.payout.queue.join() === "11,77,55,22,33,44" && b.payout.top.join() === "11,22,33", "sang mùa 2: xếp hàng phát quà mùa 1; top 3 bỏ người thắng người thật < 5 (77)", b.payout.top.join());
   ck(b.entries[11].rp === 825 && b.entries[22].rp === 750 && b.entries[44].rp === 10 && b.entries[11].claimed.join() === "1,2,3" && b.entries[44].claimed.length === 0, "reset mềm: min(825, ½); bậc mang sang coi như đã nhận", b.entries[11].claimed.join());
   R.rollover(ms(2026, 12, 15) + 120000);
-  ck(b.payout.queue.length === 5, "gọi lại cùng mùa không chốt lần hai");
+  ck(b.payout.queue.length === 6, "gọi lại cùng mùa không chốt lần hai");
   await R.payout();
-  ck(sent.length === 4 && !b.payout && !sent.some((x) => x.pid === 55), "phát 4 thư, người treo (<5 trận) không có thư, xoá hàng", sent.length);
+  ck(sent.length === 5 && !b.payout && !sent.some((x) => x.pid === 55), "phát 5 thư, người treo (<5 trận) không có thư, xoá hàng", sent.length);
   const kc = (pid) => sent.filter((x) => x.pid === pid).reduce((s, x) => s + x.m.attachments.filter((a) => a.type === 4).reduce((q, a) => q + a.amount, 0), 0);
   ck(kc(11) === 12000 + 10000, "top 1 Truyền Thuyết: 12k mùa + 10k top (quà bậc đã nhận đủ)", kc(11));
   ck(kc(22) === 8000 + 2000 + 3000 + 5000 + 7000, "top 2 (đỉnh Kage, nay 1500): quà mùa theo ĐỈNH + quà bậc chưa nhận 2,3,4 + top2", kc(22));
@@ -62,6 +73,9 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
   ck(kc(44) === 500 && sent.every((x) => /^ranked_s1$/.test(x.m.params.kind)), "Hạ Nhẫn 500 KC; kind thư ranked_s1 (chống trùng)", kc(44));
   // Lưu bền: hàng phát quà sống qua restart (ghi DB trước khi phát)
   ck(stored && JSON.parse(stored).season === 2, "bảng đã ghi DB sau chốt");
+  await R.flush();
+  ck(!JSON.parse(stored).entries && rowsDb.size === 6 && JSON.parse(rowsDb.get(11)).rp === 825, "lưu THEO DÒNG: meta không chứa thẻ, 6 dòng ranked_entries", rowsDb.size);
+  ck(b.entries[77].rw === 0, "sang mùa: đếm thắng người thật về 0");
   // Mùa không lùi
   R.rollover(ms(2026, 12, 2));
   ck(b.season === 2, "mốc lùi (admin đổi ngày) không đưa mùa lùi lại");
@@ -69,6 +83,28 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
   const fake = { season: 9, top: [7], queue: [7], snap: {} };
   const items = R.seasonItems(fake, 7, { rp: 1000, peak: 1000, claimed: [1, 2, 3], n: 9 });
   ck(items.filter((a) => a.type === 4).reduce((s, a) => s + a.amount, 0) === 5000, "top 1 dưới Kage không nhận quà top", JSON.stringify(items));
+
+  // Ghi chỉ dòng đã đổi: xoá 1 người ⇒ 1 lệnh DELETE, không ghi lại 5 dòng kia
+  ins = 0; R.purge(44); await R.flush();
+  ck(!rowsDb.has(44) && rowsDb.size === 5 && ins === 0, "xoá 1 người ⇒ chỉ xoá đúng dòng đó, không ghi lại cả bảng", ins);
+  // Chuyển dữ liệu kiểu cũ (entries trong server_state) sang bảng dòng
+  R._reset(); rowsDb.clear();
+  stored = JSON.stringify({ season: 2, entries: { 5: { pid: 5, sid: 1, rp: 300 }, 6: { pid: 6, sid: 2, rp: 40 } }, payout: null });
+  await R.ensureLoaded(); await R.flush();
+  ck(R.board().entries[5].rp === 300 && rowsDb.size === 2 && !JSON.parse(stored).entries, "dữ liệu cũ tự chuyển sang ranked_entries, meta bỏ entries", rowsDb.size);
+  // Nạp lỗi ⇒ KHÔNG dựng bảng rỗng (bảng rỗng ghi đè = mất RP mọi người)
+  R._reset(); dbFail = true;
+  let threw = false; try { await R.ensureLoaded(); } catch (e) { threw = true; }
+  ck(threw && !R.ready(), "DB lỗi lúc nạp ⇒ chưa sẵn sàng, không dùng bảng rỗng");
+  dbFail = false; await R.ensureLoaded();
+  ck(R.ready() && R.board().entries[6].rp === 40, "DB hồi ⇒ nạp lại đủ");
+  // RP khi thắng: Ảnh Phân Thân ×0.75; cùng người trong mùa giảm dần; phục thù không giảm
+  const bg = { sw: { 9: 3, 8: 6 } };
+  ck(R.gainMul(bg, { real: 0 }) === 0.75 && R.gainMul(bg, { real: 1, fid: 1 }) === 1 && R.gainMul(bg, { real: 1, fid: 9 }) === 0.5 &&
+    R.gainMul(bg, { real: 1, fid: 8 }) === 0.25 && R.gainMul(bg, { real: 1, fid: 8, revenge: 5 }) === 1, "hệ số RP thắng: bot 0.75, cùng người 1/0.5/0.25, phục thù 1");
+  // Lực Ảnh Phân Thân bám lực người đánh: 0 RP ×0.6, Kage ×0.95; không thấp hơn thang RP
+  ck(Math.round(R.phantomWant(0, 1, 100000)) === 60000 && Math.round(R.phantomWant(1200, 1, 2e6)) === 1900000 && Math.round(R.phantomWant(0, 1, 1000)) === 4000,
+    "Ảnh Phân Thân = max(thang RP, lực mình × 0.6→0.95)", R.phantomWant(0, 1, 100000));
 
   console.log("\nTỔNG: " + pass + " PASS / " + fail + " FAIL");
   process.exit(fail ? 1 : 0);

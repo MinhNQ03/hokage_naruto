@@ -31,7 +31,7 @@ module.exports = {
 // Bảng chung nạp từ lúc khởi động (index.js). Chưa nạp xong ⇒ TỪ CHỐI (không chạy startFight trong callback
 // async: lúc đó state hiện hành có thể là của người khác).
 function fight(fid, slot, revengeId, force, bans, picks) {
-  if (!R.ready()) { R.ensureLoaded(); return require("../errors").E.invalid("Đấu Hạng đang khởi động — thử lại sau vài giây"); }
+  if (!R.ready()) { R.ensureLoaded().catch(() => null); return require("../errors").E.invalid("Đấu Hạng đang khởi động — thử lại sau vài giây"); }
   const st = R.startFight(fid, slot, revengeId, force, bans, picks);
   if (st.fail) return st.fail;
   return { __async: st.sim.then((sim) => ({ st, sim }), (err) => ({ st, sim: null, err })), barrier: true, done: finish };

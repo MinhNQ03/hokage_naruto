@@ -33,6 +33,17 @@ Poster chốt (KHÔNG lộ phần thưởng — người dùng muốn giữ tò 
 - Waydroid: ĐẤU HẠNG→Cấm–Chọn→cấm 2→VÀO TRẬN→Thắng PASS (261204_210359). Toạ độ cấm mới: 745,265 / 928,265; VÀO TRẬN 927,930.
 - Còn: màn kết quả (băng rôn) mới kiểm web; chưa đo FPS.
 
+## 04/12 tối — CHẮC CHẮN HOÁ (sau tự kiểm toán)
+- Lưu theo DÒNG: bảng `ranked_entries` (migration **023**, update.sh tự chạy) + meta `server_state` (mùa/hàng phát quà/Tâm Điểm).
+  Bảng cũ dạng blob tự chuyển sang lúc nạp. Nạp lỗi ⇒ ném lỗi, KHÔNG dựng bảng trống ghi đè; ghi lỗi ⇒ xếp lại hàng.
+- Engine trận không dùng được ⇒ HOÀN lượt + log `[ranked] engine không dùng được` (chỉ `BATTLE_SERVER=0` mới so lực).
+- Chống clone: thắng cùng người ≥3 lần ½ RP, ≥6 lần ¼ (`b.sw`); top 1–3 cần ≥5 trận thắng người thật (`ranked.top_min_real`).
+- Ảnh Phân Thân theo lực đội mình (`ranked.ph_me_lo/hi/rp`), thắng ×0,75 RP (`ranked.ph_win_mul`).
+- Đội thủ làm mới lúc Login (`onLogin` trong index.js). Chốt mùa ⇒ phát quà ngay (không đợi nhịp phút).
+- Test: unit 31/31 · t462 50/50 (bước 15 = chốt mùa trên DB thật, thư duy nhất, restart không gửi lại) ·
+  tải `node tools/tests/t462_ranked_load.js [--n 20000]` 7/7 (2.000 người: ghi/trận p95 < 15 ms; 20.000: chốt mùa 6,9 s, RAM 28 MB).
+- ⚠ Nhánh ĐI SAU master (a1c70d55 J479c) ⇒ merge master trước khi phát, chạy lại 3 test.
+
 ## DỰ ĐỊNH TIẾP
 - Sau khi test xong hiệu ứng ⇒ xin người dùng "phát" + hỏi **ngày mở mùa** (`ranked.season_start`).
   Phát = `update.sh --ref task/J462-ranked` (server) + gói nóng (src + `res/ranked` + `res/leaderboard`) + web. Đọc skill/memory deploy trước.

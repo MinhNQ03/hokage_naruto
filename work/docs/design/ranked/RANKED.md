@@ -91,11 +91,15 @@ Phục thù: dòng "bị đánh" có nút PHỤC THÙ (1 lần/dòng, tốn 1 l�
 ## 10. Chống lỗ hổng (đã rà)
 | Lỗ hổng | Chặn |
 |---|---|
-| Acc phụ thua cố ý nuôi acc chính | chỉ đánh đối thủ hệ thống bốc; trần thủ +40/ngày; ≤2 lần/đối thủ/ngày |
+| Acc phụ thua cố ý nuôi acc chính | chỉ đánh đối thủ hệ thống bốc; trần thủ +40/ngày; ≤2 lần/đối thủ/ngày; **04/12: thắng cùng 1 người trong mùa lần 4–6 ×½ RP, từ lần 7 ×¼ (phục thù không tính)**; top 3 cần thắng ≥ `ranked.top_min_real` (5) người thật |
+| Tài khoản mạnh cày Ảnh Phân Thân leo top (ít người) | **04/12:** lực Ảnh Phân Thân = max(thang RP, lực đội công thật sau khi bị cấm × k), k 0.6 ở 0 RP → 0.95 từ 1200 RP (`ranked.ph_me_*`); thắng Ảnh Phân Thân ×0.75 RP (`ranked.ph_win_mul`) |
+| Đội thủ cũ (chủ không mở màn) | **04/12:** làm mới đội thủ/tên/avatar trên bảng lúc Login (`ranked.onLogin`, trước mọi await) |
+| Engine trận hỏng/quá tải | **04/12:** KHÔNG xử theo so lực nữa — hoàn lượt + log `[ranked] engine…` (chỉ BATTLE_SERVER=0 ở máy dev mới so lực) |
+| Restart giữa ngày đổi Tâm Điểm | **04/12:** Tâm Điểm hôm nay lưu trong meta, restart giữ nguyên |
 | Spam đổi đối thủ tìm đội yếu | 5 lần free rồi tốn KC; RP thắng tự giảm khi địch yếu (Elo) |
 | Bị farm khi offline | trần thủ −60/ngày + sàn bậc |
 | Đánh trùng lúc server mô phỏng | trừ lượt + khoá trận ngay khi bắt đầu; lệnh đọc sau chờ barrier (J461) |
-| Restart giữa mùa | bảng lưu server_state(0,'ranked') ghi tuần tự; chốt mùa có cờ settled |
+| Restart giữa mùa | **04/12: mỗi người một dòng `ranked_entries` (migration 023)**, chỉ ghi dòng đã đổi (gộp 1,5 s; mỗi trận ~2 dòng ≈ 8 KB thay vì cả bảng 7,7 MB/2.000 người); meta {season, payout, focus} ở server_state(0,'ranked'); ghi lỗi ⇒ đánh dấu ghi lại; nạp lỗi ⇒ KHÔNG dùng bảng rỗng (từ chối lệnh, thử nạp lại). Tải: `node tools/tests/t462_ranked_load.js [--n 20000]` |
 | Chốt mùa 2 lần / thiếu thư | thư unique theo kind `ranked_s<N>_*`; cờ settled ghi trước khi gửi |
 | Client cũ | lệnh mới, client cũ không có lối vào ⇒ không vỡ |
 | Bot S3 | là người chơi bình thường trong bảng (luật bot: hiện + nhận quà) |
@@ -103,9 +107,9 @@ Phục thù: dòng "bị đánh" có nút PHỤC THÙ (1 lần/dòng, tốn 1 l�
 
 ## 11. Lệnh client ↔ server
 RankedInfo · RankedOpponents [refresh] · RankedFight [fid, season, slot] · RankedLineup [side, "ids"] ·
-RankedBuy · RankedClaim [tier] · RankedBoard [scope] · RankedHistory · RankedRevenge [noteId].
+RankedBuy · RankedClaim [tier] · RankedBoard [scope] · RankedHistory · RankedRevenge [noteId] · RankedDraft · RankedPeek [pid] (đội thủ 5 ninja + lực của 1 người trên BXH, chạm dòng BXH).
 Tunables: ranked.enabled, ranked.season_start, ranked.season_days, ranked.min_lv, ranked.npc_p0, ranked.npc_p1,
-ranked.buy_base. Dữ liệu bậc/quà: server/data/ranked.json.
+ranked.buy_base, ranked.ph_me_lo/hi/rp, ranked.ph_win_mul, ranked.top_min_real. Dữ liệu bậc/quà: server/data/ranked.json.
 
 ## 12. Giai đoạn 2 (chưa làm)
 Luật mùa (buff hệ), cửa hàng Huy chương, Thẻ Mùa, Top Bang, khung avatar Truyền Thuyết (cần art), bot S3 đánh Rank.
