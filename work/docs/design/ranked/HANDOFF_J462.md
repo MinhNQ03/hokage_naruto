@@ -1,4 +1,4 @@
-# J462 Đấu Hạng Nhẫn Giả — BÀN GIAO (dừng 02/12 ~01:00, người dùng đi ngủ)
+# J462 Đấu Hạng Nhẫn Giả — BÀN GIAO (cập nhật 05/12 tối; kế hoạch phiên sau ở mục ★★)
 
 Worktree `/home/minhnq03/Downloads/ninja-worktrees/j462`, nhánh `task/J462-ranked`. **CHƯA PHÁT** (phát cần người dùng nói "phát").
 Thiết kế đầy đủ: `docs/design/ranked/RANKED.md` (mục 3b = Cấm – Chọn / Tâm Điểm / Truy Nã).
@@ -51,44 +51,77 @@ Poster chốt (KHÔNG lộ phần thưởng — người dùng muốn giữ tò 
 - Bẫy: Waydroid "PASS" mà chỉ thấy nền = mock thiếu bảng ⇒ server tự CREATE TABLE + client thử lại/bảng lỗi. LUÔN xem ảnh.
 - Bẫy: LabelTTF.setDimensions cắt giữa chữ tiếng Việt ⇒ `drawRuleLines` tự ngắt theo từ.
 
-## ★ VIỆC MAI (người dùng 05/12): LÀM LẠI UI/UX popup META
-- Người dùng chê popup META "xấu, lỏ, chữ nhiều, bố cục đơn điệu, ô trống to". Ảnh op.gg/LoL CHỈ để học TƯ DUY làm UI
-  chuyên nghiệp — KHÔNG chép bố cục/kiểu web. Giữ chất riêng Ninja Naruto (cuộn giấy, khung gỗ sơn mài, ấn chú, Kunai,
-  biểu tượng làng, tông Tử Tinh hiện có) nhưng đẹp và chuyên nghiệp ngang tầm.
-- Bài học rút ra từ op.gg: (1) số là nhân vật chính — % to, màu theo tốt/xấu, phụ chú nhỏ mờ; (2) hình thay chữ — ảnh
-  ninja, icon hệ, huy hiệu; (3) phân cấp rõ: 1 điểm nhấn/khối, nhóm theo tab; (4) mật độ đều, không ô trống to — trạng
-  thái trống có minh hoạ + lời mời; (5) mỗi khối trả lời 1 câu hỏi người chơi ("nên cấm ai?", "chọn ai?", "tôi mạnh ở đâu?").
-- Hướng Ninja: tab dạng thẻ cuộn bên trái; top ninja = thẻ bài chân dung có ấn hệ + thanh chakra %; danh hiệu = huy hiệu
-  ảnh (Gemini) treo như bảng truy nã; hồ sơ = số to + vòng tỉ lệ thắng kiểu ấn chú. Có thể thêm "cặp đôi mạnh" (server
-  đếm cặp ninja thắng khi đi cùng) và "khắc chế" theo hệ.
-- Áp cùng tinh thần cho màn Cấm – Chọn/kết quả nếu còn nặng chữ. Tự thiết kế rồi chụp web + Waydroid trước khi báo.
-- ★ ƯU TIÊN (người dùng 05/12): BUILD ĐỘI HÌNH NINJA là CHÍNH, thẻ Bí Thuật chỉ là PHỤ — đừng lạc đề.
-  Trọng số chiến thuật dồn vào đội hình (hệ khắc, cộng hưởng, vị trí hàng, cặp ninja/duyên, cấm–chọn); thẻ hạ
-  nhỏ (~±10%), lật thẻ làm gọn. META ưu tiên: ninja/đội hình/cặp mạnh, % thẻ chỉ 1 dòng nhỏ.
-- ĐẤT DIỄN MỌI NINJA (đề xuất 05/12, chờ làm): Tâm Điểm bốc từ ninja ÍT dùng (thay vì phổ biến); thưởng
-  "ngựa ô" nhỏ cho ninja tỉ lệ chọn thấp tuần trước (chỉ trong rank, có trần, tính gộp server); cấm 2 mạnh nhất ⇒
-  kho 7 cần chiều sâu; vai theo hàng (type); cặp/duyên; danh hiệu thắng bằng ninja ít dùng. Phẩm thấp quá thì không cứu.
-- DUYÊN ĐẤU HẠNG (đề xuất 05/12, chờ làm): chỉ áp trong rank, KHÔNG đè duyên gốc Config; 2–3 người, nhỏ, có trần tổng.
-  Loại: Đồng đội (Đội 7, Ino-Shika-Cho, Đội Guy, Tam Nhẫn, chị em Cát) · Huyết thống (Uchiha, Hyuga, Senju/Hokage) ·
-  Cặp Akatsuki · KÌNH ĐỊCH (Naruto–Sasuke, Hashirama–Madara, Kakashi–Guy): gặp kình địch bên kia ⇒ cả 2 +chỉ số.
-  Mỗi duyên ghi nguồn cốt truyện; chỉ dùng ninja CÓ trong Config.hero (đối chiếu trước); không chế quan hệ.
-- HỆ LÔI (đề xuất 05/12): vòng hiện tại Hỏa>Phong>THỂ>Thổ>Thủy — Thể đứng đúng chỗ của Lôi trong vòng gốc truyện
-  (Hỏa>Phong>Lôi>Thổ>Thủy). Đề xuất: Lôi vào chỗ Thể; Thể ra NGOÀI vòng (không khắc/không bị khắc, cộng hưởng cao hơn).
-  CHỈ trong rank: bảng ninja→Lôi ở ranked.json (Kakashi, Sasuke, Raikage, Killer Bee, Darui… đối chiếu Config). KHÔNG đổi
-  Config.hero_type (dùng ở ninjas/bag/mercenary/engine, Config*.js không phát nóng được). Cần icon hệ Lôi (Gemini).
-- Kèm (chốt 05/12): (a) hiệu ứng LẬT THẺ trước trận dùng `tac` server trả về (không tự tính), bỏ qua được, có cả ReplayScene;
-  ấn hệ sáng trên ninja khắc. (b) META thêm % thẻ thủ: GỘP cả server, số HÔM QUA, không bao giờ theo từng người.
-  Vá lỗ hổng: thủ chưa tự chọn ⇒ lá ẩn ngẫu nhiên theo (người, ngày) như NPC dòng 861 (hiện mặc định công Ám Sát LUÔN thắng
-  mặc định thủ Thiết Bích); trần tổng chiến thuật (đo sim, mục tiêu lật 20–35% trận cân lực, trần ~+30%);
-  báo cho bên thủ "bị lật bài X" ở nhật ký để họ đổi thẻ. Đã kiểm: e.card KHÔNG lọt ra foeCard/rowOf.
-- Còn dở: xem ảnh Waydroid lượt 3 (Cấm – Chọn, tools/reports/wd/ mới nhất); merge master (chỉ STATUS_LOG xung đột,
-  giữ cả hai) rồi chạy lại unit/t462/load; `bash tools/click/env.sh down 7`.
+## ★★ KẾ HOẠCH PHIÊN SAU (chốt 05/12 tối — ĐỌC HẾT MỤC NÀY TRƯỚC KHI LÀM)
 
-## DỰ ĐỊNH TIẾP
-- Sau khi test xong hiệu ứng ⇒ xin người dùng "phát" + hỏi **ngày mở mùa** (`ranked.season_start`).
-  Phát = `update.sh --ref task/J462-ranked` (server) + gói nóng (src + `res/ranked` + `res/leaderboard`) + web. Đọc skill/memory deploy trước.
-- Có thể làm thêm (chưa chốt với người dùng): bot S3 đánh rank; shop huy chương mùa; Bo3 cho bậc Truyền Thuyết; bên thủ đặt "cấm sẵn".
-- Ghi chú cân bằng: Ảnh Phân Thân ở 0 RP = 4.000 lực/đội (`ranked.npc_p0`) — tài khoản test fixture chỉ ~900 nên thua, không phải lỗi.
+### Nguyên tắc người dùng đã chốt
+- **BUILD ĐỘI HÌNH NINJA là CHÍNH**; thẻ Bí Thuật chỉ là gia vị (đừng lạc đề sang thẻ).
+- Trận vẫn TỰ ĐÁNH như mọi game ninja; chiến thuật = chuẩn bị trước trận (pre-battle multiplier, không đổi engine).
+- Mọi ninja (cùng tầm phẩm) phải có đất diễn. Quan hệ ninja phải ĐÚNG cốt truyện Naruto, không chế.
+- Ảnh LoL/op.gg chỉ để học TƯ DUY UI chuyên nghiệp; giữ chất Ninja Naruto riêng.
+- Tự thiết kế, tự chốt; chỉ hỏi khi PHÁT prod / ghi DB prod. Tự test web + Waydroid + commit rồi mới xin phát.
+
+### Trạng thái lúc dừng
+- Mọi thứ đã commit trên `task/J462-ranked`, CHƯA PHÁT. Waydroid đã tắt; env slot 7 đã down.
+- Test gần nhất: unit 36/36 · t462 55/55 · load 7/7. Waydroid lượt 3 (Cấm – Chọn) đã xem ảnh: đúng.
+- Nhánh đi sau master ~54 commit; merge thử chỉ xung đột `tools/STATUS_LOG.md` (giữ cả hai bên).
+
+### Việc làm theo thứ tự
+1. **Vá lỗ hổng thẻ mặc định** (`server/ranked.js`): hiện thẻ công mặc định Ám Sát (`ACARD0=2`) LUÔN khắc thẻ thủ mặc định
+   Thiết Bích (1). Thủ chưa tự chọn (`b.dcard` rỗng) ⇒ lá ẩn ngẫu nhiên theo (pid, ngày) như NPC (dòng ~861 `hash(...)%3`).
+   Sửa ở `myEntry` dòng ~330 (`e.card`) + chỗ trả `dcard` (~447, ~655: client hiện "Ẩn – đổi mỗi ngày" khi chưa chọn).
+   Hạ sức thẻ: tổng tác động thẻ ~±10% (giảm `card_mul`/% thẻ trong `tacRules`/ranked.json).
+2. **Hệ Lôi chỉ trong rank**: vòng gốc truyện Hỏa>Phong>Lôi>Thổ>Thủy>Hỏa. Game hiện Hỏa(3)>Phong(2)>Thể(5)>Thổ(1)>Thủy(4).
+   ⇒ Lôi (id 6) vào chỗ Thể trong `EL_BEATS`; Thể ra NGOÀI vòng (không khắc/không bị khắc, cộng hưởng cao hơn chút).
+   Bảng `ranked.json` `lightning: [heroId…]` (Kakashi, Sasuke, Raikage, Killer Bee, Darui… ĐỐI CHIẾU Config.hero bằng jq, chỉ
+   ninja có thật + dùng Lôi theo truyện). KHÔNG đổi `Config.hero_type` (dùng ở ninjas/bag/mercenary/engine; Config*.js không
+   phát nóng được). Client lấy bảng từ `d.tac`; `elOf()` trong RankedView tra bảng trước. Icon hệ Lôi: Gemini
+   (`tools/xmas/import_gemini.py --ranked --only=el_loi`), các hệ khác vẫn `hero_type_N.png`.
+3. **Duyên Đấu Hạng** (chỉ trong rank, không đè duyên gốc Config, 2–3 người, % nhỏ, có TRẦN tổng):
+   Đồng đội (Đội 7, Ino-Shika-Cho, Đội Guy, Tam Nhẫn, chị em Cát) · Huyết thống (Uchiha, Hyuga, Senju/Hokage) ·
+   Cặp Akatsuki (Kisame–Itachi, Hidan–Kakuzu, Deidara–Sasori) · KÌNH ĐỊCH (Naruto–Sasuke, Hashirama–Madara, Kakashi–Guy:
+   một bên có A, bên kia có B ⇒ cả hai +chỉ số). Dữ liệu `ranked.json` `bonds:[{id,name,kind,heroes:[base ids],pct,src}]`
+   (src = nguồn cốt truyện). Id thức tỉnh quy về `floor(id/10)*10`. Server tính trong `tactics()`; client vẽ dây duyên sáng
+   giữa ô + tên duyên ở Cấm – Chọn; dòng duyên ở màn kết quả.
+4. **Đất diễn mọi ninja**: Tâm Điểm bốc từ ninja ÍT dùng (hiện bốc từ phổ biến — tìm hàm bốc Tâm Điểm trong ranked.js);
+   "Ngựa ô": ninja tỉ lệ chọn thấp tuần trước +% nhỏ (chỉ rank, có trần, gộp cả server, tính từ thống kê meta sẵn có);
+   danh hiệu mới "thắng bằng ninja ít dùng". Phẩm thấp quá thì không cố cứu.
+5. **Trần tổng chiến thuật + MÔ PHỎNG**: trần ~+30% (hệ + cộng hưởng + duyên + ngựa ô + thẻ). Viết `tools/sim/j462_tac.js`
+   (theo mẫu tools/sim/j374_haku.js, engine thật, đội thật, n≥160): đo trong trận cân lực (±10%) chiến thuật đúng lật
+   bao nhiêu %. Mục tiêu 20–35%. Đo thêm số ninja khác nhau được dùng trước/sau đất diễn.
+6. **Hiệu ứng trước trận** (gọn): hai lá úp → lật → lá khắc đập vỡ lá kia; ấn hệ sáng trên ninja khắc; dây duyên sáng.
+   Dùng `tac` server trả về (không tự tính), bấm bỏ qua được, có ở cả ReplayScene (memory ninja-replay-scene-path).
+   Bên thủ: nhật ký ghi "bị lật bài X" để họ đổi thẻ.
+7. **LÀM LẠI UI/UX popup META** (`drawMeta`/`showMeta` trong RankedView.js) — người dùng chê "xấu, lỏ, chữ nhiều, đơn điệu,
+   ô trống to". Bài học op.gg: (1) số là nhân vật chính — % to, màu tốt/xấu, phụ chú nhỏ mờ; (2) hình thay chữ; (3) 1 điểm
+   nhấn/khối, nhóm theo tab; (4) không ô trống to — trống có minh hoạ + lời mời; (5) mỗi khối trả lời 1 câu hỏi
+   ("nên cấm ai?", "chọn ai?", "đội hình/cặp nào mạnh?", "tôi mạnh ở đâu?").
+   Hướng Ninja: tab dạng thẻ cuộn bên trái; top ninja = thẻ chân dung + ấn hệ + thanh chakra %; đội hình/duyên mạnh;
+   danh hiệu = huy hiệu ảnh treo kiểu bảng truy nã; hồ sơ = số to + vòng tỉ lệ thắng kiểu ấn chú. % thẻ thủ chỉ 1 dòng nhỏ,
+   số GỘP server của HÔM QUA, không bao giờ theo từng người. Có thể thêm "cặp đôi mạnh" (server đếm cặp thắng cùng nhau).
+   Áp cùng tinh thần cho Cấm – Chọn / kết quả nếu còn nặng chữ.
+8. Cập nhật `RANKED.md` (§3c + §11 tunable mới) + Luật trang 2 (showRules page 1) cho Lôi/Thể/duyên/ngựa ô.
+9. Test: unit + t462 (thêm ca: thẻ ẩn ngẫu nhiên, Lôi khắc Thổ/Phong khắc Lôi, Thể trung lập, duyên, kình địch, trần tổng,
+   e.card/bonds không lộ thẻ thủ) + load. Web slot 7 chụp: Cấm – Chọn, lật thẻ, kết quả, META mới, Luật. Waydroid: META + Cấm – Chọn.
+10. Merge master (chỉ STATUS_LOG xung đột, giữ cả hai) → chạy lại unit/t462/load → commit → báo người dùng, xin "phát" +
+    hỏi NGÀY MỞ MÙA 1 (`ranked.season_start`). Phát = `update.sh --ref task/J462-ranked` (server trước) + gói nóng (src +
+    `res/ranked` + `res/leaderboard`, make.js của master) + web. Đọc skill/memory deploy trước.
+
+### Để sau (chưa chốt với người dùng)
+- Bot S3 đánh rank; shop huy chương mùa; Bo3 bậc Truyền Thuyết; bên thủ đặt "cấm sẵn".
+- Phân tích kinh tế prod (CHỈ ĐỌC) — đã đề xuất, chưa được duyệt ⇒ không tự làm.
+- Ghi chú cân bằng: Ảnh Phân Thân ở 0 RP = 4.000 lực/đội (`ranked.npc_p0`); acc fixture ~900 lực nên thua, không phải lỗi.
+- Bên thủ: mất tối đa `elo.def_loss_cap`=60 RP/ngày, không rơi dưới sàn bậc; chống clone ½/¼ RP; top1–3 cần ≥5 thắng người thật.
+
+### Lệnh hay dùng
+- Test: `node tools/tests/t462_ranked_unit.js` · `node tools/tests/t462_ranked.js` · `node tools/tests/t462_ranked_load.js`
+  (ghi ra file, `tail`/`grep FAIL`).
+- Web slot 7: `bash tools/click/env.sh up 7` → `node tools/click/fixture.js --slot 7 --lv 70 --heroes ... --out tools/click/logs/7/acc.json`
+  → `node tools/click/open.js --slot 7 --acc ... --screen home` → `timeout 60 node tools/click/ui_live.js --slot 7 --file src/modules/ranked/RankedView.js`
+  rồi `--run "$(cat tools/ranked/snip/reopen.js)"`, `--shot`. Đừng mở Ranked đè màn đăng nhập (reload trước). `--file` reset
+  `Ranked.view` ⇒ reopen. Snippet draft: `v.request('RankedOpponents',[0],function(r){v._foes=r;v.showDraft(r.fighters[0])})`.
+- Waydroid (đọc skill ninja-waydroid): `WD_MOCK_SERVER=$PWD/server timeout 900 bash tools/native/wd_check.sh --hotfix --tap ...`
+  Toạ độ (màn 1854×1048): dt 1660,380 · thẻ rank 1500,925 · META 1425,60 · ✕META 1760,75 · ĐẤU HẠNG 925,996 · CẤM–CHỌN 927,733 ·
+  cấm 745,265 / 928,265 · VÀO TRẬN 927,930. LUÔN xem ảnh; xong `waydroid session stop`. Không commit `tools/reports/wd/*`.
 
 ## Bẫy đã gặp
 - Giới hạn đánh cùng người 2 lần/ngày làm test truy nã không bốc được ⇒ test dùng người thứ ba C.
