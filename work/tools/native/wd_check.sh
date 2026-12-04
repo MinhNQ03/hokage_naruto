@@ -152,7 +152,7 @@ for i in $(seq 40); do curl -sf -o /dev/null -X POST "http://127.0.0.1:$MOCK/aut
 
 # 4 hotfix
 for p in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_AUDIO READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do $ADB shell pm grant $APP android.permission.$p >/dev/null 2>&1; done
-if [ $HOTFIX = 1 ]; then say "hotfix + pm clear"; bash "$HERE/waydroid.sh" hotfix | tail -1; $ADB shell pm clear $APP >/dev/null
+if [ $HOTFIX = 1 ]; then say "hotfix + pm clear"; _hf=$(bash "$HERE/waydroid.sh" hotfix 2>&1) || { echo "$_hf" | tail -6; say "dựng lớp đè HỎNG — dừng (J479: không kiểm trên lớp đè cũ)"; exit 2; }; echo "$_hf" | tail -1; $ADB shell pm clear $APP >/dev/null
   for p in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_AUDIO; do $ADB shell pm grant $APP android.permission.$p >/dev/null 2>&1; done; fi
 
 # 4b đăng nhập phải được TRƯỚC khi mở app (22/11: mật khẩu wdtest bị job khác đổi ⇒ app gọi signin 76 lần, kẹt 7 phút).

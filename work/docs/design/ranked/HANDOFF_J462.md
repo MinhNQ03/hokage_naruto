@@ -25,20 +25,13 @@ Poster chốt (KHÔNG lộ phần thưởng — người dùng muốn giữ tò 
   → `node tools/ranked/record.js --slot 7 --frames 60 --fps 20 --out <dir>`. Ảnh đầu: `snip/cap_heads.js` (thay `__IDS__`) + `ui_live --shot`.
 - Người dùng CHƯA nói đăng Discord — mới đưa đường dẫn. Đừng tự đăng.
 
-## ĐANG DỞ (commit WIP, CHƯA TEST)
-Người dùng: "vô game cũng phải chuyển động, lấp lánh nổi bật đẹp như poster". Đã thêm vào `RankedView.js` (commit WIP sau 7238ba46):
-- `drawCenter`: lớp tia thứ 2 xoay ngược (cộng sáng), 2 quầng lửa `glow.png` chập chờn quanh nhân vật,
-  node `fireN` + `fireN.schedule(…, 0.11)` sinh tàn lửa bốc từ bệ (≤18 hạt, tự dừng khi node bị xoá).
-- `boardRow`: vệt sáng chạy trên hàng top 1. `drawDraft`: dấu ✕ cấm đập.
-**Việc cần làm ngay khi quay lại:**
-1. Web: `export CLICK_SLOT=7; bash tools/click/env.sh up 7`, fixture (lệnh dưới), `open.js`, `ui_live --run "$(cat tools/ranked/snip/reopen.js)"`,
-   `ui_live --run "$(cat tools/ranked/snip/inj_main.js)" --shot a.png`, chụp lại sau 0,7 s ⇒ xem lửa/tàn lửa có đẹp, không đè chữ/đội thủ.
-2. Waydroid: `WD_MOCK_SERVER=$PWD/server bash tools/native/wd_check.sh --hotfix --tap dt:1660,380:4 --tap ranked:1500,925:6 --tap ranked2:0,0:3`
-   — kiểm `cc.Node.schedule` chạy trên JSB, không văng, FPS ổn (tàn lửa thêm ~18 sprite cộng sáng).
-3. Ổn ⇒ sửa commit WIP thành commit thật; `waydroid session stop`; `env.sh down 7`.
-
-Fixture web: `node tools/click/fixture.js --slot 7 --lv 60 --gold 1e7 --stone 1e5 --vip 8 --heroes 10010,10020,10030,10040,10250,10070,10110,10160 --arena --out tools/click/logs/7/acc.json`
-rồi `node tools/click/open.js --slot 7 --acc tools/click/logs/7/acc.json --screen home`.
+## 04/12 — ĐÃ XONG giao diện (commit 1ca1e84c…0480390b)
+- Ảnh Gemini đợt 3+4 đủ: draft_bg, slot_enemy/ally/empty, vs_emblem, focus_ring, match_card, match_radar, ban_seal, win/lose_banner, popup_bg, log_empty.
+  Nhập: `python3 -I tools/xmas/import_gemini.py --ranked --only=tên1,tên2` (không --only sẽ ghi lại ảnh cũ ⇒ git checkout ảnh cũ).
+- Blend cộng sáng phải `cc.ONE, cc.ONE` (texture premultiplied; SRC_ALPHA ⇒ alpha nhân 2 lần, gần vô hình).
+- Model DragonBones che quầng glow sau lưng ⇒ hào quang dùng tia rays + tàn lửa fireN.
+- Waydroid: ĐẤU HẠNG→Cấm–Chọn→cấm 2→VÀO TRẬN→Thắng PASS (261204_210359). Toạ độ cấm mới: 745,265 / 928,265; VÀO TRẬN 927,930.
+- Còn: màn kết quả (băng rôn) mới kiểm web; chưa đo FPS.
 
 ## DỰ ĐỊNH TIẾP
 - Sau khi test xong hiệu ứng ⇒ xin người dùng "phát" + hỏi **ngày mở mùa** (`ranked.season_start`).
