@@ -155,6 +155,11 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
     check(rows.length >= 2 && rows.every((x, i) => i === 0 || rows[i - 1].rp >= x.rp) && bAll.mine && bAll.mine.pid === A.playerId, "9a: BXH sắp giảm dần + dòng của tôi", rows.map((x) => x.rp).join(","));
     const bSv = D(await A.ask("RankedBoard", ["server"]));
     check(bSv.scope === "server" && (bSv.rows || []).every((x) => x.server_id === 1), "9b: BXH server chỉ server 1");
+    const rowB = rows.find((x) => x.pid === B.playerId);
+    const pk = D(await A.ask("RankedPeek", [B.playerId]));
+    check(rowB && pk.pid === B.playerId && pk.heroes.length >= 1 && pk.heroes.length <= 5 && pk.heroes.every((h) => h.hero_id > 0) && pk.fv === rowB.fv,
+      "9c: RankedPeek ⇒ đội thủ ≤5 ninja + lực khớp BXH", JSON.stringify({ n: pk.heroes && pk.heroes.length, fv: pk.fv, row: rowB && rowB.fv }));
+    check(!!errOf(await A.ask("RankedPeek", [987654321])), "9d: RankedPeek người không có ⇒ từ chối");
 
     // (10) Đội hình: lưu đội công 1 ninja; ninja không sở hữu bị lọc
     const one = i8.atk[0];

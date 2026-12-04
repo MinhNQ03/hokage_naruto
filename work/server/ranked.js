@@ -590,6 +590,16 @@ function boardInfo(scope) {
   return { scope: scope === "streak" ? "streak" : sid ? "server" : "all", rows, mine: at >= 0 ? rowOf(list[at], at + 1) : null, total: list.length };
 }
 
+// Xem đội thủ 1 người trên BXH (chạm dòng ⇒ khung ĐỘI THỦ). Chỉ 5 ninja ra trận đầu — không lộ cả kho 7 (Cấm – Chọn).
+function peek(pid) {
+  rollover();
+  const x = board.entries[num(pid)];
+  if (!x) return E.invalid("Người chơi không còn trong Đấu Hạng mùa này");
+  const def = Array.isArray(x.def) ? x.def.slice(0, TEAM) : [];
+  return { pid: num(x.pid), name: x.name || "Nhẫn giả", icon: num(x.icon) || 10010, server_id: num(x.sid), fv: num(x.fv),
+    heroes: def.map((h) => ({ hero_id: num(h.hero_id), quality: num(h.quality), lv: num(h.lv) })) };
+}
+
 // ---------------------------------------------------------------- lệnh: nhật ký
 function history() {
   const b = bag();
@@ -799,6 +809,6 @@ module.exports = {
   seasonAt, seasonEndMs, seasonStartMs, ensureLoaded, flush, rollover, payout, tick, applyDefNote, seasonItems,
   board: () => board, _reset: () => { board = null; poolCache = { at: 0, list: [] }; },
   info: whenReady(info), opponents: whenReady(opponents), lineup: whenReady(lineup), buy: whenReady(buy), claim: whenReady(claim),
-  boardInfo: whenReady(boardInfo), history: whenReady(history), replay, draft: whenReady(draft), focusIds, foePool, myBans, banCount,
+  boardInfo: whenReady(boardInfo), peek: whenReady(peek), history: whenReady(history), replay, draft: whenReady(draft), focusIds, foePool, myBans, banCount,
   startFight, applyFight, refund, ready, purge, purgeServer,
 };

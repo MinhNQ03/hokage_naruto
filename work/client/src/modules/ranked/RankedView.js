@@ -633,24 +633,13 @@ var RankedView = BaseLayer.extend({
         this._myIcon = myIcon;
         this._stageName = this.label('', x, 266, 15, cc.color(255, 240, 200), null, cc.color(40, 0, 70), undefined, 4);
         this.setStage(this._stageWho ? this._stageWho.icon : myIcon, this._stageWho ? this._stageWho.name : '');
-        this.tap(x, 360, 220, 220, function () { if (this._stageWho) { this._stageWho = null; this.setStage(this._myIcon, ''); } });
+        this.tap(x, 360, 220, 220, function () { if (this._stageWho) this.pickStage(null); });
         var fo = d.focus || [];
         if (fo.length) {
             this.label('TÂM ĐIỂM HÔM NAY +' + Math.round((Number(d.focus_mul) || 1) * 100 - 100) + '%', x, 545, 14, cc.color(255, 215, 90), null, cc.color(40, 0, 70));
             for (var f = 0; f < fo.length; f++) { this.focusMark(x - 50 + f * 50, 510); this.head(fo[f], 15, x - 50 + f * 50, 510, 42); }
         }
-        // đội thủ: 5 đầu ninja
-        this.nine('panel_dark.png', x, 176, 330, 88, 2);
-        this.label('ĐỘI THỦ · Lực ' + Ranked.num(d.def_power), x, 208, 15, this.gold());
-        var ids = d.def || [];
-        for (var i = 0; i < 5; i++) {
-            var hx = x - 120 + i * 60;
-            var fr = new cc.LayerColor(cc.color(255, 255, 255, 22), 52, 52);
-            fr.setPosition(hx - 26, 146);
-            this._content.addChild(fr, 3);
-            var h = this.heroOf(ids[i]);
-            if (h) this.head(h.id, this.qualityOf(h), hx, 172, 50);
-        }
+        this.drawDefBox();
         this.button('ĐỘI CÔNG', x - 85, 106, 150, 42, function () { this.showTeam('atk'); }, 'blue', null, 17);
         this.button('ĐỘI THỦ', x + 85, 106, 150, 42, function () { this.showTeam('def'); }, 'blue', null, 17);
     },
@@ -673,6 +662,76 @@ var RankedView = BaseLayer.extend({
     },
     qualityOf: function (h) {
         try { return (h.quality && h.quality.quality) || 1; } catch (e) { return 1; }
+    },
+    // Chạm dòng BXH ⇒ sân khấu + khung ĐỘI THỦ chuyển sang người đó; null ⇒ về mình. Đội người khác: RankedPeek, nhớ theo pid trong phiên mở màn.
+    pickStage: function (r) {
+        var pid = r ? Number(r.pid) || 0 : 0;
+        if (r && pid && pid === this.myPid()) r = null;
+        this._stageWho = r ? { pid: pid, icon: r.icon, name: r.name } : null;
+        this.setStage(r ? r.icon : this._myIcon, r ? r.name : '');
+        this.drawDefBox();
+        if (r && pid && !this.peekCache()[pid]) this.peek(pid);
+    },
+    myPid: function () { try { return Number(gamePlayer.id) || 0; } catch (e) { return 0; } },
+    peekCache: function () { if (!this._peekCache) this._peekCache = {}; return this._peekCache; },
+    // kênh riêng (không qua request(): _pending chung sẽ nuốt lần chạm khi màn đang chờ lệnh khác); 1 lệnh bay cùng lúc, chạm dồn ⇒ chỉ lấy người cuối
+    peek: function (pid) {
+        if (this._peekBusy) { this._peekNext = pid; return; }
+        this._peekBusy = pid;
+        var self = this, cmd = 'RankedPeek';
+        var end = function (data) {
+            EventDispatcher.shared().removeListenerByDelgate(self, cmd);
+            if (self._peekTo) { self.unschedule(self._peekTo); self._peekTo = null; }
+            self._peekBusy = 0;
+            if (self._closed) return;
+            self.peekCache()[pid] = data || { fail: 1 };
+            var w = self._stageWho;
+            if (w && w.pid === pid) self.drawDefBox();
+            var nx = self._peekNext; self._peekNext = 0;
+            if (nx && nx !== pid && w && w.pid === nx && !self.peekCache()[nx]) self.peek(nx);
+        };
+        EventDispatcher.shared().addListener(cmd, function (c, packet) {
+            end(pkgReader.getPkgError(packet) ? null : ((packet && packet.data) || null));
+        }, this);
+        this._peekTo = function () { end(null); delete self.peekCache()[pid]; if (self._stageWho && self._stageWho.pid === pid) self.drawDefBox(true); };
+        this.scheduleOnce(this._peekTo, 10);
+        Netty.shared().sendPackage(cmd, [pid]);
+    },
+    // khung ĐỘI THỦ dưới bệ: của mình, hoặc của người đang xem trên sân khấu
+    drawDefBox: function (timedOut) {
+        var col = this._stageCol, d = this._info || {}, x = 568;
+        if (!col) return;
+        if (this._defNode) { this._defNode.removeFromParent(true); this._defNode = null; }
+        var n = new cc.Node();
+        col.addChild(n, 2);
+        this._defNode = n;
+        var base = this._content;
+        this._content = n;
+        try {
+            var w = this._stageWho, pk = w ? this.peekCache()[w.pid] : null, heads = [], title, note = '';
+            if (w && w.pid && !pk && !timedOut && this._peekBusy !== w.pid) this.peek(w.pid);   // vẽ lại màn (đổi tab…) khi chưa có đội ⇒ tự tải
+            this.nine('panel_dark.png', x, 176, 330, 88, 0);
+            if (!w) {
+                title = 'ĐỘI THỦ · Lực ' + Ranked.num(d.def_power);
+                var ids = d.def || [];
+                for (var k = 0; k < ids.length && k < 5; k++) { var hh = this.heroOf(ids[k]); if (hh) heads.push({ id: hh.id, q: this.qualityOf(hh) }); }
+            } else {
+                var nm = String(w.name || '');
+                if (nm.length > 10) nm = nm.substr(0, 9) + '…';
+                title = 'ĐỘI THỦ ' + nm + (pk && pk.heroes ? ' · Lực ' + Ranked.num(pk.fv) : '');
+                if (pk && pk.heroes) for (var j = 0; j < pk.heroes.length && j < 5; j++) heads.push({ id: pk.heroes[j].hero_id, q: pk.heroes[j].quality });
+                else note = timedOut ? 'Mất kết nối — chạm lại tên để thử' : (pk && pk.fail ? 'Không xem được đội người này' : 'Đang tải đội thủ…');
+            }
+            this.label(title, x, 208, 15, w ? cc.color(190, 225, 255) : this.gold());
+            for (var i = 0; i < 5; i++) {
+                var hx = x - 120 + i * 60;
+                var fr = new cc.LayerColor(cc.color(255, 255, 255, 22), 52, 52);
+                fr.setPosition(hx - 26, 146);
+                n.addChild(fr, 1);
+                if (heads[i]) this.head(heads[i].id, heads[i].q || 1, hx, 172, 50);
+            }
+            if (note) this.label(note, x, 172, 14, cc.color(220, 215, 235), null, cc.color(20, 0, 40));
+        } finally { this._content = base; }
     },
     // keys thử lần lượt: id avatar (vd 10251 thức tỉnh) → id gốc (10250) → Naruto 10010
     setStage: function (icon, name) {
@@ -798,7 +857,7 @@ var RankedView = BaseLayer.extend({
         base.addChild(row, 2);
         this._content = row;
         try {
-            if (r.icon) this.tap(x, y, 300, 46, function () { this._stageWho = mine ? null : { icon: r.icon, name: r.name }; this.setStage(r.icon, mine ? '' : r.name); });
+            this.tap(x, y, 300, 46, function () { this.pickStage(mine ? null : r); });
             var rw = this.pic(mine || r.rank === 1 ? 'res/leaderboard/row_gold.png' : 'res/leaderboard/row_red.png', x, y, 300, 46, 0);
             if (rw && !(mine || r.rank === 1)) rw.setColor(cc.color(150, 120, 255));   // hàng đỏ (ảnh BXH chung) nhuộm tím — tông Tử Tinh
             if (r.rank === 1 && !pinned) this.sweep(x, y, 300, 46, 3.2, 0.6, null, 5);   // top 1 loé sáng

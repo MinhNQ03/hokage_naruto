@@ -13,6 +13,8 @@ module.exports = {
   RankedClaim: (p = []) => R.claim((p || [])[0]),
   // [ "all"|"server" ]
   RankedBoard: (p = []) => R.boardInfo(String((p || [])[0] || "all")),
+  // [ pid ] → đội thủ 5 ninja + lực của 1 người trên BXH
+  RankedPeek: (p = []) => R.peek((p || [])[0]),
   RankedHistory: () => R.history(),
   // [ note_id ]
   RankedReplay: (p = []) => R.replay((p || [])[0]),
