@@ -65,3 +65,11 @@ Khung có "tâm hồng #FF00FF" ⇒ script xoá thành trong suốt (ảnh ninja
 - **focus_ring.png** — Golden flame ring aura for highlighting a hero portrait, circular ring of bright gold-orange fire with small sparkles, the center of the ring is flat solid magenta #FF00FF, outside flat magenta #FF00FF, no text.
 - **match_card.png** — Vertical 5:6 game card for an opponent preview, dark navy lacquer card with thick ornate gold frame, red silk banner area at the top (empty), subtle cloud pattern, darker middle area for text, mobile game style, flat solid magenta #FF00FF background, no text, no letters.
 - **match_radar.png** — Circular matchmaking radar seal: concentric glowing gold rings, ninja rune circles, compass ticks, a bright sweeping light wedge, mystical, centered, flat solid magenta #FF00FF background, no text, no letters.
+
+## ĐỢT 4 — chỗ còn code tô (04/12)
+Đợt 3: file `ban_seal.png` gửi lên là hình ô trống ⇒ đã dùng làm `slot_empty`. Dấu cấm VẪN là ảnh tạm.
+- **ban_seal.png** — (prompt như đợt 3, gửi lại) Red ink ninja seal stamp meaning "forbidden": a bold brush-stroke circle with a diagonal slash, rough ink texture, sparks of red chakra, flat solid magenta #FF00FF background, no text, no letters.
+- **win_banner.png** — Wide 4:1 victory banner for a mobile ninja game result screen: ornate gold and crimson ribbon scroll with flame wings on both sides, glowing gold rays behind, empty center area for text, glossy, thick outline, flat solid magenta #FF00FF background, no text, no letters.
+- **lose_banner.png** — Same wide 4:1 banner shape but defeat mood: cracked dark steel and faded blue ribbon, broken kunai on the sides, cold blue smoke, empty center area for text, flat solid magenta #FF00FF background, no text, no letters.
+- **popup_bg.png** — Wide 16:9 dark game panel background texture: deep navy indigo lacquer with very subtle gold cloud and wave patterns, soft vignette, faint ninja village silhouette at the bottom, low contrast (text will be drawn on top), no frame, no text.
+- **log_empty.png** — Square illustration for an empty battle log: a closed ninja scroll tied with red cord lying next to a kunai, soft glow, cute mobile game style, flat solid magenta #FF00FF background, no text, no people.

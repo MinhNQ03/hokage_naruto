@@ -20,7 +20,7 @@ var Ranked = {
         'res/leaderboard/row_red.png': [876, 70], 'res/leaderboard/row_gold.png': [876, 70], 'res/leaderboard/sparkle.png': [96, 96],
         'res/leaderboard/icon_diamond.png': [30, 26],
         // đợt 3 (04/12): màn CẤM – CHỌN + GHÉP TRẬN (Gemini; giữ chỗ: tools/ranked/gen_v3_placeholders.py)
-        'draft_bg.jpg': [1090, 610], 'slot_enemy.png': [120, 120], 'slot_ally.png': [120, 120], 'slot_empty.png': [120, 120],
+        'draft_bg.jpg': [1090, 610], 'popup_bg.jpg': [1090, 610], 'win_banner.png': [560, 204], 'lose_banner.png': [560, 204], 'slot_enemy.png': [120, 120], 'slot_ally.png': [120, 120], 'slot_empty.png': [120, 120],
         'ban_seal.png': [128, 128], 'focus_ring.png': [150, 150], 'vs_emblem.png': [220, 220], 'match_card.png': [320, 380],
         'match_radar.png': [360, 360]
     },
@@ -796,6 +796,7 @@ var RankedView = BaseLayer.extend({
         this._root.addChild(p, 100);
         Ranked.blocker(p, this.W, this.H, 200);
         var box = this.nine('frame_main.png', this.W / 2, this.H / 2, w, h, 1, p);
+        this.pic('popup_bg.jpg', this.W / 2, this.H / 2, w - 44, h - 44, 1, p);   // nền Gemini trong khung (thay màu trơn)
         p.setScale(0.85);
         p.runAction(cc.scaleTo(0.22, 1).easing(cc.easeBackOut()));
         if (title) this.label(title, this.W / 2, this.H / 2 + h / 2 - 30, 24, this.gold(), p, cc.color(60, 25, 0), undefined, 5);
@@ -1012,7 +1013,9 @@ var RankedView = BaseLayer.extend({
         var self = this;
         var p = this.popup(620, 430, null);
         var win = Number(res.isWin) === 1;
-        this.label(win ? 'CHIẾN THẮNG' : 'THẤT BẠI', this.W / 2, this.H / 2 + 175, 40, win ? cc.color(255, 220, 90) : cc.color(200, 200, 215), p, win ? cc.color(120, 40, 0) : cc.color(20, 20, 30), undefined, 5);
+        var bn = this.pic(win ? 'win_banner.png' : 'lose_banner.png', this.W / 2, this.H / 2 + 172, 480, 175, 4, p);
+        if (bn) { var bx = bn.getScaleX(), by = bn.getScaleY(); bn.setScale(bx * 0.3, by * 0.3); bn.runAction(cc.scaleTo(0.35, bx, by).easing(cc.easeBackOut())); }
+        this.label(win ? 'CHIẾN THẮNG' : 'THẤT BẠI', this.W / 2, this.H / 2 + 172, 40, win ? cc.color(255, 220, 90) : cc.color(200, 200, 215), p, win ? cc.color(120, 40, 0) : cc.color(20, 20, 30), undefined, 5);
         var t0 = Number(res.tier_before) || 0, t1 = Number(res.tier_after) || 0;
         var cr = this.crest(t0, this.W / 2, this.H / 2 + 70, 140, p, 5);
         var name = this.label(res.tier_name_before || '', this.W / 2, this.H / 2 - 18, 24, this.tierColor(t0), p, undefined, undefined, 5);
