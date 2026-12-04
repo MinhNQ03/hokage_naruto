@@ -65,6 +65,9 @@ Poster chốt (KHÔNG lộ phần thưởng — người dùng muốn giữ tò 
 - ★ ƯU TIÊN (người dùng 05/12): BUILD ĐỘI HÌNH NINJA là CHÍNH, thẻ Bí Thuật chỉ là PHỤ — đừng lạc đề.
   Trọng số chiến thuật dồn vào đội hình (hệ khắc, cộng hưởng, vị trí hàng, cặp ninja/duyên, cấm–chọn); thẻ hạ
   nhỏ (~±10%), lật thẻ làm gọn. META ưu tiên: ninja/đội hình/cặp mạnh, % thẻ chỉ 1 dòng nhỏ.
+- ĐẤT DIỄN MỌI NINJA (đề xuất 05/12, chờ làm): Tâm Điểm bốc từ ninja ÍT dùng (thay vì phổ biến); thưởng
+  "ngựa ô" nhỏ cho ninja tỉ lệ chọn thấp tuần trước (chỉ trong rank, có trần, tính gộp server); cấm 2 mạnh nhất ⇒
+  kho 7 cần chiều sâu; vai theo hàng (type); cặp/duyên; danh hiệu thắng bằng ninja ít dùng. Phẩm thấp quá thì không cứu.
 - Kèm (chốt 05/12): (a) hiệu ứng LẬT THẺ trước trận dùng `tac` server trả về (không tự tính), bỏ qua được, có cả ReplayScene;
   ấn hệ sáng trên ninja khắc. (b) META thêm % thẻ thủ: GỘP cả server, số HÔM QUA, không bao giờ theo từng người.
   Vá lỗ hổng: thủ chưa tự chọn ⇒ lá ẩn ngẫu nhiên theo (người, ngày) như NPC dòng 861 (hiện mặc định công Ám Sát LUÔN thắng
