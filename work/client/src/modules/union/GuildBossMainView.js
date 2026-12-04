@@ -344,7 +344,14 @@ var GuildBossMainView = BaseLayer.extend({
 
     onRally: function() {
         if (!this._info.can_rally) {
-            NumUnit.prompts((Number(this._info.rally_until) || 0) > GuildBossUtil.nowSec() ? "Hôm nay bang đã dùng hết lượt hiệu triệu" : "Chỉ Bang chủ / Phó bang hiệu triệu được, hôm nay bang đã dùng hết lượt hiệu triệu");
+            // J475d: báo đúng trạng thái — đang hiệu triệu / chờ lần sau / hết lượt / không phải Bang chủ
+            var now = GuildBossUtil.nowSec(), nx = (Number(this._info.rally_next_at) || 0) - now;
+            var used = Number(this._info.rally_used) || 0, max = Number(this._info.rally_max) || 1;
+            var wait = nx > 0 ? "lần " + (used + 1) + " mở sau " + Math.floor(nx / 3600) + " giờ " + Math.floor((nx % 3600) / 60) + " phút" : "";
+            NumUnit.prompts((Number(this._info.rally_until) || 0) > now ? "Bang đang hiệu triệu" + (wait ? ", " + wait : "")
+                : wait ? "Hiệu triệu " + wait
+                : used >= max && used > 0 ? "Hôm nay bang đã dùng hết lượt hiệu triệu (" + used + "/" + max + ")"
+                : "Chỉ Bang chủ / Phó bang được hiệu triệu");
             return;
         }
         var self = this;
