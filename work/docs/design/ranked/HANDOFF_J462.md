@@ -72,6 +72,10 @@ Poster chốt (KHÔNG lộ phần thưởng — người dùng muốn giữ tò 
   Loại: Đồng đội (Đội 7, Ino-Shika-Cho, Đội Guy, Tam Nhẫn, chị em Cát) · Huyết thống (Uchiha, Hyuga, Senju/Hokage) ·
   Cặp Akatsuki · KÌNH ĐỊCH (Naruto–Sasuke, Hashirama–Madara, Kakashi–Guy): gặp kình địch bên kia ⇒ cả 2 +chỉ số.
   Mỗi duyên ghi nguồn cốt truyện; chỉ dùng ninja CÓ trong Config.hero (đối chiếu trước); không chế quan hệ.
+- HỆ LÔI (đề xuất 05/12): vòng hiện tại Hỏa>Phong>THỂ>Thổ>Thủy — Thể đứng đúng chỗ của Lôi trong vòng gốc truyện
+  (Hỏa>Phong>Lôi>Thổ>Thủy). Đề xuất: Lôi vào chỗ Thể; Thể ra NGOÀI vòng (không khắc/không bị khắc, cộng hưởng cao hơn).
+  CHỈ trong rank: bảng ninja→Lôi ở ranked.json (Kakashi, Sasuke, Raikage, Killer Bee, Darui… đối chiếu Config). KHÔNG đổi
+  Config.hero_type (dùng ở ninjas/bag/mercenary/engine, Config*.js không phát nóng được). Cần icon hệ Lôi (Gemini).
 - Kèm (chốt 05/12): (a) hiệu ứng LẬT THẺ trước trận dùng `tac` server trả về (không tự tính), bỏ qua được, có cả ReplayScene;
   ấn hệ sáng trên ninja khắc. (b) META thêm % thẻ thủ: GỘP cả server, số HÔM QUA, không bao giờ theo từng người.
   Vá lỗ hổng: thủ chưa tự chọn ⇒ lá ẩn ngẫu nhiên theo (người, ngày) như NPC dòng 861 (hiện mặc định công Ám Sát LUÔN thắng
