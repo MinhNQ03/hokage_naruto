@@ -15,6 +15,9 @@ const FS_SRC = require('fs').readFileSync(path.join(__dirname, '../../client/src
 const cut = (start, endRe) => { const i = FS_SRC.indexOf(start); if (i < 0) throw new Error('không thấy ' + start); const m = endRe.exec(FS_SRC.slice(i)); return FS_SRC.slice(i, i + m.index + m[0].length); };
 ctx.run(cut('arenaReplayJson = function(bm) {', /\n};\n/));
 ctx.run(cut('var ArenaRunout = {', /\n};\n/).replace(/^var ArenaRunout = /, 'ArenaRunout = '));
+// Hai phương thức FightLayer mà bước báo của finishArenaFight gọi — NGUYÊN VĂN từ FightScene.js.
+const meth = (name) => cut('    ' + name + ': function', /\n    },\n/).replace(/^\s*\w+: /, '').replace(/,\n$/, '');
+ctx.set('__layerSrc', '({ arenaReplayData: function(bm){ return arenaReplayJson(bm); }, seed: 0, reportArenaFight: ' + meth('reportArenaFight') + ', sendArenaQuit: ' + meth('sendArenaQuit') + ' })');
 ctx.run(`
 __sent = [];
 cc.director = { getScheduler: function(){ return { scheduleCallbackForTarget: function(){}, unscheduleCallbackForTarget: function(){}, setTimeScale: function(){} }; } };
@@ -43,7 +46,12 @@ const run = ctx.run(`(function(mode, bm, seed, watch){
   if (mode === 'neg') ArenaRunout._swap = function(){};
   var budget = ArenaRunout.BUDGET; ArenaRunout.BUDGET = 1;
   try {
-    if (!ArenaRunout.begin(mgr, bm, seed)) return { begin: 0 };
+    var layer = eval(__layerSrc); layer.seed = seed;
+    // Đúng chuỗi bước FightLayer.finishArenaFight đưa cho ArenaRunout (RUN rồi báo như 2 dòng cuối bản đồng bộ).
+    if (!ArenaRunout.start(mgr, [ArenaRunout.RUN, function() {
+        layer.reportArenaFight(bm);
+        if (!bm.arenaSettled) layer.sendArenaQuit(bm, bm.arenaFoeId);
+    }], 'arena')) return { begin: 0 };
     __hostile();
     var ticks = 0;
     if (mode === 'flush') ArenaRunout.flush();

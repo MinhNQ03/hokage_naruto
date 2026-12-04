@@ -367,6 +367,7 @@ var Cross3v3EmbattleView = BaseLayer.extend({
                 }
 
                 SoundManager.playEffect(res.battleStartBgm);
+                try { if (typeof ArenaRunout !== "undefined") ArenaRunout.flush(); } catch (eF) { cc.log("ArenaRunout.flush: " + eF); }   // J479
                 Netty.shared().sendPackage(SVRCMD.Cross3v3ArenaFight, [this._npcData.server_id,this._npcData.player_id]);  // 发送战斗数据
             }, this);
 
