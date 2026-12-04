@@ -1,7 +1,7 @@
 {
- "port": 9171,
- "commands": 368,
- "cases": 6256,
+ "port": 41961,
+ "commands": 366,
+ "cases": 6222,
  "failures": [
   {
    "cmd": "OpponentInfo",

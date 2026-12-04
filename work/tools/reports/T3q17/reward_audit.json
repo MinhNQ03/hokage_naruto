@@ -1,20 +1,12 @@
 {
- "fails": 6,
+ "fails": 2,
  "staticWrites": [
   {
-   "where": "bots.js:97",
-   "code": "if ((Number(c) || 0) > (Number(st.items[id]) || 0)) { st.items[id] = Number(c); n++; }"
-  },
-  {
-   "where": "bots.js:118",
-   "code": "for (const [k, h] of Object.entries(JSON.parse(JSON.stringify(tpl.heroes)))) st.heroes[k] = S.refreshStats(h);"
-  },
-  {
-   "where": "leaderboard.js:252",
+   "where": "leaderboard.js:223",
    "code": "for (const h of heroRows) heroes[Number(h.hero_id)] = h.data;"
   },
   {
-   "where": "leaderboard.js:254",
+   "where": "leaderboard.js:225",
    "code": "for (const it of (charRow && charRow.items) || []) items[Number(it.item_id)] = num(it.amount);"
   }
  ],
@@ -312,24 +304,9 @@
   }
  ],
  "commandPushes": [],
- "missingPush": [
-  {
-   "cmd": "GroupStatus",
-   "params": [
-    100001
-   ],
-   "kind": "attr",
-   "fields": [
-    "gold 980000->0",
-    "stone 7270->0",
-    "sp 60->0",
-    "team_lv 1->0",
-    "vip_lv 8->0"
-   ]
-  }
- ],
+ "missingPush": [],
  "badPush": [],
- "cases": 2889,
+ "cases": 5856,
  "clientListenedPushes": [
   "Item",
   "Equip",
