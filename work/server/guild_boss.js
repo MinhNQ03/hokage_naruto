@@ -480,9 +480,11 @@ function fightLog(job, o) {
     if (o.cut > 0) flags.push("cut");
     if (!o.err && !o.win && o.lost > 3 * o.recD + 1e6) flags.push("ratio");
     if (!o.err && !o.win && o.pool0 > 0 && o.raw > 0.3 * o.pool0) flags.push("big");
+    // J477: đối chứng độc lập — máu mất (defLost) phải = tổng đòn trúng − hồi máu đếm từng đòn; lệch ⇒ cách tính sai
+    if (!o.err && o.lost >= 0 && Number(o.hits) >= 0 && Math.abs(o.lost - (Number(o.hits) - (Number(o.heal) || 0))) > Math.max(2, o.lost * 1e-6)) flags.push("hitmis");
     console.log("[gboss] " + JSON.stringify({
       sid: job.sid, gid: job.gid, pid: job.pid, tier: job.tier, seed: job.seed, ids: job.ids, hire: job.hireKey || "",
-      hp0: o.pool0, win: o.win ? 1 : 0, recD: o.recD, defLost: o.lost, cut: o.cut, raw: o.raw, mul: o.mul, dealt: o.dealt,
+      hp0: o.pool0, win: o.win ? 1 : 0, recD: o.recD, defLost: o.lost, hits: o.hits, heal: o.heal || undefined, cut: o.cut, raw: o.raw, mul: o.mul, dealt: o.dealt,
       spill: o.spill || 0, killed: o.killed ? 1 : 0, hp1: o.hp1, simMs: o.ms, flag: flags.join(",") || undefined,
       err: o.err ? String(o.err).slice(0, 160) : undefined,
     }));
@@ -519,7 +521,7 @@ function applyFight(job, res, err) {
   const out = { useZip: 0, fightData: rec, raw_damage: raw, damage: 0, mul: 1, hp: 0, hp_max: 0, killed: false, killer: "", tier: job.tier, reward: { group_point: 0, gold: 0 } };
   const cut = res && Number(res.defCut) > 0 ? Math.floor(Number(res.defCut)) : 0;
   if (!g || !mem) {
-    fightLog(job, { left: true, win: isWin, pool0, recD: fromD, lost, cut, raw, dealt: 0, ms: res && res.ms });
+    fightLog(job, { left: true, win: isWin, pool0, recD: fromD, lost, cut, raw, dealt: 0, ms: res && res.ms, hits: res && res.defHits, heal: res && res.defHeal });
     out.error_note = "Bạn không còn trong bang này, sát thương không tính"; return out;
   }
   const b = sync(g);
@@ -563,7 +565,7 @@ function applyFight(job, res, err) {
   out.hp = b.hp;
   out.hp_max = b.hpMax;
   out.next_tier = b.tier;
-  fightLog(job, { win: isWin, pool0, recD: fromD, lost, cut, raw, mul, dealt: total, spill: spillDmg, killed: h.killed, hp1: b.hp, ms: res && res.ms });
+  fightLog(job, { win: isWin, pool0, recD: fromD, lost, cut, raw, mul, dealt: total, spill: spillDmg, killed: h.killed, hp1: b.hp, ms: res && res.ms, hits: res && res.defHits, heal: res && res.defHeal });
   G.save();
   if (h.killed) wakeMembers(g, b);
   return out;

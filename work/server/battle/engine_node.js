@@ -213,7 +213,7 @@ function simulate(input) {
   if (!bm && input.bmString) bm = ctx.run('(function(s){return BattleModle.getModleFromString(s.split(","));})')(input.bmString);
   if (!bm) bm = buildBm(input.atk, input.def);
   const seed = Number(input.seed) || 0;
-  ctx.set('__defLostOut', -1); ctx.set('__defCutOut', 0); ctx.set('__bm', bm); ctx.set('__seed', seed); ctx.set('__fid', input.arenaFoeId || 1);
+  ctx.set('__defLostOut', -1); ctx.set('__defCutOut', 0); ctx.set('__defHitsOut', -1); ctx.set('__defHealOut', 0); ctx.set('__bm', bm); ctx.set('__seed', seed); ctx.set('__fid', input.arenaFoeId || 1);
   const json = ctx.run(`(function(){
     var bm = __bm; bm.arenaFoeId = __fid; bm.arenaSeed = __seed; bm.seed = __seed;
     var mgr = BattleManager.shared();
@@ -226,12 +226,14 @@ function simulate(input) {
     var dg0 = bm.defenceGroupBackup || bm.defenceGroup || [];
     for (var q = 0; q < dg0.length; q++) (function(u){
       if (!u || !u.setMaxHp || !u.setHp || !u.getHp) return;
-      u.__hpCut = 0; u.__mhRatio = 0; u.__live = true;
+      u.__hpCut = 0; u.__mhRatio = 0; u.__live = true; u.__hits = 0; u.__heal = 0;   // J477: tổng đòn trúng / hồi máu (đối chứng defLost)
       var oM = u.setMaxHp, oH = u.setHp;
       u.setMaxHp = function(v){ var old = this.getMaxHp(); this.__mhRatio = (this.__live && old > 0) ? Math.floor(v) / old : 0; return oM.apply(this, arguments); };
       u.setHp = function(v){
         var r = this.__mhRatio; this.__mhRatio = 0;
-        if (r && r !== 1) { var h0 = this.getHp(); if (h0 > 0 && Math.abs(v - h0 * r) <= Math.max(2, Math.abs(h0 * r) * 1e-6)) this.__hpCut += h0 - v; }
+        var h0 = this.getHp(), isCut = false;
+        if (r && r !== 1) { if (h0 > 0 && Math.abs(v - h0 * r) <= Math.max(2, Math.abs(h0 * r) * 1e-6)) { this.__hpCut += h0 - v; isCut = true; } }
+        if (this.__live && !isCut) { if (v < h0) this.__hits += h0 - Math.max(0, v); else if (v > h0) this.__heal += v - h0; }
         return oH.apply(this, arguments);
       };
     })(dg0[q]);
@@ -239,18 +241,20 @@ function simulate(input) {
     mgr.runOutBattle();
     // J472: máu đội THỦ thực mất (max − còn lại) — nguồn thật cho boss máu chung. rec.d (dmgTotal) thiếu một số
     // đường sát thương (~5–10%) ⇒ boss chết trong trận nhưng server trừ thiếu, ra ngoài boss còn sống.
-    var dg = bm.defenceGroupBackup || bm.defenceGroup || [], lost = 0, cut = 0;
-    for (var k = 0; k < dg.length; k++) { var u = dg[k]; if (u && u.getMaxHp) { u.__live = false; lost += Math.max(0, u.getMaxHp() - Math.max(0, u.getHp()) - (u.__hpCut || 0)); cut += (u.__hpCut || 0); } }
-    __defLostOut = lost; __defCutOut = cut;   // J476: phần cắt ra riêng để ghi log [gboss]/[coboss-fight]
+    var dg = bm.defenceGroupBackup || bm.defenceGroup || [], lost = 0, cut = 0, hits = 0, heal = 0;
+    for (var k = 0; k < dg.length; k++) { var u = dg[k]; if (u && u.getMaxHp) { u.__live = false; lost += Math.max(0, u.getMaxHp() - Math.max(0, u.getHp()) - (u.__hpCut || 0)); cut += (u.__hpCut || 0); hits += (u.__hits || 0); heal += (u.__heal || 0); } }
+    __defLostOut = lost; __defCutOut = cut; __defHitsOut = hits; __defHealOut = heal;   // J476: phần cắt ra riêng để ghi log [gboss]/[coboss-fight]
     return arenaReplayJson(bm);
   })()`);
   const defLost = Number(ctx.run('typeof __defLostOut === "number" ? __defLostOut : -1'));
   const defCut = Number(ctx.run('typeof __defCutOut === "number" ? __defCutOut : 0')) || 0;
+  const defHits = Number(ctx.run('typeof __defHitsOut === "number" ? __defHitsOut : -1'));
+  const defHeal = Number(ctx.run('typeof __defHealOut === "number" ? __defHealOut : 0')) || 0;
   const replay = json ? JSON.parse(json) : null;
   // `fightData` = chuỗi gửi cho client: đúng biên bản client + `winsize` (cỡ màn hình thiết kế đã dùng để mô phỏng).
   let fightData = json;
   if (replay) { replay.winsize = [WINW(ctx), 640]; fightData = JSON.stringify(replay); delete replay.winsize; }
-  return { result: !!(replay && replay.result), replayJson: json, fightData, replay, defLost: defLost >= 0 ? Math.floor(defLost) : undefined, defCut: Math.floor(defCut) };
+  return { result: !!(replay && replay.result), replayJson: json, fightData, replay, defLost: defLost >= 0 ? Math.floor(defLost) : undefined, defCut: Math.floor(defCut), defHits: defHits >= 0 ? Math.floor(defHits) : undefined, defHeal: Math.floor(defHeal) };
 }
 
 // Danh sách file vendor: [đường tương đối trong vendor/, đường tuyệt đối bản gốc trong client].

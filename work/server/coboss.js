@@ -1281,9 +1281,11 @@ function finish(job, res, err) {
     if (cutHp > 0) flags.push("cut");
     if (!job.win && dl > 3 * recD + 1e6) flags.push("ratio");
     if (!job.win && dl > 0.3 * job.bossHp) flags.push("big");
+    const hits = Number(res && res.defHits), heal = Number(res && res.defHeal) || 0;   // J477: đối chứng đếm từng đòn
+    if (dl >= 0 && hits >= 0 && Math.abs(dl - (hits - heal)) > Math.max(2, dl * 1e-6)) flags.push("hitmis");
     console.log("[coboss-fight] " + JSON.stringify({ id: job.id, sid, room: room ? room.code : null, diff: job.diff, seed: job.seed,
       team: job.spans.map((sp) => ({ pid: sp.pid, mode: sp.mode, ids: job.atk.slice(sp.from, sp.from + sp.n).map((a) => Number(a && (a.hero_id || a.id)) || 0) })),
-      bossHp: job.bossHp, win: job.win ? 1 : 0, recD, defLost: dl, cut: cutHp, pct: job.bossHpPct, simMs: Math.round(Number(res && res.ms) || 0),
+      bossHp: job.bossHp, win: job.win ? 1 : 0, recD, defLost: dl, hits: res && res.defHits, cut: cutHp, pct: job.bossHpPct, simMs: Math.round(Number(res && res.ms) || 0),
       flag: flags.join(",") || undefined }));
   } catch (e) { console.log("[coboss-fight] log lỗi: " + (e && e.message)); }
   const rows = [];
