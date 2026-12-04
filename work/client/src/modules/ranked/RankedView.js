@@ -478,7 +478,7 @@ var RankedView = BaseLayer.extend({
         line.setPosition(0, this.H - 59);
         t.addChild(line, 1);
         // biển gỗ sơn mài treo + 2 đèn lồng đung đưa (v2)
-        for (var li = 0; li < 2; li++) {
+        for (var li = 0; li < (Ranked.LANTERN ? 2 : 0); li++) {   // tông Tử Tinh (04/12): bỏ đèn lồng đỏ — trùng Giáng Sinh
             var lt = this.pic('lantern.png', this.W / 2 + (li ? 236 : -236), this.H - 46, 40, 69, 1, t);
             if (lt) {
                 lt.setAnchorPoint(0.5, 1);
@@ -592,9 +592,9 @@ var RankedView = BaseLayer.extend({
         var aura = this.pic('rays.png', x, 344, 420, 420, 0);
         if (aura) { aura.setColor(tc); aura.setOpacity(170); aura.setBlendFunc(cc.ONE, cc.ONE); aura.runAction(cc.repeatForever(cc.rotateBy(30, 360))); }
         var aura2 = this.pic('rays.png', x, 344, 330, 330, 0);   // lớp tia thứ 2 xoay ngược (như poster)
-        if (aura2) { aura2.setColor(cc.color(255, 170, 70)); aura2.setOpacity(200); aura2.setBlendFunc(cc.ONE, cc.ONE); aura2.runAction(cc.repeatForever(cc.rotateBy(20, -360))); }
+        if (aura2) { aura2.setColor(cc.color(170, 110, 255)); aura2.setOpacity(200); aura2.setBlendFunc(cc.ONE, cc.ONE); aura2.runAction(cc.repeatForever(cc.rotateBy(20, -360))); }
         // hào quang lửa quanh nhân vật: 2 quầng cộng sáng chập chờn
-        var fireC = [[520, 600, cc.color(255, 90, 20), 0.16, 230], [360, 440, cc.color(255, 170, 60), 0.21, 200]];
+        var fireC = [[520, 600, cc.color(150, 70, 255), 0.16, 230], [360, 440, cc.color(80, 190, 255), 0.21, 200]];
         for (var fc = 0; fc < fireC.length; fc++) {
             var fg = this.pic('glow.png', x, 372, fireC[fc][0], fireC[fc][1], 1);   // blend ONE,ONE: texture premultiplied (SRC_ALPHA ⇒ alpha nhân 2 lần, gần như vô hình)
             if (!fg) continue;
@@ -613,7 +613,7 @@ var RankedView = BaseLayer.extend({
             var sp = cc.Sprite.create(Ranked.path('res/leaderboard/sparkle.png'));
             if (!sp) return;
             sp.setScale(0.13 + Math.random() * 0.17);
-            sp.setColor(Math.random() < 0.75 ? cc.color(255, 130 + Math.floor(Math.random() * 80), 40) : cc.color(255, 235, 170));
+            var rc = Math.random(); sp.setColor(rc < 0.5 ? cc.color(170 + Math.floor(Math.random() * 60), 110, 255) : (rc < 0.8 ? cc.color(90, 210, 255) : cc.color(235, 225, 255)));   // tàn chakra tím–xanh
             sp.setBlendFunc(cc.ONE, cc.ONE);
             sp.setPosition(x + (Math.random() - 0.5) * 230, 236 + Math.random() * 20);
             sp.setOpacity(0);
@@ -653,7 +653,7 @@ var RankedView = BaseLayer.extend({
     drawBottom: function (d) {
         var x = 568;
         var halo = this.pic('ring.png', x, 34, 320, 84, 5);
-        if (halo) { halo.setColor(cc.color(255, 120, 40)); halo.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.9, 60), cc.fadeTo(0.9, 230)))); }
+        if (halo) { halo.setColor(cc.color(170, 100, 255)); halo.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.9, 60), cc.fadeTo(0.9, 230)))); }
         var fb = this.button('ĐẤU HẠNG', x, 34, 252, 60, function () { this.showFoes(false); }, 'fight', null, 28);
         this.sweep(0, 0, 200, 44, 3, 0.2, fb, 8);
         if (Number(d.free) + Number(d.paid) > 0) fb.runAction(cc.repeatForever(cc.sequence(cc.delayTime(1.2), cc.scaleTo(0.22, 1.07), cc.scaleTo(0.22, 1), cc.scaleTo(0.18, 1.04), cc.scaleTo(0.18, 1))));
@@ -824,7 +824,7 @@ var RankedView = BaseLayer.extend({
         var cx = this.W / 2, cy = this.H / 2;
         if (!instant) {
             var ray = this.pic('rays.png', cx, cy + 10, 420, 420, 2, p);
-            if (ray) { ray.setColor(cc.color(255, 190, 80)); ray.setOpacity(150); ray.runAction(cc.repeatForever(cc.rotateBy(6, 360))); }
+            if (ray) { ray.setColor(cc.color(190, 150, 255)); ray.setOpacity(150); ray.runAction(cc.repeatForever(cc.rotateBy(6, 360))); }
             var radar = this.pic('match_radar.png', cx, cy + 10, 330, 330, 3, p);
             if (radar) radar.runAction(cc.repeatForever(cc.rotateBy(1.4, 360)));
             var cr = [];
@@ -839,7 +839,7 @@ var RankedView = BaseLayer.extend({
         if (!f) { this.label('Chưa ghép được — thử lại', cx, cy, 18, cc.color(220, 220, 230), p); return; }
         var real = Number(f.real) === 1;
         var glow = this.pic('glow.png', cx, cy + 20, 520, 520, 1, p);
-        if (glow) { glow.setColor(real ? cc.color(255, 120, 60) : cc.color(140, 120, 255)); glow.setBlendFunc(cc.ONE, cc.ONE); glow.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.8, 120), cc.fadeTo(0.8, 230)))); }
+        if (glow) { glow.setColor(real ? cc.color(190, 110, 255) : cc.color(90, 190, 255)); glow.setBlendFunc(cc.ONE, cc.ONE); glow.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.8, 120), cc.fadeTo(0.8, 230)))); }
         var card = this.pic('match_card.png', cx, cy + 20, 320, 380, 2, p);
         if (card) { card.setScale(card.getScaleX() * 0.6, card.getScaleY() * 0.6); card.runAction(cc.scaleBy(0.25, 1 / 0.6).easing(cc.easeBackOut())); }
         this.sweep(cx, cy + 20, 320, 380, 2.6, 0.4, p, 6);
