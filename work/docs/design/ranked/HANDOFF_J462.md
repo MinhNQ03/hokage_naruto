@@ -62,6 +62,11 @@ Poster chốt (KHÔNG lộ phần thưởng — người dùng muốn giữ tò 
   ảnh (Gemini) treo như bảng truy nã; hồ sơ = số to + vòng tỉ lệ thắng kiểu ấn chú. Có thể thêm "cặp đôi mạnh" (server
   đếm cặp ninja thắng khi đi cùng) và "khắc chế" theo hệ.
 - Áp cùng tinh thần cho màn Cấm – Chọn/kết quả nếu còn nặng chữ. Tự thiết kế rồi chụp web + Waydroid trước khi báo.
+- Kèm (chốt 05/12): (a) hiệu ứng LẬT THẺ trước trận dùng `tac` server trả về (không tự tính), bỏ qua được, có cả ReplayScene;
+  ấn hệ sáng trên ninja khắc. (b) META thêm % thẻ thủ: GỘP cả server, số HÔM QUA, không bao giờ theo từng người.
+  Vá lỗ hổng: thủ chưa tự chọn ⇒ lá ẩn ngẫu nhiên theo (người, ngày) như NPC dòng 861 (hiện mặc định công Ám Sát LUÔN thắng
+  mặc định thủ Thiết Bích); trần tổng chiến thuật (đo sim, mục tiêu lật 20–35% trận cân lực, trần ~+30%);
+  báo cho bên thủ "bị lật bài X" ở nhật ký để họ đổi thẻ. Đã kiểm: e.card KHÔNG lọt ra foeCard/rowOf.
 - Còn dở: xem ảnh Waydroid lượt 3 (Cấm – Chọn, tools/reports/wd/ mới nhất); merge master (chỉ STATUS_LOG xung đột,
   giữ cả hai) rồi chạy lại unit/t462/load; `bash tools/click/env.sh down 7`.
 
