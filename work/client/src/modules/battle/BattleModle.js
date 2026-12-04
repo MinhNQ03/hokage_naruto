@@ -365,11 +365,11 @@ BattleModle.getModleFromString = function(arr){
         var hero = new Hero(Config.hero[hid]);
         var unit = new BattleUnit(hero,0,0);
         unit.id = uid;
-        unit.setHp(pr.readInt());
+        unit.setHp(pr.readInt() >>> 0);   // J480: máu > 2^31 (Boss Guild bậc 12 = 2,9 tỷ) đọc ra số âm ⇒ boss chết từ đầu, không hiện
         hero.level = pr.readInt();
         var q = pr.readInt();
         hero.quality = Config.heroQuality[q][hid];
-        unit.setMaxHp(pr.readInt());
+        unit.setMaxHp(pr.readInt() >>> 0);   // J480
         unit.physicDmg = pr.readInt();
         hero.physicDmg = unit.physicDmg;
         unit.physicDef = pr.readInt();
@@ -413,11 +413,11 @@ BattleModle.getModleFromString = function(arr){
         var hero = new Hero(Config.hero[hid]);
         var unit = new BattleUnit(hero,0,0);
         unit.id = uid;
-        unit.setHp(pr.readInt());
+        unit.setHp(pr.readInt() >>> 0);   // J480
         hero.level = pr.readInt();
         var q = pr.readInt();
         hero.quality = Config.heroQuality[q][hid];
-        unit.setMaxHp(pr.readInt());
+        unit.setMaxHp(pr.readInt() >>> 0);   // J480
         unit.physicDmg = pr.readInt();
         hero.physicDmg = unit.physicDmg;
         unit.physicDef = pr.readInt();
