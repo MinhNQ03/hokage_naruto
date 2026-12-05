@@ -96,9 +96,34 @@ var Ranked = {
     },
     // Vào xem trận (biên bản server) — sau trận ReplayScene → bảng thắng/thua → về làng ⇒ MainScene mở lại Đấu Hạng.
     // Biên bản Đấu Hạng gửi dạng nén "Z1:" (deflate + base64, ~40 KB thay vì ~1 MB) ⇒ giải ở đây; JSON thô vẫn nhận như cũ.
+    // KHÔNG dùng atob: app native (JSB) không có atob toàn cục (web có) ⇒ Waydroid 05/12 trận không phát. Tự giải base64 → Uint8Array.
     unz: function (s) {
         if (typeof s !== 'string' || s.substr(0, 3) !== 'Z1:') return s;
-        try { return pako.inflate(atob(s.substr(3)), { to: 'string' }); } catch (e) { return ''; }
+        try { return pako.inflate(Ranked.b64(s.substr(3)), { to: 'string' }); }
+        catch (e) { cc.log('[ranked] giải biên bản lỗi: ' + e); return ''; }
+    },
+    b64: function (s) {
+        var T = Ranked._b64t, i;
+        if (!T) {
+            T = Ranked._b64t = new Array(256);
+            var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+            for (i = 0; i < 256; i++) T[i] = 0;
+            for (i = 0; i < 64; i++) T[A.charCodeAt(i)] = i;
+        }
+        var n = s.length, pad = s.charAt(n - 1) === '=' ? (s.charAt(n - 2) === '=' ? 2 : 1) : 0;
+        var len = ((n >> 2) * 3) - pad, out = new Uint8Array(len), j = 0;
+        for (i = 0; i < n; i += 4) {
+            var v = (T[s.charCodeAt(i)] << 18) | (T[s.charCodeAt(i + 1)] << 12) | (T[s.charCodeAt(i + 2)] << 6) | T[s.charCodeAt(i + 3)];
+            if (j < len) out[j++] = (v >> 16) & 255;
+            if (j < len) out[j++] = (v >> 8) & 255;
+            if (j < len) out[j++] = v & 255;
+        }
+        return out;
+    },
+    // Gỡ node đã lưu: native ném "Invalid Native Object" nếu node đã bị huỷ theo cha (web thì im) ⇒ vẽ màn dở dang.
+    kill: function (n) {
+        try { if (n && (!cc.sys.isObjectValid || cc.sys.isObjectValid(n)) && n.getParent()) n.removeFromParent(true); } catch (e) { /* đã huỷ */ }
+        return null;
     },
     playReplay: function (fightData, seed, foe, result) {
         var replay = getVideoBattleRecData(Ranked.unz(fightData));
@@ -202,7 +227,7 @@ var RankedView = BaseLayer.extend({
         });
     },
     bootMsg: function (text, buttons) {
-        if (this._bootNode) { this._bootNode.removeFromParent(true); this._bootNode = null; }
+        this._bootNode = Ranked.kill(this._bootNode);
         if (!text || this._closed) return;
         var n = new cc.Node();
         this.addChild(n, 60);
@@ -769,7 +794,7 @@ var RankedView = BaseLayer.extend({
     drawDefBox: function (timedOut) {
         var col = this._stageCol, d = this._info || {}, x = 568;
         if (!col) return;
-        if (this._defNode) { this._defNode.removeFromParent(true); this._defNode = null; }
+        this._defNode = Ranked.kill(this._defNode);
         var n = new cc.Node();
         col.addChild(n, 2);
         this._defNode = n;
@@ -809,7 +834,7 @@ var RankedView = BaseLayer.extend({
         if (hid % 10) keys.push(String(hid - hid % 10));
         if (keys.indexOf('10010') < 0) keys.push('10010');
         if (this._stageName) this._stageName.setString(name ? name : '');
-        if (this._arm) { try { juggler.remove(this._arm); } catch (e) { /* bỏ */ } this._arm.removeFromParent(true); this._arm = null; }
+        if (this._arm) { try { juggler.remove(this._arm); } catch (e) { /* bỏ */ } this._arm = Ranked.kill(this._arm); }
         this.loadArm(keys, 0, 568, 346);
     },
     loadArm: function (keys, i, x, y) {
@@ -967,7 +992,7 @@ var RankedView = BaseLayer.extend({
         return p;
     },
     closePopup: function () {
-        if (this._popup) { this._popup.removeFromParent(true); this._popup = null; }
+        this._popup = Ranked.kill(this._popup);
     },
 
     // ---------------------------------------------------------------- chọn đối thủ

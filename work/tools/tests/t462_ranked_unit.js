@@ -163,6 +163,21 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
       ck(bad === 0 && R._rankOf(999, 0) === 0 && R._rankOf(1, 3) === 0, "hạng O(N) khớp hạng sắp cả bảng (300 người, hoà RP, theo server)", bad);
       bd.entries = keep;
     }
+    {   // CLIENT: biên bản nén "Z1:" giải bằng đúng code RankedView trong môi trường KHÔNG có atob (như app native JSB)
+      const vm = require("vm"), fs = require("fs"), CL = path.join(__dirname, "../../client/src");
+      const ctx = { cc: { log: () => {}, sys: {} }, Uint8Array };
+      vm.createContext(ctx);
+      vm.runInContext(fs.readFileSync(CL + "/utils/pako.min.js", "utf8"), ctx);
+      const m = fs.readFileSync(CL + "/modules/ranked/RankedView.js", "utf8").match(/var Ranked = \{[\s\S]*?\n\};/);
+      vm.runInContext(m[0].replace("var Ranked", "Ranked"), ctx);
+      const REP = require(SRV + "/arena_replay");
+      let ok = 0;
+      const raws = ["{}", JSON.stringify({ bm: "1,2", n: "Nhẫn Giả ⚔", f: Array.from({ length: 20000 }, (_, i) => i % 97) })];
+      for (const raw of raws) { ctx.z = REP.pack(raw); if (vm.runInContext("Ranked.unz(z)", ctx) === raw) ok++; }
+      ctx.z = "{\"raw\":1}";
+      ck(typeof ctx.atob === "undefined" && ok === raws.length && vm.runInContext("Ranked.unz(z)", ctx) === ctx.z,
+        "client: giải biên bản Z1 KHÔNG cần atob (native) + JSON thô đi thẳng", ok);
+    }
     {   // 2 giờ cuối mùa chỉ Bo1 (không mở loạt có thể dở lúc chốt mùa)
       const n = R.seasonAt(Date.now()), end = R.seasonEndMs(n), real = Date.now;
       try {
