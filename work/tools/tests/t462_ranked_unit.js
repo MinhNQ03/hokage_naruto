@@ -30,6 +30,8 @@ const sent = [];
 mail.sendSystem = async (pid, m) => { sent.push({ pid, m }); return 1; };
 const PEND = require(SRV + "/pending_edits"), pend = [];
 PEND.push = (pid, e) => { pend.push({ pid, e }); return null; };   // ví $ đi pending_edits ⇒ ghi lại để kiểm
+const AN = require(SRV + "/admin_notify"), pings = [];
+AN.onMailNew = async (ev) => { pings.push(Number(ev.character_id)); return 1; };   // người online: nạp lại hòm thư sau mỗi thư Đấu Hạng
 const RW = require(SRV + "/ranked_rewards");
 const R = require(SRV + "/ranked");
 let pass = 0, fail = 0;
@@ -102,6 +104,7 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
   ck(sent.every((x) => x.m.attachments.every((a) => !(a.type === 1 && a.item_id >= 901 && a.item_id <= 999))), "khung động KHÔNG bao giờ nằm trong thư (MailReward client đọc Config.item[id] ⇒ lỗi màn thư)");
   ck(pend.some((x) => x.pid === 11 && (x.e.dyn || []).includes(RW.top()[0].reward.find((r) => r[0] === 1 && r[1] >= 901 && r[1] <= 999)[1])), "top 1: khung top đi pending (dyn), không đi thư");
   ck(/Đã mở vĩnh viễn: /.test(sent.find((x) => x.pid === 11).m.params.intro), "thư top 1 ghi rõ khung đã mở", sent.find((x) => x.pid === 11).m.params.intro);
+  ck([11, 22, 44].every((p) => pings.includes(p)), "chốt mùa: mỗi thư gửi xong ⇒ báo thư mới (người đang online thấy ngay, không phải đăng nhập lại)", JSON.stringify(pings));
   const u11 = pend.filter((x) => x.pid === 11 && x.e.type === "rankusd");
   ck(u11.length === 1 && u11[0].e.key === "s1" && u11[0].e.cents === RW.top()[0].reward.find((r) => r[0] === 99)[2], "top 1 nhận ví $ một lần, khoá s1", JSON.stringify(u11));
   ck(/đã cộng vào Ví/.test(sent.find((x) => x.pid === 11).m.params.intro), "thư top 1 ghi rõ số $ đã cộng ví");
@@ -286,6 +289,7 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
       ck(cs.length > 0 && cs.every((x) => x.m.attachments.every((a) => !(a.type === 1 && a.item_id >= 901 && a.item_id <= 999))) &&
         champDyn.every((id) => cp.some((x) => x.pid === 5 && (x.e.dyn || []).includes(id))) && champMail && (!champDyn.length || /Đã mở vĩnh viễn/.test(champMail.m.params.intro)),
         "giải: thư không đính khung động; khung vô địch " + champDyn + " đi pending + thư ghi 'Đã mở vĩnh viễn'", JSON.stringify(cp.map((x) => [x.pid, x.e.key, x.e.cents, x.e.dyn])));
+      ck(cs.every((x) => pings.includes(x.pid)), "giải: mỗi người nhận thư đều được báo thư mới", JSON.stringify({ sent: cs.map((x) => x.pid), pings }));
     }
     const b0 = { cupS: { w: R.cupWeek(), n: 12 }, cupV: { w: R.cupWeek(), used: 2 } }, tk = CUP.tickets(b0), tkOld = CUP.tickets({ cupS: { w: "2000-01-01", n: 99 } });
     ck(tk.earned === 5 && tk.left === 3 && tkOld.earned === 3 && CUP.tickets({ cupS: { w: R.cupWeek(), n: 999 } }).earned === 8,

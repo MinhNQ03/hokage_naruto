@@ -201,6 +201,7 @@ async function sendQueue() {
       if (usd || sp.dyn.length) R.grantUsd(m.pid, usd, m.kind, m.intro, sp.dyn);   // khoá = kind thư ⇒ gửi lặp không áp 2 lần
       if (sp.items.length) await mailStore.sendSystem(m.pid, { message_type: 3, box_id: 0, attachments: sp.items, send_name: "Giải Đấu Hạng",
         params: { kind: m.kind, intro: m.intro + (usd ? " +" + RW.usdText(usd) + " đã cộng vào Ví." : "") + (sp.dyn.length ? " Đã mở vĩnh viễn: " + R.dynText(sp.dyn) + "." : "") }, title: "", body: "", source: "ranked_cup" });
+      if (sp.items.length) await R.mailPing(m.pid);   // người đang online thấy thư ngay
     } catch (e) { console.log("[ranked_cup] thư lỗi " + m.pid + ": " + e.message); break; }
     LOG.log("cup-mail", m.pid, { kind: m.kind, items: m.items });
     cup.q.shift(); n += 1;

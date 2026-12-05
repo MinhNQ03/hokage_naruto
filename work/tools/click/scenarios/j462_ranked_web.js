@@ -119,7 +119,10 @@ async function waitFightEnd() { const f = await waitText(/^Dữ liệu$/, 240000
         if (g === 3) { await click(...XY.nextGame, 3000); check("B5 ván 3 mở đúng", !!(await waitText(/LOẠT BO3 · VÁN 3 · 1–1/, 8000))); await shot("g3_draft"); }
         await click(...XY.foeCard1, 1000); await click(...XY.foeCard2, 1000); await click(...XY.fight, 5000);
         const st = trace().filter((t) => t.ev === "start" && t.sid === sid && t.g === g);
-        check("B6 ván " + g + " vào, không trừ lượt" + (g === 3 ? ", đội thắng ván trước nghỉ" : ""), st.length === 1 && st[0].charged === 0 && (g < 3 || (st[0].lock || []).length > 0), JSON.stringify(st).slice(0, 160));
+        // luật: ĐỘI THẮNG ván trước phải nghỉ (fearless) ⇒ mình thắng ván g−1 thì lock có ninja, thua thì lock rỗng
+        const prevWin = !!(trace().find((t) => t.ev === "game" && t.sid === sid && t.g === g - 1) || {}).win;
+        check("B6 ván " + g + " vào, không trừ lượt" + (g === 3 ? ", nghỉ đúng luật (thắng ván trước ⇒ có ninja nghỉ)" : ""),
+          st.length === 1 && st[0].charged === 0 && (g < 3 || ((st[0].lock || []).length > 0) === prevWin), JSON.stringify({ prevWin, lock: st[0] && st[0].lock }));
         await waitFightEnd(); await click(...XY.resultArrow, 4000);
         if (trace().some((t) => t.ev === "settle" && t.sid === sid)) break;
       }
@@ -177,9 +180,43 @@ async function waitFightEnd() { const f = await waitText(/^Dữ liệu$/, 240000
       await click(...XY.resultArrow, 4000);
       check("D10 xem xong quay về màn Đấu Hạng", !!(await waitText(/ĐẤU HẠNG NHẪN GIẢ/, 10000)));
     }
+    let preErr = { n: 0, e: [] };
+    // F. THƯ MÙA thật (bảng quà hiện hành: mùa Truyền Thuyết + top 1 + vô địch Giải) — qua RW.splitMail như payout:
+    //    ví $ + khung động KHÔNG nằm trong thư (MailReward.js đọc Config.item[id] ⇒ khung làm lỗi màn thư). Mở thư → Nhận → đối chiếu túi.
+    {
+      const C = LIB.cfg(SLOT);
+      const out = execFileSync("node", ["-e", `
+        const RW=require("./ranked_rewards"), M=require("./mail_store");
+        (async()=>{ await RW.load(true);
+          const all=RW.season(5).concat(RW.top()[0].reward).concat(RW.prize().champ).map(r=>({type:r[0],item_id:r[1],amount:r[2]}));
+          const sp=RW.splitMail(all);
+          const id=await M.sendSystem(${myPid},{message_type:3,box_id:0,attachments:sp.items,send_name:"Đấu Hạng",params:{kind:"ranked_webtest_"+Date.now(),intro:"Kiểm thư mùa: "+require("./ranked").dynText(sp.dyn)},title:"",body:"",source:"ranked_test"});
+          console.log(JSON.stringify({id,items:sp.items,dyn:sp.dyn,cents:sp.cents})); process.exit(0); })().catch(e=>{console.error(e.message);process.exit(1)})`],
+        { cwd: path.join(ROOT, "server"), env: Object.assign({}, process.env, { PGDATABASE: C.db, PGOPTIONS: "-c search_path=" + C.schema + ",public" }) }).toString().trim().split("\n").pop();
+      const ml = JSON.parse(out);
+      // thư gửi từ tiến trình khác ⇒ báo mock như admin gửi thư (NOTIFY mail_new ⇒ nạp lại hòm thư + đẩy MessageInfo)
+      await LIB.dbSql(C, "SELECT pg_notify('ninja_admin@" + C.schema + "', '" + JSON.stringify({ type: "mail_new", character_id: myPid }) + "')"); await sleep(1500);
+      check("F1 thư mùa không chứa ví $ / khung động", ml.items.every((a) => a.type !== 99 && !(a.type === 1 && a.item_id >= 901 && a.item_id <= 999)) && ml.dyn.length > 0, JSON.stringify(ml).slice(0, 200));
+      const want = {}; ml.items.filter((a) => a.type === 1).forEach((a) => { want[a.item_id] = (want[a.item_id] || 0) + a.amount; });
+      const have = async () => { const r = await LIB.dbSql(C, "select item_id, amount from character_items where character_id=" + myPid + " and item_id in (" + Object.keys(want).join(",") + ")"); const o = {}; (r || []).forEach((x) => { o[x.item_id] = Number(x.amount); }); return o; };
+      const before = await have();
+      { const p = await get("/log"); preErr = { n: Number(p.listenerErrorCount) || 0, e: p.listenerErrors }; }   // lỗi A–D trước khi nạp lại trang
+      execFileSync("node", [path.join(ROOT, "tools/click/open.js"), "--slot", String(SLOT), "--acc", path.join(OUT, "acc.json"), "--screen", "home"], { cwd: ROOT, stdio: "ignore" });
+      const lg0 = await get("/log"), e0 = Number(lg0.listenerErrorCount) || 0, t0 = (lg0.toasts || []).length;   // mốc SAU open.js (nạp lại trang ⇒ log về 0); không xoá log
+      await clickText(/^Thư$/, 3000);
+      const sender = await waitText(/^Đấu Hạng$/, 8000);   // "Người gửi:" và tên là 2 nhãn riêng; dòng thư là nút rộng ⇒ bấm phía trái tên
+      if (sender) await click(sender[0].x - 80, sender[0].y, 2500);
+      check("F2 mở thư mùa: đủ icon quà + lời thư", !!(await waitText(/Kiểm thư mùa/, 6000)) && !!(await waitText(/^Nhận$/, 3000))); await shot("season_mail");
+      await clickText(/^Nhận$/, 3000);
+      const lg = await get("/log");
+      check("F3 nhận thư: 'Nhận thành công', không lỗi JS mới", (lg.toasts || []).slice(t0).some((t) => /Nhận thành công/.test(t)) && Number(lg.listenerErrorCount) === e0, JSON.stringify({ t: (lg.toasts || []).slice(t0), e: lg.listenerErrors }).slice(0, 200));
+      await sleep(2500);
+      const after = await have();
+      check("F4 túi tăng đúng số trong thư", Object.keys(want).every((k) => (after[k] || 0) - (before[k] || 0) === want[k]), JSON.stringify({ want, before, after }));
+    }
     // E. sạch lỗi + sổ RP
     const lg = await get("/log");
-    check("E1 không lỗi JS trên client", Number(lg.listenerErrorCount) === 0, JSON.stringify(lg.listenerErrors).slice(0, 300));
+    check("E1 không lỗi JS trên client (cả trước lúc nạp lại trang ở F)", preErr.n + Number(lg.listenerErrorCount) === 0, JSON.stringify([preErr.e, lg.listenerErrors]).slice(0, 300));
     check("E2 không toast lỗi", !(lg.toasts || []).some((t) => /lỗi|thất bại|không hợp lệ/i.test(t)), JSON.stringify(lg.toasts));
     const au = await dev("audit");
     check("E3 server audit sạch (loạt/lượt/RP)", au && Array.isArray(au.bad) && au.bad.length === 0, JSON.stringify(au).slice(0, 300));

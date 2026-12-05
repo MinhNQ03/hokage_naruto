@@ -248,6 +248,7 @@ async function payout() {
             (dyn.length ? " Đã mở vĩnh viễn: " + dynText(dyn) + "." : "") },
           title: "", body: "", source: "ranked_season",
         });
+        await mailPing(pid);
       }
       p.queue.shift();
       sent += 1;
@@ -294,7 +295,14 @@ function applyUsd(st, e) {
   return true;
 }
 // "Khung động X, Khung động Y" cho lời thư
-const dynText = (dyn) => (dyn || []).map((id) => RW.nameOf(1, id)).filter(Boolean).join(", ");
+// Hộp thư nằm trong state lúc Login (st.mails) ⇒ người ĐANG ONLINE không thấy thư mới cho tới khi đăng nhập lại.
+// Cùng đường thư GM: nạp lại hòm thư + đẩy MessageInfo (chấm đỏ ngay); offline ⇒ no-op (Login sau tự nạp).
+async function mailPing(pid) {
+  try { await require("./admin_notify").onMailNew({ character_id: num(pid) }); }
+  catch (e) { console.log("[ranked] nạp lại hòm thư lỗi " + pid + ": " + e.message); }
+}
+// tên ngắn ("Khung Truyền Thuyết", không thêm "Khung động") — lời thư ngắn ⇒ không bị ngắt giữa chữ
+const dynText = (dyn) => (dyn || []).map((id) => (LB_IDS.cfg(id) || {}).name || RW.nameOf(1, id)).filter(Boolean).join(", ");
 const botCache = new Map();
 async function isBot(pid) {
   if (botCache.has(pid)) return botCache.get(pid);
@@ -1514,7 +1522,7 @@ const whenReady = (fn) => (...a) => (ready() ? fn(...a)
 
 module.exports = {
   D, TIERS, PH_BASE, tierOf, divOf, tierLabel, floorOf, nextMark, prevMark, winGain, lossCost, expect, streakBonus, bountyOf, powerAt,
-  seasonAt, seasonEndMs, seasonStartMs, ensureLoaded, flush, rollover, payout, tick, applyDefNote, applyUsd, grantUsd, dynText, isBot, rwNames, seasonItems,
+  seasonAt, seasonEndMs, seasonStartMs, ensureLoaded, flush, rollover, payout, tick, applyDefNote, applyUsd, grantUsd, dynText, mailPing, isBot, rwNames, seasonItems,
   board: () => board, _reset: () => { board = null; poolCache = { at: 0, list: [] }; },
   info: whenReady(info), opponents: whenReady(opponents), lineup: whenReady(lineup), buy: whenReady(buy), claim: whenReady(claim),
   boardInfo: whenReady(boardInfo), peek: whenReady(peek), history: whenReady(history), replay, draft: whenReady(draft), focusIds, foePool, myBans, banCount,

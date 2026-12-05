@@ -1010,7 +1010,9 @@ var MainSceneLayer = cc.Layer.extend({
             this.txt_vip_floor.visible = false;
         var lv_floor = NumUnit.initImage(img_player.x + 45, img_player.y - 27, UiRes.team_level, this, tagMain.LANTERN_FLOOR);
         this.txt_lv = NumUnit.initLabel(lv_floor.width / 2, lv_floor.height / 2, lv_floor, 20, gamePlayer.team_lv);
-        var name_floor = NumUnit.initImage(img_player.x, img_player.y - 60, UiRes.team_name_frame, this, tagMain.PLAYER_ICON - 1);
+        // J462: bảng tên cùng lớp VIP/cấp (LANTERN_FLOOR, trên menu khung z PLAYER_ICON) — khung động to (907/910/911–914, k≈2.4)
+        // phủ xuống dưới avatar từng CHE TÊN; nay tên luôn nổi trên khung, khung vẫn đủ cỡ phía sau.
+        var name_floor = NumUnit.initImage(img_player.x, img_player.y - 60, UiRes.team_name_frame, this, tagMain.LANTERN_FLOOR);
         this.txt_name = NumUnit.initLabel(name_floor.width / 2, name_floor.height / 2, name_floor, 20, gamePlayer.team_name);
         if (gamePlayer.team_name == null || gamePlayer.team_name == "")
         {
