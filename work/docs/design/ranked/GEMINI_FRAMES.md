@@ -7,14 +7,20 @@ Hiện tại khung được vẽ bằng `tools/ranked/frames_ranked.py`, gồm v
 3. Thay `ring()` trong `frames_ranked.py` bằng ảnh đó, resize về `W×H = 232×292`, tâm lỗ `(116,180)`, bán kính trong 64. Giữ shimmer + nhấp nhô để vẫn có chuyển động.
 4. Chạy script, dán dòng CFG mới vào `LbReward.CFG`, rồi kiểm bằng web (avatar + mục quà) và Waydroid.
 
-Luật chung cho mọi prompt (dán kèm):
-> Game UI asset, circular avatar frame for a ninja anime mobile game, centered, front view, the CENTER is an EMPTY perfectly round transparent hole (about 55% of the frame width), ornament only on the ring and above it, crisp metallic rendering, rim light, no text, no letters, no characters, no faces, plain pure black background, 1024x1024, symmetrical.
+Quy trình (05/12): mỗi khung = prompt A (ảnh tĩnh) ⇒ "tạo video" từ ảnh bằng prompt B ⇒ GIF/MP4 lưu
+`~/Pictures/ranked_gemini/khung_<id>_<tên>.gif` ⇒ tách nền magenta theo ngưỡng ⇒ cắt khung W×H 232×292 ⇒ sheet như trên.
 
-| id | Prompt riêng |
-|---|---|
-| 911 Truyền Thuyết | molten gold and crimson flame ring, carved wind-swirl patterns, ten small ruby studs evenly spaced, a blazing phoenix-flame crest with a nine-tails silhouette rising above the top of the ring, embers drifting upward |
-| 912 Kage | deep lacquered vermilion red ring with gold trim, hexagonal kanji-free seal patterns, amber gem studs, a Kage hat (wide conical straw hat) emblem with crossed kunai above the top |
-| 913 Đệ Nhất Nhẫn Giả | royal violet and gold ring, starfield inlay inside the band, a three-star crown floating above a radiant golden crest, purple lightning wisps, the most luxurious of the set |
-| 914 Vô Địch Giải Tuần | ice-blue and silver ring, frost crystals, two crossed swords behind a laurel-wreath champion emblem at the top, cold white sparkle |
+Luật chung A (dán cuối mọi prompt ảnh):
+> Mobile game UI asset: an ornate circular AVATAR FRAME for an anime ninja game. Portrait 4:5 canvas. The ring sits in the lower 75% of the canvas; a crest/emblem ornament rises above the top of the ring. The CENTER of the ring is a perfectly round EMPTY hole (about 55% of the ring's outer diameter) filled with flat solid magenta #FF00FF. The whole background is flat solid magenta #FF00FF. No magenta or pink anywhere in the artwork itself. Perfect left-right symmetry. Premium 3D metallic rendering, crisp edges, strong rim light, rich detail readable at small size (80px). No text, no letters, no numbers, no characters, no faces, no watermark.
+
+Luật chung B (dán cuối mọi prompt chuyển động):
+> Animate this exact image as a seamless 2-second loop. Keep the frame, its shape, position and the magenta #FF00FF background and hole completely static and unchanged; only add effects ON the ring and ornament. No camera movement, no zoom, no new objects entering the hole.
+
+| tệp | A (ảnh) | B (chuyển động) |
+|---|---|---|
+| khung_911_truyen_thuyet.gif | A legendary blazing ring forged from molten gold and crimson lava-glass, carved with swirling wind and flame patterns, ten ruby studs evenly spaced around the band, a towering phoenix-flame crest above the ring with the silhouette of a nine-tailed fox made of fire, tiny floating embers. | Flames on the crest flicker and rise, embers drift upward, a bright golden light sweeps around the ring clockwise once per loop, rubies pulse softly in sequence. |
+| khung_912_kage.gif | A commanding ring of deep lacquered vermilion red with thick polished gold trim, engraved hexagonal seal patterns, amber gemstone studs, above the ring a large Kage-style wide conical hat emblem in gold and red with two crossed kunai behind it and a flowing red cloth ribbon. | The ribbon flutters gently, a golden shine slides across the hat and kunai, amber studs glow one after another around the ring, faint red smoke wisps curl at the edges. |
+| khung_913_de_nhat_nhan_gia.gif | The most luxurious frame of the set: a royal violet and gold ring with a starfield inlaid inside the band, diamond and amethyst studs, a radiant golden sunburst crest above the ring crowned with a floating three-star crown, purple lightning wisps wrapping the ring, a halo of light behind the crest. | Purple lightning crackles around the ring, stars inside the band twinkle, the floating crown bobs slightly with a sparkle on each star, the halo pulses, a brilliant white glint sweeps the gold once per loop. |
+| khung_914_vo_dich_giai_tuan.gif | An icy champion ring of glacier-blue crystal and polished silver, frost crystals growing on the band, sapphire studs, above the ring a silver laurel-wreath champion emblem with two crossed katana behind it and a small trophy cup in the centre. | Snowflakes and frost sparkles drift around, a cold white shine sweeps across the silver, frost crystals shimmer, sapphires pulse softly. |
 
 Sau khi có ảnh, so với khung 905–910 cùng cỡ ở mục quà (ảnh mini 74 px) để chắc vẫn đọc được ở cỡ nhỏ.
