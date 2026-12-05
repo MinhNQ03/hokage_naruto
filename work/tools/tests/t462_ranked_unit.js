@@ -110,27 +110,31 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
   // CHIẾN THUẬT 06/12: vòng Hỏa>Phong>Lôi>Thổ>Thủy>Hỏa (Lôi chỉ trong rank), Thể ngoài vòng; duyên; kình địch; trần tổng
   {
     const H = require(SRV + "/state").CONFIG.hero, RR = R.tacRules();
-    const inAny = (id) => RR.bonds.some((b) => b.chars.some((g) => g.indexOf(id) >= 0)) || RR.rivals.some((r) => r.a.indexOf(id) >= 0 || r.b.indexOf(id) >= 0);
-    const byEl = (el) => (Array.isArray(H) ? H : Object.values(H)).filter((h) => h.id < 15000 && R.elOf(h.id) === el && !inAny(h.id)).map((h) => h.id);
+    const inRiv = (id) => RR.rivals.some((r) => r.a.indexOf(id) >= 0 || r.b.indexOf(id) >= 0);
+    const mk0 = (ids) => ids.map((id) => ({ hero_id: id }));
+    // ghép tham lam: cùng hệ, không kích hoạt duyên nào, không dính kình địch ⇒ đo đúng phần hệ
+    const byEl = (el) => { const o = []; for (const h of (Array.isArray(H) ? H : Object.values(H))) if (h.id < 15000 && R.elOf(h.id) === el && !inRiv(h.id) &&
+      !R.bondsOf(mk0(o.concat(h.id)), [], RR).list.length) o.push(h.id); return o; };
     const fire = byEl(3).slice(0, 5), wind = byEl(2).slice(0, 5);
     ck(R.elOf(10050) === 6 && R.elOf(10051) === 6 && R.elOf(10440) === 6 && R.elOf(10070) === 5 && R.elemNet([2], [6]) === 1 && R.elemNet([6], [1]) === 1 &&
       R.elemNet([3], [2]) === 1 && [1, 2, 3, 4, 6].every((x) => R.elemNet([5], [x]) === 0 && R.elemNet([x], [5]) === 0),
       "vòng truyện: Phong>Lôi>Thổ, Kakashi/Raikage = Lôi (cả thức tỉnh), Thể không khắc/không bị khắc");
     const rs = R.resonance([3, 3, 3, 1, 2]), r5 = R.resonance([3, 2, 6, 1, 4]), rt = R.resonance([5, 5, 5, 1, 2]), r5t = R.resonance([1, 2, 3, 4, 5]);
-    ck(Math.abs(rs.pct - 0.04) < 1e-9 && !rs.ngu && r5.ngu === 1 && !r5t.ngu && Math.abs(rt.pct - 0.07) < 1e-9, "cộng hưởng 3 +4%, 3 Thể +7%; NGŨ HÀNH cần đủ 5 hệ của vòng (có Lôi)");
+    ck(Math.abs(rs.pct - 0.05) < 1e-9 && !rs.ngu && r5.ngu === 1 && !r5t.ngu && Math.abs(rt.pct - 0.08) < 1e-9, "cộng hưởng 3 +5%, 3 Thể +8%; NGŨ HÀNH cần đủ 5 hệ của vòng (có Lôi)");
     const mk = (ids) => ids.map((id) => ({ hero_id: id, hp: 1000, atk: 100, def: 100, mp: 100, mp_def: 100 }));
     const t = R.tactics(mk(fire), mk(wind), 2, 1);
     const back = t.atk.find((r) => R.posOf(r.hero_id) === 3), front = t.atk.find((r) => R.posOf(r.hero_id) !== 3);
-    ck(t.info.net === 25 && t.info.atk.el === 15 && t.info.atk.res === 10 && t.info.win === "atk" && t.info.def.card_mul === 0,
-      "5 Hỏa vs 5 Phong: ưu thế +15% (trần), cộng hưởng +10%, Ám Sát thắng Thiết Bích", JSON.stringify(t.info));
-    ck(t.atk.every((r) => r.hp === 1250) && (!back || back.atk === 130) && (!front || front.atk === 125) && t.def.every((r) => r.hp === 1100),
-      "TRẦN TỔNG 30%: hàng sau 1.25+0.225 ⇒ ×1.3; thủ chỉ cộng hưởng ×1.1", JSON.stringify({ b: back && back.atk, f: front && front.atk, d: t.def[0].hp }));
-    const tb = R.tactics(mk([10120, 10290].concat(byEl(4).slice(0, 3))), mk([10020].concat(wind.slice(0, 4))), 0, 0);
+    ck(t.info.net === 25 && t.info.atk.el === 18 && t.info.atk.res === 13 && t.info.win === "atk" && t.info.def.card_mul === 0,
+      "5 Hỏa vs 5 Phong: ưu thế +18% (trần), cộng hưởng +13%, Ám Sát thắng Thiết Bích", JSON.stringify(t.info));
+    ck(t.atk.every((r) => r.hp === 1310) && (!back || back.atk === 135) && (!front || front.atk === 131) && t.def.every((r) => r.hp === 1130),
+      "TRẦN TỔNG 35%: hàng sau 1.31+0.225 ⇒ ×1.35; thủ chỉ cộng hưởng ×1.13", JSON.stringify({ b: back && back.atk, f: front && front.atk, d: t.def[0].hp }));
+    const fl = byEl(1).filter((id) => !R.bondsOf(mk0([10120, 10290, id]), [], RR).list.some((x) => x !== "f1006")).slice(0, 3);
+    const tb = R.tactics(mk([10120, 10290].concat(fl)), mk(wind.slice(0, 5)), 0, 0);
     const kisa = tb.atk.find((r) => r.hero_id === 10290), filler = tb.atk.find((r) => r.hero_id !== 10290 && r.hero_id !== 10120);
-    ck(tb.info.atk.bonds.indexOf("kisa") >= 0 && kisa.hp - filler.hp === 60, "duyên Itachi–Kisame: chỉ 2 ninja trong duyên +6%", JSON.stringify(tb.info.atk.bonds));
+    ck(tb.info.atk.bonds.indexOf("f1006") >= 0 && kisa.mp - filler.mp === 15 && kisa.hp === filler.hp, "duyên gốc Akatsuki (Itachi–Kisame, chỉ số mp): chỉ 2 ninja trong duyên +15% mp (duyên 1 chỉ số ×1.5)", JSON.stringify(tb.info.atk.bonds));
     const tr = R.tactics(mk([10020].concat(fire.slice(0, 4))), mk([10031].concat(fire.slice(0, 4))), 0, 0);
     const na = tr.atk.find((r) => r.hero_id === 10020), sa = tr.def.find((r) => r.hero_id === 10031);
-    ck(tr.info.riv.indexOf("ns") >= 0 && na.hp - tr.atk[1].hp === 80 && sa.hp - tr.def[1].hp === 80, "kình địch Naruto ⚔ Sasuke (cả thức tỉnh): CẢ HAI +8%", JSON.stringify({ na: na.hp, sa: sa.hp }));
+    ck(tr.info.riv.indexOf("ns") >= 0 && na.hp - tr.atk[1].hp === 100 && sa.hp - tr.def[1].hp === 100, "kình địch Naruto ⚔ Sasuke (cả thức tỉnh): CẢ HAI +10%", JSON.stringify({ na: na.hp, sa: sa.hp }));
     const c1 = R.dailyCard(7), cs = new Set(); for (let p = 1; p <= 30; p++) cs.add(R.dailyCard(p));
     ck(c1 >= 1 && c1 <= 3 && R.dailyCard(7) === c1 && cs.size === 3, "thủ chưa chọn lá ⇒ lá ẩn theo (người, ngày), đủ 3 loại, ổn định trong ngày");
   }

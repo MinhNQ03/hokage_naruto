@@ -412,14 +412,14 @@ function posOf(id) { return num((heroCfg(id) || {}).type) || 2; }
 const cardId = (c) => (CARDS[num(c)] ? num(c) : 0);
 const tacOn = () => T("ranked.tac_on", 1) === 1;
 function tacRules() {
-  return { on: tacOn() ? 1 : 0, beats: EL_BEATS, el_step: T("ranked.el_step", 0.02), el_cap: T("ranked.el_cap", 0.15),
-    res: [0, 0, 0, T("ranked.res3", 0.04), T("ranked.res4", 0.07), T("ranked.res5", 0.1)], ngu: 0.5,
+  return { on: tacOn() ? 1 : 0, beats: EL_BEATS, el_step: T("ranked.el_step", 0.03), el_cap: T("ranked.el_cap", 0.18),
+    res: [0, 0, 0, T("ranked.res3", 0.05), T("ranked.res4", 0.09), T("ranked.res5", 0.13)], ngu: 0.5,
     cards: Object.keys(CARDS).map((k) => ({ id: num(k), name: CARDS[k].name, pos: CARDS[k].pos, keys: CARDS[k].keys, pct: T(CARDS[k].tun, CARDS[k].def) })),
     card_beats: CARD_BEATS, card_win: T("ranked.card_win", 1.5), titles: TITLES,
     need: { 2: T("ranked.title_streak", 8), 3: T("ranked.title_bounty", 3), 4: T("ranked.title_wall", 10), 5: T("ranked.title_upset", 5), 6: T("ranked.title_dh", 10) },
-    lightning: TAC().lightning || [], bonds: TAC().bonds || [], rivals: TAC().rivals || [], res_the: T("ranked.res_the", 0.03),
-    bond2: T("ranked.bond2", 0.06), bond3: T("ranked.bond3", 0.08), bond_cap: T("ranked.bond_cap", 0.12), rival: T("ranked.rival", 0.08),
-    dh: dhIds(), dh_pct: T("ranked.dh_pct", 0.05), cap: T("ranked.tac_cap", 0.3) };
+    lightning: TAC().lightning || [], bonds: allBonds(), rivals: (TAC().rivals || []).map((r) => ({ id: r.id, name: r.name, a: fam(r.a), b: fam(r.b) })), res_the: T("ranked.res_the", 0.03),
+    bond2: T("ranked.bond2", 0.1), bond3: T("ranked.bond3", 0.12), bond_cap: T("ranked.bond_cap", 0.18), rival: T("ranked.rival", 0.1),
+    dh: dhIds(), dh_pct: T("ranked.dh_pct", 0.05), cap: T("ranked.tac_cap", 0.35) };
 }
 // Cộng hưởng: nhiều ninja cùng hệ ⇒ +% cả đội; đủ 5 hệ khác nhau (NGŨ HÀNH) ⇒ bị khắc chỉ thiệt một nửa.
 function resonance(els) {
@@ -430,19 +430,47 @@ function resonance(els) {
   if (el === 5 && pct) pct += R0.res_the;   // Thể đứng ngoài vòng khắc ⇒ cộng hưởng mạnh hơn
   return { same, el, pct, ngu: EL_RING.every((x) => c[x]) ? 1 : 0 };   // đủ 5 hệ của vòng ⇒ NGŨ HÀNH
 }
-// Duyên Đấu Hạng (đúng cốt truyện, ranked.json tac.bonds): đủ `need` nhân vật cùng đội ⇒ các ninja trong duyên +%.
+// Duyên Đấu Hạng = DUYÊN GỐC của game (ConfigData.friendship type 1 — ngoài rank là duyên SƯU TẦM cộng phẳng) + vài duyên truyện
+// bảng gốc thiếu (ranked.json tac.bonds). Trong rank: các ninja của duyên ĐỨNG CHUNG ĐỘI ⇒ +% đúng LOẠI chỉ số của duyên
+// (Đội 3 công, Đội 8 kháng phép…) ⇒ mỗi duyên một màu chiến thuật. Biến thể cùng nhân vật (6P/Hokage Naruto…) tính như nhau.
 // Kình địch (tac.rivals): A ở đội này, B ở đội kia ⇒ CẢ HAI ninja +rival (định mệnh đối đầu, đối xứng — không lệch bên nào).
+function famOf(id) {
+  const v = TAC().variants || {}; id = num(id);
+  for (const k of Object.keys(v)) { const g = [num(k)].concat(v[k].map(num)); if (g.indexOf(id) >= 0) return g; }
+  return [id];
+}
+const fam = (ids) => { const o = []; for (const id of ids || []) for (const x of famOf(id)) if (o.indexOf(x) < 0) o.push(x); return o; };
+const FS_KEY = { hp: "hp", atk: "atk", def: "def", mp: "mp", mp_def: "mp_def", cri: "atk", mp_cri: "mp" };
+let bondCache = null;
+function allBonds() {
+  if (bondCache) return bondCache;
+  const out = [];
+  for (const f of (S.CONFIG && S.CONFIG.friendship) || []) {
+    if (num(f.type) !== 1) continue;
+    const ids = String(f.heros || "").split("/").map(num).filter(Boolean);
+    if (ids.length < 2) continue;
+    const keys = [];
+    for (const k of Object.keys(FS_KEY)) if (num(f[k]) > 0 && keys.indexOf(FS_KEY[k]) < 0) keys.push(FS_KEY[k]);
+    out.push({ id: "f" + f.id, name: String(f.name || ""), need: ids.length <= 3 ? ids.length : 3, chars: ids.map(famOf), keys: keys.length ? keys : ["hp", "atk"] });
+  }
+  for (const bd of TAC().bonds || []) out.push({ id: bd.id, name: bd.name, need: num(bd.need) || 2, chars: (bd.chars || []).map(fam), keys: bd.keys || ["hp", "atk"] });
+  return (bondCache = out);
+}
 function bondsOf(recs, foeRecs, R0) {
   const per = {}, list = [], riv = [];
-  const add = (id, v) => { per[id] = Math.min(R0.bond_cap, (per[id] || 0) + v); };
+  const add = (id, keys, v) => { const m = per[id] || (per[id] = {}); for (const k of keys) m[k] = Math.min(R0.bond_cap, (m[k] || 0) + v); };
   for (const bd of R0.bonds) {
     const hit = [];
-    for (const g of bd.chars || []) { const r = recs.find((x) => inGroup(g, x.hero_id)); if (r) hit.push(num(r.hero_id)); }
-    if (hit.length >= num(bd.need || 2)) { const v = hit.length >= 3 ? R0.bond3 : R0.bond2; for (const id of hit) add(id, v); list.push(bd.id); }
+    for (const g of bd.chars || []) { const r = recs.find((x) => inGroup(g, x.hero_id)); if (r && hit.indexOf(num(r.hero_id)) < 0) hit.push(num(r.hero_id)); }
+    if (hit.length >= num(bd.need || 2)) {
+      const v = (hit.length >= 3 ? R0.bond3 : R0.bond2) * (bd.keys.length === 1 ? 1.5 : 1);   // duyên 1 chỉ số ⇒ dồn mạnh hơn
+      for (const id of hit) add(id, bd.keys, v);
+      list.push(bd.id);
+    }
   }
   for (const rv of R0.rivals) for (const [x, y] of [[rv.a, rv.b], [rv.b, rv.a]]) {
     const me = recs.find((r) => inGroup(x || [], r.hero_id)), him = (foeRecs || []).find((r) => inGroup(y || [], r.hero_id));
-    if (me && him) { per[num(me.hero_id)] = (per[num(me.hero_id)] || 0) + R0.rival; riv.push(rv.id); }
+    if (me && him) { const m = per[num(me.hero_id)] || (per[num(me.hero_id)] = {}); for (const k of STAT_KEYS) m[k] = (m[k] || 0) + R0.rival; riv.push(rv.id); }
   }
   return { per, list, riv };
 }
@@ -480,8 +508,8 @@ function tactics(atkRecs, defRecs, ac, dc) {
   const ab = bondsOf(atkRecs, defRecs, R0), db = bondsOf(defRecs, atkRecs, R0), dh = R0.dh;
   const apply = (recs, base, card, cm, bd) => recs.map((r) => {
     const o = Object.assign({}, r), m = {}, id = num(r.hero_id);
-    const add = base + (bd.per[id] || 0) + (dh.indexOf(id) >= 0 || dh.indexOf(baseId(id)) >= 0 ? R0.dh_pct : 0);
-    for (const k of STAT_KEYS) m[k] = 1 + add;
+    const add = base + (dh.indexOf(id) >= 0 || dh.indexOf(baseId(id)) >= 0 ? R0.dh_pct : 0), bk = bd.per[id] || {};
+    for (const k of STAT_KEYS) m[k] = 1 + add + (bk[k] || 0);
     const c = CARDS[card];
     if (c && cm && (!c.pos.length || c.pos.indexOf(posOf(r.hero_id)) >= 0)) for (const k of c.keys) m[k] += T(c.tun, c.def) * cm;
     // TRẦN TỔNG: chiến thuật không bao giờ cộng quá `cap` mỗi chỉ số ⇒ lực chiến vẫn là gốc

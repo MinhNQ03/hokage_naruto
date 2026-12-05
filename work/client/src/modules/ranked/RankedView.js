@@ -22,7 +22,7 @@ var Ranked = {
         // đợt 3 (04/12): màn CẤM – CHỌN + GHÉP TRẬN (Gemini; giữ chỗ: tools/ranked/gen_v3_placeholders.py)
         'draft_bg.jpg': [1090, 610], 'popup_bg.jpg': [1090, 610], 'log_empty.png': [220, 220], 'win_banner.png': [560, 204], 'lose_banner.png': [560, 204], 'slot_enemy.png': [120, 120], 'slot_ally.png': [120, 120], 'slot_empty.png': [120, 120],
         'ban_seal.png': [128, 128], 'focus_ring.png': [150, 150], 'vs_emblem.png': [220, 220], 'match_card.png': [320, 380],
-        'match_radar.png': [360, 360]
+        'match_radar.png': [360, 360], 'el_6.png': [50, 46]
     },
     // 9 mảnh: lề không giãn theo từng ảnh
     CAPS: { 'frame_main.png': [44, 44, 152, 212], 'panel.png': [22, 22, 52, 52], 'panel_hi.png': [22, 22, 52, 52], 'panel_dark.png': [22, 22, 52, 52] },
@@ -1024,19 +1024,52 @@ var RankedView = BaseLayer.extend({
     },
     // ---------------------------------------------------------------- CHIẾN THUẬT (04/12): Ngũ Hành · Cộng hưởng · Bí Thuật
     // Cùng công thức server (server/ranked.js tactics); số lấy từ d.tac — client chỉ hiển thị.
-    EL_NAME: ['', 'Thổ', 'Phong', 'Hỏa', 'Thủy', 'Thể'],
-    EL_COLOR: [[220, 220, 220], [222, 170, 100], [140, 235, 150], [255, 125, 85], [110, 185, 255], [245, 225, 120]],
+    // 06/12: vòng truyện Hỏa > Phong > Lôi > Thổ > Thủy > Hỏa; Lôi (6) chỉ trong rank (d.tac.lightning); Thể ngoài vòng
+    EL_NAME: ['', 'Thổ', 'Phong', 'Hỏa', 'Thủy', 'Thể', 'Lôi'],
+    EL_COLOR: [[220, 220, 220], [222, 170, 100], [140, 235, 150], [255, 125, 85], [110, 185, 255], [245, 225, 120], [200, 150, 255]],
     elCol: function (el) { var c = this.EL_COLOR[Number(el) || 0] || this.EL_COLOR[0]; return cc.color(c[0], c[1], c[2]); },
     heroCfg: function (id) {
         id = Number(id) || 0;
         var H = (typeof Config !== 'undefined' && Config.hero) || {};
         return H[id] || H[Math.floor(id / 10) * 10] || null;
     },
-    elOf: function (id) { var c = this.heroCfg(id); return c ? Number(c.hero_type) || 0 : 0; },
+    elOf: function (id) {
+        id = Number(id) || 0;
+        var L = (this.tac() || {}).lightning || [];
+        if (L.indexOf(id) >= 0 || L.indexOf(Math.floor(id / 10) * 10) >= 0) return 6;
+        var c = this.heroCfg(id); return c ? Number(c.hero_type) || 0 : 0;
+    },
+    inGroup: function (g, id) { id = Number(id) || 0; return g.indexOf(id) >= 0 || g.indexOf(Math.floor(id / 10) * 10) >= 0; },
+    isDh: function (id) { var dh = (this.tac() || {}).dh || []; return this.inGroup(dh, id); },
+    bondName: function (bid) { var bs = (this.tac() || {}).bonds || []; for (var i = 0; i < bs.length; i++) if (bs[i].id === bid) return bs[i].name; return ''; },
+    KEY_NAME: { hp: 'máu', atk: 'công', def: 'thủ', mp: 'nhẫn thuật', mp_def: 'kháng nhẫn' },
+    // Duyên + Kình địch (cùng công thức server bondsOf): duyên = các nhân vật của duyên ĐỨNG CHUNG ĐỘI
+    bondCalc: function (myIds, foeIds) {
+        var t = this.tac() || {}, bs = t.bonds || [], rv = t.rivals || [], out = { list: [], riv: [] };
+        for (var i = 0; i < bs.length; i++) {
+            var bd = bs[i], hit = [], ch = bd.chars || [];
+            for (var g = 0; g < ch.length; g++) for (var k = 0; k < myIds.length; k++) if (this.inGroup(ch[g], myIds[k]) && hit.indexOf(myIds[k]) < 0) { hit.push(myIds[k]); break; }
+            if (hit.length >= (Number(bd.need) || 2)) {
+                var pct = (hit.length >= 3 ? Number(t.bond3) : Number(t.bond2)) * ((bd.keys || []).length === 1 ? 1.5 : 1);
+                out.list.push({ bd: bd, ids: hit, pct: Math.round(Math.min(Number(t.bond_cap) || 1, pct) * 100) });
+            }
+        }
+        for (var r = 0; r < rv.length; r++) {
+            var pr = [[rv[r].a, rv[r].b], [rv[r].b, rv[r].a]];
+            for (var q = 0; q < 2; q++) {
+                var me = 0, him = 0;
+                for (var m1 = 0; m1 < myIds.length && !me; m1++) if (this.inGroup(pr[q][0] || [], myIds[m1])) me = myIds[m1];
+                for (var f1 = 0; f1 < foeIds.length && !him; f1++) if (this.inGroup(pr[q][1] || [], foeIds[f1])) him = foeIds[f1];
+                if (me && him) out.riv.push({ rv: rv[r], me: me, him: him });
+            }
+        }
+        return out;
+    },
     posOf: function (id) { var c = this.heroCfg(id); return c ? Number(c.type) || 2 : 2; },
     tac: function () { var d = (this._draft && this._draft.d) || this._info || {}; return d.tac || null; },
     elIcon: function (el, x, y, size, parent, z) {
         el = Number(el) || 0;
+        if (el === 6) return this.pic('el_6.png', x, y, size, size * 46 / 50, z || 8, parent);
         if (el < 1 || el > 5) return null;
         var fn = 'hero_type_' + el + '.png', f = cc.spriteFrameCache.getSpriteFrame(fn);
         if (!f) { try { cc.spriteFrameCache.addSpriteFrames('res/ninja_main.plist'); } catch (e) { /* bỏ */ } f = cc.spriteFrameCache.getSpriteFrame(fn); }
@@ -1053,7 +1086,9 @@ var RankedView = BaseLayer.extend({
     resonance: function (els) {
         var t = this.tac() || {}, c = {}, same = 0, el = 0, kinds = 0;
         for (var i = 0; i < els.length; i++) { var x = els[i]; if (!c[x]) kinds++; c[x] = (c[x] || 0) + 1; if (c[x] > same) { same = c[x]; el = x; } }
-        return { same: same, el: el, pct: Number((t.res || [])[Math.min(5, same)]) || 0, ngu: kinds >= 5 ? 1 : 0 };
+        var pct = Number((t.res || [])[Math.min(5, same)]) || 0;
+        if (el === 5 && pct) pct += Number(t.res_the) || 0;   // Thể ngoài vòng ⇒ cộng hưởng mạnh hơn
+        return { same: same, el: el, pct: pct, ngu: c[3] && c[2] && c[6] && c[1] && c[4] ? 1 : 0 };
     },
     tacCalc: function (myEls, foeEls) {
         var t = this.tac() || {}, net = 0;
@@ -1102,7 +1137,7 @@ var RankedView = BaseLayer.extend({
         var fight5 = left.slice(0, 5);
         for (var q = 0; q < fight5.length; q++) foePow += Number(fight5[q].power) || 0;
         var tacOn = !!(d.tac && Number(d.tac.on)), foeEls = [], myEls = [];
-        for (var fe = 0; fe < fight5.length; fe++) { var fel = Number(fight5[fe].el) || this.elOf(fight5[fe].hero_id); if (fel) foeEls.push(fel); }
+        for (var fe = 0; fe < fight5.length; fe++) { var fel = this.elOf(fight5[fe].hero_id); if (fel) foeEls.push(fel); }
         for (var me = 0; me < D.pick.length; me++) { var mel = this.elOf(D.pick[me]); if (mel) myEls.push(mel); }
         if (!D.card) D.card = Number(d.acard) || 2;
         // ▲n / ▼n: con này khắc / bị khắc bao nhiêu ninja bên kia (gợi ý cấm – chọn)
@@ -1122,7 +1157,8 @@ var RankedView = BaseLayer.extend({
                 self.label(Ranked.num(h.power), hx, cy + 98, 13, banned ? cc.color(150, 150, 150) : cc.color(255, 225, 200), p, cc.color(30, 0, 0), undefined, 6);
                 if (!banned && !plays) self.label('dự bị', hx, cy + 216, 12, cc.color(220, 220, 230), p, cc.color(0, 0, 0), undefined, 7);
                 if (tacOn) {
-                    var hel = Number(h.el) || self.elOf(h.hero_id);
+                    var hel = self.elOf(h.hero_id);
+                    if (self.isDh(h.hero_id)) self.label('♞', hx + 40, cy + 120, 18, cc.color(255, 215, 90), p, cc.color(40, 20, 0), undefined, 9);
                     self.elIcon(hel, hx - 36, cy + 196, 26, p, 9);
                     if (!banned) mark(self.elScore(hel, myEls), hx + 46, cy + 198, 14, true);   // địch khắc ta bao nhiêu ⇒ đáng cấm
                 }
@@ -1162,11 +1198,14 @@ var RankedView = BaseLayer.extend({
             var ph = this.heroOf(D.pick[s5]);
             if (ph) {
                 this.slotHead(ph.id, this.qualityOf(ph), sx, sy, 92, p, 'ally', this.isFocus(ph.id));
-                if (tacOn) { var pel = this.elOf(ph.id); this.elIcon(pel, sx - 34, sy + 34, 26, p, 9); mark(this.elScore(pel, foeEls), sx + 46, sy + 36, 14); }
+                if (tacOn) {
+                    var pel = this.elOf(ph.id); this.elIcon(pel, sx - 34, sy + 34, 26, p, 9); mark(this.elScore(pel, foeEls), sx + 46, sy + 36, 14);
+                    if (this.isDh(ph.id)) this.label('♞', sx + 38, sy - 30, 18, cc.color(255, 215, 90), p, cc.color(40, 20, 0), undefined, 9);
+                }
                 (function (id, x1, y1) { self.tap(x1, y1, 96, 96, function () { D.pick.splice(D.pick.indexOf(id), 1); self.drawDraft(); }, p); })(ph.id, sx, sy);
             } else this.slotHead(0, 0, sx, sy, 92, p, 'empty');
         }
-        if (tacOn) this.drawTacPanel(p, cx, cy, myEls, foeEls);
+        if (tacOn) { this.drawTacPanel(p, cx, cy, myEls, foeEls); this.drawBonds(p, cx, cy, fight5); }
         // ── kho ninja của ta (không có con bị cấm): 1 hàng × 9, chia trang
         var all = D.all, per = 9, pages = Math.max(1, Math.ceil(all.length / per));
         D.page = Math.max(0, Math.min(pages - 1, D.page));
@@ -1178,7 +1217,10 @@ var RankedView = BaseLayer.extend({
                 var hd2 = self.slotHead(hr.id, self.qualityOf(hr), gx, gy, 80, p, 'ally', self.isFocus(hr.id));
                 if (hd2 && on) hd2.setColor(cc.color(130, 130, 130));
                 if (on) self.label('✓', gx, gy, 36, cc.color(140, 240, 160), p, cc.color(0, 40, 0), undefined, 8);
-                if (tacOn) { var rel = self.elOf(hr.id); self.elIcon(rel, gx - 30, gy + 30, 22, p, 9); mark(self.elScore(rel, foeEls), gx + 42, gy + 32, 13); }
+                if (tacOn) {
+                    var rel = self.elOf(hr.id); self.elIcon(rel, gx - 30, gy + 30, 22, p, 9); mark(self.elScore(rel, foeEls), gx + 42, gy + 32, 13);
+                    if (self.isDh(hr.id)) self.label('♞', gx + 34, gy - 26, 16, cc.color(255, 215, 90), p, cc.color(40, 20, 0), undefined, 9);
+                }
                 self.label(Ranked.num(hr.getPower ? hr.getPower() : 0), gx, gy - 50, 12, cc.color(220, 225, 240), p, cc.color(0, 0, 20), undefined, 7);
                 self.tap(gx, gy, 86, 96, function () {
                     var at = D.pick.indexOf(hr.id);
@@ -1224,6 +1266,36 @@ var RankedView = BaseLayer.extend({
         this.cardRow(D.card, bx - 76, cy - 54, 72, 34, 76, function (id) { D.card = id; self.drawDraft(); }, p);
         this.label(this.cardDesc(D.card), bx, cy - 82, 12, cc.color(235, 235, 245), p, cc.color(0, 0, 0), undefined, 8);
         this.label('khắc ' + this.cardName(this.cardBeats(D.card)) + ' · địch úp bài', bx, cy - 100, 12, cc.color(255, 200, 150), p, cc.color(0, 0, 0), undefined, 8);
+    },
+    // Dây DUYÊN sáng nối các ô đội ta đứng chung duyên (vòng cung trên đầu ô) + ⚔ KÌNH ĐỊCH trên ô hai bên.
+    drawBonds: function (p, cx, cy, fight5) {
+        var D = this._draft, foeIds = [], self = this;
+        for (var i = 0; i < fight5.length; i++) foeIds.push(Number(fight5[i].hero_id));
+        var bc = this.bondCalc(D.pick, foeIds), slotX = function (id) { return cx - 220 + D.pick.indexOf(id) * 110; };
+        var COL = [cc.color(255, 215, 90), cc.color(120, 230, 255), cc.color(255, 150, 220)];
+        for (var b = 0; b < bc.list.length && b < 3; b++) {
+            var it = bc.list[b], xs = [], y = cy - 4 + b * 13, col = COL[b];
+            for (var k = 0; k < it.ids.length; k++) xs.push(slotX(it.ids[k]));
+            xs.sort(function (a, c) { return a - c; });
+            var dn = new cc.DrawNode();
+            dn.drawSegment(cc.p(xs[0], y), cc.p(xs[xs.length - 1], y), 2.5, cc.color(col.r, col.g, col.b, 230));
+            for (var j = 0; j < xs.length; j++) { dn.drawSegment(cc.p(xs[j], y), cc.p(xs[j], cy - 14), 1.5, cc.color(col.r, col.g, col.b, 200)); dn.drawDot(cc.p(xs[j], y), 4, cc.color(255, 255, 255, 255)); }
+            p.addChild(dn, 8);
+            dn.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.7, 140), cc.fadeTo(0.7, 255))));
+            var keys = [], ks = it.bd.keys || [];
+            for (var q = 0; q < ks.length && q < 2; q++) keys.push(this.KEY_NAME[ks[q]] || ks[q]);
+            this.label(it.bd.name + ' +' + it.pct + '% ' + keys.join('/'), (xs[0] + xs[xs.length - 1]) / 2, y + 7, 11, col, p, cc.color(0, 0, 0), undefined, 9);
+        }
+        if (bc.list.length > 3) this.label('+' + (bc.list.length - 3) + ' duyên', cx + 250, cy - 4, 11, cc.color(255, 215, 90), p, cc.color(0, 0, 0), 0, 9);
+        var gap = 112, x0 = cx - ((D.d.pool || []).length - 1) * gap / 2;
+        for (var r = 0; r < bc.riv.length; r++) {
+            var rr = bc.riv[r], fi = -1, pool = D.d.pool || [];
+            for (var f = 0; f < pool.length; f++) if (Number(pool[f].hero_id) === rr.him) fi = f;
+            this.label('⚔', slotX(rr.me) - 40, cy - 100, 20, cc.color(255, 90, 80), p, cc.color(0, 0, 0), undefined, 9);
+            if (fi >= 0) this.label('⚔', x0 + fi * gap - 40, cy + 120, 20, cc.color(255, 90, 80), p, cc.color(0, 0, 0), undefined, 9);
+        }
+        if (bc.riv.length) this.label('KÌNH ĐỊCH: ' + bc.riv[0].rv.name + ' — cả hai +' + Math.round((Number((this.tac() || {}).rival) || 0) * 100) + '%',
+            cx, cy + 4 + Math.min(3, bc.list.length) * 13, 12, cc.color(255, 120, 100), p, cc.color(0, 0, 0), undefined, 9);
     },
     fight: function (foe, revengeId, bans, picks, card) {
         var cmd = revengeId ? 'RankedRevenge' : 'RankedFight';
@@ -1313,6 +1385,10 @@ var RankedView = BaseLayer.extend({
         if (t.win === 'atk') { parts.push(an + ' khắc ' + dn + '!'); score++; }
         else if (t.win === 'def') { parts.push('Địch ' + dn + ' khắc ' + an); score--; }
         else if (a.card) parts.push(an + ' vs ' + dn);
+        if ((a.bonds || []).length) { parts.push('Duyên ×' + a.bonds.length); score++; }
+        if ((d.bonds || []).length) parts.push('Địch duyên ×' + d.bonds.length);
+        if ((t.riv || []).length) parts.push('KÌNH ĐỊCH!');
+        if (Number(a.dh)) parts.push('♞×' + a.dh);
         if (!parts.length) return null;
         return { text: parts.join(' · '), color: score > 0 ? cc.color(140, 255, 160) : (score < 0 ? cc.color(255, 160, 140) : cc.color(255, 230, 170)) };
     },
@@ -1432,8 +1508,8 @@ var RankedView = BaseLayer.extend({
         }
         var ti = this._info || {};
         if (ti.tac && Number(ti.tac.on)) {   // lá Bí Thuật mặc định của đội này (thủ: bên công không thấy)
-            var cur = side === 'def' ? (Number(ti.dcard) || 1) : (Number(ti.acard) || 2), lx = this.W / 2 - 448;
-            this.label(side === 'def' ? 'BÍ THUẬT THỦ (địch không thấy)' : 'BÍ THUẬT CÔNG mặc định', lx, this.H / 2 - 204, 13, cc.color(255, 215, 120), p, cc.color(60, 20, 0), 0, 8);
+            var cur = side === 'def' ? (Number(ti.dcard) || 0) : (Number(ti.acard) || 2), lx = this.W / 2 - 448;
+            this.label(side === 'def' ? (cur ? 'BÍ THUẬT THỦ (địch không thấy)' : 'BÍ THUẬT THỦ: Ẩn — tự đổi mỗi ngày') : 'BÍ THUẬT CÔNG mặc định', lx, this.H / 2 - 204, 13, cc.color(255, 215, 120), p, cc.color(60, 20, 0), 0, 8);
             this.cardRow(cur, lx + 38, this.H / 2 - 236, 72, 34, 76, function (id) {
                 self.request('RankedCard', [side, id], function (r) {
                     ti.acard = r.acard; ti.dcard = r.dcard;
@@ -1476,7 +1552,7 @@ var RankedView = BaseLayer.extend({
             var y = this.H / 2 + 175 - k * 70;
             this.nine(h.win ? 'panel_hi.png' : 'panel_dark.png', this.W / 2, y, 840, 62, 2, p);
             this.label(h.as_def ? 'PHÒNG THỦ' : (h.revenge ? 'PHỤC THÙ' : 'TẤN CÔNG'), this.W / 2 - 400, y + 10, 14, h.as_def ? cc.color(150, 200, 255) : cc.color(255, 200, 120), p, undefined, 0, 5);
-            this.label(Ranked.ago(h.t), this.W / 2 - 400, y - 12, 12, cc.color(190, 190, 205), p, undefined, 0, 5);
+            this.label(Ranked.ago(h.t) + (h.as_def && Number(h.ac) ? ' · bị lật ' + this.cardName(h.ac) : ''), this.W / 2 - 400, y - 12, 12, cc.color(190, 190, 205), p, undefined, 0, 5);
             var foe = h.foe || {};
             this.avatar(foe.icon, this.W / 2 - 270, y, 46, p);
             this.label(String(foe.name || 'Nhẫn giả').slice(0, 16), this.W / 2 - 238, y + 10, 16, cc.color(255, 255, 255), p, undefined, 0, 5);
@@ -1579,13 +1655,13 @@ var RankedView = BaseLayer.extend({
             var res = t.res || [];
             var nd = t.need || {};
             this.drawRuleLines(p, [
-                '• NGŨ HÀNH: Hỏa khắc Phong, Phong khắc Thể, Thể khắc Thổ, Thổ khắc Thủy, Thủy khắc Hỏa. Mỗi cặp ninja ta khắc ninja địch ⇒ cả đội +' + pc(t.el_step) + '% chỉ số (bên bị khắc nhiều hơn thì địch được), tối đa +' + pc(t.el_cap) + '%.',
-                '• CỘNG HƯỞNG: 3 / 4 / 5 ninja cùng hệ ⇒ cả đội +' + pc(res[3]) + ' / ' + pc(res[4]) + ' / ' + pc(res[5]) + '%. Đủ 5 hệ khác nhau (NGŨ HÀNH TỀ TỤ) ⇒ bị khắc hệ chỉ thiệt một nửa.',
-                '• Ở Cấm – Chọn: icon hệ trên mỗi ô; ▲n = khắc n ninja bên kia, ▼n = bị n con khắc. Cấm con khắc mình, chọn con khắc địch!',
-                '• BÍ THUẬT (chọn trước trận): ' + cd.join('; ') + '.',
-                '• Ám Sát khắc Thiết Bích, Thiết Bích khắc Bão Táp, Bão Táp khắc Ám Sát: lá thắng ×' + String(Number(t.card_win) || 1.5).replace('.', ',') + ' hiệu lực, lá thua mất hiệu lực.',
-                '• Lá THỦ đặt ở Đội thủ — bên công KHÔNG thấy (phải đoán). Ảnh Phân Thân úp bài ngẫu nhiên.',
-                '• DANH HIỆU (người cao nhất 3 server khi hết mùa, đeo ★ cả mùa sau): Nhẫn Giả Tối Thượng (Top 1), Bất Bại (chuỗi ≥ ' + (nd[2] || 8) + '), Thợ Săn Tiền Thưởng (hạ ≥ ' + (nd[3] || 3) + ' Truy Nã), Bức Tường Thép (giữ thủ ≥ ' + (nd[4] || 10) + '), Lấy Yếu Thắng Mạnh (≥ ' + (nd[5] || 5) + ' trận thắng khi lực kém hơn 10%).',
+                '• NGŨ HÀNH: Hỏa > Phong > LÔI > Thổ > Thủy > Hỏa. Mỗi cặp ta khắc địch ⇒ cả đội +' + pc(t.el_step) + '% (tối đa +' + pc(t.el_cap) + '%). THỂ đứng ngoài vòng: không khắc, không bị khắc.',
+                '• CỘNG HƯỞNG: 3/4/5 ninja cùng hệ ⇒ +' + pc(res[3]) + '/' + pc(res[4]) + '/' + pc(res[5]) + '% (Thể thêm +' + pc(t.res_the) + '%). Đủ 5 hệ của vòng ⇒ bị khắc chỉ thiệt ½.',
+                '• DUYÊN: nhân vật của một duyên (Đội 7, Sannin, Hội Nghị Kage…) ĐỨNG CHUNG ĐỘI ⇒ +' + pc(t.bond2) + '–' + pc(t.bond3) + '% đúng loại chỉ số của duyên. Dây vàng nối ô = duyên đang kích hoạt.',
+                '• KÌNH ĐỊCH ⚔ (Naruto–Sasuke, Hashirama–Madara, Kakashi–Gai…): ta có một người, địch có người kia ⇒ CẢ HAI +' + pc(t.rival) + '%.',
+                '• NGỰA Ô ♞ (đổi mỗi tuần): ninja nhiều người nuôi nhưng ít ai chọn ⇒ +' + pc(t.dh_pct) + '%. Tâm Điểm bốc từ ninja ít dùng. Tổng chiến thuật tối đa +' + pc(t.cap) + '%.',
+                '• BÍ THUẬT (gia vị): ' + cd.join('; ') + '. Ám Sát > Thiết Bích > Bão Táp > Ám Sát; lá thắng ×' + String(Number(t.card_win) || 1.5).replace('.', ',') + ', lá thua mất. Lá thủ úp — chưa chọn thì tự đổi mỗi ngày.',
+                '• DANH HIỆU (người cao nhất 3 server khi hết mùa, đeo ★ cả mùa sau): Nhẫn Giả Tối Thượng (Top 1), Bất Bại (chuỗi ≥ ' + (nd[2] || 8) + '), Thợ Săn Tiền Thưởng (hạ ≥ ' + (nd[3] || 3) + ' Truy Nã), Bức Tường Thép (giữ thủ ≥ ' + (nd[4] || 10) + '), Lấy Yếu Thắng Mạnh (≥ ' + (nd[5] || 5) + ' thắng khi yếu hơn), Ngựa Ô (≥ ' + (nd[6] || 10) + ' thắng với 2 ♞).',
                 '• META: ninja bị cấm / được chọn / thắng nhiều nhất toàn 3 server + hồ sơ của bạn.'
             ], 14);
             return;
