@@ -1880,7 +1880,7 @@ const DEFS = {
     src: "J462 — người dùng 01/12", warn: null,
   },
   "ranked.season_start": {
-    def: 20261201, min: 20260101, max: 99991231, unit: "YYYYMMDD",
+    def: 20261206, min: 20260101, max: 99991231, unit: "YYYYMMDD",
     desc: "Ngày bắt đầu MÙA 1 (00:00 giờ VN). Mùa n = mốc + (n−1)·season_days. Trước mốc: màn đếm ngược, không đánh được. ĐỔI GIỮA MÙA làm lệch số mùa ⇒ chỉ đặt một lần.",
     src: "J462", warn: "Đổi sau khi đã mở sẽ chốt/nhảy mùa ngay ở nhịp phút kế tiếp.",
   },

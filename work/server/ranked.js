@@ -56,7 +56,7 @@ function nextNoteId() { noteLast = Math.max(noteLast + 1, NOTE_BASE + (Date.now(
 
 // ---------------------------------------------------------------- mùa
 function seasonStartMs() {
-  const v = String(T("ranked.season_start", 20261201));
+  const v = String(T("ranked.season_start", 20261206));
   if (!/^\d{8}$/.test(v)) return 0;
   return new Date(Number(v.slice(0, 4)), Number(v.slice(4, 6)) - 1, Number(v.slice(6, 8))).getTime();
 }
