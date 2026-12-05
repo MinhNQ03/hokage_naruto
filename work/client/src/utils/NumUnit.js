@@ -753,7 +753,10 @@ NumUnit.prompts = function(str) {
     if (str.length <= 0)
         return;
 
+    // J462: câu dài tràn 2 mép màn (1 dòng) ⇒ xuống dòng trong khung WINSIZE − 120
+    var maxW = WINSIZE.width - 120;
     var txt = NumUnit.initLabel(0, 0, null, 32, str);
+    if (txt.getContentSize().width > maxW) txt = NumUnit.initLabel(0, 0, null, 32, str, null, null, maxW);
     txt.setHorizontalAlignment(cc.TEXT_ALIGNMENT_CENTER);
 
     var bg = NumUnit.initScale9Sprite(WINSIZE.width / 2, WINSIZE.height / 2 - 100, txt.getContentSize().width + 20, txt.getContentSize().height + 14, null, 2);

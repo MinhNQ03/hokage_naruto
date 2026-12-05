@@ -1012,7 +1012,7 @@ function serSweep(nowMs, all) {
     const need = serNeed(m.n), s = Object.assign({}, m, { g: num(m.g) + Math.max(0, need - num(m.l)), l: need });
     const r = settleBoard(e, s, 1, "", null, 1);
     const row = { id: nextNoteId(), t: Math.floor(now / 1000), as_def: 0, win: 0, delta: r.delta, rp: num(e.rp), foe: m.nf || null,
-      revenge: m.foe && m.foe.revenge ? 1 : 0, bounty: 0, rec: 0, seen: 0, ser: [num(s.n), num(s.g), num(s.w), num(s.l)], ff: 1 };
+      revenge: m.foe && m.foe.revenge ? 1 : 0, bounty: 0, rec: 0, seen: 0, ser: [num(s.n), num(s.g), num(s.w), num(s.l)], sid: num(m.id), ff: 1 };
     try { require("./pending_edits").push(num(e.pid), { type: "rankdef", season: num(m.season), ser_id: num(m.id), row }, "RankedSerSweep"); } catch (err) { /* bỏ */ }
     n += 1;
   }
@@ -1198,7 +1198,7 @@ function applyFight(st, sim) {
   const id = nextNoteId();
   const row = { id, t: Math.floor(Date.now() / 1000), as_def: 0, win: isWin ? 1 : 0, delta: 0, rp: num(e.rp), foe: noteFoe(st.card, st.foe.real),
     revenge: st.foe.revenge ? 1 : 0, bounty: 0, rec: rec ? 1 : 0, seen: 1 };
-  if (s.n > 1) row.ser = [num(s.n), num(s.g), num(s.w), num(s.l)];
+  if (s.n > 1) { row.ser = [num(s.n), num(s.g), num(s.w), num(s.l)]; row.sid = num(s.id); }   // sid: nhật ký biết loạt đã chốt chưa
   b.hist.unshift(row);
   if (b.hist.length > HIST_MAX) b.hist.length = HIST_MAX;
   if (rec) { try { REPLAY.put(id, { atk_id: myPid(), def_id: st.foe.real ? st.foe.fid : 0 }, rec); } catch (err) { /* biên bản lỗi không mất trận */ } }
@@ -1230,7 +1230,7 @@ function settle(b, e, s, row, rec, tc, ff) {
   if (row) { row.delta = r.delta; row.rp = e.rp; row.bounty = r.bounty; }
   else {   // bỏ / treo loạt / địch rời: một dòng chốt không biên bản
     b.hist.unshift({ id: nextNoteId(), t: Math.floor(Date.now() / 1000), as_def: 0, win: r.win, delta: r.delta, rp: e.rp, foe: s.nf,
-      revenge: s.foe.revenge ? 1 : 0, bounty: r.bounty, rec: 0, seen: 0, ser: sr, ff: ff || 1 });
+      revenge: s.foe.revenge ? 1 : 0, bounty: r.bounty, rec: 0, seen: 0, ser: sr, sid: num(s.id), ff: ff || 1 });
     if (b.hist.length > HIST_MAX) b.hist.length = HIST_MAX;
   }
   if (b.ser && num(b.ser.id) === num(s.id)) b.ser = null;

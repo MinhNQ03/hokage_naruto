@@ -113,3 +113,19 @@ Mỗi đợt: unit + t462 + sim + chụp web + Waydroid, commit; xong cả 4 m�
 - Sự kiện: `start` (đối thủ, cấm, bị cấm, ninja nghỉ, đội 2 bên, lực, lá, seed ⇒ tái hiện được trận) · `game` · `settle` (DUY NHẤT nơi đổi RP: rp trước/sau, truy nã, hệ số, bên thủ + trần ngày) · `refund` (lý do) · `drop` · `rej` (lý do từ chối) · `quit` / `ttl` / `sweep` / `foegone` · `buy` · `claim` · `season` · `smail` · `cup-seed` / `cup-match` / `cup-vote` / `cup-mail`.
 - Tra (chỉ đọc): `bash work/tools/dsh/ranked_trace.sh --pid N [--since -3d | --db --days 30] [--ev settle] [--raw]`.
 - Test 19b: cộng RP từ nhật ký (công + thủ) = RP thật từng người ⇒ nhật ký đủ để giải thích mọi điểm.
+
+## KIỂM THỬ KHI SỬA / MỞ RỘNG / BẢO TRÌ (05/12)
+Một lệnh cho mỗi lớp — chạy theo thứ tự, đủ xanh mới phát:
+| Lớp | Lệnh | Thời gian | Bắt được |
+|---|---|---|---|
+| Logic + luồng server | `bash tools/tests/t462_all.sh` (`--full` trước khi phát, `--only unit,flow` khi sửa nhỏ) | 6–8 / ~15 phút | RP, loạt, lượt, hoàn lượt, quét loạt treo, Giải, khởi động lại, log dựng lại RP, fuzz bất biến, tải 2000, tốc độ 1000–3000 |
+| Giao diện web (bấm thật) | `bash tools/click/env.sh up 7` rồi `node tools/click/scenarios/j462_ranked_web.js --slot 7` (`--skip-series` nếu chỉ sửa Giải) | 8–12 phút | ghép trận, cấm, bấm đúp, loạt Bo3 nghỉ/đánh tiếp, RP popup = server, nhật ký, xem lại nén, Giải (✕ về sơ đồ, đoán, xem lại), lỗi JS |
+| Máy thật | `bash tools/native/wd_check.sh --hotfix` + chạm màn Đấu Hạng / Giải (toạ độ 1854×1048: GIẢI THỨ 7 ≈ 1155,326) | ~5 phút | JSB: không `atob`, nút đã giải phóng (`Ranked.kill`), FPS |
+| Prod sau phát | `NINJA_VPS=… bash tools/dsh/ranked_trace.sh --since -1h` | — | mỗi ván/chốt RP/hoàn/Giải; `--pid N --db --days 7` khi người chơi báo |
+
+Quy tắc khi mở rộng:
+- Đổi cách tính RP/loạt/lượt ⇒ thêm 1 bất biến vào `t462_fuzz.js` (`invariants()`), không chỉ test ví dụ.
+- Thêm sự kiện đổi RP/quà ⇒ gọi `LOG.log(ev, pid, {...})` + thêm dòng hiển thị vào `ranked_trace.sh` (switch theo `ev`).
+- Thêm nút/màn ⇒ thêm bước vào `j462_ranked_web.js` (nhãn chữ dùng `clickText`, nút không chữ dùng bảng `XY`).
+- Popup con mở từ popup khác ⇒ `this.popup(w, h, title, back)` để ✕ quay lại màn cha.
+- Tunable mới ⇒ khai báo ở `server/tunables.js` (min/max/desc); đổi trên prod bằng console, không sửa code.

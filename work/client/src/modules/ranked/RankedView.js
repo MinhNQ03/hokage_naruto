@@ -975,7 +975,8 @@ var RankedView = BaseLayer.extend({
     },
 
     // ---------------------------------------------------------------- popup chung
-    popup: function (w, h, title) {
+    // back: ✕ quay lại màn cha (vd sơ đồ Giải) thay vì đóng hẳn — mọi popup dùng chung 1 chỗ _popup
+    popup: function (w, h, title, back) {
         this.closePopup();
         var p = this._popup = new cc.Node();
         p.setContentSize(this.W, this.H);   // neo giữa ⇒ hiệu ứng phóng to từ tâm, toạ độ con giữ nguyên
@@ -988,7 +989,7 @@ var RankedView = BaseLayer.extend({
         p.setScale(0.85);
         p.runAction(cc.scaleTo(0.22, 1).easing(cc.easeBackOut()));
         if (title) this.label(title, this.W / 2, this.H / 2 + h / 2 - 30, 24, this.gold(), p, cc.color(60, 25, 0), undefined, 5);
-        this.button('✕', this.W / 2 + w / 2 - 30, this.H / 2 + h / 2 - 30, 46, 40, function () { this.closePopup(); }, 'gray', p, 20);
+        this.button('✕', this.W / 2 + w / 2 - 30, this.H / 2 + h / 2 - 30, 46, 40, function () { this.closePopup(); if (back) back.call(this); }, 'gray', p, 20);
         return p;
     },
     closePopup: function () {
@@ -1725,9 +1726,11 @@ var RankedView = BaseLayer.extend({
             this.label((foe.real ? 'S' + foe.server_id : 'Ảnh Phân Thân') + ' · ' + Ranked.num(foe.rp) + ' RP', this.W / 2 - 238, y - 12, 12, cc.color(200, 205, 225), p, undefined, 0, 5);
             // loạt: ser = [n, ván, thắng, thua] (góc nhìn chủ dòng); RP chỉ ghi ở dòng chốt loạt
             var sr = h.ser || null, need = sr ? Math.floor(sr[0] / 2) + 1 : 0, mid = sr && sr[2] < need && sr[3] < need;
+            // ván giữa loạt: loạt còn mở ⇒ 'chờ hết loạt'; đã chốt (sid khác loạt đang mở) ⇒ RP nằm ở dòng loạt
+            var openSid = Number(((this._info || {}).ser || {}).id) || 0, done = mid && !(Number(h.sid) && Number(h.sid) === openSid) && !(!h.sid && openSid);
             this.label(h.win ? 'THẮNG' : 'THUA', this.W / 2 + 20, sr ? y + 8 : y, 22, h.win ? cc.color(140, 255, 160) : cc.color(255, 140, 130), p, undefined, undefined, 5);
             if (sr) this.label('Bo' + sr[0] + (h.ff ? (Number(h.ff) === 2 ? ' · địch rời ' : ' · bỏ loạt ') : (mid ? ' · ván ' + sr[1] + ' · ' : ' · loạt ')) + sr[2] + '–' + sr[3], this.W / 2 + 20, y - 16, 12, cc.color(255, 225, 120), p, undefined, undefined, 5);
-            if (mid) this.label('chờ hết loạt', this.W / 2 + 120, y, 13, cc.color(200, 200, 215), p, undefined, undefined, 5);
+            if (mid) this.label(done ? 'RP ở dòng loạt' : 'chờ hết loạt', this.W / 2 + 120, y, 13, cc.color(200, 200, 215), p, undefined, undefined, 5);
             else this.label((h.delta >= 0 ? '+' : '') + h.delta + ' RP', this.W / 2 + 120, y, 18, h.delta >= 0 ? cc.color(140, 255, 160) : cc.color(255, 140, 130), p, undefined, undefined, 5);
             (function (self, row, yy) {
                 if (row.rec) self.button('XEM LẠI', self.W / 2 + 255, yy, 110, 40, function () { this.replayNote(row); }, 'blue', p, 15);
@@ -2077,7 +2080,7 @@ var RankedView = BaseLayer.extend({
     showCupMatch: function (key) {
         var c = this._cup || {}, cu = c.cup, m = cu.m[key], self = this, W = this.W, H = this.H;
         var r = Number(key.split('-')[0]), names = c.round_name || [];
-        var p = this.popup(900, 560, (names[r - 1] || '') + ' · LOẠT BO3');
+        var p = this.popup(900, 560, (names[r - 1] || '') + ' · LOẠT BO3', function () { this.drawCup(); });
         var VS = [cu.players[m.a], cu.players[m.b]], COL = [cc.color(255, 120, 100), cc.color(110, 180, 255)];
         for (var s = 0; s < 2; s++) {
             var pl = VS[s], x = W / 2 + (s ? 232 : -232), won = m.w === (s ? 'b' : 'a');   // khe giữa 2 thẻ cho VS / tỉ số
@@ -2104,7 +2107,8 @@ var RankedView = BaseLayer.extend({
         vb2.drawRect(cc.p(cut, H / 2 - 62), cc.p(L + 600, H / 2 - 42), COL[1], 0, COL[1]);
         p.addChild(vb2, 5);
         this.label(pa + '% đoán', W / 2 - 290, H / 2 - 52, 13, cc.color(255, 255, 255), p, cc.color(0, 0, 0), 0, 6);
-        this.label((100 - pa) + '% đoán · ' + tot + ' phiếu', W / 2 + 290, H / 2 - 52, 13, cc.color(255, 255, 255), p, cc.color(0, 0, 0), 1, 6);
+        this.label((100 - pa) + '% đoán', W / 2 + 290, H / 2 - 52, 13, cc.color(255, 255, 255), p, cc.color(0, 0, 0), 1, 6);
+        this.label('tổng ' + tot + ' phiếu', W / 2, H / 2 - 52, 13, cc.color(255, 240, 200), p, cc.color(0, 0, 0), undefined, 6);   // giữa thanh: tổng, không dính phe nào
         if (!m.w) {
             var vr = (c.vote_reward || [])[r - 1] || [], rw = [];
             for (var q = 0; q < vr.length; q++) rw.push(Ranked.num(vr[q][2]) + (Number(vr[q][0]) === 4 ? ' KC' : ' vàng'));
