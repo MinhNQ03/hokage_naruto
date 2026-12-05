@@ -80,6 +80,7 @@ function apply(st, e) {
     return true;
   }
   if (e.type === "rankdef") return require("./ranked").applyDefNote(st, e);   // J462: dòng "bị đánh" Đấu Hạng
+  if (e.type === "rankusd") return require("./ranked").applyUsd(st, e);   // J462: ví $ top mùa / Giải (một lần theo key)
   if (e.type === "limdef") {   // T179: dòng "bị đánh" của Đấu Trường Giới Hạn (chỉ nếu cùng kỳ; kỳ khác bag() sẽ bỏ lịch sử)
     const lb = st.misc && st.misc.limitedArena;
     if (!lb || lb.revision !== e.revision) return true;

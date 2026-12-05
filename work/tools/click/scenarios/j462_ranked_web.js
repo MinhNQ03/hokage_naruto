@@ -37,9 +37,19 @@ async function labels() { const r = await get("/ui", { q: "" }); return (r.nodes
 async function find(re) { return (await labels()).filter((n) => re.test(n.text)); }
 async function waitText(re, ms) { const end = Date.now() + (ms || 15000); while (Date.now() < end) { const f = await find(re); if (f.length) return f; await sleep(1000); } return null; }
 async function clickText(re, ms) { const f = await waitText(re, 8000); if (!f) return false; await click(f[0].x, f[0].y, ms); return true; }
+// ô trận VÒNG 1/8 của sơ đồ Giải (luôn có trận của mình — vòng sau thì tuỳ engine thắng/thua). Vị trí phụ thuộc hạt giống
+// (RP các tài khoản cũ trong schema) ⇒ tìm theo NHÃN TÊN, không toạ độ cứng. Dung sai x hẹp: màn dưới (BXH) cũng có nhãn tên.
+async function cupBoxes(myName) {
+  const qf = (await labels()).filter((n) => XY.cupR16X.some((x) => Math.abs(n.x - x) < 15) && /^(Web|Dt)\w+$/.test(n.text));
+  const bl = [];   // gom 2 nhãn cùng cột, cách nhau < 45px = một ô trận
+  qf.sort((a, b) => a.x - b.x || a.y - b.y).forEach((n) => { const b = bl.find((x) => Math.abs(x[0].x - n.x) < 30 && Math.abs(x[x.length - 1].y - n.y) < 45); if (b) b.push(n); else bl.push([n]); });
+  const mineBox = bl.find((b) => b.some((n) => n.text === myName)), otherBox = bl.find((b) => b.length === 2 && !b.some((n) => n.text === myName));
+  if (!mineBox || !otherBox) console.log("  (ô vòng 1/8: " + JSON.stringify(bl.map((b) => b.map((n) => n.text + "@" + Math.round(n.x) + "," + Math.round(n.y)))) + ")");
+  return { mineBox, otherBox };
+}
 // toạ độ cố định (nút không có nhãn chữ / ô ninja) — màn 1136×640 của client web
 const XY = { foeCard1: [243, 171], foeCard2: [343, 171], fight: [567, 576], resultArrow: [986, 500], draftBtn: [567, 454],
-  rest: [457, 486], nextGame: [679, 486], cupMine: [260, 229], cupOther: [877, 229], cupClose: [986, 74], vote: [397, 476], cupBtn: [708, 209] };
+  rest: [457, 486], nextGame: [679, 486], cupR16X: [81, 981], cupClose: [986, 74], vote: [397, 476], cupBtn: [708, 209] };
 
 // ---- nhật ký server [rank] của mock slot
 const trace = () => fs.readFileSync(LOGF, "utf8").split("\n").filter((l) => l.includes("[rank] {")).map((l) => { try { return JSON.parse(l.slice(l.indexOf("[rank] {") + 7)); } catch (e) { return null; } }).filter(Boolean);
@@ -68,12 +78,12 @@ async function waitFightEnd() { const f = await waitText(/^Dữ liệu$/, 240000
 (async () => {
   console.log("== j462_ranked_web slot " + SLOT + " · ảnh " + OUT);
   const tag = String(Date.now()).slice(-6);
-  let opp = null, me = null;
+  let opp = null, me = null; const oppPids = [];
   try {
     // 0. dựng: 1 người chơi (trình duyệt) + 4 đối thủ thật, đăng ký BXH; Hạ Nhẫn cũng đánh Bo3
     me = fixture("rkw" + tag, ["--name", "Web" + tag.slice(-3), "--out", path.join(OUT, "acc.json")]);
     const opps = [];
-    for (let i = 1; i <= 4; i++) { fixture("rko" + tag + i, ["--name", "Dt" + tag.slice(-3) + i]); const s = await ws("rko" + tag + i); await s.ask("RankedInfo", []); opps.push(s); }
+    for (let i = 1; i <= 4; i++) { oppPids.push(Number(fixture("rko" + tag + i, ["--name", "Dt" + tag.slice(-3) + i]).character_id)); const s = await ws("rko" + tag + i); await s.ask("RankedInfo", []); opps.push(s); }
     opp = opps[0]; opps.slice(1).forEach((s) => s.close());
     await tune("ranked.bo3_tier", 0);
     execFileSync("node", [path.join(ROOT, "tools/click/open.js"), "--slot", String(SLOT), "--acc", path.join(OUT, "acc.json"), "--screen", "home"], { cwd: ROOT, stdio: "ignore" });
@@ -137,17 +147,17 @@ async function waitFightEnd() { const f = await waitText(/^Dữ liệu$/, 240000
     }
     // D. Giải Thứ 7
     const dev = async (a, b) => { const r = await opp.ask("RankedCupDev", b === undefined ? [a] : [a, b]); return r.error ? { err: r.error } : r.data; };
-    const sd = await dev("seed", 2);
+    const sd = await dev("seed", { min: 2, prefer: [myPid].concat(oppPids) });   // schema slot dồn tài khoản các lần chạy trước ⇒ ép mình + đối thủ vào hạt giống
     check("D1 chốt hạt giống Giải", sd && !sd.cancel && (sd.seeds || []).includes(myPid), JSON.stringify(sd).slice(0, 120));
-    await dev("play", 1);
     await ev("(Ranked.view&&Ranked.view.closePopup&&Ranked.view.closePopup(),Ranked.open(),1)"); await waitText(/ĐẤU HẠNG NHẪN GIẢ/, 15000);
     await click(...XY.cupBtn, 3000);
     check("D2 mở sơ đồ Giải", !!(await waitText(/GIẢI ĐẤU HẠNG · THỨ 7/, 8000))); await shot("cup");
-    await click(...XY.cupMine, 2500);
+    let { mineBox, otherBox } = await cupBoxes("Web" + tag.slice(-3));
+    if (mineBox) await click(mineBox[0].x, mineBox[0].y, 2500);
     check("D3 popup trận của mình: không được tự đoán", !!(await waitText(/không được tự đoán/, 6000))); await shot("cup_mine");
     await click(...XY.cupClose, 2000);
     check("D4 ✕ popup ⇒ quay lại sơ đồ Giải (không văng ra màn chính)", !!(await waitText(/GIẢI ĐẤU HẠNG · THỨ 7/, 4000)));
-    await click(...XY.cupOther, 2500);
+    if (otherBox) await click(otherBox[0].x, otherBox[0].y, 2500);
     const hasVote = await waitText(/^ĐOÁN /, 5000);
     if (check("D5 trận người khác có nút ĐOÁN", !!hasVote)) {
       const v0 = trace().filter((t) => t.ev === "cup-vote" && t.pid === myPid).length;
@@ -156,9 +166,10 @@ async function waitFightEnd() { const f = await waitText(/^Dữ liệu$/, 240000
       check("D7 popup hiện 'Bạn đã đoán'", (await find(/Bạn đã đoán/)).length === 1);
     }
     await click(...XY.cupClose, 1500);
-    await dev("play", 2);
+    await dev("play", 1);   // đánh vòng 1/8 ⇒ trận của mình có biên bản
     await ev("(Ranked.view.showCup(),1)"); await sleep(3000);
-    await click(...XY.cupMine, 2500);
+    ({ mineBox, otherBox } = await cupBoxes("Web" + tag.slice(-3)));
+    if (mineBox) await click(mineBox[0].x, mineBox[0].y, 2500);
     const cx = (await find(/^XEM LẠI$/)).sort((a, b) => a.x - b.x);
     if (check("D8 trận Giải đã đánh có XEM LẠI từng ván", cx.length >= 2, (await find(/^Ván \d/)).map((n) => n.text).join(" · "))) {
       await click(cx[0].x, cx[0].y, 6000); await shot("cup_replay");

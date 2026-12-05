@@ -708,6 +708,8 @@ function handle(payload) {
   // J154: đổi cấu hình giao diện màn chính / quà nạp đầu ⇒ nạp lại + đẩy `UiConfig` cho người online.
   if (ev.type === "ui_config") return onUiConfig().catch((e) => console.log("[admin-notify] nạp lại cấu hình giao diện: " + e.message));
   // J159: đổi quà xếp hạng ⇒ nạp lại + đẩy `RankRewardOverride` cho người online.
+  // J462: admin sửa bảng quà Đấu Hạng ⇒ nạp lại ngay (RankedInfo/RankedCup kế tiếp thấy bảng mới)
+  if (ev.type === "ranked_rewards") return require("./ranked_rewards").load(true).then(() => console.log("[admin-notify] nạp lại quà Đấu Hạng")).catch((e) => console.log("[admin-notify] nạp lại quà Đấu Hạng: " + e.message));
   if (ev.type === "rank_rewards") return onRankRewards().catch((e) => console.log("[admin-notify] nạp lại quà xếp hạng: " + e.message));
   // T178: đổi bảng quà Battle Pass ⇒ nạp lại cache; BattlePassInfo/Claim kế tiếp dùng bảng mới (không đẩy gói).
   if (ev.type === "gb_rewards") return GBR.load(true).then(() => console.log("[admin-notify] nạp lại bảng quà Boss Guild")).catch((e) => console.log("[admin-notify] nạp lại quà Boss Guild: " + e.message));

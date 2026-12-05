@@ -58,6 +58,8 @@ const NAV = [
       { id: "uiconfig", label: "Giao diện & quà nạp đầu", icon: "gear" },
       // J159: quà xếp hạng 8 chế độ cũ + BXH Nạp (theo mốc hạng, không đụng box_drop dùng chung).
       { id: "rankrewards", label: "Quà xếp hạng", icon: "gift" },
+      // J462: Đấu Hạng — bảng quà (ngọc/khung/ví $) + tra nhật ký trận theo ID khi người chơi khiếu nại.
+      { id: "ranked", label: "Đấu Hạng", icon: "gift" },
       // T178: bảng quà 30 cấp Battle Pass.
       { id: "bprewards", label: "Bảng quà Battle Pass", icon: "gift" },
       // T183a: bảng quà Boss Guild.
@@ -113,6 +115,7 @@ const PAGE_TITLE = {
   // J154
   uiconfig: ["Giao diện & quà nạp đầu", "Ẩn/hiện icon màn chính và sửa bảng quà nạp đầu (đẩy ngay cho người đang online)"],
   // J159
+  ranked: ["Đấu Hạng", "Bảng quà thăng bậc / cuối mùa / top / Giải / dự đoán (áp ngay) + tra nhật ký trận theo ID người chơi"],
   rankrewards: ["Quà xếp hạng", "Sửa quà theo mốc hạng của 8 chế độ + BXH Nạp (đẩy ngay cho người đang online)"],
   bprewards: ["Bảng quà Battle Pass", "Sửa quà 30 cấp × Thường/Cao cấp (đổi là game áp dụng ngay, ô đã nhận giữ nguyên)"],
   guildboss: ["Boss Guild", "Sửa quà hạ boss theo bậc (mọi người / top 3 / kết liễu / exp+quỹ bang) và quà tuần theo hạng bang — số học ở Thông số server (guild_boss.*)"],

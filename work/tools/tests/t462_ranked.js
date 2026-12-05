@@ -147,8 +147,32 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
     // (8) Quà bậc: A đã ≥150 RP (Trung Nhẫn) ⇒ nhận 1 lần; bậc chưa đạt bị từ chối
     const i8 = await info(A);
     check(i8.peak >= 150 && i8.peak_tier >= 1, "8a: A đạt Trung Nhẫn", i8.peak + " " + i8.tier_name);
+    // 8e: CẤP QUÀ THẬT như admin ghi đè (server_state + NOTIFY): ngọc lv9 vào túi NGỌC, khung 911 mở quyền, ví +$5, KC không đổi
+    const RWD = require(path.join(SERVER, "ranked_rewards")).defaults();
+    const OV = [[2, 40109, 1], [1, 911, 1], [99, 0, 500], [1, 10040, 3]];
+    const chan = (await sql("SELECT current_schema() AS s", [], SCHEMA))[0].s;
+    const rwNotify = () => sql("SELECT pg_notify($1, $2)", ["ninja_admin@" + chan, JSON.stringify({ type: "ranked_rewards" })], SCHEMA);
+    await sql("INSERT INTO server_state (server_id, name, data) VALUES (0, 'rankedRewards', $1::jsonb) ON CONFLICT (server_id, name) DO UPDATE SET data = EXCLUDED.data",
+      [JSON.stringify({ up: RWD.up.map((l, i) => (i === 1 ? OV : l)) })], SCHEMA);
+    await rwNotify(); await new Promise((r) => setTimeout(r, 800));
+    const i8e = await info(A);
+    check(JSON.stringify((i8e.tiers[1] || {}).up) === JSON.stringify(OV) && /Truyền Thuyết/.test((i8e.rw_names || {})["1:911"] || ""), "8e: admin ghi đè ⇒ RankedInfo thấy bảng mới ngay (NOTIFY) + tên khung động", JSON.stringify((i8e.tiers[1] || {}).up));
+    const kcDb = async () => Number((await sql("SELECT stone AS s FROM characters WHERE id=$1", [A.playerId], SCHEMA))[0].s);
+    await new Promise((r) => setTimeout(r, 1500)); const kcA = await kcDb(), w0 = D(await A.ask("WalletInfo", []));
     const c1 = await A.ask("RankedClaim", [1]);
-    check(!errOf(c1) && (D(c1).got || []).some((g) => g.type === 4 && g.amount === 1000) && D(c1).claimed.indexOf(1) >= 0, "8b: nhận quà Trung Nhẫn (1.000 KC)", JSON.stringify(errOf(c1) || D(c1).got));
+    const w1 = D(await A.ask("WalletInfo", []));
+    check(!errOf(c1) && (D(c1).got || []).map((g) => [g.type, g.item_id, g.amount].join(":")).sort().join() === OV.filter((r) => r[0] !== 99).map((r) => r.join(":")).sort().join() && D(c1).claimed.indexOf(1) >= 0,
+      "8b: nhận quà bậc đúng bảng (ví $ không nằm trong danh sách vật phẩm)", JSON.stringify(errOf(c1) || D(c1).got));
+    check(Math.round((Number(w1.balance) - Number(w0.balance)) * 100) === 500, "8g: ví +$5 đúng một lần", w0.balance + "→" + w1.balance);
+    await A.ask("RankedInfo", []); await new Promise((r) => setTimeout(r, 1500));
+    const row = (await sql("SELECT data->'misc'->'secrets' AS sc, data->'misc'->'framesOwned' AS fo, data->'misc'->'rankedUsd' AS ru, data->'items' AS it FROM characters WHERE id=$1", [A.playerId], SCHEMA))[0] || {};
+    const kc1 = await kcDb();
+    check(kcA > 0 && kc1 === kcA, "8f: KC không đổi (không lẫn bảng mã quà)", kcA + "→" + kc1);
+    check((row.sc || []).some((x) => Number(x.equip_id) === 40109), "8h: ngọc lv9 vào túi NGỌC (misc.secrets)", JSON.stringify(row.sc || []).slice(0, 160));
+    check(JSON.stringify(row.fo || []).includes("911"), "8i: khung động 911 mở quyền (misc.framesOwned)", JSON.stringify(row.fo));
+    check(row.ru && Object.keys(row.ru).length === 1, "8j: sổ chống cộng ví trùng (misc.rankedUsd)", JSON.stringify(row.ru));
+    await sql("DELETE FROM server_state WHERE server_id = 0 AND name = 'rankedRewards'", [], SCHEMA);
+    await rwNotify(); await new Promise((r) => setTimeout(r, 500));
     check(!!errOf(await A.ask("RankedClaim", [1])), "8c: nhận lần hai bị từ chối");
     check(!!errOf(await A.ask("RankedClaim", [5])), "8d: Truyền Thuyết chưa đạt bị từ chối");
 

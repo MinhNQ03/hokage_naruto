@@ -1,5 +1,7 @@
 # Đấu Hạng v4 — "tính năng tâm huyết nhất" (thiết kế 06/12)
 
+> Kiến trúc + sơ đồ + bảng quà + cách mở rộng: **`ARCHITECTURE.md`**. Prompt art khung: `GEMINI_FRAMES.md`.
+
 Người dùng 06/12: phải chuẩn chỉnh; có HÌNH cho biết hệ nào khắc hệ nào; sức mạnh chuẩn; duyên hấp dẫn để đấu trí
 nhiều hơn; cấm – chọn đa dạng; Bo3 → Bo5; tham khảo Shinobi (KHÔNG chép); có thể thêm giải đấu + đặt cược
 (ảnh tham khảo UI xấu). Build đội hình là CHÍNH, thẻ Bí Thuật là phụ.

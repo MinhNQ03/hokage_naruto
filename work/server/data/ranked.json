@@ -1,692 +1,870 @@
 {
-  "_doc": "J462 Đấu Hạng Nhẫn Giả — thiết kế docs/design/ranked/RANKED.md. Quà dạng [type, item_id, amount] theo bảng số hiệu 'active' (1 vật phẩm, 3 vàng, 4 KC, 5 thể lực) — dùng cho cả S.grantActive (nút NHẬN) lẫn thư. divs = mốc RP của bậc nhỏ III/II/I; floor = sàn bảo vệ; loss = hệ số RP khi thua.",
-  "tiers": [
-    {
-      "key": "ha",
-      "name": "Hạ Nhẫn",
-      "divs": [
-        0,
-        50,
-        100
-      ],
-      "floor": 0,
-      "loss": 0.4,
-      "up": [],
-      "season": [
-        [
-          4,
-          0,
-          500
-        ],
-        [
-          3,
-          0,
-          200000
-        ]
-      ]
-    },
-    {
-      "key": "trung",
-      "name": "Trung Nhẫn",
-      "divs": [
-        150,
-        250,
-        350
-      ],
-      "floor": 150,
-      "loss": 0.5,
-      "up": [
-        [
-          4,
-          0,
-          1000
-        ],
-        [
-          3,
-          0,
-          300000
-        ],
-        [
-          1,
-          10020,
-          5
-        ]
-      ],
-      "season": [
-        [
-          4,
-          0,
-          1500
-        ],
-        [
-          3,
-          0,
-          300000
-        ]
-      ]
-    },
-    {
-      "key": "thuong",
-      "name": "Thượng Nhẫn",
-      "divs": [
-        450,
-        575,
-        700
-      ],
-      "floor": 450,
-      "loss": 0.6,
-      "up": [
-        [
-          4,
-          0,
-          2000
-        ],
-        [
-          3,
-          0,
-          500000
-        ],
-        [
-          1,
-          10030,
-          5
-        ]
-      ],
-      "season": [
-        [
-          4,
-          0,
-          3000
-        ],
-        [
-          3,
-          0,
-          500000
-        ]
-      ]
-    },
-    {
-      "key": "anbu",
-      "name": "Ám Bộ",
-      "divs": [
-        825,
-        975,
-        1125
-      ],
-      "floor": 825,
-      "loss": 0.75,
-      "up": [
-        [
-          4,
-          0,
-          3000
-        ],
-        [
-          3,
-          0,
-          800000
-        ],
-        [
-          1,
-          40010,
-          10
-        ]
-      ],
-      "season": [
-        [
-          4,
-          0,
-          5000
-        ],
-        [
-          3,
-          0,
-          800000
-        ]
-      ]
-    },
-    {
-      "key": "kage",
-      "name": "Kage",
-      "divs": [
-        1275,
-        1450,
-        1625
-      ],
-      "floor": 1275,
-      "loss": 0.9,
-      "up": [
-        [
-          4,
-          0,
-          5000
-        ],
-        [
-          3,
-          0,
-          1200000
-        ],
-        [
-          1,
-          10030,
-          10
-        ]
-      ],
-      "season": [
-        [
-          4,
-          0,
-          8000
-        ],
-        [
-          3,
-          0,
-          1200000
-        ]
-      ]
-    },
-    {
-      "key": "legend",
-      "name": "Truyền Thuyết",
-      "divs": [
-        1800
-      ],
-      "floor": 1800,
-      "loss": 1.0,
-      "up": [
-        [
-          4,
-          0,
-          8000
-        ],
-        [
-          3,
-          0,
-          2000000
-        ],
-        [
-          1,
-          10030,
-          15
-        ]
-      ],
-      "season": [
-        [
-          4,
-          0,
-          12000
-        ],
-        [
-          3,
-          0,
-          2000000
-        ]
-      ]
-    }
-  ],
-  "top": [
-    {
-      "rank": 1,
-      "min_tier": 4,
-      "reward": [
-        [
-          4,
-          0,
-          10000
-        ]
-      ]
-    },
-    {
-      "rank": 2,
-      "min_tier": 4,
-      "reward": [
-        [
-          4,
-          0,
-          7000
-        ]
-      ]
-    },
-    {
-      "rank": 3,
-      "min_tier": 4,
-      "reward": [
-        [
-          4,
-          0,
-          5000
-        ]
-      ]
-    }
-  ],
-  "bounty": {
-    "min": 5,
-    "step": 4,
-    "max": 40
-  },
-  "fight": {
-    "win_gold": 30000,
-    "lose_gold": 10000
-  },
-  "elo": {
-    "k": 48,
-    "win_min": 8,
-    "win_max": 40,
-    "streak_step": 4,
-    "streak_max": 12,
-    "revenge_mul": 1.25,
-    "def_share": 0.5,
-    "def_loss_cap": 60,
-    "def_gain_cap": 40
-  },
-  "match": {
-    "slots": [
-      {
-        "key": "match",
-        "name": "ĐỐI THỦ",
-        "lo": -150,
-        "hi": 150,
-        "lo2": -300,
-        "hi2": 300,
-        "target": 0
-      }
+ "_doc": "J462 Đấu Hạng Nhẫn Giả — thiết kế docs/design/ranked/RANKED.md. Quà dạng [type, item_id, amount] theo bảng số hiệu 'active' (1 vật phẩm, 3 vàng, 4 KC, 5 thể lực) — dùng cho cả S.grantActive (nút NHẬN) lẫn thư. divs = mốc RP của bậc nhỏ III/II/I; floor = sàn bảo vệ; loss = hệ số RP khi thua.",
+ "tiers": [
+  {
+   "key": "ha",
+   "name": "Hạ Nhẫn",
+   "divs": [
+    0,
+    50,
+    100
+   ],
+   "floor": 0,
+   "loss": 0.4,
+   "up": [],
+   "season": [
+    [
+     1,
+     10040,
+     2
     ],
-    "same_foe_per_day": 2,
-    "free_refresh": 1,
-    "refresh_kc": 50
-  },
-  "fights": {
-    "daily": 5,
-    "stock_max": 10,
-    "buy_max": 5
-  },
-  "reset": {
-    "mul": 0.5,
-    "cap": 825
-  },
-  "season_min_fights": 5,
-  "draft": {
-    "pool": 7,
-    "ban_foe": 2,
-    "ban_me": 2,
-    "focus_n": 3,
-    "focus_mul": 1.2
-  },
-  "tac": {
-    "lightning": [
-      10050,
-      10750,
-      10030,
-      10830,
-      10940,
-      10170,
-      10440,
-      10500,
-      10630
-    ],
-    "lightning_src": "Kakashi Raikiri/Lôi Thú Tạo, Sasuke Chidori/Kirin/Indra's Arrow, Killer Bee & Raikage III/IV Lôi Giáp, Darui Hắc Lôi",
-    "bonds": [
-      {
-        "id": "hyuga",
-        "name": "Gia Tộc Hyuga",
-        "need": 2,
-        "chars": [
-          [
-            10080
-          ],
-          [
-            10220
-          ],
-          [
-            10950
-          ]
-        ],
-        "keys": [
-          "mp_def",
-          "def"
-        ],
-        "src": "Hinata, Neji, Hanabi"
-      },
-      {
-        "id": "shisui",
-        "name": "Tri Kỷ Uchiha",
-        "need": 2,
-        "chars": [
-          [
-            10610
-          ],
-          [
-            10120
-          ]
-        ],
-        "keys": [
-          "atk",
-          "mp"
-        ],
-        "src": "Shisui giao mắt cho Itachi"
-      },
-      {
-        "id": "uzumaki",
-        "name": "Huyết Mạch Uzumaki",
-        "need": 2,
-        "chars": [
-          [
-            10490
-          ],
-          [
-            11000
-          ],
-          [
-            10380,
-            10660
-          ],
-          [
-            10350
-          ]
-        ],
-        "keys": [
-          "hp"
-        ],
-        "src": "Kushina, Boruto, Nagato, Karin (Naruto/Minato đã có duyên Người Nhà)"
-      }
-    ],
-    "rivals": [
-      {
-        "id": "ns",
-        "name": "Naruto ⚔ Sasuke",
-        "a": [
-          10020,
-          10810,
-          10960,
-          11060
-        ],
-        "b": [
-          10030,
-          10830,
-          10940
-        ],
-        "src": "Kình địch định mệnh"
-      },
-      {
-        "id": "hm",
-        "name": "Hashirama ⚔ Madara",
-        "a": [
-          10540,
-          10880
-        ],
-        "b": [
-          10370,
-          10700
-        ],
-        "src": "Thung Lũng Tận Cùng"
-      },
-      {
-        "id": "kg",
-        "name": "Kakashi ⚔ Gai",
-        "a": [
-          10050,
-          10750
-        ],
-        "b": [
-          10400,
-          10760
-        ],
-        "src": "Kình địch muôn thuở"
-      },
-      {
-        "id": "ai",
-        "name": "Ashura ⚔ Indra",
-        "a": [
-          10840
-        ],
-        "b": [
-          10860
-        ],
-        "src": "Hai con trai Lục Đạo"
-      },
-      {
-        "id": "ko",
-        "name": "Kakashi ⚔ Obito",
-        "a": [
-          10050,
-          10750
-        ],
-        "b": [
-          10160,
-          10570
-        ],
-        "src": "Đội Minato, Đại chiến lần 4"
-      }
-    ],
-    "bonds_src": "Duyên Đấu Hạng = duyên gốc ConfigData.friendship type 1 (đứng CHUNG ĐỘI, cộng đúng loại chỉ số của duyên) + extra",
-    "variants": {
-      "10010": [
-        10820
-      ],
-      "10020": [
-        10810,
-        10960,
-        11060
-      ],
-      "10030": [
-        10830,
-        10940
-      ],
-      "10040": [
-        10870
-      ],
-      "10050": [
-        10750
-      ],
-      "10400": [
-        10760
-      ],
-      "10100": [
-        10740
-      ],
-      "10130": [
-        10790
-      ],
-      "10110": [
-        10800
-      ],
-      "10120": [
-        10780
-      ],
-      "10540": [
-        10880
-      ],
-      "10370": [
-        10700
-      ],
-      "10160": [
-        10570
-      ],
-      "10090": [
-        10850
-      ],
-      "10240": [
-        11010
-      ],
-      "10420": [
-        10910
-      ],
-      "10380": [
-        10660
-      ]
-    },
-    "days": [
-      {
-        "id": "loi",
-        "name": "Ngày Lôi Đình",
-        "desc": "Ninja hệ Lôi +10%",
-        "el": {
-          "6": 0.1
-        }
-      },
-      {
-        "id": "duyen",
-        "name": "Ngày Duyên Phận",
-        "desc": "Duyên ×1,5"
-      },
-      {
-        "id": "kinh",
-        "name": "Ngày Kình Địch",
-        "desc": "Kình địch ×2"
-      },
-      {
-        "id": "ngu",
-        "name": "Ngày Ngũ Hành",
-        "desc": "Khắc hệ ×1,5"
-      },
-      {
-        "id": "the",
-        "name": "Ngày Thể Thuật",
-        "desc": "Ninja hệ Thể +10%",
-        "el": {
-          "5": 0.1
-        }
-      },
-      {
-        "id": "dh",
-        "name": "Ngày Ngựa Ô",
-        "desc": "Ngựa Ô ♞ ×2"
-      },
-      {
-        "id": "hoa",
-        "name": "Ngày Hỏa Diễm",
-        "desc": "Ninja hệ Hỏa +8%",
-        "el": {
-          "3": 0.08
-        }
-      }
+    [
+     3,
+     0,
+     200000
     ]
+   ]
   },
-  "cup": {
-    "_doc": "J462 v4 đợt D — Giải Đấu Hạng cuối tuần (server/ranked_cup.js). day 0=CN..6=T7; giờ VN. Quà dự đoán CỐ ĐỊNH theo vòng (không theo cửa); vé = Phiếu Dự Đoán free, không KC.",
-    "day": 6,
-    "lock": "19:00",
-    "rounds": [
-      "20:00",
-      "20:30",
-      "21:00",
-      "21:30"
+  {
+   "key": "trung",
+   "name": "Trung Nhẫn",
+   "divs": [
+    150,
+    250,
+    350
+   ],
+   "floor": 150,
+   "loss": 0.5,
+   "up": [
+    [
+     1,
+     10040,
+     5
     ],
-    "vote_close_s": 60,
-    "min_players": 4,
-    "tickets": {
-      "free": 3,
-      "per": 5,
-      "max": 8
-    },
-    "vote_reward": [
-      [
-        [
-          3,
-          0,
-          30000
-        ]
-      ],
-      [
-        [
-          3,
-          0,
-          50000
-        ]
-      ],
-      [
-        [
-          3,
-          0,
-          80000
-        ],
-        [
-          4,
-          0,
-          20
-        ]
-      ],
-      [
-        [
-          3,
-          0,
-          120000
-        ],
-        [
-          4,
-          0,
-          40
-        ]
-      ]
+    [
+     1,
+     10410,
+     3
     ],
-    "prize": {
-      "champ": [
-        [
-          4,
-          0,
-          1500
-        ],
-        [
-          3,
-          0,
-          2000000
-        ]
-      ],
-      "final": [
-        [
-          4,
-          0,
-          1000
-        ],
-        [
-          3,
-          0,
-          1500000
-        ]
-      ],
-      "sf": [
-        [
-          4,
-          0,
-          600
-        ],
-        [
-          3,
-          0,
-          1000000
-        ]
-      ],
-      "qf": [
-        [
-          4,
-          0,
-          350
-        ],
-        [
-          3,
-          0,
-          600000
-        ]
-      ],
-      "r16": [
-        [
-          4,
-          0,
-          200
-        ],
-        [
-          3,
-          0,
-          300000
-        ]
-      ]
-    },
-    "place_name": {
-      "champ": "VÔ ĐỊCH",
-      "final": "Á quân",
-      "sf": "Top 4",
-      "qf": "Top 8",
-      "r16": "Top 16"
-    }
+    [
+     3,
+     0,
+     300000
+    ]
+   ],
+   "season": [
+    [
+     1,
+     10040,
+     4
+    ],
+    [
+     1,
+     10420,
+     20
+    ]
+   ]
+  },
+  {
+   "key": "thuong",
+   "name": "Thượng Nhẫn",
+   "divs": [
+    450,
+    575,
+    700
+   ],
+   "floor": 450,
+   "loss": 0.6,
+   "up": [
+    [
+     1,
+     10040,
+     8
+    ],
+    [
+     1,
+     10410,
+     5
+    ],
+    [
+     2,
+     40106,
+     1
+    ]
+   ],
+   "season": [
+    [
+     1,
+     10040,
+     7
+    ],
+    [
+     1,
+     10430,
+     10
+    ]
+   ]
+  },
+  {
+   "key": "anbu",
+   "name": "Ám Bộ",
+   "divs": [
+    825,
+    975,
+    1125
+   ],
+   "floor": 825,
+   "loss": 0.75,
+   "up": [
+    [
+     1,
+     10040,
+     12
+    ],
+    [
+     1,
+     10430,
+     20
+    ],
+    [
+     2,
+     40207,
+     1
+    ]
+   ],
+   "season": [
+    [
+     1,
+     10040,
+     10
+    ],
+    [
+     1,
+     10430,
+     20
+    ],
+    [
+     2,
+     40206,
+     1
+    ]
+   ]
+  },
+  {
+   "key": "kage",
+   "name": "Kage",
+   "divs": [
+    1275,
+    1450,
+    1625
+   ],
+   "floor": 1275,
+   "loss": 0.9,
+   "up": [
+    [
+     1,
+     10040,
+     18
+    ],
+    [
+     1,
+     10430,
+     40
+    ],
+    [
+     2,
+     40308,
+     1
+    ],
+    [
+     2,
+     30401,
+     1
+    ]
+   ],
+   "season": [
+    [
+     1,
+     10040,
+     16
+    ],
+    [
+     1,
+     10430,
+     35
+    ],
+    [
+     2,
+     40108,
+     2
+    ],
+    [
+     1,
+     912,
+     1
+    ]
+   ]
+  },
+  {
+   "key": "legend",
+   "name": "Truyền Thuyết",
+   "divs": [
+    1800
+   ],
+   "floor": 1800,
+   "loss": 1.0,
+   "up": [
+    [
+     1,
+     10040,
+     25
+    ],
+    [
+     1,
+     10430,
+     60
+    ],
+    [
+     2,
+     40109,
+     1
+    ],
+    [
+     1,
+     911,
+     1
+    ]
+   ],
+   "season": [
+    [
+     1,
+     10040,
+     25
+    ],
+    [
+     1,
+     10430,
+     50
+    ],
+    [
+     2,
+     40209,
+     1
+    ],
+    [
+     2,
+     40308,
+     2
+    ],
+    [
+     1,
+     911,
+     1
+    ]
+   ]
   }
+ ],
+ "top": [
+  {
+   "rank": 1,
+   "min_tier": 4,
+   "reward": [
+    [
+     99,
+     0,
+     10000
+    ],
+    [
+     2,
+     40110,
+     1
+    ],
+    [
+     1,
+     913,
+     1
+    ]
+   ]
+  },
+  {
+   "rank": 2,
+   "min_tier": 4,
+   "reward": [
+    [
+     99,
+     0,
+     7000
+    ],
+    [
+     2,
+     40109,
+     2
+    ]
+   ]
+  },
+  {
+   "rank": 3,
+   "min_tier": 4,
+   "reward": [
+    [
+     99,
+     0,
+     5000
+    ],
+    [
+     2,
+     40209,
+     1
+    ]
+   ]
+  },
+  {
+   "rank": 4,
+   "min_tier": 3,
+   "reward": [
+    [
+     99,
+     0,
+     3000
+    ],
+    [
+     2,
+     40108,
+     2
+    ]
+   ]
+  },
+  {
+   "rank": 5,
+   "min_tier": 3,
+   "reward": [
+    [
+     99,
+     0,
+     3000
+    ],
+    [
+     2,
+     40108,
+     2
+    ]
+   ]
+  },
+  {
+   "rank": 6,
+   "min_tier": 3,
+   "reward": [
+    [
+     99,
+     0,
+     1500
+    ],
+    [
+     2,
+     40108,
+     1
+    ]
+   ]
+  },
+  {
+   "rank": 7,
+   "min_tier": 3,
+   "reward": [
+    [
+     99,
+     0,
+     1500
+    ],
+    [
+     2,
+     40108,
+     1
+    ]
+   ]
+  },
+  {
+   "rank": 8,
+   "min_tier": 3,
+   "reward": [
+    [
+     99,
+     0,
+     1500
+    ],
+    [
+     2,
+     40108,
+     1
+    ]
+   ]
+  },
+  {
+   "rank": 9,
+   "min_tier": 3,
+   "reward": [
+    [
+     99,
+     0,
+     1500
+    ],
+    [
+     2,
+     40108,
+     1
+    ]
+   ]
+  },
+  {
+   "rank": 10,
+   "min_tier": 3,
+   "reward": [
+    [
+     99,
+     0,
+     1500
+    ],
+    [
+     2,
+     40108,
+     1
+    ]
+   ]
+  }
+ ],
+ "bounty": {
+  "min": 5,
+  "step": 4,
+  "max": 40
+ },
+ "fight": {
+  "win_gold": 30000,
+  "lose_gold": 10000
+ },
+ "elo": {
+  "k": 48,
+  "win_min": 8,
+  "win_max": 40,
+  "streak_step": 4,
+  "streak_max": 12,
+  "revenge_mul": 1.25,
+  "def_share": 0.5,
+  "def_loss_cap": 60,
+  "def_gain_cap": 40
+ },
+ "match": {
+  "slots": [
+   {
+    "key": "match",
+    "name": "ĐỐI THỦ",
+    "lo": -150,
+    "hi": 150,
+    "lo2": -300,
+    "hi2": 300,
+    "target": 0
+   }
+  ],
+  "same_foe_per_day": 2,
+  "free_refresh": 1,
+  "refresh_kc": 50
+ },
+ "fights": {
+  "daily": 5,
+  "stock_max": 10,
+  "buy_max": 5
+ },
+ "reset": {
+  "mul": 0.5,
+  "cap": 825
+ },
+ "season_min_fights": 5,
+ "draft": {
+  "pool": 7,
+  "ban_foe": 2,
+  "ban_me": 2,
+  "focus_n": 3,
+  "focus_mul": 1.2
+ },
+ "tac": {
+  "lightning": [
+   10050,
+   10750,
+   10030,
+   10830,
+   10940,
+   10170,
+   10440,
+   10500,
+   10630
+  ],
+  "lightning_src": "Kakashi Raikiri/Lôi Thú Tạo, Sasuke Chidori/Kirin/Indra's Arrow, Killer Bee & Raikage III/IV Lôi Giáp, Darui Hắc Lôi",
+  "bonds": [
+   {
+    "id": "hyuga",
+    "name": "Gia Tộc Hyuga",
+    "need": 2,
+    "chars": [
+     [
+      10080
+     ],
+     [
+      10220
+     ],
+     [
+      10950
+     ]
+    ],
+    "keys": [
+     "mp_def",
+     "def"
+    ],
+    "src": "Hinata, Neji, Hanabi"
+   },
+   {
+    "id": "shisui",
+    "name": "Tri Kỷ Uchiha",
+    "need": 2,
+    "chars": [
+     [
+      10610
+     ],
+     [
+      10120
+     ]
+    ],
+    "keys": [
+     "atk",
+     "mp"
+    ],
+    "src": "Shisui giao mắt cho Itachi"
+   },
+   {
+    "id": "uzumaki",
+    "name": "Huyết Mạch Uzumaki",
+    "need": 2,
+    "chars": [
+     [
+      10490
+     ],
+     [
+      11000
+     ],
+     [
+      10380,
+      10660
+     ],
+     [
+      10350
+     ]
+    ],
+    "keys": [
+     "hp"
+    ],
+    "src": "Kushina, Boruto, Nagato, Karin (Naruto/Minato đã có duyên Người Nhà)"
+   }
+  ],
+  "rivals": [
+   {
+    "id": "ns",
+    "name": "Naruto ⚔ Sasuke",
+    "a": [
+     10020,
+     10810,
+     10960,
+     11060
+    ],
+    "b": [
+     10030,
+     10830,
+     10940
+    ],
+    "src": "Kình địch định mệnh"
+   },
+   {
+    "id": "hm",
+    "name": "Hashirama ⚔ Madara",
+    "a": [
+     10540,
+     10880
+    ],
+    "b": [
+     10370,
+     10700
+    ],
+    "src": "Thung Lũng Tận Cùng"
+   },
+   {
+    "id": "kg",
+    "name": "Kakashi ⚔ Gai",
+    "a": [
+     10050,
+     10750
+    ],
+    "b": [
+     10400,
+     10760
+    ],
+    "src": "Kình địch muôn thuở"
+   },
+   {
+    "id": "ai",
+    "name": "Ashura ⚔ Indra",
+    "a": [
+     10840
+    ],
+    "b": [
+     10860
+    ],
+    "src": "Hai con trai Lục Đạo"
+   },
+   {
+    "id": "ko",
+    "name": "Kakashi ⚔ Obito",
+    "a": [
+     10050,
+     10750
+    ],
+    "b": [
+     10160,
+     10570
+    ],
+    "src": "Đội Minato, Đại chiến lần 4"
+   }
+  ],
+  "bonds_src": "Duyên Đấu Hạng = duyên gốc ConfigData.friendship type 1 (đứng CHUNG ĐỘI, cộng đúng loại chỉ số của duyên) + extra",
+  "variants": {
+   "10010": [
+    10820
+   ],
+   "10020": [
+    10810,
+    10960,
+    11060
+   ],
+   "10030": [
+    10830,
+    10940
+   ],
+   "10040": [
+    10870
+   ],
+   "10050": [
+    10750
+   ],
+   "10400": [
+    10760
+   ],
+   "10100": [
+    10740
+   ],
+   "10130": [
+    10790
+   ],
+   "10110": [
+    10800
+   ],
+   "10120": [
+    10780
+   ],
+   "10540": [
+    10880
+   ],
+   "10370": [
+    10700
+   ],
+   "10160": [
+    10570
+   ],
+   "10090": [
+    10850
+   ],
+   "10240": [
+    11010
+   ],
+   "10420": [
+    10910
+   ],
+   "10380": [
+    10660
+   ]
+  },
+  "days": [
+   {
+    "id": "loi",
+    "name": "Ngày Lôi Đình",
+    "desc": "Ninja hệ Lôi +10%",
+    "el": {
+     "6": 0.1
+    }
+   },
+   {
+    "id": "duyen",
+    "name": "Ngày Duyên Phận",
+    "desc": "Duyên ×1,5"
+   },
+   {
+    "id": "kinh",
+    "name": "Ngày Kình Địch",
+    "desc": "Kình địch ×2"
+   },
+   {
+    "id": "ngu",
+    "name": "Ngày Ngũ Hành",
+    "desc": "Khắc hệ ×1,5"
+   },
+   {
+    "id": "the",
+    "name": "Ngày Thể Thuật",
+    "desc": "Ninja hệ Thể +10%",
+    "el": {
+     "5": 0.1
+    }
+   },
+   {
+    "id": "dh",
+    "name": "Ngày Ngựa Ô",
+    "desc": "Ngựa Ô ♞ ×2"
+   },
+   {
+    "id": "hoa",
+    "name": "Ngày Hỏa Diễm",
+    "desc": "Ninja hệ Hỏa +8%",
+    "el": {
+     "3": 0.08
+    }
+   }
+  ]
+ },
+ "cup": {
+  "_doc": "J462 v4 đợt D — Giải Đấu Hạng cuối tuần (server/ranked_cup.js). day 0=CN..6=T7; giờ VN. Quà dự đoán CỐ ĐỊNH theo vòng (không theo cửa); vé = Phiếu Dự Đoán free, không KC.",
+  "day": 6,
+  "lock": "19:00",
+  "rounds": [
+   "20:00",
+   "20:30",
+   "21:00",
+   "21:30"
+  ],
+  "vote_close_s": 60,
+  "min_players": 4,
+  "tickets": {
+   "free": 3,
+   "per": 5,
+   "max": 8
+  },
+  "vote_reward": [
+   [
+    [
+     1,
+     10040,
+     1
+    ]
+   ],
+   [
+    [
+     1,
+     10040,
+     1
+    ]
+   ],
+   [
+    [
+     1,
+     10040,
+     2
+    ]
+   ],
+   [
+    [
+     1,
+     10040,
+     3
+    ]
+   ]
+  ],
+  "prize": {
+   "champ": [
+    [
+     99,
+     0,
+     2000
+    ],
+    [
+     1,
+     10040,
+     15
+    ],
+    [
+     1,
+     10430,
+     30
+    ],
+    [
+     1,
+     914,
+     1
+    ]
+   ],
+   "final": [
+    [
+     99,
+     0,
+     1000
+    ],
+    [
+     1,
+     10040,
+     10
+    ],
+    [
+     1,
+     10430,
+     20
+    ]
+   ],
+   "sf": [
+    [
+     1,
+     10040,
+     6
+    ],
+    [
+     1,
+     10430,
+     10
+    ]
+   ],
+   "qf": [
+    [
+     1,
+     10040,
+     4
+    ],
+    [
+     1,
+     10430,
+     5
+    ]
+   ],
+   "r16": [
+    [
+     1,
+     10040,
+     2
+    ],
+    [
+     3,
+     0,
+     300000
+    ]
+   ]
+  },
+  "place_name": {
+   "champ": "VÔ ĐỊCH",
+   "final": "Á quân",
+   "sf": "Top 4",
+   "qf": "Top 8",
+   "r16": "Top 16"
+  }
+ },
+ "_rewards_doc": "J462 05/12 quà theo kinh tế prod (KC trung vị S2 860k, p90 509 triệu ⇒ KC/vàng vô nghĩa): Mật Quyển 10040 (trung vị giữ 48), Chìa vàng 10430 (ghép ngọc lv10), Chìa sắt 10410 (Huyết Nguyệt), ngọc lv6–10 (lv9 ~50 viên toàn game, lv10 2–4 người), bí kíp S 30401, khung động 911–914, ví $ (loại 99, CENT) cho top mùa + Giải. Admin sửa ở trang Đấu Hạng (server_state rankedRewards)."
 }

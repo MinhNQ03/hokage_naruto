@@ -11,10 +11,13 @@ const dbcfg = require(SRV + "/db/config");
 let stored = null;
 // DB giả: server_state (meta) + ranked_entries (mỗi người một dòng). dbFail = giả lỗi nạp.
 const rowsDb = new Map();
+let rwOver = null; const bots = new Set([33]);   // 33 = bot (không nhận ví $)
 let dbFail = false, ins = 0;
 dbcfg.pool = { query: async (q, args) => {
   if (dbFail) throw new Error("db sập (giả)");
   if (/^CREATE /.test(q)) return { rows: [] };
+  if (args && args[1] === "rankedRewards") { if (/^INSERT/.test(q)) { rwOver = JSON.parse(args[2]); return { rows: [] }; } return { rows: rwOver ? [{ data: rwOver }] : [] }; }
+  if (/is_bot/.test(q)) return { rows: [{ is_bot: bots.has(Number(args[0])) }] };
   if (/ranked_cup_rec|ranked_log/.test(q) || (args && args[0] === "ranked_cup")) return { rows: [] };   // Giải + nhật ký: không đụng bảng Đấu Hạng giả
   if (/^SELECT pid, data FROM ranked_entries/.test(q)) return { rows: [...rowsDb].map(([pid, d]) => ({ pid, data: JSON.parse(d) })) };
   if (/^SELECT/.test(q)) return { rows: stored ? [{ data: JSON.parse(stored) }] : [] };
@@ -25,6 +28,9 @@ dbcfg.pool = { query: async (q, args) => {
 const mail = require(SRV + "/mail_store");
 const sent = [];
 mail.sendSystem = async (pid, m) => { sent.push({ pid, m }); return 1; };
+const PEND = require(SRV + "/pending_edits"), pend = [];
+PEND.push = (pid, e) => { pend.push({ pid, e }); return null; };   // ví $ đi pending_edits ⇒ ghi lại để kiểm
+const RW = require(SRV + "/ranked_rewards");
 const R = require(SRV + "/ranked");
 let pass = 0, fail = 0;
 const ck = (c, n, d) => { (c ? pass++ : fail++); console.log((c ? "PASS " : "FAIL ") + n + (d !== undefined ? " — " + d : "")); };
@@ -68,11 +74,30 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
   ck(b.payout.queue.length === 6, "gọi lại cùng mùa không chốt lần hai");
   await R.payout();
   ck(sent.length === 5 && !b.payout && !sent.some((x) => x.pid === 55), "phát 5 thư, người treo (<5 trận) không có thư, xoá hàng", sent.length);
-  const kc = (pid) => sent.filter((x) => x.pid === pid).reduce((s, x) => s + x.m.attachments.filter((a) => a.type === 4).reduce((q, a) => q + a.amount, 0), 0);
-  ck(kc(11) === 12000 + 10000, "top 1 Truyền Thuyết: 12k mùa + 10k top (quà bậc đã nhận đủ)", kc(11));
-  ck(kc(22) === 8000 + 2000 + 3000 + 5000 + 7000, "top 2 (đỉnh Kage, nay 1500): quà mùa theo ĐỈNH + quà bậc chưa nhận 2,3,4 + top2", kc(22));
-  ck(kc(33) === 8000 + 1000 + 2000 + 3000 + 5000 + 5000, "top 3 Kage: đủ quà bậc chưa nhận + top3", kc(33));
-  ck(kc(44) === 500 && sent.every((x) => /^ranked_s1$/.test(x.m.params.kind)), "Hạ Nhẫn 500 KC; kind thư ranked_s1 (chống trùng)", kc(44));
+  // kỳ vọng tính ĐỘC LẬP từ bảng quà: quà mùa theo bậc ĐỈNH + quà bậc chưa nhận + quà top (đủ bậc tối thiểu theo RP cuối)
+  const agg = (rows) => { const m = {}; for (const r of rows) { const k = r[0] + ":" + r[1]; m[k] = (m[k] || 0) + r[2]; } return m; };
+  const expect = (peakT, claimed, rank, rpT) => {
+    let rows = RW.season(peakT).slice();
+    for (let t = 1; t <= peakT; t++) if (claimed.indexOf(t) < 0) rows = rows.concat(RW.up(t));
+    const tp = RW.top().find((x) => x.rank === rank);
+    if (tp && rpT >= tp.min_tier) rows = rows.concat(tp.reward);
+    return agg(rows);
+  };
+  const got = (pid) => { const m = agg(sent.filter((x) => x.pid === pid).flatMap((x) => x.m.attachments.map((a) => [a.type, a.item_id, a.amount]))); const u = pend.filter((x) => x.pid === pid && x.e.type === "rankusd").reduce((q, x) => q + x.e.cents, 0); if (u) m["99:0"] = u; return m; };
+  const same = (a, b) => JSON.stringify(Object.keys(a).sort().map((k) => [k, a[k]])) === JSON.stringify(Object.keys(b).sort().map((k) => [k, b[k]]));
+  const noUsd = (m) => { const o = Object.assign({}, m); delete o["99:0"]; return o; };
+  ck(same(got(11), expect(5, [1, 2, 3, 4, 5], 1, 5)), "top 1 Truyền Thuyết: quà mùa TT + top 1 (gồm ví $ + ngọc lv10 + khung 913)", JSON.stringify(got(11)));
+  ck(same(got(22), expect(4, [1], 2, 4)), "top 2 (đỉnh Kage, nay 1500): quà mùa theo ĐỈNH + quà bậc chưa nhận 2,3,4 + top2", JSON.stringify(got(22)));
+  ck(same(got(33), noUsd(expect(4, [], 3, 4))), "top 3 là BOT: đủ vật phẩm nhưng KHÔNG nhận ví $", JSON.stringify(got(33)));
+  ck(same(got(44), expect(0, [], 0, 0)) && sent.every((x) => /^ranked_s1$/.test(x.m.params.kind)), "Hạ Nhẫn quà mùa bậc 0; kind thư ranked_s1 (chống trùng)", JSON.stringify(got(44)));
+  ck(sent.every((x) => x.m.attachments.every((a) => a.type !== 99)), "ví $ KHÔNG bao giờ nằm trong thư (client không có loại 99)");
+  const u11 = pend.filter((x) => x.pid === 11 && x.e.type === "rankusd");
+  ck(u11.length === 1 && u11[0].e.key === "s1" && u11[0].e.cents === RW.top()[0].reward.find((r) => r[0] === 99)[2], "top 1 nhận ví $ một lần, khoá s1", JSON.stringify(u11));
+  ck(/đã cộng vào Ví/.test(sent.find((x) => x.pid === 11).m.params.intro), "thư top 1 ghi rõ số $ đã cộng ví");
+  // áp ví $: một lần theo khoá (gửi lặp khi sập giữa lô không cộng 2 lần)
+  const W = require(SRV + "/wallet"), st = { misc: {} };
+  R.applyUsd(st, u11[0].e); R.applyUsd(st, u11[0].e);
+  ck(W.centsOf(st) === u11[0].e.cents && st.misc.wallet.log.length === 1 && st.misc.wallet.log[0].kind === "ranked", "applyUsd cộng ví đúng 1 lần + sổ ví kind 'ranked'", W.centsOf(st));
   // Lưu bền: hàng phát quà sống qua restart (ghi DB trước khi phát)
   ck(stored && JSON.parse(stored).season === 2, "bảng đã ghi DB sau chốt");
   await R.flush();
@@ -84,7 +109,14 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
   // Top cần ≥ Kage: top 1 chỉ có 1000 RP ⇒ không nhận quà top
   const fake = { season: 9, top: [7], queue: [7], snap: {} };
   const items = R.seasonItems(fake, 7, { rp: 1000, peak: 1000, claimed: [1, 2, 3], n: 9 });
-  ck(items.filter((a) => a.type === 4).reduce((s, a) => s + a.amount, 0) === 5000, "top 1 dưới Kage không nhận quà top", JSON.stringify(items));
+  ck(same(agg(items.map((a) => [a.type, a.item_id, a.amount])), expect(3, [1, 2, 3], 1, 3)) && !items.some((a) => a.type === 99), "top 1 dưới Kage không nhận quà top (không ví $)", JSON.stringify(items));
+  // Bảng quà: kiểm hợp lệ + admin ghi đè (chỉ phần ghi đè, phần khác giữ mặc định)
+  ck(RW.validate(RW.defaults()).errors.length === 0, "bảng quà mặc định hợp lệ (mọi id có trong ConfigData/khung động)", RW.validate(RW.defaults()).errors.join("; "));
+  const bad = RW.validate({ up: RW.defaults().up.map((l, i) => (i === 1 ? [[1, 99999999, 1], [4, 0, 0], [99, 0, 999999]] : l)), vote: [[[99, 0, 100]], [], [], []], top: [{ rank: 1, min_tier: 9, reward: [] }, { rank: 1, min_tier: 4, reward: [] }] });
+  ck(bad.errors.length >= 5, "validate bắt: id lạ, số 0, ví $ quá trần, $ ở dự đoán, top trùng hạng/bậc sai", bad.errors.join(" | "));
+  await RW.save({ win_gold: 12345, up: RW.defaults().up.map((l, i) => (i === 1 ? [[1, 10040, 77]] : l)) });
+  ck(RW.gold(true) === 12345 && RW.up(1)[0][2] === 77 && RW.season(1).length === RW.defaults().season[1].length, "admin ghi đè: vàng thắng + quà bậc 1 đổi, quà mùa giữ mặc định");
+  await RW.save({}); ck(RW.gold(true) === RW.defaults().win_gold, "về mặc định");
 
   // Ghi chỉ dòng đã đổi: xoá 1 người ⇒ 1 lệnh DELETE, không ghi lại 5 dòng kia
   ins = 0; R.purge(44); await R.flush();

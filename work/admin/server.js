@@ -44,6 +44,7 @@ const rechargephoto = require("./api/rechargephoto");
 const uiconfig = require("./api/uiconfig");
 // J159: quà xếp hạng 8 chế độ + J290 BXH Nạp (bảng `server_state` name 'rankRewards').
 const rankrewards = require("./api/rankrewards");
+const ranked = require("./api/ranked");   // J462: Đấu Hạng (bảng quà + nhật ký khiếu nại)
 const bprewards = require("./api/bprewards"); // T178: bảng quà Battle Pass
 const lucky = require("./api/lucky"); // J445: vòng quay Vàng/KC/Vật phẩm (data/lucky_wheels.json)
 const guildboss = require("./api/guildboss"); // T183a: bảng quà Boss Guild
@@ -145,6 +146,12 @@ const ROUTES = [
   ["POST", /^\/api\/uiconfig\/reset$/, uiconfig.reset, "gm"],
   ["GET", /^\/api\/uiconfig\/item$/, uiconfig.item, "viewer"],
   // J159: xem = viewer, ghi = gm (lý do ≥ 3 ký tự, có nhật ký admin), bảng mốc hạng kiểm chồng/hở.
+  // J462: Đấu Hạng — xem = viewer, sửa quà = gm (lý do ≥ 3 ký tự, nhật ký admin), nhật ký người chơi = viewer
+  ["GET", /^\/api\/ranked$/, ranked.overview, "viewer"],
+  ["POST", /^\/api\/ranked\/rewards$/, ranked.save, "gm"],
+  ["POST", /^\/api\/ranked\/rewards\/reset$/, ranked.reset, "gm"],
+  ["GET", /^\/api\/ranked\/log$/, ranked.log, "viewer"],
+  ["GET", /^\/api\/ranked\/item$/, ranked.item, "viewer"],
   ["GET", /^\/api\/rankrewards$/, rankrewards.overview, "viewer"],
   ["POST", /^\/api\/rankrewards$/, rankrewards.save, "gm"],
   ["POST", /^\/api\/rankrewards\/reset$/, rankrewards.reset, "gm"],
@@ -177,7 +184,8 @@ const STATIC = {
   "/t31.js": ["t31.js", "text/javascript; charset=utf-8"],
   "/j120.js": ["j120.js", "text/javascript; charset=utf-8"],   // J120: Đấu Trường Giới Hạn
   "/uiconfig.js": ["uiconfig.js", "text/javascript; charset=utf-8"], // J154: giao diện & quà nạp đầu
-  "/rankrewards.js": ["rankrewards.js", "text/javascript; charset=utf-8"], // J159: quà xếp hạng
+  "/rankrewards.js": ["rankrewards.js", "text/javascript; charset=utf-8"],
+  "/ranked.js": ["ranked.js", "text/javascript; charset=utf-8"], // J462: Đấu Hạng // J159: quà xếp hạng
   "/bprewards.js": ["bprewards.js", "text/javascript; charset=utf-8"], // T178: bảng quà Battle Pass
   "/lucky.js": ["lucky.js", "text/javascript; charset=utf-8"], // J445: vòng quay
   "/guildboss.js": ["guildboss.js", "text/javascript; charset=utf-8"], // T183a: bảng quà Boss Guild

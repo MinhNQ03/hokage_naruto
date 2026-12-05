@@ -934,14 +934,13 @@ var RankedView = BaseLayer.extend({
             for (var q = 0; q < 3 && q < tr.length; q++) {
                 var qi = podium[q], it = tr[qi];
                 if (!it) continue;
-                var kc = 0;
-                for (var z = 0; z < it.reward.length; z++) if (it.reward[z][0] === 4) kc += it.reward[z][2];
+                var usd = 0;
+                for (var z = 0; z < it.reward.length; z++) if (Number(it.reward[z][0]) === 99) usd += Number(it.reward[z][2]);
                 var px = x - 96 + q * 96, py = yy - 66 + (qi === 0 ? 14 : 0);
                 if (qi === 0) { var rr2 = this.pic('rays.png', px, py, 150, 150, 2); if (rr2) { rr2.setColor(cc.color(255, 200, 80)); rr2.setOpacity(150); rr2.runAction(cc.repeatForever(cc.rotateBy(10, 360))); } }
                 var md = this.pic('res/leaderboard/medal_' + it.rank + '.png', px, py, qi === 0 ? 84 : 68, null, 4);
                 if (md) md.runAction(cc.repeatForever(cc.sequence(cc.moveBy(1.2 + q * 0.2, 0, 4).easing(cc.easeSineInOut()), cc.moveBy(1.2 + q * 0.2, 0, -4).easing(cc.easeSineInOut()))));
-                this.pic('res/leaderboard/icon_diamond.png', px - 30, py - 52, 22, null, 4);
-                this.label('+' + Ranked.num(kc), px + 8, py - 52, 15, cc.color(150, 230, 255), null, undefined, undefined, 4);
+                this.label(usd ? '$' + Ranked.num(usd / 100) : this.rewardShort(it.reward, 1), px, py - 52, 16, cc.color(140, 255, 170), null, cc.color(0, 40, 10), undefined, 4);
             }
         }
     },
@@ -1579,12 +1578,21 @@ var RankedView = BaseLayer.extend({
     },
     rewardText: function (r) {
         var t = Number(r.type !== undefined ? r.type : r[0]), id = Number(r.item_id !== undefined ? r.item_id : r[1]), n = Number(r.amount !== undefined ? r.amount : r[2]);
+        if (t === 99) return '$' + Ranked.num(Math.round(n) / 100) + ' vào Ví';
         if (t === 4) return Ranked.num(n) + ' Kim cương';
         if (t === 3) return Ranked.num(n) + ' Vàng';
         if (t === 5) return Ranked.num(n) + ' Thể lực';
-        var name = '';
-        try { name = (Config.item[id] && Config.item[id].name) || ''; } catch (e) { name = ''; }
+        var names = ((this._info || {}).rw_names) || ((this._cup || {}).rw_names) || {}, name = names[t + ':' + id] || '';
+        if (!name) try { name = t === 2 ? ((Config.equip[id] && Config.equip[id].name) || '') : ((Config.item[id] && Config.item[id].name) || ''); } catch (e) { name = ''; }
+        if (id >= 901 && id <= 999 && t === 1) return name || 'Khung động';   // khung động: mở vĩnh viễn, không có số lượng
         return (name || ('Vật phẩm ' + id)) + ' ×' + n;
+    },
+    // dòng quà gọn cho chỗ hẹp: món "đinh" trước (ví $ > khung > ngọc > còn lại), tối đa k món
+    rewardShort: function (list, k) {
+        var w = function (r) { var t = Number(r[0]), id = Number(r[1]); return t === 99 ? 0 : (t === 1 && id >= 901 && id <= 999 ? 1 : (t === 2 ? 2 : 3)); };
+        var l = (list || []).slice().sort(function (a, b) { return w(a) - w(b); }), out = [];
+        for (var i = 0; i < l.length && i < (k || 2); i++) out.push(this.rewardText(l[i]));
+        return out.join(' + ') + (l.length > (k || 2) ? ' …' : '');
     },
     showGot: function (list, title) {
         var p = this.popup(520, 120 + list.length * 40, title);
@@ -2072,9 +2080,9 @@ var RankedView = BaseLayer.extend({
             this.label(String(r.name || '').slice(0, 16) + ' · S' + r.sid, x - 92, y, 14, cc.color(240, 240, 250), p, undefined, 0, 5);
             this.label(Ranked.num(r.rp) + ' RP', x + 185, y, 14, this.gold(), p, undefined, 1, 5);
         }
-        var pz = c.prize || {}, pn = c.place_name || {}, kc = function (k) { var l = pz[k] || [], s = 0; for (var q = 0; q < l.length; q++) if (Number(l[q][0]) === 4) s += Number(l[q][2]); return s; };
-        this.label('Quà: ' + (pn.champ || 'Vô địch') + ' ' + Ranked.num(kc('champ')) + ' KC · ' + (pn.final || 'Á quân') + ' ' + Ranked.num(kc('final')) + ' · Top 4 ' + Ranked.num(kc('sf')) +
-            ' · Top 8 ' + Ranked.num(kc('qf')) + ' · Top 16 ' + Ranked.num(kc('r16')) + ' KC (+ vàng)', cx, cy - 236, 13, cc.color(255, 225, 150), p, cc.color(0, 0, 0), undefined, 6);
+        var pz = c.prize || {}, pn = c.place_name || {}, self2 = this;
+        this.label('Quà: ' + (pn.champ || 'Vô địch') + ' ' + self2.rewardShort(pz.champ, 2) + ' · ' + (pn.final || 'Á quân') + ' ' + self2.rewardShort(pz.final, 1) +
+            ' · Top 4 ' + self2.rewardShort(pz.sf, 1) + ' · Top 8/16 ' + self2.rewardShort(pz.qf, 1), cx, cy - 236, 13, cc.color(255, 225, 150), p, cc.color(0, 0, 0), undefined, 6);
     },
     // chi tiết trận: 2 thẻ người chơi + đội thủ đã chụp + tỉ lệ đoán + nút đoán / các ván + xem lại
     showCupMatch: function (key) {
@@ -2111,7 +2119,7 @@ var RankedView = BaseLayer.extend({
         this.label('tổng ' + tot + ' phiếu', W / 2, H / 2 - 52, 13, cc.color(255, 240, 200), p, cc.color(0, 0, 0), undefined, 6);   // giữa thanh: tổng, không dính phe nào
         if (!m.w) {
             var vr = (c.vote_reward || [])[r - 1] || [], rw = [];
-            for (var q = 0; q < vr.length; q++) rw.push(Ranked.num(vr[q][2]) + (Number(vr[q][0]) === 4 ? ' KC' : ' vàng'));
+            for (var q = 0; q < vr.length; q++) rw.push(this.rewardText(vr[q]));
             var me = Number(gamePlayer.id || 0), mine = me && (me === Number(m.a) || me === Number(m.b));
             var closeAt = Number((c.rounds || [])[r - 1]) - Number(c.close_s || 60), open = Number(c.now) < closeAt && !mine && !m.my;
             this.label(m.my ? 'Bạn đã đoán: ' + (VS[m.my === 'b' ? 1 : 0] || {}).name : (mine ? 'Trận của bạn — không được tự đoán' : 'Đoán đúng nhận ' + rw.join(' + ') + ' (cố định) · khoá lúc ' + this.cupClock(closeAt)),

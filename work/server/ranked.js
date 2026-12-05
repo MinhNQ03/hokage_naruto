@@ -36,6 +36,8 @@ const DAY_MS = 86400000;
 
 // ---------------------------------------------------------------- tiện ích
 const LOG = require("./ranked_log");
+const RW = require("./ranked_rewards");   // bảng quà (mặc định ranked.json + admin ghi đè)
+const WALLET = require("./wallet");
 const num = (v) => Number(v) || 0;
 const pad = (n) => (n < 10 ? "0" + n : "" + n);
 const dayKey = (ms) => { const d = new Date(ms || Date.now()); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
@@ -100,6 +102,7 @@ const metaOf = () => ({ v: 2, season: num(board.season), payout: board.payout ||
 function blank() { return { season: 0, entries: {}, payout: null, focus: null, meta: null, titles: null, dh: null }; }
 function ensureLoaded() {
   if (board) return Promise.resolve(board);
+  RW.load();   // bảng quà admin — nạp song song lần đầu
   if (loading) return loading;
   const q = (sql, a) => dbcfg.pool.query(sql, a);
   // Lưới an toàn: migration 023 bị sót (môi trường test / deploy lỗi) ⇒ tự tạo bảng, không chết cả tính năng.
@@ -233,12 +236,14 @@ async function payout() {
     while (p.queue.length && sent < 20) {
       const pid = p.queue[0];
       const s = p.snap[pid] || { rp: 0, peak: 0, claimed: [] };
-      const items = seasonItems(p, pid, s);
-      LOG.log("smail", pid, { season: p.season, rp: num(s.rp), peak: num(s.peak), n: num(s.n), top: (p.top || []).indexOf(num(pid)) + 1, items });
+      const all = seasonItems(p, pid, s), { items, cents } = RW.splitUsd(all);
+      const usd = cents > 0 && !(await isBot(pid)) ? cents : 0;   // bot không bao giờ nhận tiền thật
+      LOG.log("smail", pid, { season: p.season, rp: num(s.rp), peak: num(s.peak), n: num(s.n), top: (p.top || []).indexOf(num(pid)) + 1, items, usd });
+      if (usd) grantUsd(pid, usd, "s" + p.season, "Top Mùa " + p.season);
       if (items.length) {
         await mailStore.sendSystem(pid, {
           message_type: 3, box_id: 0, attachments: items, send_name: "Đấu Hạng",
-          params: { kind: "ranked_s" + p.season, intro: seasonIntro(p, pid, s) },
+          params: { kind: "ranked_s" + p.season, intro: seasonIntro(p, pid, s) + (usd ? " +" + RW.usdText(usd) + " đã cộng vào Ví." : "") },
           title: "", body: "", source: "ranked_season",
         });
       }
@@ -253,6 +258,37 @@ async function payout() {
   finally { paying = false; }
   return sent;
 }
+// tên hiển thị các món trong bảng quà (client đọc thẳng, không phải tra Config.equip/khung động)
+function rwNames() {
+  const out = {}, c = RW.cur();
+  const add = (l) => (l || []).forEach((r) => { const k = r[0] + ":" + r[1]; if (!(k in out) && (r[0] === 1 || r[0] === 2)) out[k] = RW.nameOf(r[0], r[1]); });
+  c.up.forEach(add); c.season.forEach(add); c.top.forEach((x) => add(x.reward)); Object.values(c.prize).forEach(add); c.vote.forEach(add);
+  return out;
+}
+// VÍ $ (loại 99): không gửi thư được ⇒ pending_edits "rankusd" (online áp ngay, offline lúc Login).
+// key duy nhất (vd "s3", "c2026-12-05_p") ⇒ gửi lặp (sập giữa lô) chỉ cộng MỘT lần — sổ misc.rankedUsd.
+function grantUsd(pid, cents, key, why) {
+  if (!(num(cents) > 0)) return;
+  LOG.log("usd", pid, { key, cents: num(cents), why });
+  try { require("./pending_edits").push(num(pid), { type: "rankusd", key: String(key), cents: num(cents), why: String(why || "") }, "RankedUsd"); }
+  catch (e) { console.log("[ranked] cộng ví lỗi " + pid + ": " + e.message); }
+}
+function applyUsd(st, e) {
+  const m = st.misc || (st.misc = {});
+  const done = m.rankedUsd || (m.rankedUsd = {});
+  if (done[e.key]) return true;   // đã cộng — không cộng lại
+  done[e.key] = Math.floor(Date.now() / 1000);
+  WALLET.setCents(st, WALLET.centsOf(st) + num(e.cents), { kind: "ranked", usd: num(e.cents) / 100 });
+  return true;
+}
+const botCache = new Map();
+async function isBot(pid) {
+  if (botCache.has(pid)) return botCache.get(pid);
+  let v = false;
+  try { const r = await dbcfg.pool.query("SELECT a.is_bot FROM characters c JOIN accounts a ON a.id = c.account_id WHERE c.id = $1", [num(pid)]); v = !!(r.rows[0] && r.rows[0].is_bot); }
+  catch (e) { v = false; }
+  botCache.set(pid, v); return v;
+}
 function addItems(out, list) {
   for (const r of list || []) {
     const hit = out.find((x) => x.type === r[0] && x.item_id === r[1]);
@@ -265,17 +301,22 @@ const topMinReal = () => Math.max(0, T("ranked.top_min_real", 5));
 function seasonItems(p, pid, s) {
   if (num(s.n) < minFights()) return [];   // không đánh đủ trận trong mùa ⇒ không quà mùa (chặn treo nhận quà)
   const peakT = tierOf(num(s.peak));
-  const out = addItems([], TIERS[peakT].season);
-  for (let t = 1; t <= peakT; t++) if ((s.claimed || []).indexOf(t) < 0) addItems(out, TIERS[t].up);   // quà bậc chưa nhận
-  const at = (p.top || []).indexOf(num(pid));
-  const top = at >= 0 ? D.top.find((x) => x.rank === at + 1) : null;
-  if (top && tierOf(num(s.rp)) >= top.min_tier) addItems(out, top.reward);
+  const out = addItems([], RW.season(peakT));
+  for (let t = 1; t <= peakT; t++) if ((s.claimed || []).indexOf(t) < 0) addItems(out, RW.up(t));   // quà bậc chưa nhận
+  const top = topOf(p, pid, s);
+  if (top) addItems(out, top.reward);
   return out;
+}
+// mốc top liên server người này đạt (đủ bậc tối thiểu theo RP CUỐI mùa) hoặc null
+function topOf(p, pid, s) {
+  const at = (p.top || []).indexOf(num(pid));
+  const top = at >= 0 ? RW.top().find((x) => x.rank === at + 1) : null;
+  return top && tierOf(num(s.rp)) >= top.min_tier ? top : null;
 }
 function seasonIntro(p, pid, s) {
   const at = (p.top || []).indexOf(num(pid));
   let t = "Quà Mùa " + p.season + " Đấu Hạng Nhẫn Giả — bậc cao nhất: " + tierLabel(num(s.peak)) + ".";
-  if (at >= 0 && tierOf(num(s.rp)) >= D.top[at].min_tier) t += " Hạng " + (at + 1) + " liên server!";
+  if (topOf(p, pid, s)) t += " Hạng " + (at + 1) + " liên server!";
   return t;
 }
 
@@ -772,8 +813,8 @@ function info() {
   const base = {
     enabled: enabled() ? 1 : 0, season, now: Math.floor(now / 1000), min_lv: minLv, locked: lv < minLv ? 1 : 0,
     start: Math.floor(seasonStartMs() / 1000), end: season ? Math.floor(seasonEndMs(season) / 1000) : Math.floor(seasonStartMs() / 1000),
-    tiers: TIERS.map((t, i) => ({ idx: i, key: t.key, name: t.name, divs: t.divs, up: t.up, season: t.season })),
-    top_reward: D.top,
+    tiers: TIERS.map((t, i) => ({ idx: i, key: t.key, name: t.name, divs: t.divs, up: RW.up(i), season: RW.season(i) })),
+    top_reward: RW.top(), rw_names: rwNames(),
   };
   if (!season || !enabled() || lv < minLv) return base;
   serTick();
@@ -791,7 +832,7 @@ function info() {
     refresh_left: Math.max(0, D.match.free_refresh - num(b.refresh)), refresh_kc: D.match.refresh_kc,
     atk: atkIds(b), def: defIds(b), atk_power: teamPower(snapTeam(atkIds(b))), def_power: num(e.fv),
     def_new: (b.hist || []).filter((h) => h.as_def && !h.seen).length,
-    win_gold: D.fight.win_gold, lose_gold: D.fight.lose_gold,
+    win_gold: RW.gold(true), lose_gold: RW.gold(false),
     focus: focusIds(), focus_mul: num(DR().focus_mul), def_max: num(DR().pool) || 7,
     ph_win_mul: gainMul(null, { real: 0 }), top_min_real: topMinReal(),
     tac: tacRules(), acard: cardId(b.acard) || ACARD0, dcard: cardId(b.dcard), seal: num(b.seal), hot: hotIds(), titles: titlesOf(myPid()), ser: serView(serOf(b)), bo: serN(num(e.rp)), bo_t: [T("ranked.bo3_tier", 4), T("ranked.bo5_tier", 5)], ser_ttl: T("ranked.ser_ttl", 3600), ser_end: T("ranked.ser_end_lock", 7200),
@@ -896,9 +937,10 @@ function claim(tier) {
   if (tierOf(num(e.peak)) < t) return E.invalid("Chưa đạt bậc " + TIERS[t].name);
   if ((e.claimed || []).indexOf(t) >= 0) return E.invalid("Đã nhận quà bậc này");
   e.claimed = (e.claimed || []).concat([t]);
-  LOG.log("claim", myPid(), { tier: t, peak: num(e.peak), items: TIERS[t].up });
-  const got = TIERS[t].up.map((r) => ({ type: r[0], item_id: r[1], amount: r[2] }));
+  const all = RW.up(t).map((r) => ({ type: r[0], item_id: r[1], amount: r[2] })), { items: got, cents } = RW.splitUsd(all);
+  LOG.log("claim", myPid(), { tier: t, peak: num(e.peak), items: got, usd: cents });
   S.grantActive(got);
+  if (cents > 0) applyUsd(S.getState(), { key: "u" + num(board.season) + "_" + t, cents });   // đang online, chính chủ ⇒ cộng thẳng
   flush();
   return Object.assign(info(), { got });
 }
@@ -1224,7 +1266,7 @@ function settle(b, e, s, row, rec, tc, ff) {
   const r = settleBoard(e, s, gainMul(b, s.foe), rec, tc, row ? 0 : (ff || 1));
   if (r.win && s.foe.real && !s.foe.revenge) b.sw[s.foe.fid] = num(b.sw[s.foe.fid]) + 1;
   // vàng: thắng / thua đánh xong; BỎ loạt (ff=1) không có vàng an ủi (giống người bị quét khi offline)
-  const gold = r.win ? D.fight.win_gold : (row ? D.fight.lose_gold : 0);
+  const gold = r.win ? RW.gold(true) : (row ? RW.gold(false) : 0);
   if (gold > 0) S.grantActive([{ type: 3, item_id: 0, amount: gold }]);
   const sr = s.n > 1 ? [num(s.n), num(s.g), num(s.w), num(s.l)] : null;
   if (row) { row.delta = r.delta; row.rp = e.rp; row.bounty = r.bounty; }
@@ -1373,6 +1415,7 @@ function metaInfo() {
 // ---------------------------------------------------------------- nhịp phút
 async function tick(nowMs) {
   await ensureLoaded();
+  await RW.load();   // bảng quà admin (cache 60 s; admin lưu ⇒ NOTIFY nạp ngay)
   rollover(nowMs);
   LOG.prune(nowMs);
   serSweep(nowMs);   // loạt treo quá hạn của người đã thoát game ⇒ xử thua ngay (không chờ họ quay lại)
@@ -1457,7 +1500,7 @@ const whenReady = (fn) => (...a) => (ready() ? fn(...a)
 
 module.exports = {
   D, TIERS, PH_BASE, tierOf, divOf, tierLabel, floorOf, nextMark, prevMark, winGain, lossCost, expect, streakBonus, bountyOf, powerAt,
-  seasonAt, seasonEndMs, seasonStartMs, ensureLoaded, flush, rollover, payout, tick, applyDefNote, seasonItems,
+  seasonAt, seasonEndMs, seasonStartMs, ensureLoaded, flush, rollover, payout, tick, applyDefNote, applyUsd, grantUsd, isBot, rwNames, seasonItems,
   board: () => board, _reset: () => { board = null; poolCache = { at: 0, list: [] }; },
   info: whenReady(info), opponents: whenReady(opponents), lineup: whenReady(lineup), buy: whenReady(buy), claim: whenReady(claim),
   boardInfo: whenReady(boardInfo), peek: whenReady(peek), history: whenReady(history), replay, draft: whenReady(draft), focusIds, foePool, myBans, banCount,

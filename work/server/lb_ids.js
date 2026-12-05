@@ -22,6 +22,11 @@ const CFG = {
   // J425d: Cây Thông Ước Nguyện (client f909/f910, tools/xmas/frame909.py)
   909: { kind: "frame", name: "Khung Đèn Thông" },
   910: { kind: "frame", name: "Khung Sao Ước Nguyện" },
+  // J462: Đấu Hạng Nhẫn Giả (client LbReward.CFG f911–f914, tools/ranked/frames_ranked.py)
+  911: { kind: "frame", name: "Khung Truyền Thuyết" },
+  912: { kind: "frame", name: "Khung Kage Đấu Hạng" },
+  913: { kind: "frame", name: "Khung Đệ Nhất Nhẫn Giả" },
+  914: { kind: "frame", name: "Khung Vô Địch Giải Tuần" },
   9001: { kind: "head", name: "Avatar Naruto" },
   9002: { kind: "head", name: "Avatar Sasuke" },
   9003: { kind: "head", name: "Avatar Itachi" },
@@ -37,7 +42,7 @@ function cfg(id) {
 function title(id) {
   const c = cfg(id);
   if (!c) return "";
-  return (c.kind === "frame" ? "Khung động " : "Avatar động ") + c.name.replace(/^Avatar /, "");
+  return (c.kind === "frame" ? "Khung động " : "Avatar động ") + c.name.replace(/^(Avatar|Khung) /, "");
 }
 // Nhãn LOẠI ở cột phải của dòng chọn (khớp nhãn item_type 10/11 của ConfigData).
 function label(id) {

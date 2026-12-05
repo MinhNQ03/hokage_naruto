@@ -73,8 +73,10 @@ function snapOf(e) {
   return { pid: num(e.pid), name: String(e.name || ""), sid: num(e.sid), icon: num(e.icon), frame: num(e.frame), lv: num(e.lv), rp: num(e.rp),
     def: e.def.slice(0, num((R.D.draft || {}).pool) || 7), seal: num(e.seal), card: R.cardId(e.card) || R.dailyCard(e.pid) };
 }
-function seed(wk, minN, relax) {
-  const list = eligible(relax).slice(0, 16);
+function seed(wk, minN, relax, prefer) {
+  let list = eligible(relax);
+  if (prefer && prefer.length) { const pr = prefer.map(num); list = list.filter((e) => pr.includes(num(e.pid))).concat(list.filter((e) => !pr.includes(num(e.pid)))); }   // chỉ dev/test
+  list = list.slice(0, 16);
   const c = { week: wk, salt: Math.floor(Math.random() * 2147483647) || 7, seeds: [], snap: {}, m: {}, votes: {}, done: {}, q: [], paid: 0 };
   if (list.length < Math.max(2, num(minN) || num(C().min_players) || 4)) { c.cancel = 1; c.n = list.length; cup = c; LOG.log("cup-seed", 0, { week: wk, cancel: 1, n: list.length }); return c; }
   for (let i = 0; i < 16; i++) { const e = list[i]; c.seeds.push(e ? num(e.pid) : 0); if (e) c.snap[e.pid] = snapOf(e); }
@@ -175,12 +177,12 @@ function queueMail() {
     const loser = x.w === "a" ? x.b : x.a;
     if (loser) place[loser] = ["r16", "qf", "sf", "final"][r - 1];
   }
-  const P = C().prize || {};
+  const RW = require("./ranked_rewards"), P = RW.prize() || {};
   for (const pid of Object.keys(place)) {
     const items = addItems([], P[place[pid]]);
     if (items.length) cup.q.push({ pid: num(pid), kind: "rcup_" + cup.week + "_p", items, intro: "Giải Đấu Hạng tuần " + cup.week + ": " + (C().place_name || {})[place[pid]] + "!" });
   }
-  const V = C().vote_reward || [], won = {};
+  const V = RW.vote() || [], won = {};
   for (const key of Object.keys(cup.votes || {})) {
     const x = cup.m[key], r = num(key.split("-")[0]);
     if (!x || !x.w || x.bye) continue;
@@ -193,9 +195,12 @@ async function sendQueue() {
   let n = 0;
   while (cup.q && cup.q.length && n < 30) {
     const m = cup.q[0];
+    const RW = require("./ranked_rewards"), sp = RW.splitUsd(m.items);
+    const usd = sp.cents > 0 && !(await R.isBot(m.pid)) ? sp.cents : 0;   // ví $ không đi thư; bot không nhận tiền
     try {
-      await mailStore.sendSystem(m.pid, { message_type: 3, box_id: 0, attachments: m.items, send_name: "Giải Đấu Hạng",
-        params: { kind: m.kind, intro: m.intro }, title: "", body: "", source: "ranked_cup" });
+      if (usd) R.grantUsd(m.pid, usd, m.kind, m.intro);   // khoá = kind thư ⇒ gửi lặp không cộng 2 lần
+      if (sp.items.length) await mailStore.sendSystem(m.pid, { message_type: 3, box_id: 0, attachments: sp.items, send_name: "Giải Đấu Hạng",
+        params: { kind: m.kind, intro: m.intro + (usd ? " +" + RW.usdText(usd) + " đã cộng vào Ví." : "") }, title: "", body: "", source: "ranked_cup" });
     } catch (e) { console.log("[ranked_cup] thư lỗi " + m.pid + ": " + e.message); break; }
     LOG.log("cup-mail", m.pid, { kind: m.kind, items: m.items });
     cup.q.shift(); n += 1;
@@ -270,7 +275,7 @@ function view() {
   const now = Date.now(), wk = R.cupWeek(now), me = R.myPid();
   const out = { on: on() ? 1 : 0, week: wk, now: Math.floor(now / 1000), lock: Math.floor(lockMs(wk) / 1000),
     rounds: [1, 2, 3, 4].map((r) => Math.floor(roundMs(wk, r) / 1000)), round_name: ROUND_NAME, close_s: num(C().vote_close_s) || 60,
-    vote_reward: C().vote_reward || [], prize: C().prize || {}, place_name: C().place_name || {}, tickets: tickets(R.bag()) };
+    vote_reward: require("./ranked_rewards").vote(), prize: require("./ranked_rewards").prize(), rw_names: R.rwNames ? R.rwNames() : {}, place_name: C().place_name || {}, tickets: tickets(R.bag()) };
   const c = cup && cup.week ? cup : null;
   out.live = c && c.week === wk ? 1 : 0;   // 0 ⇒ đang hiện giải tuần trước (hoặc chưa có) + danh sách dự kiến
   if (!out.live) out.proj = eligible().slice(0, 16).map((e) => ({ pid: num(e.pid), name: e.name, sid: num(e.sid), icon: num(e.icon), rp: num(e.rp) }));
@@ -294,7 +299,7 @@ function replay(key, g) {
   return { __async: dbcfg.pool.query("SELECT data FROM " + RECT + " WHERE key = $1", [rk]).then((r) => (r.rows[0] ? r.rows[0].data : "")).catch(() => ""),
     done: (data) => (data ? { fight_data: REPLAY.pack(data), key: String(key), g: num(g) } : E.invalid("Ván này không còn biên bản")) };
 }
-// RankedCupDev — CHỈ MOCK_TEST: "seed" [min] chốt ngay (giờ vòng dời +1h…), "play" [r] đánh vòng r ngay, "mail" chốt quà + gửi.
+// RankedCupDev — CHỈ MOCK_TEST: "seed" [min | {min, prefer:[pid…]}] chốt ngay (prefer = các pid này lên đầu hạt giống, còn lại theo RP) (giờ vòng dời +1h…), "play" [r] đánh vòng r ngay, "mail" chốt quà + gửi.
 async function dev(act, arg) {
   if (process.env.MOCK_TEST !== "1") return E.invalid("Không hỗ trợ");
   if (act === "audit") return { ok: 1, bad: R._audit() };
@@ -302,7 +307,7 @@ async function dev(act, arg) {
   if (act === "sweep") return { ok: 1, n: R.serSweep(Date.now(), num(arg) === 1) };   // quét loạt treo ngay (khỏi chờ nhịp phút)
   await load();
   const now = Date.now(), wk = R.cupWeek(now);
-  if (act === "seed") { seed(wk, arg, 1); cup.rt = [1, 2, 3, 4].map((r) => now + 3600000 * r); await save(); return { ok: 1, cancel: cup.cancel ? 1 : 0, seeds: cup.seeds }; }
+  if (act === "seed") { const o = arg && typeof arg === "object" ? arg : { min: arg }; seed(wk, o.min, 1, o.prefer); cup.rt = [1, 2, 3, 4].map((r) => now + 3600000 * r); await save(); return { ok: 1, cancel: cup.cancel ? 1 : 0, seeds: cup.seeds }; }
   if (!cup || cup.week !== wk) return E.invalid("chưa seed");
   if (act === "play") { await playRound(num(arg)); return { ok: 1 }; }
   if (act === "mail") { if (!cup.paid) queueMail(); await sendQueue(); return { ok: 1, q: cup.q.length }; }
