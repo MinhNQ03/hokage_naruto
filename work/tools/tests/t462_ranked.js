@@ -443,6 +443,8 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
         const rb = fb ? D(await fight(B, fb, "WIN")) : {};
         rpB = rb.rp_after !== undefined && rb.delta ? rb.rp_after : null;
       }
+      // ván 15g có thể đụng A (bên thủ) + thư mùa còn đang gửi ⇒ chụp lại mốc so sánh NGAY trước khi dừng
+      await sleep(1500); m1 = await mails(); a15b = await info(A);
       await H.stopMock(); await H.startMock();
       // phiên /auth nằm trong RAM ⇒ sau restart đăng nhập lại bằng mật khẩu như người thật
       const relog = async (acc) => { const r = await (await fetch(H.mock + "/auth?api=signin", { method: "POST", body: JSON.stringify([acc.user, acc.pass]) })).json();
