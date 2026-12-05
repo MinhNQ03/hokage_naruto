@@ -675,6 +675,10 @@ function info(st, kind) {
     rank: row, fightCount: fightCount(st, k.id),
     lastFightTime: LIVE.cdAt(st, k.liveKind),
     team_num: k.teams, arena_lv: myLevel(st), min_lv: myLevel(st), max_lv: maxLvOf(myLevel(st)),
+    // J481: màn khiêu chiến mở BXH bằng CHÍNH gói này (CrossPkView.js:623, CrossShadowView.js:621,
+    // Cross3v3View.js:607 → *RankView ctor đọc `lv` chọn tab + `cur_rank || "9999"` ở dòng 104). Thiếu 2
+    // trường ⇒ "Xếp hạng bản thân 9999" dù đang hạng 2 (DimSum id 189 S3, 06/12). Cùng nghĩa my_info của allRankInfo.
+    lv: myLevel(st), cur_rank: Number(row.rank) || 0,
     // 3v3 KHÔNG có thưởng điểm theo giờ (CS_3v3Explain_rule chỉ có thư hạng 22:00, bảng thưởng không
     // có cột point) ⇒ trả 0, không đọc điểm Bóng Tối của chế độ khác.
     hour_point: k.id === "3v3" ? 0 : hourRate(k.id, row.rank),
