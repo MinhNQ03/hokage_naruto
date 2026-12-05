@@ -1164,6 +1164,7 @@ var RankedView = BaseLayer.extend({
         var pool = d.pool || [], nb = Number(d.ban_foe) || 0;
         // ── ĐỘI ĐỊCH (nửa trên): chạm để cấm
         this.label('ĐỘI ĐỊCH · ' + String((D.foe && D.foe.player_name) || '').slice(0, 16), cx - 500, cy + 232, 17, cc.color(255, 200, 180), p, cc.color(60, 0, 0), 0, 6);
+        if (sv && (sv.lock_foe || []).length) this.label('NGHỈ = thắng ván trước · TRỞ LẠI = thiếu người', cx - 500, cy + 252, 11, cc.color(255, 210, 150), p, cc.color(0, 0, 0), 0, 6);
         this.label(nb ? 'Chạm để CẤM ' + nb + ' ninja  (' + D.bans.length + '/' + nb + ')' : 'Đội ít ninja — không được cấm', cx + 500, cy + 232, 16,
             D.bans.length < nb ? cc.color(255, 230, 140) : cc.color(160, 240, 170), p, cc.color(40, 0, 0), 1, 6);
         // đội thủ ván này = server foeTeam(): bỏ con bị cấm; con thắng ván trước (lock_foe) nghỉ, thiếu ⇒ con nghỉ YẾU NHẤT trở lại
@@ -1193,9 +1194,9 @@ var RankedView = BaseLayer.extend({
                 if (banned) self.banMark(hx, cy + 158, 104, p);
                 self.label(Ranked.num(h.power), hx, cy + 98, 13, banned ? cc.color(150, 150, 150) : cc.color(255, 225, 200), p, cc.color(30, 0, 0), undefined, 6);
                 var rested = lf.indexOf(h.hero_id) >= 0;
-                if (hd && rested && !plays && !banned) hd.setColor(cc.color(140, 140, 150));
-                if (!banned && !plays) self.label(rested ? 'NGHỈ (thắng ván trước)' : 'dự bị', hx, cy + 216, 12, rested ? cc.color(255, 200, 120) : cc.color(220, 220, 230), p, cc.color(0, 0, 0), undefined, 7);
-                else if (!banned && rested) self.label('trở lại (thiếu người)', hx, cy + 216, 12, cc.color(200, 230, 255), p, cc.color(0, 0, 0), undefined, 7);
+                if (hd && rested && !plays && !banned) hd.setColor(cc.color(105, 105, 115));
+                if (!banned && !plays) self.label(rested ? 'NGHỈ' : 'dự bị', hx, cy + 216, rested ? 14 : 12, rested ? cc.color(255, 190, 100) : cc.color(220, 220, 230), p, cc.color(0, 0, 0), undefined, 7);
+                else if (!banned && rested) self.label('TRỞ LẠI', hx, cy + 216, 13, cc.color(170, 220, 255), p, cc.color(0, 0, 0), undefined, 7);
                 if (tacOn) {
                     var hel = self.elOf(h.hero_id);
                     if (self.isDh(h.hero_id)) self.label('♞', hx + 40, cy + 120, 18, cc.color(255, 215, 90), p, cc.color(40, 20, 0), undefined, 9);
@@ -1429,7 +1430,7 @@ var RankedView = BaseLayer.extend({
         this.label(sv.w + ' – ' + sv.l, W / 2, H / 2 + 30, 60, cc.color(255, 255, 255), p, cc.color(0, 0, 0), undefined, 5);
         this.label(pips(sv.need, sv.w), W / 2 - 150, H / 2 + 20, 22, cc.color(150, 200, 255), p, undefined, undefined, 5);
         this.label(pips(sv.need, sv.l), W / 2 + 150, H / 2 + 20, 22, cc.color(255, 170, 150), p, undefined, undefined, 5);
-        this.label(win ? '5 ninja vừa thắng phải NGHỈ ván sau — đổi đội, đổi chiến thuật!' : 'Đội thắng của địch phải NGHỈ ván sau — cơ hội lật kèo!',
+        this.label(win ? 'Đội vừa thắng phải NGHỈ ván sau — đổi đội, đổi chiến thuật!' : 'Đội thắng của địch phải NGHỈ ván sau — cơ hội lật kèo!',
             W / 2, H / 2 - 40, 16, cc.color(235, 235, 245), p, undefined, undefined, 5);
         this.label('RP chốt khi hết loạt · bỏ dở quá ' + Math.round((Number(sv.ttl) || 0) / 60) + ' phút = thua các ván còn lại', W / 2, H / 2 - 66, 13, cc.color(200, 200, 215), p, undefined, undefined, 5);
         if (tl) this.label(tl.text, W / 2, H / 2 - 94, 14, tl.color, p, cc.color(0, 0, 0), undefined, 5);
