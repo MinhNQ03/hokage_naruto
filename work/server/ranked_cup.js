@@ -132,6 +132,7 @@ async function playMatch(key, x) {
     const aWin = aAtk ? atkWin : !atkWin;
     let rec = "";
     if (sim) { try { rec = REPLAY.validRecord(sim.fightData, seed, atkWin) || ""; } catch (e) { rec = ""; } }
+    if (rec) { try { rec = REPLAY.pack(rec); } catch (e) { /* lưu thô */ } }   // lưu + gửi dạng nén "Z1:" (~25× nhỏ)
     const rk = cup.week + ":" + key + ":" + g;
     if (rec) await dbcfg.pool.query("INSERT INTO " + RECT + " (key, week, data) VALUES ($1, $2, $3) ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data", [rk, cup.week, rec]).catch(() => { rec = ""; });
     x.g.push({ w: aWin ? "a" : "b", atk: aAtk ? "a" : "b", rec: rec ? 1 : 0, fb: sim ? 0 : 1, ta: teamA.map((h) => num(h.hero_id)), tb: teamB.map((h) => num(h.hero_id)) });
@@ -291,7 +292,7 @@ function replay(key, g) {
   if (!cup || !cup.week) return E.invalid("Chưa có giải");
   const rk = cup.week + ":" + String(key || "") + ":" + num(g);
   return { __async: dbcfg.pool.query("SELECT data FROM " + RECT + " WHERE key = $1", [rk]).then((r) => (r.rows[0] ? r.rows[0].data : "")).catch(() => ""),
-    done: (data) => (data ? { fight_data: data, key: String(key), g: num(g) } : E.invalid("Ván này không còn biên bản")) };
+    done: (data) => (data ? { fight_data: REPLAY.pack(data), key: String(key), g: num(g) } : E.invalid("Ván này không còn biên bản")) };
 }
 // RankedCupDev — CHỈ MOCK_TEST: "seed" [min] chốt ngay (giờ vòng dời +1h…), "play" [r] đánh vòng r ngay, "mail" chốt quà + gửi.
 async function dev(act, arg) {

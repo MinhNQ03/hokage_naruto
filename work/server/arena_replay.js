@@ -290,5 +290,6 @@ function roundData(fightId, round) {
 module.exports = {
   NAME, KEEP_MAX, KEEP_BYTES, MAX_RECORD,
   blank, ensureLoaded, save, idle, put, raw, own, ownData, ownRow, ownHistory, validRecord,
+  pack,   // J462: Đấu Hạng nén 1 lần, dùng chung cho kho + gửi client (client giải "Z1:")
   roundKey, roundRecord, putRound, roundData,
 };

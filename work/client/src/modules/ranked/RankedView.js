@@ -95,8 +95,13 @@ var Ranked = {
         return dim;
     },
     // Vào xem trận (biên bản server) — sau trận ReplayScene → bảng thắng/thua → về làng ⇒ MainScene mở lại Đấu Hạng.
+    // Biên bản Đấu Hạng gửi dạng nén "Z1:" (deflate + base64, ~40 KB thay vì ~1 MB) ⇒ giải ở đây; JSON thô vẫn nhận như cũ.
+    unz: function (s) {
+        if (typeof s !== 'string' || s.substr(0, 3) !== 'Z1:') return s;
+        try { return pako.inflate(atob(s.substr(3)), { to: 'string' }); } catch (e) { return ''; }
+    },
     playReplay: function (fightData, seed, foe, result) {
-        var replay = getVideoBattleRecData(fightData);
+        var replay = getVideoBattleRecData(Ranked.unz(fightData));
         if (!replay || typeof replay.bm !== 'string') throw new Error('Bad replay');
         var bm = BattleModle.getModleFromString(replay.bm.split(','));
         bm.replaydata = new ReplayData(bm);

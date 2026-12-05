@@ -797,9 +797,13 @@ function info() {
     tac: tacRules(), acard: cardId(b.acard) || ACARD0, dcard: cardId(b.dcard), seal: num(b.seal), hot: hotIds(), titles: titlesOf(myPid()), ser: serView(serOf(b)), bo: serN(num(e.rp)), bo_t: [T("ranked.bo3_tier", 4), T("ranked.bo5_tier", 5)], ser_ttl: T("ranked.ser_ttl", 3600), ser_end: T("ranked.ser_end_lock", 7200),
   });
 }
+// Hạng = 1 + số người đứng TRÊN (O(N), không cấp phát mảng + sắp cả BXH mỗi lần mở màn). 0 = không có thẻ.
 function rankOf(pid, sid) {
-  const list = Object.values(board.entries).filter((x) => x && (!sid || num(x.sid) === sid)).sort(cmpEntry);
-  return list.findIndex((x) => num(x.pid) === num(pid)) + 1;
+  const me = board.entries[num(pid)];
+  if (!me || (sid && num(me.sid) !== sid)) return 0;
+  let n = 1;
+  for (const k in board.entries) { const x = board.entries[k]; if (x && x !== me && (!sid || num(x.sid) === sid) && cmpEntry(x, me) < 0) n++; }
+  return n;
 }
 const buyPrice = (b) => (num(b.buys) >= D.fights.buy_max ? 0 : T("ranked.buy_base", 200) * (num(b.buys) + 1));
 
@@ -937,7 +941,7 @@ function history() {
 function replay(noteId) {
   const data = REPLAY.ownData(num(noteId));
   if (!data) return E.invalid("Trận này không còn biên bản xem lại");
-  return { fight_data: data };
+  return { fight_data: REPLAY.pack(data) };   // kho trả JSON đã giải ⇒ nén lại cho đường truyền
 }
 
 // ---------------------------------------------------------------- đánh
@@ -1184,6 +1188,9 @@ function applyFight(st, sim) {
   const seed = num(sim && sim.seed) || st.seed;
   let rec = "";
   try { rec = REPLAY.validRecord(sim && sim.fightData, seed, isWin) || ""; } catch (err) { rec = ""; }
+  // Biên bản ~0,8–1,2 MB JSON ⇒ nén 1 LẦN (deflate+base64 "Z1:", ~25× nhỏ hơn): cùng chuỗi cho kho bên công, kho bên thủ
+  // và gói gửi client (Ranked.playReplay giải). App native không xin nén WebSocket (ext=-) ⇒ không nén là tải nguyên 1 MB/ván.
+  if (rec) { try { rec = REPLAY.pack(rec); } catch (err) { /* nén lỗi ⇒ gửi JSON thô, client vẫn đọc được */ } }
   s.g = num(st.g); s.busy = 0; s.at = Date.now();
   if (isWin) { s.w = num(s.w) + 1; s.lm = (st.ids || []).slice(); s.lf = []; }
   else { s.l = num(s.l) + 1; s.lf = (st.defIds || []).slice(); s.lm = []; }
@@ -1462,5 +1469,5 @@ module.exports = {
   // dừng máy chủ (index.js shutdown): ghi ngay mọi thẻ đang chờ gộp 1,5 s ⇒ deploy không mất RP vừa chốt
   stop: () => { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; } return Promise.all([saveNow(), LOG.flush()]); },
   _touch: touch,   // test tải
-  _audit: audit, _fill: devFill,
+  _audit: audit, _fill: devFill, _rankOf: rankOf,
 };

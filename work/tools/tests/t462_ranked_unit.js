@@ -153,6 +153,16 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
   {
     ck(R.serN(0) === 1 && R.serN(1274) === 1 && R.serN(1275) === 3 && R.serN(1799) === 3 && R.serN(1800) === 5 && R.serN(9000) === 5,
       "loạt: dưới Kage Bo1, Kage Bo3, Truyền Thuyết Bo5", [R.serN(1274), R.serN(1275), R.serN(1800)].join());
+    {   // hạng O(N) = vị trí trong BXH đã sắp (cách cũ), cả liên server lẫn từng server, cả khi hoà RP
+      const bd = R.board(), keep = bd.entries, E0 = {};
+      for (let i = 1; i <= 300; i++) E0[i] = { pid: i, sid: 1 + (i % 3), rp: (i * 37) % 120, w: i % 5, l: 0 };
+      bd.entries = E0;
+      const old = (pid, sid) => Object.values(E0).filter((x) => !sid || x.sid === sid).sort(R.cmpEntry).findIndex((x) => x.pid === pid) + 1;
+      let bad = 0;
+      for (let i = 1; i <= 300; i++) { if (R._rankOf(i, 0) !== old(i, 0)) bad++; if (R._rankOf(i, E0[i].sid) !== old(i, E0[i].sid)) bad++; }
+      ck(bad === 0 && R._rankOf(999, 0) === 0 && R._rankOf(1, 3) === 0, "hạng O(N) khớp hạng sắp cả bảng (300 người, hoà RP, theo server)", bad);
+      bd.entries = keep;
+    }
     {   // 2 giờ cuối mùa chỉ Bo1 (không mở loạt có thể dở lúc chốt mùa)
       const n = R.seasonAt(Date.now()), end = R.seasonEndMs(n), real = Date.now;
       try {
