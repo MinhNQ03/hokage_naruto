@@ -12,10 +12,12 @@
 // An toàn đường dẫn: mọi đường dẫn tài nguyên phải nằm TRONG thư mục release đang phát hành
 // (realpath), không có đoạn ".."/"."/rỗng/ẩn, không có "\" hay NUL, không tuyệt đối — xem safeAsset().
 const fs = require("fs");
+const crypto = require("crypto");
 const path = require("path");
 
 const ROOT = path.resolve(process.env.HOTFIX_DIR || path.join(__dirname, "..", "hotfix-data"));
 const LANG_RE = /^[a-z]{2,3}$/;
+const FALLBACK_LANG = "vn";
 // Khoá tài nguyên trong manifest: chỉ chữ/số/._-/ và dấu cách, bắt đầu bằng ký tự thường.
 const ASSET_RE = /^[A-Za-z0-9_][A-Za-z0-9._/ -]*$/;
 const MIME = {
@@ -143,23 +145,63 @@ function sendFile(req, res, found, rel) {
   stream.pipe(res);
 }
 
+// J468: GỠ KẸT SAFE MODE TỪ SERVER. Máy bị main.js đánh dấu bản đang phát là "hỏng" ⇒ chạy code GỐC trong gói mãi
+// (gói không có ninja thêm bằng gói nóng, vd 11070 ⇒ GetHeros ném lỗi ⇒ không vào được làng). Mọi bản vá nằm trong
+// gói nóng đều không chạy ở máy đó. Server thấy kẹt ⇒ với ĐÚNG IP đó, trong UNLOCK_MS, phát cùng nội dung nhưng số
+// bản thêm đuôi ".<n>": main.js thấy số bản khác "bad" ⇒ thoát safe mode; md5 không đổi ⇒ không tải lại tệp.
+const UNLOCK_MS = 24 * 3600 * 1000;
+const UNLOCK_MAX = 5000;
+const unlocks = new Map(); // ip -> { until, n }
+const unlockIp = (ip) => String(ip || "").split(",")[0].trim().replace(/^::ffff:/, "");
+function unlock(ip, now) {
+  const k = unlockIp(ip);
+  if (!k) return 0;
+  // đuôi = số phút từ 2026-01-01: luôn tăng, kể cả sau khi server khởi động lại
+  const n = Math.max(1, Math.floor(((now || Date.now()) - 1767225600000) / 60000));
+  if (unlocks.size >= UNLOCK_MAX) unlocks.delete(unlocks.keys().next().value);
+  unlocks.delete(k);
+  unlocks.set(k, { until: (now || Date.now()) + UNLOCK_MS, n });
+  return n;
+}
+function reqIp(req) {
+  return unlockIp((req.headers && req.headers["x-forwarded-for"]) || (req.socket && req.socket.remoteAddress));
+}
+const unlockFile = (n) => Buffer.from("// j468 " + n + "\n");
+function unlockedManifest(req, got) {
+  const u = unlocks.get(reqIp(req));
+  if (!u || u.until < Date.now() || typeof got.json.version !== "string") return got;
+  const json = Object.assign({}, got.json, { version: got.json.version + "." + u.n });
+  // Không tải tệp nào thì client vào game luôn bằng code gốc (phải mở lại lần 2). Thêm 1 tệp vài byte ⇒ nó tự nạp lại code.
+  if (json.assets) {
+    const b = unlockFile(u.n);
+    json.assets = Object.assign({}, json.assets, { ["src/_unlock_" + u.n + ".js"]: { md5: crypto.createHash("md5").update(b).digest("hex"), size: b.length } });
+  }
+  return { raw: Buffer.from(JSON.stringify(json)), json };
+}
+
 // Phục vụ mọi request dưới /static/hotfix/. Trả true = đã trả lời (kể cả lỗi), false = không phải route này.
 function serve(req, res, pathname) {
   const prefix = "/static/hotfix/";
   if (typeof pathname !== "string" || pathname.indexOf(prefix) !== 0) return false;
   const m = /^\/static\/hotfix\/([^/]+)\/(.+)$/.exec(pathname);
   if (!m) { notFound(res, "Đường dẫn cập nhật nóng không hợp lệ"); return true; }
-  const lang = m[1];
+  let lang = m[1];
   let rel;
   try { rel = decodeURIComponent(m[2]); } catch (e) { notFound(res, "Đường dẫn cập nhật nóng không hợp lệ"); return true; }
   if (!LANG_RE.test(lang)) { notFound(res, "Ngôn ngữ không hợp lệ"); return true; }
+  // J478: chỉ phát gói nóng "vn"; người chơi đổi ngôn ngữ (vd en) từng nhận 404 ⇒ chạy code GỐC trong
+  // APK ⇒ kẹt GetHeros (ninja thêm sau). Ngôn ngữ chưa có bản riêng ⇒ phát bản vn.
+  if (lang !== FALLBACK_LANG && !currentDir(lang)) lang = FALLBACK_LANG;
   if (rel === "version.manifest" || rel === "project.manifest") {
     const got = readManifest(lang, rel);
     if (!got) { notFound(res, "Chưa phát hành bản cập nhật nóng cho ngôn ngữ này"); return true; }
     if (!got.json) { notFound(res, "Manifest cập nhật nóng bị hỏng"); return true; }
-    sendBuffered(req, res, got.raw, got.json.version);
+    const out = unlockedManifest(req, got);
+    sendBuffered(req, res, out.raw, out.json.version);
     return true;
   }
+  const um = /^src\/_unlock_(\d{1,10})\.js$/.exec(rel);
+  if (um) { sendBuffered(req, res, unlockFile(um[1])); return true; }
   const found = safeAsset(lang, rel);
   if (!found) { notFound(res, "Không có tệp cập nhật này"); return true; }
   sendFile(req, res, found, rel);
@@ -205,4 +247,4 @@ function logStatus() {
   }
 }
 
-module.exports = { ROOT, currentDir, readManifest, manifestKeys, safeAsset, serve, status, logStatus, inside };
+module.exports = { ROOT, currentDir, readManifest, manifestKeys, safeAsset, serve, status, logStatus, inside, unlock };

@@ -75,10 +75,11 @@ var BattleSkillEffect = cc.Class.extend({
         return bytes;
     },
 
-    updateCheckPw: function() {
-        this.orgUnit = this.clone(true)
-        this.checkPwStr = this.orgUnit.getPw().toString();
-    },
+    // J473 (lag trận): bản gốc mỗi lần GÁN 1 chỉ số ⇒ clone cả hiệu ứng (new + defineProperties 28 hàm) + băm 57 byte
+    // thành chuỗi. checkCheat lại so chuỗi đó với băm của CHÍNH bản chụp (orgUnit), không so giá trị hiện tại ⇒ chơi thật
+    // luôn khớp (không bao giờ báo gian lận) mà tốn GC lớn mỗi skill (Chrome 33–45 ms/cú, iOS không JIT gấp nhiều lần).
+    // Giữ hành vi: không chụp ⇒ checkPwStr null ⇒ checkCheat thoát sớm như trường hợp khớp.
+    updateCheckPw: function() {},
 
     checkCheat: function() {
         if (null == this.checkPwStr)
@@ -95,25 +96,18 @@ var BattleSkillEffect = cc.Class.extend({
     }
 });
 
-BattleSkillEffect.bindExtra = function(bse) {
-
-    Object.defineProperties(bse, {
-        physicDmg : { get: function() {return bse._physicDmg;}, set: function(val) { bse._physicDmg = val;bse.updateCheckPw();}},
-        magicDmg : { get: function() {return bse._magicDmg;}, set: function(val) { bse._magicDmg = val;bse.updateCheckPw();}},
-        heal : { get: function() {return bse._heal;}, set: function(val) { bse._heal = val;bse.updateCheckPw();}},
-        dmgpertime : { get: function() {return bse._dmgpertime;}, set: function(val) { bse._dmgpertime = val;bse.updateCheckPw();}},
-        dmgpertimelast : { get: function() {return bse._dmgpertimelast;}, set: function(val) { bse._dmgpertimelast = val;bse.updateCheckPw();}},
-        dmgpertimetype : { get: function() {return bse._dmgpertimetype;}, set: function(val) { bse._dmgpertimetype = val;bse.updateCheckPw();}},
-        buffStatus : { get: function() {return bse._buffStatus;}, set: function(val) { bse._buffStatus = val;bse.updateCheckPw();}},
-        buffEffVal : { get: function() {return bse._buffEffVal;}, set: function(val) { bse._buffEffVal = val;bse.updateCheckPw();}},
-        buffEffVal2 : { get: function() {return bse._buffEffVal2;}, set: function(val) { bse._buffEffVal2 = val;bse.updateCheckPw();}},
-        pushDistance : { get: function() {return bse._pushDistance;}, set: function(val) { bse._pushDistance = val;bse.updateCheckPw();}},
-        powerGain : { get: function() {return bse._powerGain;}, set: function(val) { bse._powerGain = val;bse.updateCheckPw();}},
-        feedbackDmg : { get: function() {return bse._feedbackDmg;}, set: function(val) { bse._feedbackDmg = val;bse.updateCheckPw();}},
-        immunityType : { get: function() {return bse._immunityType;}, set: function(val) { bse._immunityType = val;bse.updateCheckPw();}},
-        isCritHit : { get: function() {return bse._isCritHit;}, set: function(val) { bse._isCritHit = val;bse.updateCheckPw();}}
-    })
-}
+// J473: accessor đặt MỘT lần trên prototype (trước: defineProperties 14 cặp get/set = 28 closure cho MỖI hiệu ứng).
+// Cùng ngữ nghĩa: đọc/ghi qua trường "_" tương ứng; không enumerable như cũ.
+(function() {
+    var F = ["physicDmg", "magicDmg", "heal", "dmgpertime", "dmgpertimelast", "dmgpertimetype", "buffStatus", "buffEffVal",
+        "buffEffVal2", "pushDistance", "powerGain", "feedbackDmg", "immunityType", "isCritHit"];
+    var P = BattleSkillEffect.prototype;
+    F.forEach(function(k) {
+        var u = "_" + k;
+        Object.defineProperty(P, k, { get: function() { return this[u]; }, set: function(v) { this[u] = v; }, enumerable: false, configurable: true });
+    });
+})();
+BattleSkillEffect.bindExtra = function(bse) {};
 
 BattleSkillEffect.newOneUnit = function() {
     var bse = new BattleSkillEffect()

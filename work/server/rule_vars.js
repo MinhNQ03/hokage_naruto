@@ -279,6 +279,9 @@ function build() {
     gboss_armor_cap_pct: pct(tune["guild_boss.armor_cap"]),
     gboss_rally_min: tune["guild_boss.rally_min"],
     gboss_rally_pct: pct(tune["guild_boss.rally_bonus"]),
+    gboss_rally_hi_tier: tune["guild_boss.rally_hi_tier"],
+    gboss_rally_hi_daily: tune["guild_boss.rally_hi_daily"],
+    gboss_rally_gap_h: tune["guild_boss.rally_gap_h"],
     gboss_hp_base: thousands(tune["guild_boss.hp_base"]),
     gboss_hp_mul: tune["guild_boss.hp_mul"],
     gboss_hp_mul_after9: tune["guild_boss.hp_mul_after9"],
@@ -304,6 +307,11 @@ function build() {
     gboss_point_day_cap: tune["guild_boss.point_day_cap"],
     // T279a — Hợp Kích "Huyết Nguyệt Thảo Phạt" (tunables coboss.*). Màn Thể lệ của tính năng đọc các
     // trường `cb_*` này; mọi khoá coboss.* đều xuất hiện ở đây (test t181 bắt buộc).
+    // J469 — lối vào làng (Lễ Tuyết, Thiền Chakra): client tạo icon ngay khi vào làng từ các cờ này.
+    xmas_on: ["off", "closed"].includes(require("./xmas").phase()) ? 0 : 1,
+    xmas_min_lv: Math.max(0, Math.floor(Number(tune["xmas.min_lv"]) || 0)),
+    online_on: Number(tune["online.enabled"]) === 1 ? 1 : 0,
+    online_min_lv: Math.max(0, Math.floor(Number(tune["online.min_lv"]) || 0)),
     cb_enabled: tune["coboss.enabled"],
     cb_open_lv: tune["coboss.open_lv"],
     cb_room_size: tune["coboss.room_size"],
@@ -447,12 +455,9 @@ function build() {
 // T184 — tunable KHÔNG xuất hiện trong chữ luật nào (người chơi không đọc số này ở màn Quy tắc/giải thích).
 // Test t181 bắt: key tunables.js phải được build() dùng HOẶC có ở đây (kèm lý do). Thêm tunable mới ⇒ quyết định.
 const NOT_RULE_TEXT = [
-  ["online.enabled", "J406: màn Thiền Chakra vẽ mọi số (phút, quà, reset) trực tiếp từ OnlineInfo — không qua RuleText"],
-  ["online.min_lv", "J406: dưới cấp OnlineInfo trả lock_lv ⇒ client ẩn biểu tượng; lệnh ghi trả 'Đạt cấp N…' trực tiếp"],
   ["xmas.enabled", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
   ["xmas.from", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
   ["xmas.to", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
-  ["xmas.min_lv", "J366d: người dưới cấp không thấy màn Lễ Hội (XmasInfo phase off) ⇒ không có chữ luật nào để hiện; lệnh ghi trả thông báo 'Đạt cấp N…' trực tiếp"],
   ["xmas.shop_end", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
   ["xmas.choco_sell", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
   ["xmas.choco_gold_sell", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],

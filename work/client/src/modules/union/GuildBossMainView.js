@@ -311,15 +311,17 @@ var GuildBossMainView = BaseLayer.extend({
     },
 
     onTick: function() {
-        var left = (Number(this._info.rally_until) || 0) - GuildBossUtil.nowSec(), rb = (this._info.rules || {}).rally_bonus;
+        var now = GuildBossUtil.nowSec(), left = (Number(this._info.rally_until) || 0) - now, rb = (this._info.rules || {}).rally_bonus;
+        var nx = (Number(this._info.rally_next_at) || 0) - now, used = Number(this._info.rally_used) || 0, max = Number(this._info.rally_max) || 1;
+        var nextTxt = nx > 0 ? "Hiệu triệu lần " + (used + 1) + ": sau " + Math.floor(nx / 3600) + ":" + (Math.floor((nx % 3600) / 60) < 10 ? "0" : "") + Math.floor((nx % 3600) / 60) : "";
         this._glow.setVisible(left > 0);    // Hiệu triệu đang mở ⇒ ánh sáng vàng quanh nút Đánh
-        if (left > 0) {
+        if (left > 0 && !(nextTxt && now % 8 >= 5)) {   // J475d: đang hiệu triệu mà còn lượt sau ⇒ xen 3s/8s giờ lần sau
             var m = Math.floor(left / 60), s = left % 60;
             this._rRally.setString("Hiệu triệu +" + GuildBossUtil.pct(rb) + ": còn " + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s);
             this._rRally.setColor(gameColor.gold);
         } else {
-            this._rRally.setString("Hiệu triệu: chưa kích hoạt");
-            this._rRally.setColor(cc.color(200, 200, 200, 255));
+            this._rRally.setString(nextTxt || (used >= max && used > 0 ? "Hiệu triệu: hết lượt hôm nay (" + used + "/" + max + ")" : "Hiệu triệu: chưa kích hoạt"));
+            this._rRally.setColor(nextTxt ? cc.color(120, 220, 255, 255) : cc.color(200, 200, 200, 255));
         }
     },
 
@@ -342,7 +344,14 @@ var GuildBossMainView = BaseLayer.extend({
 
     onRally: function() {
         if (!this._info.can_rally) {
-            NumUnit.prompts((Number(this._info.rally_until) || 0) > GuildBossUtil.nowSec() ? "Hôm nay bang đã hiệu triệu rồi" : "Chỉ Bang chủ / Phó bang hiệu triệu được, 1 lần mỗi ngày");
+            // J475d: báo đúng trạng thái — đang hiệu triệu / chờ lần sau / hết lượt / không phải Bang chủ
+            var now = GuildBossUtil.nowSec(), nx = (Number(this._info.rally_next_at) || 0) - now;
+            var used = Number(this._info.rally_used) || 0, max = Number(this._info.rally_max) || 1;
+            var wait = nx > 0 ? "lần " + (used + 1) + " mở sau " + Math.floor(nx / 3600) + " giờ " + Math.floor((nx % 3600) / 60) + " phút" : "";
+            NumUnit.prompts((Number(this._info.rally_until) || 0) > now ? "Bang đang hiệu triệu" + (wait ? ", " + wait : "")
+                : wait ? "Hiệu triệu " + wait
+                : used >= max && used > 0 ? "Hôm nay bang đã dùng hết lượt hiệu triệu (" + used + "/" + max + ")"
+                : "Chỉ Bang chủ / Phó bang được hiệu triệu");
             return;
         }
         var self = this;

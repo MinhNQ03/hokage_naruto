@@ -640,6 +640,8 @@ var PkTeamSet = BaseLayer.extend({
                     });
                 }
             }, this);
+            // J479: trận thoát trước còn chạy nền ⇒ chạy xong + báo Report TRƯỚC (server chốt trận cũ bằng kết quả của nó khi có trận mới).
+            try { if (typeof ArenaRunout !== "undefined") ArenaRunout.flush(); } catch (e) { cc.log("ArenaRunout.flush: " + e); }
             Netty.shared().sendPackage(SVRCMD.ArenaFight, [this._foeData.fighter_id, "FIGHT_SCENE", str, 2, requestId]);
         }.bind(this)
 

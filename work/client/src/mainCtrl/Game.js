@@ -604,6 +604,9 @@ Game.heartbeat = function() {
  * @param connectSucceedCallBack
  */
 Game.autoReconnect = function(connectSucceedCallBack) {
+    // J471: đã bị đá vì đăng nhập máy khác ⇒ KHÔNG tự vào lại (heartbeat/OnlineTick/resume từng tự signin+Login
+    // ngầm ở màn đăng nhập ⇒ đá ngược máy kia). Chỉ người chơi bấm vào server (LoginLogic.getLogin) mới gỡ cờ.
+    if (Game._kickedOut) return;
     if (LoginLogic.isAutoReconnecting || LoginLogic._reconnecting) return;
     Game.cancelResumeProbe();
     Game.stopHeartBeat();
@@ -676,6 +679,9 @@ Game.kickOut = function() {
         {
             return;
         }
+        Game._kickedOut = true;
+        Game.stopHeartBeat();
+        Game.cancelResumeProbe();
         Netty.shared().disconnect();
         LoginLogic.reconnectCancel();
         NumUnit.confirm(LANSTR.errordoublelogin, function() {

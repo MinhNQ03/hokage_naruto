@@ -255,6 +255,9 @@ function stateFromRows(charRow, heroRows) {
   return {
     heroes,
     items,
+    // J470: mã nhân vật + server để cộng kỹ năng bang (state.guildBonus)
+    player: { id: num(charRow && charRow.id) },
+    server_id: num(charRow && charRow.server_id),
     attr: { vip_lv: num(charRow && charRow.vip_lv) },
     misc: data.misc || {},
   };
@@ -265,13 +268,15 @@ async function backfill(limit, serverId) {
   const where = serverId === undefined || serverId === null ? "" : " AND server_id = $2";
   const params = where ? [n, serverId] : [n];
   const chars = (await q(pool, 
-    `SELECT id, vip_lv, data FROM characters WHERE power_top5 IS NULL${where} ORDER BY id LIMIT $1`, params)).rows;
+    `SELECT id, server_id, vip_lv, data FROM characters WHERE power_top5 IS NULL${where} ORDER BY id LIMIT $1`, params)).rows;
   if (!chars.length) return 0;
   const ids = chars.map((r) => Number(r.id));
   const heroRows = (await q(pool, 
     `SELECT character_id, hero_id, data FROM character_heroes WHERE character_id = ANY($1::bigint[])`, [ids])).rows;
   const itemRows = (await q(pool, 
     `SELECT character_id, item_id, amount FROM character_items WHERE character_id = ANY($1::bigint[])`, [ids])).rows;
+  // kỹ năng bang cộng vào lực chiến ⇒ kho bang của các server này phải nạp xong trước khi tính
+  for (const sid of new Set(chars.map((r) => num(r.server_id)))) await require("./guild_store").ensureLoaded(sid);
   const byCharHeroes = new Map();
   for (const h of heroRows) {
     const k = Number(h.character_id);
@@ -289,11 +294,12 @@ async function backfill(limit, serverId) {
     const id = Number(c.id);
     const st = stateFromRows(Object.assign({ items: byCharItems.get(id) || [] }, c), byCharHeroes.get(id) || []);
     out.push([id, top5Power(st.heroes, st.misc.secrets, st)]);
+    await new Promise((r) => setImmediate(r));   // J470: nhường event loop sau TỪNG người (không khựng game)
   }
   await q(pool, 
     `UPDATE characters c SET power_top5 = v.power
        FROM (SELECT * FROM unnest($1::bigint[], $2::int[]) AS t(id, power)) v
-      WHERE c.id = v.id`,
+      WHERE c.id = v.id AND c.power_top5 IS NULL`,
     [out.map((r) => r[0]), out.map((r) => r[1])]);
   return out.length;
 }
@@ -327,13 +333,28 @@ function invalidate(serverId) {
   for (const k of Array.from(cache.keys())) if (k.indexOf(pre) === 0) cache.delete(k);
 }
 
+// J470: lực chiến đã lưu không còn đúng (bang đổi) ⇒ NULL, backfillServer tính lại khi dựng bảng.
+async function markStale(ids, serverId) {
+  try {
+    await q(pool, `UPDATE characters SET power_top5 = NULL WHERE id = ANY($1::bigint[]) AND server_id = $2 AND power_top5 IS NOT NULL`, [ids, serverId]);
+    invalidate(serverId);
+  } catch (e) { console.log("[leaderboard] markStale: " + e.message); }
+}
+
+// Bí kíp + đá đang khảm (misc.secrets) cũng vào lực chiến: lắp/gỡ/nâng ⇒ chữ ký đổi ⇒ tính lại.
+function secretSig(st) {
+  let out = "";
+  for (const r of (st.misc && st.misc.secrets) || []) if (Number(r.status) === 1) out += r.hero_id + "." + r.pos + "." + r.equip_id + "." + r.lv + ",";
+  return out;
+}
+
 async function refresh(client, characterId, st, heroSet) {
   if (!st) return;
   const total = rechargeTotal(st);
   let power = null;
   try {
     // vĩ thú cộng chỉ số (state.beastBonus) ⇒ đổi cấp vĩ thú cũng phải tính lại lực chiến
-    const sig = S.friendshipSignature(st) + "|" + JSON.stringify(Object.keys((st.misc && st.misc.beasts) || {}).sort().map((h) => h + ":" + ((st.misc.beasts[h] || []).map((b) => b.beast_id + "." + b.lv).join(","))));
+    const sig = S.friendshipSignature(st) + "|" + JSON.stringify(Object.keys((st.misc && st.misc.beasts) || {}).sort().map((h) => h + ":" + ((st.misc.beasts[h] || []).map((b) => b.beast_id + "." + b.lv).join(",")))) + "|" + secretSig(st);
     const heroesChanged = !heroSet || (heroSet.touched && heroSet.touched.size) || (heroSet.gone && heroSet.gone.size);
     if (heroesChanged || sig !== st._lbFriendSig) {
       power = Math.floor(top5Power(st.heroes, st.misc && st.misc.secrets, st));
@@ -404,9 +425,64 @@ function startBackfill(delayMs) {
     backfillAll().catch((e) => console.log("[leaderboard] tính bù lỗi: " + e.message));
   }, delayMs === undefined ? 5000 : delayMs);
   if (t.unref) t.unref();
+  startSweep();
+}
+
+// ----- J470: lưới an toàn — mỗi đêm 23:30 VN (trước mốc chốt quà 00:00) tính lại MỌI người, sửa dòng nào lệch ---------
+// Nguồn lực chiến mới quên báo / công thức, tunable vừa đổi ⇒ tự đúng lại trong ≤ 1 ngày, kể cả người offline.
+// Từng người một + nghỉ SWEEP_GAP_MS ⇒ không khựng game. Chỉ ghi khi điểm KHÁC, và chỉ khi dòng vẫn là giá trị lúc đọc
+// (người chơi vừa lưu điểm mới giữa chừng ⇒ giữ điểm mới của họ).
+const SWEEP_GAP_MS = 40;
+const SWEEP_AT_SEC = 23 * 3600 + 30 * 60;
+let sweeping = null;
+function sweepAll(gapMs) {
+  if (!sweeping) sweeping = sweepRun(gapMs === undefined ? SWEEP_GAP_MS : gapMs).finally(() => { sweeping = null; });
+  return sweeping;
+}
+async function sweepRun(gapMs) {
+  const t0 = Date.now();
+  let seen = 0, fixed = 0, bad = 0, maxMs = 0;
+  const ids = (await q(pool, `SELECT id FROM characters WHERE power_top5 IS NOT NULL ORDER BY id`)).rows;
+  for (const r of ids) {
+    const id = Number(r.id);
+    try {
+      const c = (await q(pool, `SELECT id, server_id, vip_lv, data, power_top5 FROM characters WHERE id = $1 AND power_top5 IS NOT NULL`, [id])).rows[0];
+      if (c) {
+        const heroes = (await q(pool, `SELECT hero_id, data FROM character_heroes WHERE character_id = $1`, [id])).rows;
+        const items = (await q(pool, `SELECT item_id, amount FROM character_items WHERE character_id = $1`, [id])).rows;
+        await require("./guild_store").ensureLoaded(num(c.server_id));
+        const t = Date.now();
+        const st = stateFromRows(Object.assign({ items }, c), heroes);
+        const power = Math.floor(top5Power(st.heroes, st.misc.secrets, st));
+        maxMs = Math.max(maxMs, Date.now() - t);
+        seen += 1;
+        if (power !== num(c.power_top5)) {
+          const u = await q(pool, `UPDATE characters SET power_top5 = $2 WHERE id = $1 AND power_top5 = $3`, [id, power, c.power_top5]);
+          if (u.rowCount) { fixed += 1; invalidate(num(c.server_id)); console.log("[leaderboard] tính lại đêm: " + id + " " + c.power_top5 + " -> " + power); }
+        }
+      }
+    } catch (e) { bad += 1; console.log("[leaderboard] tính lại đêm " + id + ": " + e.message); }
+    await new Promise((r2) => setTimeout(r2, gapMs));
+  }
+  console.log(`[leaderboard] tính lại đêm xong: ${seen} người, sửa ${fixed}, lỗi ${bad}, lâu nhất ${maxMs} ms/người, tổng ${Date.now() - t0} ms`);
+  return { seen, fixed, bad };
+}
+// Mili giây tới 23:30 VN kế tiếp (VN = UTC+7, không giờ mùa hè).
+function msToSweep(nowMs) {
+  const day = 86400000, vn = (nowMs + 7 * 3600000) % day;
+  const left = SWEEP_AT_SEC * 1000 - vn;
+  return left > 0 ? left : left + day;
+}
+function startSweep() {
+  const t = setTimeout(() => {
+    sweepAll().catch((e) => console.log("[leaderboard] tính lại đêm lỗi: " + e.message)).then(startSweep);
+  }, msToSweep(Date.now()));
+  if (t.unref) t.unref();
 }
 
 module.exports = {
+  sweepAll, msToSweep,
+  markStale, secretSig, stateFromRows,
   TABS, TOP_N, TEAM_SIZE, CACHE_MS, explainOf,
   top5Power, rechargeTotal, rechargeInPeriod, valueOf,
   view, boardOf, top1, topRanked, refresh, backfill, backfillAll, backfillServer, rankOf, invalidate,

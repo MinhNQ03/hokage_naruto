@@ -1269,7 +1269,25 @@ function finish(job, res, err) {
   job.battleMs = fightMsOf(job.fightData);
   const u = unitsOf(job, res);
   // `fightData.d[unit]` = TỔNG SÁT THƯƠNG GÂY RA của unit đó (ReplayData.js:215, dmgTotal) ⇒ máu boss mất = tổng của đội công, KHÔNG phải d của boss.
-  job.bossHpPct = job.win ? 100 : Math.min(100, Math.round((u.units.reduce((a, c) => a + c, 0) / job.bossHp) * 1000) / 10);
+  // J472: % máu boss mất = máu đội boss THỰC MẤT (engine defLost); rec.d thiếu ~5–10% sát thương. Thiếu defLost ⇒ như cũ.
+  const lostHp = res && Number.isFinite(Number(res.defLost)) ? Number(res.defLost) : u.units.reduce((a, c) => a + c, 0);
+  job.bossHpPct = job.win ? 100 : Math.min(100, Math.round((lostHp / job.bossHp) * 1000) / 10);
+  // J476 — MỖI trận Huyết Nguyệt ghi MỘT dòng `[coboss-fight] {json}`: seed + đội từng người + máu boss + số trên màn (recD)
+  // / máu thực mất (defLost, đã trừ phần cắt) / cut ⇒ tái hiện đúng trận. flag như [gboss] (ratio/big/cut/nodef). CHỈ GHI.
+  try {
+    const recD = u.units.reduce((a, c) => a + c, 0), dl = res && Number.isFinite(Number(res.defLost)) ? Number(res.defLost) : -1;
+    const cutHp = res && Number(res.defCut) > 0 ? Math.floor(Number(res.defCut)) : 0, flags = [];
+    if (dl < 0) flags.push("nodef");
+    if (cutHp > 0) flags.push("cut");
+    if (!job.win && dl > 3 * recD + 1e6) flags.push("ratio");
+    if (!job.win && dl > 0.3 * job.bossHp) flags.push("big");
+    const hits = Number(res && res.defHits), heal = Number(res && res.defHeal) || 0;   // J477: đối chứng đếm từng đòn
+    if (dl >= 0 && hits >= 0 && Math.abs(dl - (hits - heal)) > Math.max(2, dl * 1e-6)) flags.push("hitmis");
+    console.log("[coboss-fight] " + JSON.stringify({ id: job.id, sid, room: room ? room.code : null, diff: job.diff, seed: job.seed,
+      team: job.spans.map((sp) => ({ pid: sp.pid, mode: sp.mode, ids: job.atk.slice(sp.from, sp.from + sp.n).map((a) => Number(a && (a.hero_id || a.id)) || 0) })),
+      bossHp: job.bossHp, win: job.win ? 1 : 0, recD, defLost: dl, hits: res && res.defHits, cut: cutHp, pct: job.bossHpPct, simMs: Math.round(Number(res && res.ms) || 0),
+      flag: flags.join(",") || undefined }));
+  } catch (e) { console.log("[coboss-fight] log lỗi: " + (e && e.message)); }
   const rows = [];
   for (const sp of job.spans) {
     const mine = u.units.slice(sp.from, sp.from + sp.n);

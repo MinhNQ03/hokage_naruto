@@ -29,6 +29,7 @@ const DEFS = {
   // Đổi N là đổi cả lời từ chối của server (wallet.cardLeftMsg), dữ liệu màn Nạp và chữ "Quy tắc nạp".
   "wallet.card_renew_days": { def: 3, min: 0, max: 3650, unit: "ngày", desc: "Thẻ ngày chỉ mua GIA HẠN được khi còn hạn ≤ N ngày; còn nhiều hơn N ngày thì từ chối, không trừ ví.", src: "J284_người_dùng_chốt_17/11" },
   // J448 (người dùng 29/11) — BOT chơi cùng ở server vắng. Dịch vụ ninja-bots đọc mỗi vòng: 0 ⇒ bot đăng xuất, nghỉ.
+  "login.kick_dup": { def: process.env.KICK_DUP === "0" ? 0 : 1, min: 0, max: 1, unit: "bật/tắt", desc: "1 tài khoản chỉ online ở 1 thiết bị: đăng nhập máy mới ⇒ máy cũ nhận Kickout ('Tài khoản đang đăng nhập nơi khác') rồi bị ngắt. 0 = cho nhiều máy cùng lúc như trước.", src: "J471_người_dùng_04/12" },
   "bots.enabled": { def: 0, min: 0, max: 1, unit: "bật/tắt", desc: "Bật dịch vụ bot (ninja-bots). 0 = mọi bot nghỉ ngay sau lệnh đang chạy.", src: "J448_người_dùng_29/11" },
   "bots.daily_usd_cap": { def: 3000, min: 0, max: 20000, unit: "$", desc: "Trần $ ví (1.000đ = 4$) bot tự nạp mỗi ngày (BotWalletTopUp). Người nạp nhiều nhất S1/S2 tối đa ~2.880 $/ngày (29/11). Chặn bot nạp vô hạn khi lỗi.", src: "J448_người_dùng_29/11" },
   // J268 — phần trăm dùng đơn vị % (0.3 = 0,3%), không phải hệ số.
@@ -729,8 +730,26 @@ const DEFS = {
   },
   "guild_boss.rally_min": {
     def: 60, min: 1, max: 1440, unit: "phút",
-    desc: "Boss Guild: thời gian một lần Hiệu triệu (Chủ/Phó bấm 1 lần/ngày/bang) có hiệu lực.",
+    desc: "Boss Guild: thời gian một lần Hiệu triệu (Chủ/Phó bấm 1 lần/ngày/bang; từ bậc rally_hi_tier: rally_hi_daily lần, J475) có hiệu lực.",
     src: "work/server/guild_boss.js + work/docs/game_spec/boss_guild.md (T183a)",
+    warn: null,
+  },
+  "guild_boss.rally_hi_tier": {
+    def: 10, min: 1, max: 999, unit: "bậc",
+    desc: "Boss Guild (J475): boss đang ở bậc này trở lên thì bang được Hiệu triệu rally_hi_daily lần/ngày (thấp hơn: 1 lần/ngày).",
+    src: "work/server/guild_boss.js rallyState (J475)",
+    warn: null,
+  },
+  "guild_boss.rally_hi_daily": {
+    def: 2, min: 1, max: 10, unit: "lần/ngày",
+    desc: "Boss Guild (J475): số lần Hiệu triệu mỗi ngày khi boss từ bậc rally_hi_tier (1 = như cũ).",
+    src: "work/server/guild_boss.js rallyState (J475)",
+    warn: null,
+  },
+  "guild_boss.rally_gap_h": {
+    def: 4, min: 0, max: 24, step: 0.5, unit: "giờ",
+    desc: "Boss Guild (J475): lần Hiệu triệu sau phải cách lúc BẮT ĐẦU lần trước ít nhất bấy nhiêu giờ (và lần trước phải hết hiệu lực).",
+    src: "work/server/guild_boss.js rallyState (J475)",
     warn: null,
   },
   "guild_boss.rally_bonus": {

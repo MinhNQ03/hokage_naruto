@@ -66,6 +66,12 @@ const SIM_CMDS = new Set(["ArenaFight", "DarkArenaFight", "CrossArenaFight", "Cr
 const TRACE_CMDS = new Set(["UpgradeSecret", "WearSecret", "SwapSecrets", "ExchangeItem", "ActiveExchange", ...SIM_CMDS]);
 // T5c: per-command timing + RAM for the load test (GET /__metrics, test builds only).
 const METRICS = require("./metrics");
+// J465 (1/12: ninja-game sập "heap out of memory" 5 lần/tối — trần heap 384 MB do systemd MemoryHigh=768M ⇒ Node tự lấy ½):
+// ghi heap mỗi 5 phút + lệnh nào làm heap vọt >15 MB, để tìm ra thủ phạm thay vì đoán.
+const V8MEM = require("v8");
+const heapMb = () => V8MEM.getHeapStatistics().used_heap_size / 1048576;
+console.log("[mem] trần heap " + Math.round(V8MEM.getHeapStatistics().heap_size_limit / 1048576) + " MB");
+setInterval(() => { const m = process.memoryUsage(); console.log("[mem] heap " + Math.round(m.heapUsed / 1048576) + " MB, rss " + Math.round(m.rss / 1048576) + " MB, ext " + Math.round(m.external / 1048576) + " MB"); }, 300e3).unref();
 // T3q4: MỘT chỗ cho mọi hiệu ứng phụ (nhiệm vụ ngày, Hoạt động, thư thưởng hạng, chấm đỏ, điểm danh).
 // index.js gọi advance() đúng một lần cho mỗi lệnh thành công — xem side_effects.js (bảng TABLE).
 const SIDE = require("./side_effects");
@@ -485,8 +491,17 @@ wss.on("connection", (ws, req) => {
   // A closed socket means that player's battle scene is gone, so its fight sign can never be
   // settled and must not linger (other players' sessions are untouched). A socket that never logged
   // in (WS test scripts, tools) plays the default state, i.e. player id 0.
-  ws.on("close", () => {
+  ws._openAt = Date.now();
+  ws.on("close", (code, reason) => {
     adminNotify.untrack(ws);
+    // J466: mỗi lần đứt kết nối của người chơi thật ⇒ 1 dòng (ai, mã đóng, sống bao lâu, lệnh cuối) để tra "lỗi mạng".
+    try {
+      const pid0 = ws._state && ws._state.player && ws._state.player.id;
+      if (pid0 && (req && req.headers && req.headers["x-forwarded-for"])) {
+        console.log("[ws] đóng pid=" + pid0 + " code=" + code + (reason && reason.length ? " lý do=" + String(reason).slice(0, 60) : "") +
+          " ip=" + req.headers["x-forwarded-for"] + " sống=" + Math.round((Date.now() - ws._openAt) / 1000) + "s lệnh cuối=" + (ws._lastCmd || "-") + " cách " + (ws._lastCmdAt ? Math.round((Date.now() - ws._lastCmdAt) / 1000) + "s" : "-"));
+      }
+    } catch (_) {}
     if (!ws._state) return LIVE.clearFor(null);
     const st = ws._state;
     sessionEnd(st, S.releaseOnline);
@@ -538,6 +553,17 @@ wss.on("connection", (ws, req) => {
     if (LOG_CMDS) console.log("[WS] <- " + name + " " + JSON.stringify(params));
 
     if (name === "Login") { handleLogin(ws, params); return; }
+    // J468: kẹt đăng nhập = đã GetHeros nhưng không BeastInfo (bước kế) và không RuleVars (code gốc không có lệnh này).
+    // RuleVars đơn lẻ KHÔNG đủ: prod 29/11–3/12 có 15/577 lượt khoẻ gửi nó SAU GetHeros ⇒ phải chờ.
+    if (name === "RuleVars" || name === "BeastInfo") { ws._j468ok = true; clearTimeout(ws._j468t); }
+    else if (name === "GetHeros" && !ws._j468ok && !ws._j468t && ws._state && !ws._state.is_bot) {
+      const st468 = ws._state, ip468 = (req && req.headers && req.headers["x-forwarded-for"]) || (req && req.socket && req.socket.remoteAddress);
+      ws._j468t = setTimeout(() => {
+        if (ws._j468ok || require("./bots").isBot(st468)) return;
+        console.log("[stuck] pid=" + (st468.player && st468.player.id) + " kẹt sau GetHeros (code gốc) ⇒ mở khoá bản nóng n=" + HOTFIX.unlock(ip468) + " ip=" + ip468);
+      }, Number(process.env.STUCK_MS) || 8000);
+      if (ws._j468t.unref) ws._j468t.unref();
+    }
     // J379: chưa Login thì chỉ được hỏi giờ server; trước đây socket lạ chạy MỌI lệnh trên state mặc định
     // dùng chung (chat/bang/BXH dưới tên người chơi 0).
     if (SEC.ON && !ws._state && name !== "Time") {
@@ -573,6 +599,8 @@ wss.on("connection", (ws, req) => {
     let result;
     // T52: đo lệnh chậm (đồng bộ) quanh lời gọi handler; chỉ đọc đồng hồ.
     const tCmd = Date.now();
+    ws._lastCmd = name; ws._lastCmdAt = tCmd;
+    const heap0 = heapMb();
     const traceOn = TRACE_MS > 0 && !!ws._traceT0 && (tCmd - ws._traceT0 <= TRACE_MS || TRACE_CMDS.has(name));
     try {
       result = fn ? fn(params) : {};
@@ -587,6 +615,7 @@ wss.on("connection", (ws, req) => {
       // Chi tiết (tên lệnh + stack) đã vào error_log; người chơi không đọc được thuật ngữ đó (T3q5).
       result = E.server();
     }
+    { const dh = heapMb() - heap0; if (dh > 15) console.log("[mem] lệnh " + name + " pid=" + (connState.player.id || "-") + " heap +" + Math.round(dh) + " MB (" + Math.round(heap0 + dh) + " MB)"); }
     // T45: handler có thể trả `{ __async: Promise, done(simResult, err) }` (ArenaFight chờ worker mô phỏng
     // trận). Phần ĐỒNG BỘ của handler đã chạy (đã tiêu lượt…); ở đây trả quyền cho vòng lặp, khi Promise xong
     // thì VÀO LẠI đúng state của người chơi, gọi `done` để chốt kết quả rồi chạy đúng đường hậu xử lý như mọi
@@ -849,6 +878,11 @@ async function handleLogin(ws, params) {
     // mail_kind_uniq) nên đăng nhập lại không gửi trùng; phải ghi TRƯỚC refresh để thư có ngay lần đầu.
     await mailStore.sendNewbie(id).catch((e) => console.log("[mail] không gửi được thư tân thủ: " + e.message));
     await mailStore.refresh(ws._state).catch((e) => console.log("[mail] không nạp được thư: " + e.message));
+    // J471: đăng nhập máy mới ⇒ đá phiên cũ của cùng tài khoản (bot được nhiều socket).
+    if (TUNE.get("login.kick_dup") && !(acc.rows[0] && acc.rows[0].is_bot)) {
+      const k = adminNotify.kickDup(ws);
+      if (k) console.log("[login] kickdup pid=" + id + " acc=" + session.accountId + " ngắt=" + k);
+    }
     // T7a: báo web admin là nhân vật đang online + áp hàng đợi admin_pending còn sót (nếu có).
     adminNotify.onLogin(ws);
     // T4a: Đăng nhập tích luỹ (Hoạt động types 7) — đếm mỗi ngày một lần cho đúng nhân vật vừa vào.

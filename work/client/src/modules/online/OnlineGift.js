@@ -165,6 +165,7 @@ var OnlineGift = {
         var shown = this.isShown();
         if (shown && !this._wasShown) this._lastTick = 0; // vừa hiện lại: tick ngay
         this._wasShown = shown;
+        if (this._entered && !this.info && !this._pend.OnlineInfo && this.isOnline() && now - (this._askAt || 0) > 15000) this.askInfo();   // gói OnlineInfo mất ⇒ hỏi lại
         if (!this.isActive()) return;
         if (this._pend.OnlineTick) return;
         if (now - this._lastTick >= 60000) {
@@ -204,23 +205,24 @@ var OnlineGift = {
     },
 
     // ---------- icon làng ----------
+    // J469: icon tạo NGAY từ RuleVars (online_on/online_min_lv); OnlineInfo về sau chỉ điền đồng hồ + chấm đỏ.
     installEntry: function (layer) {
         var host = layer && layer.zhuangPanMenu;
-        if (!host || host._onlineEntry || host._onlineAsked) return;
-        host._onlineAsked = true;
-        var self = this;
+        if (!host || layer._onlineEntry || layer._onlineFail) return;
+        if (Number(CoBoss.rv('online_on', 0)) !== 1 || Number(gamePlayer.team_lv) < Number(CoBoss.rv('online_min_lv', 0))) return;
         this._entered = true;
-        this.send('OnlineInfo', [], function (d, err) {
-            if (err || !d) { host._onlineAsked = false; return; }
-            if (!d.on || d.lock_lv) { host._onlineAsked = false; return; }   // lên đủ cấp ⇒ lần về làng sau hỏi lại, hiện icon
-            try { self.addEntry(layer, host); } catch (e) { cc.log('Online entry: ' + e); }
-            self.startTicker();
-        });
+        try { this.addEntry(layer, host); } catch (e) { layer._onlineFail = true; cc.log('Online entry: ' + e); return; }
+        this.startTicker();
+        this.askInfo();
+    },
+    askInfo: function () {
+        this._askAt = Date.now();
+        this.send('OnlineInfo', [], null);
     },
     NAP_X: 230, NAP_TOP: 115,   // vị trí nút Nạp (MainScene.js btn_shop)
     ENTRY_DY: 104,    // nút nằm DƯỚI biểu tượng ĐẦU bên trái (Nạp) của hàng sự kiện (hàng thứ hai), cách 104
     addEntry: function (layer, host) {
-        if (host._onlineEntry) return;
+        if (layer._onlineEntry) return;
         // KHÔNG chen vào hàng biểu tượng trên (đã quá dài — chen thêm đẩy BXH ra ngoài màn điện thoại).
         // Hàng thứ hai: ngay dưới biểu tượng ĐẦU (Nạp) của hàng sự kiện (vùng sự kiện quen thuộc), cùng z
         // với hàng (popup vẫn đè lên). Nhãn dưới nút = đếm ngược mốc kế / "Nhận quà!" / "Đã đủ".
@@ -240,7 +242,7 @@ var OnlineGift = {
         menu.setPosition(0, 0);
         this._host = host;
         layer.addChild(menu, host.getLocalZOrder());
-        host._onlineEntry = item;
+        layer._onlineEntry = item;
         var ring = new cc.DrawNode();
         item.addChild(ring, 5);
         var dot = new cc.DrawNode();

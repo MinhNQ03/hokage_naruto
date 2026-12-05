@@ -381,7 +381,8 @@ function hotfixHttpGet(scene, url, timeoutSec, cb) {
 // file trạng thái CUỐI CÙNG) → khởi động lại. Mọi lỗi chỉ dừng cập nhật rồi vào game bằng bản đang có.
 function HotfixUpdater(scene) {
     this.scene = scene;
-    this.lang = (typeof languagePack === "string" && languagePack) ? languagePack : "vn";
+    // J478: lớp gói nóng LUÔN là hf_vn (main.js/HotfixBoot cũng chỉ biết hf_vn); ngôn ngữ chỉ đổi chữ.
+    this.lang = "vn";
     this.root = hotfixWritableRoot();
     // J55: KHÔNG dùng writable/res_<lang>/ — đoạn JS nhúng trong libcocos2djs.so của gói Android xoá
     // res_en/ res_vn/ res_common/ (28 script × .js/.jsc) mỗi lần mở app ⇒ bản cập nhật sẽ biến mất.
@@ -777,6 +778,8 @@ HotfixUpdater.prototype.writeState = function(state) {
     HotfixFS.mkdirp(this.writableDir);
     if (!HotfixFS.writeText(JSON.stringify(state), this.writableDir + "project.manifest.new")) return false;
     if (!HotfixFS.rename(this.writableDir, "project.manifest.new", "project.manifest")) return false;
+    // J468: CHỈ khi version đổi — ghi lại cùng version không được xoá mốc bản hỏng (J56).
+    if (!this.state || this.state.version !== state.version) HotfixBoot.grant(state.version, HotfixBoot.FRESH);
     return true;
 };
 
@@ -829,7 +832,21 @@ var HotfixBoot = {
         var fs = hotfixNative();
         if (!fs) { cc.log("Hotfix: web — không có jsb, bỏ qua hotfix_boot.json"); return; }
         if (!HotfixBoot.runningWritable()) { cc.log("Hotfix: safe mode — giữ mốc bản hỏng, không xoá hotfix_boot.json"); return; }
-        try { fs.removeFile(HotfixBoot.counterPath()); } catch (e) { /* chưa có */ }
+        // J468: KHÔNG xoá mốc mà ghi số ÂM cho đúng bản đang chạy. main.js (trong gói, không sửa nóng được) chỉ cộng 1
+        // mỗi lần mở và bỏ bản nóng khi >= 2; mở tắt ngang 1-2 lần trước màn cập nhật từng bỏ bản tốt VĨNH VIỄN ⇒ chạy
+        // code gốc thiếu ninja 11070 ⇒ kẹt đăng nhập. Bản đã chạy tốt: 10 lần mở hỏng LIÊN TIẾP mới vào safe mode.
+        var b = HotfixBoot.bootInfo();
+        if (!HotfixBoot.grant(b && b.version, HotfixBoot.PROVEN)) {
+            try { fs.removeFile(HotfixBoot.counterPath()); } catch (e) { /* chưa có */ }
+        }
+    },
+    PROVEN: 8,       // bản đã tới được màn cập nhật
+    FRESH: 2,        // bản vừa cài, chưa chạy lần nào: 4 lần mở hỏng mới bỏ
+    grant: function(version, n) {
+        var fs = hotfixNative();
+        if (!fs || typeof version !== "string" || !version) return false;
+        try { return !!fs.writeStringToFile(JSON.stringify({ version: version, count: -n }), HotfixBoot.counterPath()); }
+        catch (e) { return false; }
     },
     // Quyết định của main.js native (chạy TRƯỚC mọi JS của game), window.hotfixBoot.
     bootInfo: function() {
@@ -880,7 +897,7 @@ var AssetsManagerLoaderScene = cc.Sprite.extend({
         if (cc.sys.isNative && typeof jsb !== "undefined" && jsb.fileUtils) {
             // J427: xem chú thích ở HotfixBoot.updaterReached
             try { HotfixBoot.updaterReached(); } catch (eB) { cc.log("HotfixBoot.updaterReached: " + eB); }
-            languageWritablePath = hotfixWritableRoot() + "hf_" + (languagePack || "vn") + "/";
+            languageWritablePath = hotfixWritableRoot() + "hf_vn/"; // J478
             this.startUpdater();
             return;
         } else {

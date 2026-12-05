@@ -177,6 +177,37 @@ elif [ -n "$PREV_REV" ]; then
   [ -n "$ACK" ] || die "dừng: thêm --ack <số> sau khi tự kiểm danh sách commit"
 fi
 
+# J477 (04/12): CỔNG SÁT THƯƠNG BOSS. J472 đổi cách đo sát thương, chỉ thử đội thường ⇒ đội Mu bị tính 2,3 tỷ trên prod.
+# Commit sắp phát đụng engine trận / Boss Guild / Boss Liên server / Huyết Nguyệt / snapshot ninja ⇒ chạy t477 (đội THẬT
+# chép prod: máu mất == tổng đòn, số phải y hệt số vàng) trên ĐÚNG nội dung commit $SHA. FAIL ⇒ không phát.
+GUARD_RE='^work/server/(battle/|guild_boss\.js|cs_boss\.js|coboss\.js|hero_snapshot\.js|arena_replay\.js)'
+GUARD_FILES=""
+if [ -n "$PREV_REV" ] && git -C "$REPO" cat-file -e "$PREV_REV^{commit}" 2>/dev/null; then
+  GUARD_FILES=$(git -C "$REPO" diff --name-only "$PREV_REV" "$SHA" | grep -E "$GUARD_RE" || true)
+else
+  GUARD_FILES="(không biết bản đang chạy — kiểm luôn)"
+fi
+if [ -n "$GUARD_FILES" ]; then
+  log "J477: commit đụng sát thương boss ⇒ chạy cổng t477_boss_guard trên $SHA:"
+  echo "$GUARD_FILES" | sed 's/^/    /' >&2
+  GT=$(mktemp -d)
+  git -C "$REPO" archive "$SHA" -- work/server work/tools/tests | tar -x -C "$GT" || die "J477: không dựng được cây $SHA để kiểm"
+  rm -rf "$GT/work/server/node_modules"; ln -s "$REPO/work/server/node_modules" "$GT/work/server/node_modules"   # git chỉ giữ 125 file node_modules ⇒ dùng bản đầy đủ
+  for d in decoded client; do [ -e "$GT/work/$d" ] || ln -s "$REPO/work/$d" "$GT/work/$d"; done   # dữ liệu game (ConfigData…), chỉ đọc
+  if ! (cd "$GT/work" && timeout 1200 node tools/tests/t477_boss_guard.js > "$GT/t477.log" 2>&1); then
+    grep -E "FAIL|TỔNG" "$GT/t477.log" | head -20 >&2
+    die "J477: cổng sát thương boss ĐỎ (log: $GT/t477.log) — không phát. Cố ý đổi số thì ghi vàng mới bằng T477_RECORD=1 T477_REASON=\"…\" (commit kèm) sau khi kiểm MỌI chế độ boss bằng đội thật."
+  fi
+  log "J477: cổng sát thương boss XANH ($(grep TỔNG "$GT/t477.log"))"
+  # J480: client đọc biên bản boss máu lớn (2^31 / 2^32 / 34 tỷ) — máu đọc âm ⇒ boss biến mất giữa trận (04/12 bậc 12)
+  if ! (cd "$GT/work" && timeout 600 node tools/tests/t480_gboss_hp_overflow.js > "$GT/t480.log" 2>&1); then
+    grep -E "FAIL|PASS /" "$GT/t480.log" | head -20 >&2
+    die "J480: client đọc máu boss lớn SAI (log: $GT/t480.log) — không phát."
+  fi
+  log "J480: máu boss lớn XANH ($(tail -1 "$GT/t480.log"))"
+  rm -rf "$GT"
+fi
+
 if [ "$YES" != 1 ] && [ -t 0 ]; then
   printf 'Tiếp tục đẩy %s file (~%s MB) lên %s? [y/N] ' "$COUNT" "$TOTAL_MB" "$HOST"
   read -r ans

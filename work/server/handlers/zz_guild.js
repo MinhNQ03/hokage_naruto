@@ -486,6 +486,7 @@ module.exports = {
     g.fund = Number(g.fund) - cost;
     skill.level = Number(skill.level) + 1;
     save();
+    G.powerStale(Object.keys(g.members || {}));   // J470: cả bang đổi lực chiến
     return G.growthView(g);
   },
 };

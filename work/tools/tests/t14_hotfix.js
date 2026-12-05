@@ -1265,7 +1265,7 @@ async function main() {
     const k2 = runBoot(devSafe); reach(k2);             // mở lại, tới màn cập nhật, lại bị giết
     const k3 = runBoot(devSafe);
     check("J427 tới màn cập nhật rồi bị giết 2 lần ⇒ KHÔNG safe mode (vẫn chạy bản gói nóng)",
-      k1.skipWritable === false && k2.skipWritable === false && k3.skipWritable === false && k3.count === 1, JSON.stringify([k1, k2, k3]));
+      k1.skipWritable === false && k2.skipWritable === false && k3.skipWritable === false && k3.count === -7, JSON.stringify([k1, k2, k3]));
     try { fs.unlinkSync(counterP); } catch (e) {}
     const n1 = runBoot(devSafe); const n2 = runBoot(devSafe);   // luật cũ: không xoá ở màn cập nhật
     check("J427 ĐỐI CHỨNG ÂM: không gọi updaterReached ⇒ lần 2 rơi safe mode (đúng lỗi 28/11)",
@@ -1273,6 +1273,20 @@ async function main() {
     reach(n2);                                            // đang safe mode: KHÔNG được xoá mốc (J56)
     const n3 = runBoot(devSafe);
     check("J427 đang safe mode thì updaterReached KHÔNG xoá mốc bản hỏng (giữ J56)", n3.skipWritable === true && n3.reason === "safe-mode", JSON.stringify(n3));
+    // J468: tắt ngang TRƯỚC màn cập nhật (khoảng hở của J427)
+    try { fs.unlinkSync(counterP); } catch (e) {}
+    reach(runBoot(devSafe));
+    const cut = []; for (let i = 0; i < 9; i++) cut.push(runBoot(devSafe));
+    check("J468 bản đã chạy tốt: tắt ngang 9 lần liền trước màn cập nhật ⇒ VẪN chạy bản nóng", cut.every((b) => b.skipWritable === false), JSON.stringify(cut.map((b) => b.count)));
+    const c10 = runBoot(devSafe);
+    check("J468 hỏng 10 lần LIÊN TIẾP ⇒ vẫn còn safe mode bảo vệ", c10.skipWritable === true && c10.reason === "safe-mode", JSON.stringify(c10));
+    fs.writeFileSync(counterP, JSON.stringify({ version: "1.0.5.1", count: -8 }));
+    const o1 = runBoot(devSafe), o2 = runBoot(devSafe);
+    check("J468 số âm của bản KHÁC không che bản đang chạy", o1.count === 1 && o2.skipWritable === true, JSON.stringify([o1, o2]));
+    { const w = UPD.loadClient({ writableDir: devSafe.writable, bundleDir: devSafe.bundle }); fs.unlinkSync(counterP);
+      w.ctx.HotfixBoot.grant("1.0.5.2", w.ctx.HotfixBoot.FRESH); }
+    const f = []; for (let i = 0; i < 4; i++) f.push(runBoot(devSafe));
+    check("J468 bản vừa cài: 3 lần tắt ngang vẫn chạy, lần 4 mới safe mode", f.slice(0, 3).every((b) => !b.skipWritable) && f[3].skipWritable === true, JSON.stringify(f.map((b) => b.count)));
     try { fs.unlinkSync(counterP); } catch (e) {}
   }
   fs.writeFileSync(path.join(devSafe.writable, "hotfix_boot.json"), JSON.stringify({ version: "1.0.5.2", count: 2 }));
@@ -1497,11 +1511,11 @@ async function main() {
   check("M nội dung sau khi cài = bản sửa (writable src/b.js = var B = 3)",
     /B = 3/.test(fs.readFileSync(path.join(dev56.writable, "hf_vn/src/b.js"), "utf8")));
   const m7 = await openApp(dev56);
-  check("M version KHÁC bản hỏng ⇒ THOÁT safe mode, chạy code mới trong writable (bộ đếm về 1)",
-    m7.ran === "writable" && m7.boot.skipWritable === false && m7.boot.count === 1 && m7.boot.version === "1.0.5.11", JSON.stringify(m7.boot));
-  check("M bản sửa vào được màn đăng nhập ⇒ XOÁ mốc (lần sau thử lại bình thường)", m7.done.cleared === true && counterOf(dev56) === null);
+  check("M version KHÁC bản hỏng ⇒ THOÁT safe mode, chạy code mới trong writable (J468: bản vừa cài, bộ đếm -1)",
+    m7.ran === "writable" && m7.boot.skipWritable === false && m7.boot.count === -1 && m7.boot.version === "1.0.5.11", JSON.stringify(m7.boot));
+  check("M bản sửa vào được màn đăng nhập ⇒ mốc = -8 đúng version (J468)", counterOf(dev56).version === "1.0.5.11" && counterOf(dev56).count === -8 && !counterOf(dev56).bad);
   const m8 = await openApp(dev56);
-  check("M lần mở sau vẫn chạy WRITABLE (không tụt về safe mode)", m8.ran === "writable" && m8.boot.count === 1 && m8.boot.version === "1.0.5.11", JSON.stringify(m8.boot));
+  check("M lần mở sau vẫn chạy WRITABLE (không tụt về safe mode)", m8.ran === "writable" && m8.boot.count === -7 && m8.boot.version === "1.0.5.11", JSON.stringify(m8.boot));
   // Bản hỏng THỨ HAI, version MỚI (1.0.5.12) ⇒ vẫn được bảo vệ như bản hỏng đầu
   const cBroken2 = c56("broken2", { "b.js": "var B = 4;\n" });
   const rB2 = make(base, tmp, "1.0.5.12", cBroken2, []);
@@ -1513,9 +1527,11 @@ async function main() {
   const m10 = await openApp(dev56, { broken: BROKEN56 });
   const m11 = await openApp(dev56, { broken: BROKEN56 });
   const m12 = await openApp(dev56, { broken: BROKEN56 });
-  const seq2 = [m10, m11, m12];
-  check("M bản hỏng thứ hai: lần 1 chạy writable rồi treo, lần 2..3 safe mode (mốc bad = 1.0.5.12)",
-    m10.ran === "writable" && m10.hang === true && protectedBySafeMode(seq2) && counterOf(dev56).bad === "1.0.5.12",
+  const m13 = await openApp(dev56, { broken: BROKEN56 });
+  const m14 = await openApp(dev56, { broken: BROKEN56 });
+  const seq2 = [m10, m11, m12, m13, m14];
+  check("M bản hỏng thứ hai: J468 thử 3 lần (treo), lần 4..5 safe mode BỀN (mốc bad = 1.0.5.12)",
+    [m10, m11, m12].every((x) => x.ran === "writable" && x.hang === true) && protectedBySafeMode(seq2.slice(2)) && counterOf(dev56).bad === "1.0.5.12",
     seq2.map((r) => r.ran + "/" + r.boot.reason).join(" "));
   // ĐỐI CHỨNG ÂM: LUẬT CŨ (khối boot J52 + HotfixBoot.done luôn xoá) ⇒ xen kẽ hỏng/safe mode ⇒ PHẢI FAIL
   // Máy dựng ở ĐÚNG bản mới nhất đang phát (1.0.5.12) để bộ cập nhật không chen vào — chỉ đo luật khởi động.

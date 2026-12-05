@@ -249,9 +249,10 @@ cmd_up() {
     || die "tạo owner console lỗi: xem $LOGDIR/migrate.log"
 
   # 2. Mock backend (MOCK_TEST=1 để có /__shutdown + /__metrics).
+  # J475: KICK_DUP=0 mặc định — kịch bản bấm vừa mở Chrome vừa gọi WS cùng tài khoản; luật đá phiên trùng (J471) đá Chrome ra.
   say "mock cổng $MOCK…"
   start_bg mock "$WORK/server" "$LOGDIR/mock.log" \
-    env MOCK_PORT="$MOCK" MOCK_TEST=1 MOCK_RESET=0 PGDATABASE="$DB_NAME" \
+    env KICK_DUP="${KICK_DUP:-0}" MOCK_PORT="$MOCK" MOCK_TEST=1 MOCK_RESET=0 PGDATABASE="$DB_NAME" \
         PGOPTIONS="-c search_path=$SCHEMA,public" $NODE index.js
   wait_http "http://127.0.0.1:$MOCK/auth?api=get_server_list" 40 POST \
     || die "mock không lên: $(tail -5 "$LOGDIR/mock.log" 2>/dev/null)"

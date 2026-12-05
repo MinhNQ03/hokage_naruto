@@ -79,6 +79,7 @@ function rules() {
   return {
     open_guild_lv: T("open_guild_lv"), daily_fights: T("daily_fights"), max_hires: T("max_hires"),
     armor_step: T("armor_step"), armor_cap: T("armor_cap"), rally_min: T("rally_min"), rally_bonus: T("rally_bonus"),
+    rally_hi_tier: T("rally_hi_tier"), rally_hi_daily: T("rally_hi_daily"), rally_gap_h: T("rally_gap_h"),
     hp_base: T("hp_base"), hp_mul: T("hp_mul"), hp_mul_after9: T("hp_mul_after9"), join_hours: T("join_hours"),
     retreat_tiers: T("retreat_tiers"), spill_on: T("spill_on"), full_share: T("full_share"), min_gold_share: T("min_gold_share"), fight_gold: T("fight_gold"), fight_gold_day_cap: T("fight_gold_day_cap"),
     point_base: T("point_base"), dmg_per_point: T("dmg_per_point"), point_fight_cap: T("point_fight_cap"),
@@ -118,6 +119,13 @@ function rawUnit(tier) {
   if (!qs.length) return null;
   return { rec: S.npcHeroQ(id, lv, Math.max(...qs)) };   // phẩm cao nhất của Vĩ thú (11)
 }
+// J480: biên bản trận gửi client ghi chỉ số bằng int 32 bit (đọc có dấu) ⇒ công/thủ > 2^31−1 đọc ra số âm (bậc ≈34+).
+// Chặn trần ở 2^31−1: ở mức đó 1 đòn đã giết cả đội nên lối chơi không đổi. Máu đi khối đuôi 480480 riêng (không chặn).
+const I31 = 2147483647;
+function capStats(rec) {
+  for (const k of ["atk", "mp", "def", "mp_def"]) if (Number(rec[k]) > I31) rec[k] = I31;
+  return rec;
+}
 function teamFor(tier, hpPool, over) {   // over: chỉ cho sim cân bằng (atk_base/boss_def/boss_def_step)   // T193: đội = ĐÚNG Vĩ thú của bậc (chapter_npc vĩ thú, cấp theo bậc, trần engine 270)
   const u = rawUnit(tier);
   if (!u) return [];
@@ -137,7 +145,7 @@ function teamFor(tier, hpPool, over) {   // over: chỉ cho sim cân bằng (atk
   // mới là sức đánh thật và trận cuối vẫn khớp phần máu còn lại.
   const pool = Math.floor(Number(hpPool));
   if (Number.isFinite(pool) && pool > 0) { rec.hp = pool; rec.maxhp = pool; }
-  return [rec];
+  return [capStats(rec)];
 }
 // J408: đội Vĩ thú theo ID tuỳ chọn (Lục–Cửu Vĩ, không nằm trong TIER_BEAST). Logic như teamFor, nhưng
 // id truyền vào và chỉ số (def/atk/cấp) lấy theo statTier. teamFor cũ giữ nguyên hành vi.
@@ -157,7 +165,7 @@ function teamForBeast(id, statTier, hpPool) {
   rec.energy_guard = 1;
   const pool = Math.floor(Number(hpPool));
   if (Number.isFinite(pool) && pool > 0) { rec.hp = pool; rec.maxhp = pool; }
-  return [rec];
+  return [capStats(rec)];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -264,6 +272,28 @@ function gate() {
 
 const armorNow = (b) => SB.armorOf(Object.keys(b.dayMembers).length, T("armor_step"), T("armor_cap"));
 const rallyOn = (b) => Number(b.rally.until) > nowSec();
+// J475: Hiệu triệu — từ bậc `rally_hi_tier` được `rally_hi_daily` lần/ngày, lần sau cách lần trước ≥ `rally_gap_h` giờ
+// (tính từ lúc BẮT ĐẦU lần trước). Bản ghi cũ {day, until, by} chưa có n/at ⇒ coi như đã hiệu triệu 1 lần.
+// J475c — quà phát bản (lệnh người dùng 04/12): bang ĐÃ hiệu triệu trong ngày RALLY_GIFT_DAY được +1 lượt hiệu triệu NGAY
+// ngày đó (vẫn theo giãn cách rally_gap_h). Chỉ đúng ngày này ⇒ khởi động lại không cộng thêm, ngày khác không có tác dụng.
+const RALLY_GIFT_DAY = "2026-12-04";
+function rallyGift(b) {
+  const r = b.rally;
+  if (!r || b.day !== RALLY_GIFT_DAY || r.giftChk === RALLY_GIFT_DAY) return;
+  r.giftChk = RALLY_GIFT_DAY;                       // xét ĐÚNG 1 lần, lần đầu thấy bang trong ngày (trước mọi lần hiệu triệu sau khi phát)
+  if (r.day === RALLY_GIFT_DAY) { r.giftDay = RALLY_GIFT_DAY; r.gift = 1; }
+}
+function rallyState(b) {
+  rallyGift(b);
+  const r = b.rally || {};
+  const used = r.day === b.day ? Math.max(1, Number(r.n) || 1) : 0;
+  const gift = r.giftDay && r.giftDay === b.day ? Number(r.gift) || 0 : 0;
+  const max = (b.tier >= T("rally_hi_tier") ? Math.max(1, T("rally_hi_daily")) : 1) + gift;
+  const at = Number(r.at) || Math.max(0, Number(r.until || 0) - T("rally_min") * 60);
+  const nextAt = used > 0 && used < max ? Math.max(at + Math.round(T("rally_gap_h") * 3600), Number(r.until) || 0) : 0;
+  return { used, max, nextAt };
+}
+const hhmm = (sec) => { const d = new Date(sec * 1000); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
 const mulNow = (b) => 1 + armorNow(b) + (rallyOn(b) ? T("rally_bonus") : 0);
 
 // ---------------------------------------------------------------------------------------------
@@ -279,6 +309,7 @@ function info() {
   const joinedAt = Number((g.members[me] || {}).joined_at) || 0;
   const rewardWait = Math.max(0, Math.ceil((joinedAt + T("join_hours") * 3600 - Math.floor(Date.now() / 1000)) / 3600)) || 0;
   const killName = b.lastKill ? b.lastKill.name : "";
+  const rs = rallyState(b);
   return {
     tier: b.tier, name: nameOf(b.tier), hero_id: HERO_OF[b.tier] || 0, beast_id: 30000 + beastIdx(b.tier),
     hp: b.hp, hp_max: b.hpMax,
@@ -286,7 +317,8 @@ function info() {
     fights_left: Math.max(0, T("daily_fights") - cb.fights), join_hero_ids: cb.joinHeroIds.join(","),
     used_hires: cb.usedHires.slice(), armor: armorNow(b), distinct_today: Object.keys(b.dayMembers).length,
     mul: mulNow(b), rally_until: rallyOn(b) ? b.rally.until : 0,
-    can_rally: isLeader(gt.entry.member) && b.rally.day !== b.day,
+    can_rally: isLeader(gt.entry.member) && rs.used < rs.max,   // J475: còn lượt hôm nay (đang chờ giãn cách thì server báo giờ mở)
+    rally_used: rs.used, rally_max: rs.max, rally_next_at: rs.nextAt,
     my_damage_day: m.dDay, my_damage_week: m.dWeek, week_best_tier: b.tier, week_damage: b.dealt,
     guild_level: Number(g.level), rules: rules(), reward_wait_hours: rewardWait,
   };
@@ -298,12 +330,28 @@ function rally() {
   if (!isLeader(gt.entry.member)) return E.invalidMsg("Chỉ Bang chủ / Phó bang mới được hiệu triệu");
   const g = gt.entry.guild;
   const b = sync(g);
-  if (b.rally.day === b.day) return E.invalidMsg("Hôm nay bang đã hiệu triệu đánh Boss rồi, mai hiệu triệu tiếp");
-  b.rally = { day: b.day, until: nowSec() + T("rally_min") * 60, by: S.currentPlayerId() };
+  const rs = rallyState(b), now = nowSec();
+  if (rs.used >= rs.max) {
+    if (rs.max > 1) return E.invalidMsg("Hôm nay bang đã hiệu triệu đủ " + rs.max + " lần, mai hiệu triệu tiếp");
+    return E.invalidMsg("Hôm nay bang đã hiệu triệu đánh Boss rồi, mai hiệu triệu tiếp" +
+      (T("rally_hi_daily") > 1 ? " (Boss từ bậc " + T("rally_hi_tier") + " được hiệu triệu " + T("rally_hi_daily") + " lần/ngày)" : ""));
+  }
+  if (rallyOn(b)) return E.invalidMsg("Hiệu triệu đang mở, hãy gọi cả bang vào đánh");
+  if (rs.nextAt > now) {
+    const m = Math.ceil((rs.nextAt - now) / 60);
+    return E.invalidMsg("Hiệu triệu lần " + (rs.used + 1) + " mở lúc " + hhmm(rs.nextAt) + " (còn " +
+      (m >= 60 ? Math.floor(m / 60) + " giờ " : "") + (m % 60) + " phút)");
+  }
+  const keep = {};   // J475c: giữ dấu đã xét quà + quà phát bản
+  if (b.rally && b.rally.giftChk) keep.giftChk = b.rally.giftChk;
+  if (b.rally && b.rally.giftDay === b.day) { keep.giftDay = b.rally.giftDay; keep.gift = b.rally.gift; }
+  b.rally = Object.assign({ day: b.day, until: now + T("rally_min") * 60, by: S.currentPlayerId(), n: rs.used + 1, at: now }, keep);
   G.save();
   const chat = CHAT.say(CHAT.TYPE.GUILD, "Hiệu triệu đánh Boss! Mọi người cùng đánh " + nameOf(b.tier) + " — sát thương +" +
     Math.round(T("rally_bonus") * 100) + "% trong " + T("rally_min") + " phút.");
-  return { rally_until: b.rally.until, mul: mulNow(b), chat: chat && chat.chat ? chat.chat : null };
+  const rs2 = rallyState(b);
+  return { rally_until: b.rally.until, mul: mulNow(b), chat: chat && chat.chat ? chat.chat : null,
+    rally_used: rs2.used, rally_max: rs2.max, rally_next_at: rs2.nextAt };
 }
 
 // ---- Trận
@@ -425,11 +473,37 @@ function onKill(g, b, kill) {
   return { tier: kill.tier, name: nameOf(kill.tier), exp: row.guild_exp, fund: row.guild_fund, eligible: Object.keys(rewards).length };
 }
 
+// J476 — MỖI trận Boss Guild ghi MỘT dòng `[gboss] {json}` (journalctl … | grep '\[gboss\]'). Đủ để tái hiện ĐÚNG
+// trận (seed + id ninja + lính thuê + máu boss lúc vào) và thấy ngay số nào lệch: recD (tổng số trên màn) / defLost
+// (máu thực mất, đã trừ phần cắt) / cut (máu bị cắt bởi hiệu ứng maxhp −%) / raw (số dùng) / dealt (sau hệ số).
+// flag: "ratio" thua mà defLost > 3×recD + 1e6 · "big" thua mà raw > 30% máu lúc vào · "cut" có hiệu ứng cắt máu ·
+// "nodef" engine không trả defLost · "simerr" lỗi mô phỏng (đã hoàn lượt) · "left" người đánh đã rời bang. CHỈ GHI, không đổi luật.
+function fightLog(job, o) {
+  try {
+    const flags = [];
+    if (o.err) flags.push("simerr");
+    if (o.left) flags.push("left");
+    if (!o.err && o.lost < 0) flags.push("nodef");
+    if (o.cut > 0) flags.push("cut");
+    if (!o.err && !o.win && o.lost > 3 * o.recD + 1e6) flags.push("ratio");
+    if (!o.err && !o.win && o.pool0 > 0 && o.raw > 0.3 * o.pool0) flags.push("big");
+    // J477: đối chứng độc lập — máu mất (defLost) phải = tổng đòn trúng − hồi máu đếm từng đòn; lệch ⇒ cách tính sai
+    if (!o.err && o.lost >= 0 && Number(o.hits) >= 0 && Math.abs(o.lost - (Number(o.hits) - (Number(o.heal) || 0))) > Math.max(2, o.lost * 1e-6)) flags.push("hitmis");
+    console.log("[gboss] " + JSON.stringify({
+      sid: job.sid, gid: job.gid, pid: job.pid, tier: job.tier, seed: job.seed, ids: job.ids, hire: job.hireKey || "",
+      hp0: o.pool0, win: o.win ? 1 : 0, recD: o.recD, defLost: o.lost, hits: o.hits, heal: o.heal || undefined, cut: o.cut, raw: o.raw, mul: o.mul, dealt: o.dealt,
+      spill: o.spill || 0, killed: o.killed ? 1 : 0, hp1: o.hp1, simMs: o.ms, flag: flags.join(",") || undefined,
+      err: o.err ? String(o.err).slice(0, 160) : undefined,
+    }));
+  } catch (e) { console.log("[gboss] log lỗi: " + (e && e.message)); }
+}
+
 function applyFight(job, res, err) {
   if (err) console.log("[guild_boss] sim loi: " + (err && err.message));
   const st = S.getState();
   // J458: lỗi mô phỏng ⇒ HOÀN lượt + ninja (lính thuê: được thuê lại, vàng thuê lần trước không hoàn), không ghi 0 sát thương.
   if (err || !res) {
+    fightLog(job, { err: (err && err.message) || "không có kết quả", pool0: Math.floor(Number(job.def && job.def[0] && job.def[0].maxhp) || 0), lost: -1, cut: 0, recD: 0, raw: 0, dealt: 0 });
     const cb = bagOf(st);
     cb.fights = Math.max(0, (Number(cb.fights) || 0) - 1);
     cb.joinHeroIds = (cb.joinHeroIds || []).filter((id) => job.ids.indexOf(Number(id)) < 0 && job.ids.indexOf(String(id)) < 0);
@@ -442,9 +516,21 @@ function applyFight(job, res, err) {
   try { isWin = Number(res && res.result) === 1 || (res && res.result) === true; } catch (e) { isWin = false; }
   let rec = "";
   try { rec = REPLAY.validRecord(res && res.fightData, job.seed, isWin) || ""; } catch (e) { rec = ""; }
-  const raw = err || !res ? 0 : CSB.damageOf(rec, job.atk.length);
+  // J472: sát thương = máu boss THỰC MẤT trong trận người chơi vừa xem (engine defLost). rec.d thiếu ~5–10% ⇒ boss
+  // chết trên màn nhưng server trừ thiếu, ra ngoài boss còn sống (testgamenaruto id38 03/12). Thắng ⇒ boss chắc chắn hết
+  // máu trận (= máu còn lại lúc vào) dù defLost thiếu. Không có defLost (engine cũ) ⇒ như trước.
+  const fromD = CSB.damageOf(rec, job.atk.length);
+  const lost = res && Number.isFinite(Number(res.defLost)) ? Math.floor(Number(res.defLost)) : -1;
+  const pool0 = Math.floor(Number(job.def && job.def[0] && job.def[0].maxhp) || 0);
+  // Thắng: boss hết máu trận ⇒ ≥ máu còn lại; giữ phần vượt của rec.d (đòn kết liễu) cho luật TRÀN J306.
+  // Chưa thắng: đúng máu boss mất trên màn (defLost), không theo rec.d (lệch ±10–20%).
+  let raw = isWin ? Math.max(fromD, pool0, lost) : (lost >= 0 ? lost : fromD);
   const out = { useZip: 0, fightData: rec, raw_damage: raw, damage: 0, mul: 1, hp: 0, hp_max: 0, killed: false, killer: "", tier: job.tier, reward: { group_point: 0, gold: 0 } };
-  if (!g || !mem) { out.error_note = "Bạn không còn trong bang này, sát thương không tính"; return out; }
+  const cut = res && Number(res.defCut) > 0 ? Math.floor(Number(res.defCut)) : 0;
+  if (!g || !mem) {
+    fightLog(job, { left: true, win: isWin, pool0, recD: fromD, lost, cut, raw, dealt: 0, ms: res && res.ms, hits: res && res.defHits, heal: res && res.defHeal });
+    out.error_note = "Bạn không còn trong bang này, sát thương không tính"; return out;
+  }
   const b = sync(g);
   const me = memOf(b, job.pid, job.name);
   b.dayMembers[job.pid] = 1;                          // người KHÁC NHAU đã đánh trong ngày ⇒ phá giáp
@@ -486,6 +572,7 @@ function applyFight(job, res, err) {
   out.hp = b.hp;
   out.hp_max = b.hpMax;
   out.next_tier = b.tier;
+  fightLog(job, { win: isWin, pool0, recD: fromD, lost, cut, raw, mul, dealt: total, spill: spillDmg, killed: h.killed, hp1: b.hp, ms: res && res.ms, hits: res && res.defHits, heal: res && res.defHeal });
   G.save();
   if (h.killed) wakeMembers(g, b);
   return out;

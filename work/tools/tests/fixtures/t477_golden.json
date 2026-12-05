@@ -1,0 +1,92 @@
+{
+ "reason": "J477 lần ghi đầu: engine sau J475b (trừ cắt máu) + đếm đòn",
+ "at": "2026-12-04T07:15:27.358Z",
+ "rows": {
+  "DG id25 đội 1 (cắt máu nặng) #11": {
+   "defLost": 101060648,
+   "recD": 104499881
+  },
+  "DG id25 đội 1 (cắt máu nặng) #22": {
+   "defLost": 99912419,
+   "recD": 103519553
+  },
+  "DG id25 đội 2 #11": {
+   "defLost": 2463910,
+   "recD": 2640386
+  },
+  "DG id25 đội 2 #22": {
+   "defLost": 519722,
+   "recD": 641603
+  },
+  "DG id38 #11": {
+   "defLost": 133770797,
+   "recD": 136529417
+  },
+  "DG id38 #22": {
+   "defLost": 134083449,
+   "recD": 136771964
+  },
+  "DG id21 đội có Mu 10960 #11": {
+   "defLost": 3032,
+   "recD": 12751
+  },
+  "DG id21 đội có Mu 10960 #22": {
+   "defLost": 7355,
+   "recD": 34097
+  },
+  "DG id17 + lính Mu 38_10960 #11": {
+   "defLost": 5682889,
+   "recD": 2911653
+  },
+  "DG id17 + lính Mu 38_10960 #22": {
+   "defLost": 5823492,
+   "recD": 3115758
+  },
+  "Baryon id192 + lính 189_10970 #11": {
+   "defLost": 2258774,
+   "recD": 1363307
+  },
+  "Baryon id192 + lính 189_10970 #22": {
+   "defLost": 2244365,
+   "recD": 1373894
+  },
+  "Baryon id194 + lính 189_10970 #11": {
+   "defLost": 2398720,
+   "recD": 1543763
+  },
+  "Baryon id194 + lính 189_10970 #22": {
+   "defLost": 2462025,
+   "recD": 1607519
+  },
+  "Baryon id190 thường #11": {
+   "defLost": 17500340,
+   "recD": 17216652
+  },
+  "Baryon id190 thường #22": {
+   "defLost": 18360961,
+   "recD": 18126820
+  },
+  "ERROR id157 thường #11": {
+   "defLost": 14603579,
+   "recD": 14385873
+  },
+  "ERROR id157 thường #22": {
+   "defLost": 14944162,
+   "recD": 14916668
+  },
+  "Baryon id195 thường #11": {
+   "defLost": 11146205,
+   "recD": 10713348
+  },
+  "Baryon id195 thường #22": {
+   "defLost": 11097091,
+   "recD": 10662562
+  }
+ },
+ "history": [
+  {
+   "at": "2026-12-04T07:15:27.358Z",
+   "reason": "J477 lần ghi đầu: engine sau J475b (trừ cắt máu) + đếm đòn"
+  }
+ ]
+}

@@ -223,34 +223,41 @@ var ShadowArenaLocal = {
             for (var k in BattleEvent) if (typeof BattleEvent[k] === "string") ed.removeListener(BattleEvent[k]);
             if (typeof FightDataManager !== "undefined" && FightDataManager.destroyInstance) FightDataManager.destroyInstance();
         } catch (e) { cc.log("dark arena mute battle listeners: " + e); }
-        var mgr = BattleManager.shared();
-        if (mgr && mgr.isBattleInRunning) {
-            layer._arenaQuit = true;
-            try { mgr.runOutBattle(); } catch (e) { cc.log("dark arena runOutBattle error: " + e); }
-        }
-        this.capture(bm, layer);
-        // J303: sau khi mô phỏng nốt ván đang chạy, nếu đã quyết định (2-0/0-2) thì KHÔNG mô phỏng ván 3 —
-        // báo ngay với ván 3 = 0.
-        if (!this.decided(m)) {
-            for (var j = (Number(bm.darkRound) || 0) + 1; j < 3; j++) {
-                var bmj = m.bms[j];
-                if (!bmj) continue;
-                try {
-                    var next = BattleManager.shared();
-                    next.beginWithModle(bmj, true, m.seeds[j]);
-                    next.runOutBattle();
-                    this.capture(bmj, layer);
-                } catch (e) {
-                    cc.log("dark arena next round error: " + e);
-                    if (!m.wins[j]) { m.wins[j] = 2; m.replays[j] = ""; }
-                }
-                // J303: thoát giữa ván 1 mà ván 2 mô phỏng ra 2-0/0-2 thì DỪNG, không mô phỏng ván 3.
-                if (this.decided(m)) break;
+        // J479: chạy nốt Ở NỀN theo lát (ArenaRunout, FightScene.js) — cùng thứ tự/ngữ nghĩa bản đồng bộ cũ:
+        // ván đang chạy → capture → (J303 chưa quyết định) các ván còn lại → report/Quit. Về làng NGAY.
+        var self = this, mgr = BattleManager.shared(), steps = [];
+        if (mgr && mgr.isBattleInRunning) { layer._arenaQuit = true; steps.push(ArenaRunout.RUN); }
+        steps.push(function(job) {
+            job.runErr = null;                     // bản cũ: lỗi runOutBattle ván đang chạy chỉ ghi log rồi vẫn capture
+            self.capture(bm, layer);
+            return self.decided(m) ? [] : self.roundSteps(m, (Number(bm.darkRound) || 0) + 1, layer);
+        });
+        steps.push(function() {
+            if (!self.report(m) && m.serverSettle) {
+                try { Netty.shared().sendPackage("ArenaFightQuit", [Number(m.foeId) || 0]); } catch (e) { cc.log("ArenaFightQuit error: " + e); }
             }
-        }
-        if (!this.report(m) && m.serverSettle) {
-            try { Netty.shared().sendPackage("ArenaFightQuit", [Number(m.foeId) || 0]); } catch (e) { cc.log("ArenaFightQuit error: " + e); }
-        }
+        });
+        return ArenaRunout.start(mgr, steps, "dark") ? "bg" : undefined;
+    },
+
+    // J479: bước nền cho ván j (bản cũ: vòng for trong finishAll — begin → runOutBattle → capture, lỗi ⇒ ván thua,
+    // J303 quyết định ⇒ dừng).
+    roundSteps: function(m, j, layer) {
+        var self = this;
+        while (j < 3 && !m.bms[j]) j++;
+        if (j >= 3) return [];
+        var bmj = m.bms[j];
+        var fail = function(e) {
+            cc.log("dark arena next round error: " + e);
+            if (!m.wins[j]) { m.wins[j] = 2; m.replays[j] = ""; }
+        };
+        try { BattleManager.shared().beginWithModle(bmj, true, m.seeds[j]); }
+        catch (e) { fail(e); return self.decided(m) ? [] : self.roundSteps(m, j + 1, layer); }
+        return [ArenaRunout.RUN, function(job) {
+            if (job.runErr) { fail(job.runErr); job.runErr = null; }
+            else { try { self.capture(bmj, layer); } catch (e2) { fail(e2); } }
+            return self.decided(m) ? [] : self.roundSteps(m, j + 1, layer);
+        }];
     },
 };
 
@@ -616,6 +623,7 @@ var ShadowEmbattleView = BaseLayer.extend({
                 }
 
                 SoundManager.playEffect(res.battleStartBgm);
+                try { if (typeof ArenaRunout !== "undefined") ArenaRunout.flush(); } catch (eF) { cc.log("ArenaRunout.flush: " + eF); }   // J479: trận nền báo trước
                 Netty.shared().sendPackage(SVRCMD.DarkArenaFight, [this._npcData.player_id]);  // 发送战斗数据
             }, this);
 

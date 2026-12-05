@@ -109,7 +109,7 @@ nâng/hạ trần cho khớp công thức mới. Kiểm: `work/tools/tests/t305_
 ## 3. Cơ chế guild (lý do guild quan trọng)
 - PHÁ GIÁP CỘNG DỒN: mỗi THÀNH VIÊN KHÁC NHAU đã đánh trong ngày +2% sát thương cho cả guild
   (`armor_step` 0.02, trần `armor_cap` 0.30 = 15 người) ⇒ guild đông + đều tay mạnh hơn hẳn, người vào sau gánh.
-- HIỆU TRIỆU: Chủ/Phó guild bấm 1 lần/ngày, mở `rally_min` 60 phút +20% sát thương (`rally_bonus`),
+- HIỆU TRIỆU: Chủ/Phó guild bấm 1 lần/ngày (J475: boss từ bậc `rally_hi_tier` 10 ⇒ `rally_hi_daily` 2 lần, lần sau cách lúc bắt đầu lần trước ≥ `rally_gap_h` 4 giờ), mở `rally_min` 60 phút +20% sát thương (`rally_bonus`),
   gửi tin chat guild "Hiệu triệu đánh Boss!" ⇒ hẹn giờ đánh chung.
 - Hệ số trận = 1 + armor + (rally đang mở ? rally_bonus : 0). Hiện rõ trên màn ("Sát thương 1.2 tỷ ×1.26").
 - KẾT LIỄU: người gây đòn làm máu về 0 = người kết liễu (hiện tên trên màn, quà riêng). Trận vượt máu còn lại

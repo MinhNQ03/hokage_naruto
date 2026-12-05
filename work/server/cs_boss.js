@@ -326,6 +326,12 @@ function applyFight(job, res, err) {
   let rec = "";
   try { rec = REPLAY.validRecord(res && res.fightData, job.seed, isWin) || ""; } catch (e) { rec = ""; }
   const dmg = err || !res ? 0 : damageOf(rec, job.atk.length);
+  // J477: log MỖI trận (như [gboss]) — có khiếu nại thì tra lại được: seed + đội + số trên màn (recD = cái đang tính)
+  // + máu boss mất thật (defLost) + phần máu tối đa bị cắt. Chỉ ghi, không đổi cách tính.
+  try {
+    console.log("[csboss] " + JSON.stringify({ sid: sidOf(), pid: job.pid, tier: job.tier, type: job.type, seed: job.seed, ids: job.ids,
+      win: isWin ? 1 : 0, recD: dmg, defLost: res && res.defLost, hits: res && res.defHits, cut: res && res.defCut, total: (Number(b.damage) || 0) + dmg }));
+  } catch (e) { /* log không được làm hỏng trận */ }
   b.damage = (Number(b.damage) || 0) + dmg;
   b.level = job.tier;
   upsertMine(job.tier, {

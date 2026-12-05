@@ -353,6 +353,29 @@ async function onCharacterDelta(ev) {
     " (audit " + ev.audit_id + ")" + (res.rejected.length ? ", " + res.rejected.length + " bị từ chối" : ""));
 }
 
+// J471: một tài khoản chỉ online ở MỘT thiết bị (như game gốc/Shinobi/Hồi Ức: lệnh đẩy "Kickout").
+// Gọi lúc Login TRƯỚC khi track socket mới ⇒ mọi socket KHÁC của cùng tài khoản (mọi server) nhận
+// Kickout — client gốc (Game.kickOut) tự ngắt, huỷ tự kết nối lại, hiện LANSTR.errordoublelogin rồi về
+// màn logo — sau đó server đóng socket. State nhân vật dùng chung (state.js) nên không mất dữ liệu.
+function kickDup(ws) {
+  const st = ws && ws._state;
+  const account = n(st && st.player && st.player.user_id);
+  if (!account) return 0;
+  const raw = JSON.stringify({ func_name: "Kickout", data: {} });
+  let kicked = 0;
+  for (const set of sockets.values()) {
+    for (const o of Array.from(set)) {
+      const os = o._state;
+      if (o === ws || !os || !os.player || n(os.player.user_id) !== account) continue;
+      o._kicked = true;
+      try { o.send(raw); } catch (e) { /* đã đóng */ }
+      setTimeout(() => { try { o.close(4001, "dup"); } catch (e) { /* đã đóng */ } }, 500);
+      kicked += 1;
+    }
+  }
+  return kicked;
+}
+
 // Khoá tài khoản: gửi Login lỗi 4 rồi đóng mọi socket của tài khoản đó.
 // T12m: dùng chung cho cả XOÁ tài khoản (câu lỗi khác nhau, xem `kick` bên dưới).
 function kick(account, msg) {
@@ -847,7 +870,7 @@ function stop() {
 }
 
 module.exports = {
-  start, stop, track, untrack, onLogin, onLastSocketGone, sweepOrphans, onAccountBan, onCharacterDelta, applyPending,
+  start, stop, track, untrack, onLogin, kickDup, onLastSocketGone, sweepOrphans, onAccountBan, onCharacterDelta, applyPending,
   onAccountDelete, onAccountPurge, onAccountRestore, kick, kickAll, onMaintenanceKick,
   onMailNew, onAnnouncement, applyDeltas, sendTo, goldTick, pushLanterns,
   pushAttr, handle, CHANNEL, ATTR_FIELD, MISC_KIND, COUNTER_KIND, sockets,

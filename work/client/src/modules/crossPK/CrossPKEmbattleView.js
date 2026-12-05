@@ -238,27 +238,39 @@ var CrossArenaLive = {
             for (var k in BattleEvent) if (typeof BattleEvent[k] === "string") ed.removeListener(BattleEvent[k]);
             if (typeof FightDataManager !== "undefined" && FightDataManager.destroyInstance) FightDataManager.destroyInstance();
         } catch (e) { cc.log("cross arena mute battle listeners: " + e); }
-        var mgr = BattleManager.shared();
-        if (mgr && mgr.isBattleInRunning) {
-            layer._arenaQuit = true;
-            try { mgr.runOutBattle(); } catch (e) { cc.log("cross arena runOutBattle error: " + e); }
-        }
-        this.capture(bm, layer);
-        for (var j = (Number(bm.crossRound) || 0) + 1; j < m.rounds && !this.decided(m); j++) {
-            var bmj = m.bms[j];
-            if (!bmj) continue;
-            try {
-                BattleManager.shared().beginWithModle(bmj, true, m.seeds[j]);
-                BattleManager.shared().runOutBattle();
-                this.capture(bmj, layer);
-            } catch (e) {
-                cc.log("cross arena next round error: " + e);
-                if (!m.wins[j]) { m.wins[j] = 2; m.replays[j] = ""; }
+        // J479: chạy nốt Ở NỀN theo lát (ArenaRunout, FightScene.js) — cùng thứ tự/ngữ nghĩa bản đồng bộ cũ.
+        var self = this, mgr = BattleManager.shared(), steps = [];
+        if (mgr && mgr.isBattleInRunning) { layer._arenaQuit = true; steps.push(ArenaRunout.RUN); }
+        steps.push(function(job) {
+            job.runErr = null;
+            self.capture(bm, layer);
+            return self.roundSteps(m, (Number(bm.crossRound) || 0) + 1, layer);
+        });
+        steps.push(function() {
+            if (!self.report(m) && m.serverSettle) {
+                try { Netty.shared().sendPackage("ArenaFightQuit", [Number(m.foeId) || 0]); } catch (e) { cc.log("ArenaFightQuit error: " + e); }
             }
-        }
-        if (!this.report(m) && m.serverSettle) {
-            try { Netty.shared().sendPackage("ArenaFightQuit", [Number(m.foeId) || 0]); } catch (e) { cc.log("ArenaFightQuit error: " + e); }
-        }
+        });
+        return ArenaRunout.start(mgr, steps, "cross") ? "bg" : undefined;
+    },
+
+    // J479: bước nền cho ván j (bản cũ: `for (j; j < m.rounds && !decided(m); j++)`).
+    roundSteps: function(m, j, layer) {
+        var self = this;
+        while (j < m.rounds && !this.decided(m) && !m.bms[j]) j++;
+        if (j >= m.rounds || this.decided(m)) return [];
+        var bmj = m.bms[j];
+        var fail = function(e) {
+            cc.log("cross arena next round error: " + e);
+            if (!m.wins[j]) { m.wins[j] = 2; m.replays[j] = ""; }
+        };
+        try { BattleManager.shared().beginWithModle(bmj, true, m.seeds[j]); }
+        catch (e) { fail(e); return self.roundSteps(m, j + 1, layer); }
+        return [ArenaRunout.RUN, function(job) {
+            if (job.runErr) { fail(job.runErr); job.runErr = null; }
+            else { try { self.capture(bmj, layer); } catch (e2) { fail(e2); } }
+            return self.roundSteps(m, j + 1, layer);
+        }];
     },
 };
 
@@ -733,6 +745,7 @@ var CrossPKEmbattleView = BaseLayer.extend({
                 EventDispatcher.shared().removeListenerByDelgate(this, SVRCMD.CrossSetArenaLineup);
                 if (pkgReader.getPkgError(data)) { this._finishFightRequest(); return; }
                 SoundManager.playEffect(res.battleStartBgm);
+                try { if (typeof ArenaRunout !== "undefined") ArenaRunout.flush(); } catch (eF) { cc.log("ArenaRunout.flush: " + eF); }   // J479: trận nền báo trước
                 Netty.shared().sendPackage(SVRCMD.CrossArenaFight, [this._npcData.server_id, this._npcData.player_id]);
             }, this);
             Netty.shared().sendPackage(SVRCMD.CrossSetArenaLineup, [1, heroIdsList[0], "", ""]);

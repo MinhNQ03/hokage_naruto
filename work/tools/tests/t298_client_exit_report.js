@@ -40,13 +40,13 @@ const quitCall = (s) => s.indexOf('sendPackage("ArenaFightQuit"');
   const src = rd(SHADOW);
   const fn = fnBody(src, "finishAll: function");
   check(fn.length > 0, "(1) thấy ShadowArenaLocal.finishAll");
-  const iReport = fn.indexOf("this.report(m)");
+  const iReport = Math.max(fn.indexOf("this.report(m)"), fn.indexOf("self.report(m)"));   // J479: bước nền dùng self
   const iQuit = quitCall(fn);
   check(iReport >= 0, "(1) finishAll CÓ gọi this.report(m) (báo kết quả + biên bản)");
   check(!/if \(m\.serverSettle\) \{ try \{ Netty\.shared\(\)\.sendPackage\("ArenaFightQuit"/.test(fn),
     "(1) KHÔNG còn nhánh 'serverSettle ⇒ sendArenaQuit rồi return'");
   check(iQuit < 0 || iQuit > iReport, "(1) nếu còn Quit thì nằm SAU report (chỉ dự phòng khi không có biên bản)");
-  check(/if \(!this\.report\(m\) && m\.serverSettle\)/.test(fn), "(1) Quit chỉ khi report() trả false (không có biên bản)");
+  check(/if \(!(this|self)\.report\(m\) && m\.serverSettle\)/.test(fn), "(1) Quit chỉ khi report() trả false (không có biên bản)");
   check(/return true;/.test(fnBody(src, "report: function")), "(1) report() trả true/false");
   // J302: mỗi ván Lôi Đài PHẢI đặt arenaFoeId để FightScene BẬT ghi biên bản (beginWithModle `!!bm.arenaFoeId`),
   // nếu không replay rỗng ⇒ server từ chối ArenaFightReport ⇒ lịch sử sai (xem lại ra trận khác).
@@ -63,13 +63,13 @@ const quitCall = (s) => s.indexOf('sendPackage("ArenaFightQuit"');
   const src = rd(CROSS);
   const fn = fnBody(src, "finishAll: function");
   check(fn.length > 0, "(2) thấy CrossArenaLive.finishAll");
-  const iReport = fn.indexOf("this.report(m)");
+  const iReport = Math.max(fn.indexOf("this.report(m)"), fn.indexOf("self.report(m)"));   // J479: bước nền dùng self
   const iQuit = quitCall(fn);
   check(iReport >= 0, "(2) finishAll CÓ gọi this.report(m)");
   check(!/if \(m\.serverSettle\) \{ try \{ Netty\.shared\(\)\.sendPackage\("ArenaFightQuit"/.test(fn),
     "(2) KHÔNG còn nhánh 'serverSettle ⇒ Quit rồi return'");
   check(iQuit < 0 || iQuit > iReport, "(2) Quit (nếu còn) nằm SAU report");
-  check(/if \(!this\.report\(m\) && m\.serverSettle\)/.test(fn), "(2) Quit chỉ khi report() thất bại");
+  check(/if \(!(this|self)\.report\(m\) && m\.serverSettle\)/.test(fn), "(2) Quit chỉ khi report() thất bại");
 }
 
 // ============ (3) FightScene.finishArenaFight: không Quit sớm cho Lôi Đài / Liên server ============

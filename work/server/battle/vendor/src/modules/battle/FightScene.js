@@ -912,6 +912,8 @@ var FightLayer = cc.Layer.extend({
     // này đã xong, đang mở ván kế: KHÔNG được chốt/mô phỏng nốt (sẽ destroy engine của cảnh mới ⇒ đứng hình
     // ở ván kế — lỗi 18/11). Chỉ chốt khi THOÁT THẬT (bấm Thoát) hoặc cảnh bị hủy giữa ván.
     finishArenaFight: function(sceneExit) {
+        // J479: trận đã giao cho ArenaRunout — onExit gọi lại KHÔNG được báo biên bản dở dang.
+        if (this._arenaBg) return;
         var bm = this.bmList && this.bmList[0];
         if (sceneExit && bm && ((bm.darkArenaMatch && bm.darkLeft) || (bm.crossArenaMatch && bm.crossLeft))) return;
         // 18/11 (J298): T66 "thoát là gửi ArenaFightQuit" ĐÃ BỎ cho Lôi Đài / Liên server nhiều ván: Quit
@@ -920,13 +922,13 @@ var FightLayer = cc.Layer.extend({
         // ArenaFightReport — server chốt theo trận người chơi vừa xem (T61); chỉ khi không có biên bản mới Quit.
         // J64: Lôi Đài — kể cả đang ở màn kết quả một ván (darkLeft) vẫn phải mô phỏng nốt các ván còn lại.
         if (bm && bm.darkArenaMatch && typeof ShadowArenaLocal !== "undefined") {
-            ShadowArenaLocal.finishAll(bm, this);
+            if (ShadowArenaLocal.finishAll(bm, this) === "bg") this._arenaBg = true;   // J479
             return;
         }
         if (bm && bm.darkArenaMatch) return;
         // J109: Liên server 7v7 — như trên (mô phỏng nốt + báo, không Quit).
         if (bm && bm.crossArenaMatch && typeof CrossArenaLive !== "undefined") {
-            CrossArenaLive.finishAll(bm, this);
+            if (CrossArenaLive.finishAll(bm, this) === "bg") this._arenaBg = true;   // J479
             return;
         }
         if (bm && bm.crossArenaMatch) return;
@@ -934,7 +936,28 @@ var FightLayer = cc.Layer.extend({
         var mgr = BattleManager.shared();
         if (mgr && mgr.isBattleInRunning) {
             this._arenaQuit = true;
+            // J479: chạy nốt KHÔNG VẼ — như Lôi Đài/Liên server (#139). Trước đây đường 1 ván để nguyên
+            // listener UI ⇒ mỗi chiêu/đòn/buff còn lại dựng DragonBones + âm thanh + số sát thương dồn
+            // trong MỘT khung hình (iOS không JIT: treo nhiều giây). Engine không đọc gì từ phần vẽ
+            // (server chạy cùng engine không có listener UI, golden khớp từng byte) ⇒ kết quả không đổi.
+            try {
+                var ed = EventDispatcher.shared();
+                for (var k in BattleEvent) if (typeof BattleEvent[k] === "string") ed.removeListener(BattleEvent[k]);
+                if (typeof FightDataManager !== "undefined" && FightDataManager.destroyInstance) FightDataManager.destroyInstance();
+            } catch (e) { cc.log("arena mute battle listeners: " + e); }
+            // J479: chạy nốt Ở NỀN (về làng ngay) rồi báo — đúng 2 dòng cuối hàm này của bản đồng bộ.
+            var layer = this, bg = false;
+            try {
+                bg = ArenaRunout.start(mgr, [ArenaRunout.RUN, function() {
+                    layer.reportArenaFight(bm);
+                    if (!bm.arenaSettled) layer.sendArenaQuit(bm, bm.arenaFoeId);
+                }], "arena");
+            } catch (e) { cc.log("ArenaRunout.start: " + e); bg = false; }
+            if (bg) { this._arenaBg = true; return; }
+            var t0 = Date.now();
             try { mgr.runOutBattle(); } catch (e) { cc.log("arena runOutBattle error: " + e); }
+            cc.log("[runout] arena sync ms=" + (Date.now() - t0));
+            ArenaRunout.diag({mode: "sync", tag: "arena", ms: Date.now() - t0});
         }
         // T45d (1 ván: Đấu trường thường / Liên server 1v1): server_settle cũng báo kết quả THẬT của trận
         // người chơi vừa xem thay vì Quit; không có biên bản ⇒ Quit cho server tự chốt (không mất lượt).
@@ -1811,9 +1834,143 @@ arenaReplayJson = function(bm) {
 };
 
 /**
+ * J479: "Thoát chiến đấu" Đấu trường — CHẠY NỐT Ở NỀN, chia lát theo khung hình.
+ * Trước đây `runOutBattle()` chạy nốt cả trận trong MỘT khung hình (đội mạnh: 2,8 s CPU máy tính có JIT,
+ * 6,9 s không JIT ⇒ iPhone treo 15–25 s, prod pid 25 04/12). T45d "để server chốt" nhanh nhưng SAI
+ * (server lệch client 51/3238 trận 7 ngày — lý do J298 bỏ). Nay: về làng NGAY; CHÍNH phiên engine của trận
+ * (cùng manager/seed/RNG) chạy tiếp từng lát ≤ BUDGET ms mỗi khung hình, xong mới báo ArenaFightReport ⇒
+ * kết quả + biên bản y hệt chạy đồng bộ (t479 so từng byte).
+ * Cô lập: mỗi lát tạm đặt các singleton engine (BattleManager/BattleAI/ActionGenerater) về đúng của trận rồi
+ * trả lại; mảng dùng chung trên prototype (groundGrounp, castingBigSkill*) được tách bản riêng.
+ * Trận mới (FightScene/ReplayScene dựng, hay gửi ArenaFight) ⇒ flush() chạy hết phần còn lại TRƯỚC, để
+ * server nhận Report trước khi tự chốt bằng kết quả của nó (bg_settle flush khi có trận mới cùng loại).
+ */
+var ArenaRunout = {
+    BUDGET: 8,
+    RUN: "RUN",
+    job: null,
+    _swap: function(job, enter) {
+        if (enter) {
+            job.saved = { m: _battle_manager_shared, c: Cache.battlemng, ai: _battle_AI_shared, g: actionGeneraterInstance };
+            _battle_manager_shared = job.mgr; Cache.battlemng = job.mgr;
+            _battle_AI_shared = job.ai; actionGeneraterInstance = job.gen;
+        } else {
+            job.ai = _battle_AI_shared; job.gen = actionGeneraterInstance;
+            var s = job.saved || {};
+            _battle_manager_shared = s.m || null; Cache.battlemng = s.c || null;
+            _battle_AI_shared = s.ai || null; actionGeneraterInstance = s.g || null;
+            job.saved = null;
+        }
+    },
+    // Nhận manager của trận + chuỗi bước để chạy ở nền. Bước = ArenaRunout.RUN (chạy nốt trận manager đang có,
+    // y hệt BattleManager.runOutBattle) hoặc function(job) gọi trong ngữ cảnh singleton của trận (capture ván,
+    // mở ván kế bằng BattleManager.shared().beginWithModle, báo kết quả); hàm có thể trả mảng bước chèn ngay sau nó.
+    // false ⇒ người gọi chạy đồng bộ như cũ.
+    start: function(mgr, steps, tag) {
+        if (ArenaRunout.job) ArenaRunout.flush();
+        if (!mgr || !steps) return false;
+        var job = { mgr: mgr, list: steps.slice(0), i: 0, running: false, tag: tag || "arena", runErr: null,
+            ai: _battle_AI_shared, gen: actionGeneraterInstance, t0: Date.now(), cpu: 0, n: 0 };
+        // Mảng dùng chung trên prototype: manager mới (init) / trận mới (beginWithModle) xoá chúng ⇒ tách bản riêng.
+        mgr.groundGrounp = (mgr.groundGrounp || []).slice();
+        mgr.castingBigSkill = (mgr.castingBigSkill || []).slice();
+        mgr.castingBigSkillIds = (mgr.castingBigSkillIds || []).slice();
+        mgr.castingBigSkillRemoveOnPoint = (mgr.castingBigSkillRemoveOnPoint || []).slice();
+        // Manager nền không nghe ẩn/hiện app (pauseProcess): bản đồng bộ cũ chạy trọn 1 khung hình nên không bao giờ gặp.
+        try { EventDispatcher.shared().removeListenerByDelgate(mgr); } catch (e) { }
+        // Tách khỏi singleton: cảnh trận đóng (quit/destroyInstance/resetActionSpeed) chỉ đụng manager MỚI.
+        _battle_manager_shared = null; Cache.battlemng = null;
+        _battle_AI_shared = null; actionGeneraterInstance = null;
+        ArenaRunout.job = job;
+        var sch = null;
+        try { sch = cc.director && cc.director.getScheduler && cc.director.getScheduler(); } catch (e) { sch = null; }
+        if (sch) sch.scheduleCallbackForTarget(ArenaRunout, ArenaRunout.tick, 0);
+        else ArenaRunout.flush();       // không có scheduler ⇒ chạy hết ngay (như bản đồng bộ)
+        return true;
+    },
+    // Chạy tối đa `budget` ms; true = hết chuỗi bước.
+    _run: function(job, budget) {
+        var t = Date.now();
+        ArenaRunout._swap(job, true);
+        try {
+            while (job.i < job.list.length) {
+                var s = job.list[job.i];
+                if (s === ArenaRunout.RUN) {
+                    var m = job.mgr, ended = false;
+                    try {
+                        if (!job.running) {
+                            // Cùng thứ tự với BattleManager.runOutBattle (nối liền mạch đồng hồ #119).
+                            m.unscheduleUpdate();
+                            m._runningout = Math.max(1, Math.round((m._runningprocess * _battle_check_time) / _battle_runningout_split));
+                            m.ai.autoFight(true);
+                            job.running = true;
+                        }
+                        do { ended = m.onProcess(); job.n++; } while (!ended && Date.now() - t < budget);
+                        if (ended && m.battleTimeup) m.battleEnd();
+                    } catch (e) {
+                        // Như try/catch quanh runOutBattle() ở bản đồng bộ: ghi lỗi, bước sau tự xử lý (job.runErr).
+                        job.runErr = e; ended = true;
+                        cc.log("[runout] " + job.tag + " run error: " + e);
+                    }
+                    if (!ended) break;          // hết ngân sách khung hình này
+                    job.running = false; job.i++;
+                } else {
+                    job.i++;
+                    var more = null;
+                    try { more = s(job); } catch (e2) { cc.log("[runout] " + job.tag + " step error: " + e2); }
+                    if (more && more.length) Array.prototype.splice.apply(job.list, [job.i, 0].concat(more));
+                }
+                if (Date.now() - t >= budget) break;
+            }
+        } finally {
+            ArenaRunout._swap(job, false);
+            job.cpu += Date.now() - t;
+        }
+        return job.i >= job.list.length;
+    },
+    tick: function() {
+        var job = ArenaRunout.job;
+        if (!job) { ArenaRunout._stop(); return; }
+        if (ArenaRunout._run(job, ArenaRunout.BUDGET)) ArenaRunout._done(job);
+    },
+    // Trận mới chen vào (dựng FightScene/ReplayScene, gửi lệnh trận PK) ⇒ chạy hết phần còn lại NGAY.
+    flush: function() {
+        var job = ArenaRunout.job;
+        if (!job) return;
+        job.flushed = 1;
+        while (!ArenaRunout._run(job, 1e9)) { }
+        ArenaRunout._done(job);
+    },
+    _stop: function() {
+        try { cc.director.getScheduler().unscheduleCallbackForTarget(ArenaRunout, ArenaRunout.tick); } catch (e) { }
+    },
+    _done: function(job) {
+        if (ArenaRunout.job === job) ArenaRunout.job = null;
+        ArenaRunout._stop();
+        var wall = Date.now() - job.t0;
+        cc.log("[runout] " + job.tag + " bg cpu=" + job.cpu + " wall=" + wall + " steps=" + job.n);
+        ArenaRunout.diag({mode: "bg", tag: job.tag, cpu: job.cpu, wall: wall, n: job.n, flush: job.flushed ? 1 : 0,
+            err: job.runErr ? String(job.runErr).slice(0, 200) : undefined});
+    },
+    // J479: gửi 1 dòng [diag] k:"runout" lên server (grep journal prod) — lỗi gửi không ảnh hưởng trận.
+    diag: function(o) {
+        try {
+            o.k = "runout";
+            o.native = (cc.sys && cc.sys.isNative) ? 1 : 0;
+            o.ver = (cc.sys && cc.sys.os) || "";
+            if (typeof Netty !== "undefined" && Netty.shared) Netty.shared().sendPackage("ClientDiag", o);
+        } catch (e) { }
+    }
+};
+
+/**
  * 战斗场景
  */
 var FightScene = cc.Scene.extend({
+    ctor: function() {
+        try { ArenaRunout.flush(); } catch (e) { cc.log("ArenaRunout.flush: " + e); }   // J479: trận nền xong trước trận mới
+        this._super();
+    },
     bglist: null,
     bmlist: null,
     canauto: false,
