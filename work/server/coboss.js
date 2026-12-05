@@ -707,7 +707,7 @@ function select(params) {
     const rec = heroes[id];
     if (!rec) return { fail: E.invalidMsg("Bạn không sở hữu ninja #" + id) };
     for (const other of room.members) {
-      if (other === m) continue;
+      if (other === m || T("allow_dup_hero") >= 1) continue;   // J484: cho trùng ninja giữa các thành viên
       if ((other.heroes || []).indexOf(id) >= 0) return { fail: E.invalidMsg("Ninja #" + id + " trùng với ninja " + (other.name || "người khác") + " đã chọn — mỗi ninja chỉ đánh 1 lần trong trận") };
     }
     const s = SNAP.snapshot(rec, (st.misc && st.misc.secrets) || [], st);

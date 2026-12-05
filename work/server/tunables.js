@@ -1094,7 +1094,7 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_hp_6": {
-    def: 250, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
+    def: 190,   // J484 06/12: 250→190 — chạy lại trận thật prod: 15 trận gần nhất 12/15 (80%), 88 trận tuần 82% (cũ 68%); mức 7–9 giữ nguyên min: 0.1, max: 1000, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 6.",
     src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
     warn: null,
@@ -1241,6 +1241,12 @@ const DEFS = {
     def: 3.2, min: 0.1, max: 100, unit: "×thủ", step: 0.1,
     desc: "Hợp Kích: hệ số phòng boss độ khó 9 (= mức 8).",
     src: "J408 — Cửu Vĩ (mức 9) = mức 8 × hệ số (máu ×1.3, công ×1.15, phòng như 8, người như 8; thưởng/BXH ×1.2 làm tròn).",
+    warn: null,
+  },
+  "coboss.allow_dup_hero": {
+    def: 0, min: 0, max: 1, unit: "bật/tắt", step: 1,
+    desc: "Huyết Nguyệt (sim J484: bật ⇒ mức 6 thắng ~97%, quá dễ ⇒ mặc định TẮT): 1 = các thành viên trong phòng ĐƯỢC chọn trùng ninja với nhau (mỗi người vẫn không trùng trong ô của mình); 0 = cấm trùng như cũ.",
+    src: "J484 — người dùng 06/12: người chơi kêu mức 6 khó, cho chọn trùng ninja + chỉnh máu boss",
     warn: null,
   },
   "coboss.min_members_1": {
