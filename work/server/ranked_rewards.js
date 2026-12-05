@@ -135,6 +135,14 @@ function splitUsd(items) {
   for (const r of items || []) { if (num(r.type) === USD) cents += num(r.amount); else rest.push(r); }
   return { items: rest, cents };
 }
+// thư: ngoài ví $, KHUNG/AVATAR ĐỘNG (901..999, 9001..) cũng KHÔNG được đính vào thư — client (MailReward.js) đọc
+// Config.item[id].icon_id không kiểm, id động không có trong ConfigData ⇒ mở thư là lỗi (cả máy chưa nhận gói nóng).
+// ⇒ tách ra, mở quyền thẳng qua pending_edits (ranked.grantUsd … dyn) như ví $.
+function splitMail(items) {
+  const { items: rest, cents } = splitUsd(items), keep = [], dyn = [];
+  for (const r of rest) { if (num(r.type) === 1 && LB_IDS.cfg(num(r.item_id))) { if (!dyn.includes(num(r.item_id))) dyn.push(num(r.item_id)); } else keep.push(r); }
+  return { items: keep, cents, dyn };
+}
 const usdText = (c) => "$" + (Math.round(num(c)) / 100).toLocaleString("en-US");
 
-module.exports = { USD, TYPES, PLACES, STATE_NAME, defaults, validate, load, save, cur, up, season, top, prize, vote, gold, splitUsd, usdText, nameOf, overrides: () => over };
+module.exports = { USD, TYPES, PLACES, STATE_NAME, defaults, validate, load, save, cur, up, season, top, prize, vote, gold, splitUsd, splitMail, usdText, nameOf, overrides: () => over };

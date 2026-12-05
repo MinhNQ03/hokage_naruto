@@ -86,13 +86,13 @@ flowchart TD
   R --> M{≥ season_min_fights loạt?}
   M -- không --> N[thư không quà]
   M -- có --> Q[RW.season bậc + topOf hạng liên server<br/>nếu đạt min_tier]
-  Q --> D2[splitUsd]
-  D2 -->|vật phẩm| ML[thư mùa]
-  D2 -->|cent, không phải bot| PU[grantUsd → pending_edits rankusd<br/>→ applyUsd lúc người chơi online/nạp state]
-  CUP[Giải Thứ 7 chốt] --> QM[queueMail RW.prize / RW.vote] --> SQ[sendQueue: splitUsd → grantUsd + thư]
+  Q --> D2[RW.splitMail]
+  D2 -->|vật phẩm / ngọc| ML[thư mùa]
+  D2 -->|cent không phải bot + KHUNG ĐỘNG| PU[grantUsd → pending_edits rankusd {cents, dyn}<br/>→ applyUsd: cộng ví + mở framesOwned, một lần/khoá]
+  CUP[Giải Thứ 7 chốt] --> QM[queueMail RW.prize / RW.vote] --> SQ[sendQueue: splitMail → grantUsd + thư]
 ```
 
-**Vì sao ví $ không đi thư:** thư chỉ chứa vật phẩm của bảng ActiveItem. $ là số dư ví, phải cộng vào state người chơi. `pending_edits` áp vào lần nạp state kế tiếp. Mỗi lần có khoá riêng (`s<mùa>`, `u<mùa>_<bậc>`, kind của Giải), lưu ở `misc.rankedUsd`, nên chạy lại `tick` hay gửi trùng cũng không cộng hai lần. Bot (`accounts.is_bot`) không bao giờ nhận $.
+**Vì sao ví $ và KHUNG ĐỘNG không đi thư:** khung động (901–999) không có trong `ConfigData.item` ⇒ `MailReward.js` đọc `Config.item[id].icon_id` sẽ lỗi màn thư (mọi máy, kể cả chưa nhận gói nóng) — `RW.splitMail` tách ra, mở thẳng qua `pending_edits` (`dyn`), thư ghi "Đã mở vĩnh viễn: …" (unit kiểm). Còn ví $: thư chỉ chứa vật phẩm của bảng ActiveItem. $ là số dư ví, phải cộng vào state người chơi. `pending_edits` áp vào lần nạp state kế tiếp. Mỗi lần có khoá riêng (`s<mùa>`, `u<mùa>_<bậc>`, kind của Giải), lưu ở `misc.rankedUsd`, nên chạy lại `tick` hay gửi trùng cũng không cộng hai lần. Bot (`accounts.is_bot`) không bao giờ nhận $.
 
 ### 3.1 Một dòng quà
 `[type, id, amount]` theo **bảng ActiveItem** (`S.grantActive`, KHÔNG phải mã box/task — xem ghi nhớ "3 bảng mã quà"):
@@ -149,7 +149,7 @@ sequenceDiagram
 | 913 | Khung Đệ Nhất Nhẫn Giả | top 1 liên server |
 | 914 | Khung Vô Địch Giải Tuần | vô địch Giải Thứ 7 |
 
-Dựng bằng `tools/ranked/frames_ranked.py` (chạy bằng venv master: `…/master/work/venv/bin/python -I tools/ranked/frames_ranked.py --preview x.png`). Kết quả là `client/res/lb_reward/lb_fx_<id>.{png,plist}` và dòng CFG in ra để dán vào `LbReward.CFG` (`client/src/baseModel/Player.js`). Tên server đặt ở `server/lb_ids.js`. Muốn art đẹp hơn thì dùng prompt trong `GEMINI_FRAMES.md`.
+Art = GIF Gemini (`~/Pictures/ranked_gemini/khung_<id>_*.gif`, prompt `GEMINI_FRAMES.md`) ⇒ dựng bằng `tools/ranked/frames_gemini.py` (venv master: `…/master/work/venv/bin/python -I tools/ranked/frames_gemini.py --gif <thư mục xem trước>`): tách nền magenta (tông `warm`/`cool` cho khói đỏ/băng xanh), khoá tâm lỗ, chèn hình hoà trộn ×2 (9 → 18 hình), co lỗ 100 px, sheet PNG 256 màu (~400 KB, như khung 905). `frames_ranked.py` = bản vẽ tạm bằng code (không dùng nữa). Kết quả là `client/res/lb_reward/lb_fx_<id>.{png,plist}` và dòng CFG in ra để dán vào `LbReward.CFG` (`client/src/baseModel/Player.js`). Tên server đặt ở `server/lb_ids.js`. Muốn art đẹp hơn thì dùng prompt trong `GEMINI_FRAMES.md`.
 
 **Thêm một khung mới:** thêm 1 dòng `SPEC` → chạy script → dán CFG → thêm tên vào `lb_ids.js` → dùng `[1,<id>,1]` trong bảng quà (admin hoặc ranked.json). Gói nóng phải mang theo png + plist + Player.js.
 

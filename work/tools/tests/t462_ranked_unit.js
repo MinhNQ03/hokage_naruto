@@ -83,21 +83,34 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
     if (tp && rpT >= tp.min_tier) rows = rows.concat(tp.reward);
     return agg(rows);
   };
-  const got = (pid) => { const m = agg(sent.filter((x) => x.pid === pid).flatMap((x) => x.m.attachments.map((a) => [a.type, a.item_id, a.amount]))); const u = pend.filter((x) => x.pid === pid && x.e.type === "rankusd").reduce((q, x) => q + x.e.cents, 0); if (u) m["99:0"] = u; return m; };
+  // khung động: không đi thư mà mở quyền qua pending (một lần) ⇒ so theo "có/không" (số lượng 1)
+  const dynCap = (m) => { const o = Object.assign({}, m); Object.keys(o).forEach((k) => { const [t, id] = k.split(":").map(Number); if (t === 1 && id >= 901 && id <= 999) o[k] = 1; }); return o; };
+  const got = (pid) => {
+    const m = agg(sent.filter((x) => x.pid === pid).flatMap((x) => x.m.attachments.map((a) => [a.type, a.item_id, a.amount])));
+    const pe = pend.filter((x) => x.pid === pid && x.e.type === "rankusd");
+    const u = pe.reduce((q, x) => q + x.e.cents, 0); if (u) m["99:0"] = u;
+    pe.forEach((x) => (x.e.dyn || []).forEach((id) => { m["1:" + id] = 1; }));
+    return m;
+  };
   const same = (a, b) => JSON.stringify(Object.keys(a).sort().map((k) => [k, a[k]])) === JSON.stringify(Object.keys(b).sort().map((k) => [k, b[k]]));
   const noUsd = (m) => { const o = Object.assign({}, m); delete o["99:0"]; return o; };
-  ck(same(got(11), expect(5, [1, 2, 3, 4, 5], 1, 5)), "top 1 Truyền Thuyết: quà mùa TT + top 1 (gồm ví $ + ngọc lv10 + khung 913)", JSON.stringify(got(11)));
-  ck(same(got(22), expect(4, [1], 2, 4)), "top 2 (đỉnh Kage, nay 1500): quà mùa theo ĐỈNH + quà bậc chưa nhận 2,3,4 + top2", JSON.stringify(got(22)));
-  ck(same(got(33), noUsd(expect(4, [], 3, 4))), "top 3 là BOT: đủ vật phẩm nhưng KHÔNG nhận ví $", JSON.stringify(got(33)));
-  ck(same(got(44), expect(0, [], 0, 0)) && sent.every((x) => /^ranked_s1$/.test(x.m.params.kind)), "Hạ Nhẫn quà mùa bậc 0; kind thư ranked_s1 (chống trùng)", JSON.stringify(got(44)));
+  ck(same(got(11), dynCap(expect(5, [1, 2, 3, 4, 5], 1, 5))), "top 1 Truyền Thuyết: quà mùa TT + top 1 (gồm ví $ + ngọc lv10 + khung 913)", JSON.stringify(got(11)));
+  ck(same(got(22), dynCap(expect(4, [1], 2, 4))), "top 2 (đỉnh Kage, nay 1500): quà mùa theo ĐỈNH + quà bậc chưa nhận 2,3,4 + top2", JSON.stringify(got(22)));
+  ck(same(got(33), dynCap(noUsd(expect(4, [], 3, 4)))), "top 3 là BOT: đủ vật phẩm nhưng KHÔNG nhận ví $", JSON.stringify(got(33)));
+  ck(same(got(44), dynCap(expect(0, [], 0, 0))) && sent.every((x) => /^ranked_s1$/.test(x.m.params.kind)), "Hạ Nhẫn quà mùa bậc 0; kind thư ranked_s1 (chống trùng)", JSON.stringify(got(44)));
   ck(sent.every((x) => x.m.attachments.every((a) => a.type !== 99)), "ví $ KHÔNG bao giờ nằm trong thư (client không có loại 99)");
+  ck(sent.every((x) => x.m.attachments.every((a) => !(a.type === 1 && a.item_id >= 901 && a.item_id <= 999))), "khung động KHÔNG bao giờ nằm trong thư (MailReward client đọc Config.item[id] ⇒ lỗi màn thư)");
+  ck(pend.some((x) => x.pid === 11 && (x.e.dyn || []).includes(RW.top()[0].reward.find((r) => r[0] === 1 && r[1] >= 901 && r[1] <= 999)[1])), "top 1: khung top đi pending (dyn), không đi thư");
+  ck(/Đã mở vĩnh viễn: /.test(sent.find((x) => x.pid === 11).m.params.intro), "thư top 1 ghi rõ khung đã mở", sent.find((x) => x.pid === 11).m.params.intro);
   const u11 = pend.filter((x) => x.pid === 11 && x.e.type === "rankusd");
   ck(u11.length === 1 && u11[0].e.key === "s1" && u11[0].e.cents === RW.top()[0].reward.find((r) => r[0] === 99)[2], "top 1 nhận ví $ một lần, khoá s1", JSON.stringify(u11));
   ck(/đã cộng vào Ví/.test(sent.find((x) => x.pid === 11).m.params.intro), "thư top 1 ghi rõ số $ đã cộng ví");
   // áp ví $: một lần theo khoá (gửi lặp khi sập giữa lô không cộng 2 lần)
-  const W = require(SRV + "/wallet"), st = { misc: {} };
+  const W = require(SRV + "/wallet"), st = { misc: {}, attr: {}, items: {} };
   R.applyUsd(st, u11[0].e); R.applyUsd(st, u11[0].e);
   ck(W.centsOf(st) === u11[0].e.cents && st.misc.wallet.log.length === 1 && st.misc.wallet.log[0].kind === "ranked", "applyUsd cộng ví đúng 1 lần + sổ ví kind 'ranked'", W.centsOf(st));
+  const fo = (st.misc.framesOwned || []).filter((x) => (u11[0].e.dyn || []).includes(x));
+  ck(u11[0].e.dyn.length > 0 && fo.length === u11[0].e.dyn.length && new Set(st.misc.framesOwned).size === st.misc.framesOwned.length, "applyUsd mở khung động vào misc.framesOwned đúng 1 lần (gọi 2 lần không trùng)", JSON.stringify(st.misc.framesOwned));
   // Lưu bền: hàng phát quà sống qua restart (ghi DB trước khi phát)
   ck(stored && JSON.parse(stored).season === 2, "bảng đã ghi DB sau chốt");
   await R.flush();
@@ -264,6 +277,16 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
     const v101 = byPid(101, "_v");
     ck(v101 && amt(v101, 3) === sum(V[1], 3) + sum(V[3], 3) && amt(v101, 4) === sum(V[1], 4) + sum(V[3], 4) && !byPid(102, "_v") && !byPid(103, "_v") && !byPid(104, "_v") && c.paid === 1,
       "dự đoán: đúng 2 trận ⇒ 1 thư gộp quà vòng tứ kết + chung kết; đoán trật ⇒ không; phiếu ở trận đi thẳng không tính", JSON.stringify(v101 && v101.items));
+    {   // gửi thật hàng đợi: khung vô địch KHÔNG nằm trong thư (client lỗi màn thư) ⇒ mở qua pending, thư ghi rõ
+      const champDyn = P.champ.filter((r) => r[0] === 1 && r[1] >= 901 && r[1] <= 999).map((r) => r[1]);
+      const s0 = sent.length, p0 = pend.length;
+      await CUP._sendQueue();
+      const cs = sent.slice(s0), cp = pend.slice(p0);
+      const champMail = cs.find((x) => x.pid === 5 && /_p$/.test(x.m.params.kind));
+      ck(cs.length > 0 && cs.every((x) => x.m.attachments.every((a) => !(a.type === 1 && a.item_id >= 901 && a.item_id <= 999))) &&
+        champDyn.every((id) => cp.some((x) => x.pid === 5 && (x.e.dyn || []).includes(id))) && champMail && (!champDyn.length || /Đã mở vĩnh viễn/.test(champMail.m.params.intro)),
+        "giải: thư không đính khung động; khung vô địch " + champDyn + " đi pending + thư ghi 'Đã mở vĩnh viễn'", JSON.stringify(cp.map((x) => [x.pid, x.e.key, x.e.cents, x.e.dyn])));
+    }
     const b0 = { cupS: { w: R.cupWeek(), n: 12 }, cupV: { w: R.cupWeek(), used: 2 } }, tk = CUP.tickets(b0), tkOld = CUP.tickets({ cupS: { w: "2000-01-01", n: 99 } });
     ck(tk.earned === 5 && tk.left === 3 && tkOld.earned === 3 && CUP.tickets({ cupS: { w: R.cupWeek(), n: 999 } }).earned === 8,
       "phiếu: 3 free + 1/5 loạt trong TUẦN GIẢI (tuần cũ không tính), trần 8", JSON.stringify({ tk, tkOld }));

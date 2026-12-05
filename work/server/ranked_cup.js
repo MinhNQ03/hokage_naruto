@@ -195,12 +195,12 @@ async function sendQueue() {
   let n = 0;
   while (cup.q && cup.q.length && n < 30) {
     const m = cup.q[0];
-    const RW = require("./ranked_rewards"), sp = RW.splitUsd(m.items);
-    const usd = sp.cents > 0 && !(await R.isBot(m.pid)) ? sp.cents : 0;   // ví $ không đi thư; bot không nhận tiền
+    const RW = require("./ranked_rewards"), sp = RW.splitMail(m.items);
+    const usd = sp.cents > 0 && !(await R.isBot(m.pid)) ? sp.cents : 0;   // ví $ + khung động không đi thư; bot không nhận tiền
     try {
-      if (usd) R.grantUsd(m.pid, usd, m.kind, m.intro);   // khoá = kind thư ⇒ gửi lặp không cộng 2 lần
+      if (usd || sp.dyn.length) R.grantUsd(m.pid, usd, m.kind, m.intro, sp.dyn);   // khoá = kind thư ⇒ gửi lặp không áp 2 lần
       if (sp.items.length) await mailStore.sendSystem(m.pid, { message_type: 3, box_id: 0, attachments: sp.items, send_name: "Giải Đấu Hạng",
-        params: { kind: m.kind, intro: m.intro + (usd ? " +" + RW.usdText(usd) + " đã cộng vào Ví." : "") }, title: "", body: "", source: "ranked_cup" });
+        params: { kind: m.kind, intro: m.intro + (usd ? " +" + RW.usdText(usd) + " đã cộng vào Ví." : "") + (sp.dyn.length ? " Đã mở vĩnh viễn: " + R.dynText(sp.dyn) + "." : "") }, title: "", body: "", source: "ranked_cup" });
     } catch (e) { console.log("[ranked_cup] thư lỗi " + m.pid + ": " + e.message); break; }
     LOG.log("cup-mail", m.pid, { kind: m.kind, items: m.items });
     cup.q.shift(); n += 1;

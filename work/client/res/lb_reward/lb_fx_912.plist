@@ -11,11 +11,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>spriteSourceSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>textureRect</key>
-			<string>{{2,2},{223,279}}</string>
+			<string>{{2,2},{198,213}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -26,11 +26,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>spriteSourceSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>textureRect</key>
-			<string>{{227,2},{223,279}}</string>
+			<string>{{202,2},{198,213}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -41,11 +41,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>spriteSourceSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>textureRect</key>
-			<string>{{452,2},{223,279}}</string>
+			<string>{{402,2},{198,213}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -56,11 +56,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>spriteSourceSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>textureRect</key>
-			<string>{{677,2},{223,279}}</string>
+			<string>{{602,2},{198,213}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -71,11 +71,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>spriteSourceSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>textureRect</key>
-			<string>{{902,2},{223,279}}</string>
+			<string>{{802,2},{198,213}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -86,11 +86,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>spriteSourceSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>textureRect</key>
-			<string>{{1127,2},{223,279}}</string>
+			<string>{{1002,2},{198,213}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -101,11 +101,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>spriteSourceSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>textureRect</key>
-			<string>{{2,283},{223,279}}</string>
+			<string>{{1202,2},{198,213}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -116,11 +116,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>spriteSourceSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>textureRect</key>
-			<string>{{227,283},{223,279}}</string>
+			<string>{{2,217},{198,213}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -131,11 +131,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>spriteSourceSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>textureRect</key>
-			<string>{{452,283},{223,279}}</string>
+			<string>{{202,217},{198,213}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -146,11 +146,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>spriteSourceSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>textureRect</key>
-			<string>{{677,283},{223,279}}</string>
+			<string>{{402,217},{198,213}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -161,11 +161,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>spriteSourceSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>textureRect</key>
-			<string>{{902,283},{223,279}}</string>
+			<string>{{602,217},{198,213}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -176,11 +176,101 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>spriteSourceSize</key>
-			<string>{223,279}</string>
+			<string>{198,213}</string>
 			<key>textureRect</key>
-			<string>{{1127,283},{223,279}}</string>
+			<string>{{802,217},{198,213}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbf_rkkage_12.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{198,213}</string>
+			<key>spriteSourceSize</key>
+			<string>{198,213}</string>
+			<key>textureRect</key>
+			<string>{{1002,217},{198,213}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbf_rkkage_13.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{198,213}</string>
+			<key>spriteSourceSize</key>
+			<string>{198,213}</string>
+			<key>textureRect</key>
+			<string>{{1202,217},{198,213}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbf_rkkage_14.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{198,213}</string>
+			<key>spriteSourceSize</key>
+			<string>{198,213}</string>
+			<key>textureRect</key>
+			<string>{{2,432},{198,213}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbf_rkkage_15.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{198,213}</string>
+			<key>spriteSourceSize</key>
+			<string>{198,213}</string>
+			<key>textureRect</key>
+			<string>{{202,432},{198,213}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbf_rkkage_16.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{198,213}</string>
+			<key>spriteSourceSize</key>
+			<string>{198,213}</string>
+			<key>textureRect</key>
+			<string>{{402,432},{198,213}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbf_rkkage_17.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{198,213}</string>
+			<key>spriteSourceSize</key>
+			<string>{198,213}</string>
+			<key>textureRect</key>
+			<string>{{602,432},{198,213}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -191,11 +281,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>spriteSourceSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>textureRect</key>
-			<string>{{2,564},{108,108}}</string>
+			<string>{{802,432},{110,110}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -206,11 +296,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>spriteSourceSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>textureRect</key>
-			<string>{{227,564},{108,108}}</string>
+			<string>{{1002,432},{110,110}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -221,11 +311,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>spriteSourceSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>textureRect</key>
-			<string>{{452,564},{108,108}}</string>
+			<string>{{1202,432},{110,110}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -236,11 +326,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>spriteSourceSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>textureRect</key>
-			<string>{{677,564},{108,108}}</string>
+			<string>{{2,647},{110,110}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -251,11 +341,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>spriteSourceSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>textureRect</key>
-			<string>{{902,564},{108,108}}</string>
+			<string>{{202,647},{110,110}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -266,11 +356,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>spriteSourceSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>textureRect</key>
-			<string>{{1127,564},{108,108}}</string>
+			<string>{{402,647},{110,110}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -281,11 +371,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>spriteSourceSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>textureRect</key>
-			<string>{{2,845},{108,108}}</string>
+			<string>{{602,647},{110,110}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -296,11 +386,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>spriteSourceSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>textureRect</key>
-			<string>{{227,845},{108,108}}</string>
+			<string>{{802,647},{110,110}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -311,11 +401,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>spriteSourceSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>textureRect</key>
-			<string>{{452,845},{108,108}}</string>
+			<string>{{1002,647},{110,110}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -326,11 +416,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>spriteSourceSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>textureRect</key>
-			<string>{{677,845},{108,108}}</string>
+			<string>{{1202,647},{110,110}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -341,11 +431,11 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>spriteSourceSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>textureRect</key>
-			<string>{{902,845},{108,108}}</string>
+			<string>{{2,862},{110,110}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -356,11 +446,101 @@
 			<key>spriteOffset</key>
 			<string>{0,0}</string>
 			<key>spriteSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>spriteSourceSize</key>
-			<string>{108,108}</string>
+			<string>{110,110}</string>
 			<key>textureRect</key>
-			<string>{{1127,845},{108,108}}</string>
+			<string>{{202,862},{110,110}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbm_rkkage_12.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{110,110}</string>
+			<key>spriteSourceSize</key>
+			<string>{110,110}</string>
+			<key>textureRect</key>
+			<string>{{402,862},{110,110}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbm_rkkage_13.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{110,110}</string>
+			<key>spriteSourceSize</key>
+			<string>{110,110}</string>
+			<key>textureRect</key>
+			<string>{{602,862},{110,110}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbm_rkkage_14.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{110,110}</string>
+			<key>spriteSourceSize</key>
+			<string>{110,110}</string>
+			<key>textureRect</key>
+			<string>{{802,862},{110,110}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbm_rkkage_15.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{110,110}</string>
+			<key>spriteSourceSize</key>
+			<string>{110,110}</string>
+			<key>textureRect</key>
+			<string>{{1002,862},{110,110}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbm_rkkage_16.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{110,110}</string>
+			<key>spriteSourceSize</key>
+			<string>{110,110}</string>
+			<key>textureRect</key>
+			<string>{{1202,862},{110,110}}</string>
+			<key>textureRotated</key>
+			<false/>
+		</dict>
+		<key>lbm_rkkage_17.png</key>
+		<dict>
+			<key>aliases</key>
+			<array/>
+			<key>spriteOffset</key>
+			<string>{0,0}</string>
+			<key>spriteSize</key>
+			<string>{110,110}</string>
+			<key>spriteSourceSize</key>
+			<string>{110,110}</string>
+			<key>textureRect</key>
+			<string>{{2,1077},{110,110}}</string>
 			<key>textureRotated</key>
 			<false/>
 		</dict>
@@ -376,7 +556,7 @@
 		<key>realTextureFileName</key>
 		<string>lb_fx_912.png</string>
 		<key>size</key>
-		<string>{1352,1126}</string>
+		<string>{1402,1292}</string>
 		<key>textureFileName</key>
 		<string>lb_fx_912.png</string>
 	</dict>

@@ -37,6 +37,7 @@ const DAY_MS = 86400000;
 // ---------------------------------------------------------------- tiện ích
 const LOG = require("./ranked_log");
 const RW = require("./ranked_rewards");   // bảng quà (mặc định ranked.json + admin ghi đè)
+const LB_IDS = require("./lb_ids");   // id khung/avatar động (không đi thư)
 const WALLET = require("./wallet");
 const num = (v) => Number(v) || 0;
 const pad = (n) => (n < 10 ? "0" + n : "" + n);
@@ -236,14 +237,15 @@ async function payout() {
     while (p.queue.length && sent < 20) {
       const pid = p.queue[0];
       const s = p.snap[pid] || { rp: 0, peak: 0, claimed: [] };
-      const all = seasonItems(p, pid, s), { items, cents } = RW.splitUsd(all);
+      const all = seasonItems(p, pid, s), { items, cents, dyn } = RW.splitMail(all);
       const usd = cents > 0 && !(await isBot(pid)) ? cents : 0;   // bot không bao giờ nhận tiền thật
-      LOG.log("smail", pid, { season: p.season, rp: num(s.rp), peak: num(s.peak), n: num(s.n), top: (p.top || []).indexOf(num(pid)) + 1, items, usd });
-      if (usd) grantUsd(pid, usd, "s" + p.season, "Top Mùa " + p.season);
+      LOG.log("smail", pid, { season: p.season, rp: num(s.rp), peak: num(s.peak), n: num(s.n), top: (p.top || []).indexOf(num(pid)) + 1, items, usd, dyn });
+      if (usd || dyn.length) grantUsd(pid, usd, "s" + p.season, "Top Mùa " + p.season, dyn);
       if (items.length) {
         await mailStore.sendSystem(pid, {
           message_type: 3, box_id: 0, attachments: items, send_name: "Đấu Hạng",
-          params: { kind: "ranked_s" + p.season, intro: seasonIntro(p, pid, s) + (usd ? " +" + RW.usdText(usd) + " đã cộng vào Ví." : "") },
+          params: { kind: "ranked_s" + p.season, intro: seasonIntro(p, pid, s) + (usd ? " +" + RW.usdText(usd) + " đã cộng vào Ví." : "") +
+            (dyn.length ? " Đã mở vĩnh viễn: " + dynText(dyn) + "." : "") },
           title: "", body: "", source: "ranked_season",
         });
       }
@@ -267,20 +269,32 @@ function rwNames() {
 }
 // VÍ $ (loại 99): không gửi thư được ⇒ pending_edits "rankusd" (online áp ngay, offline lúc Login).
 // key duy nhất (vd "s3", "c2026-12-05_p") ⇒ gửi lặp (sập giữa lô) chỉ cộng MỘT lần — sổ misc.rankedUsd.
-function grantUsd(pid, cents, key, why) {
-  if (!(num(cents) > 0)) return;
-  LOG.log("usd", pid, { key, cents: num(cents), why });
-  try { require("./pending_edits").push(num(pid), { type: "rankusd", key: String(key), cents: num(cents), why: String(why || "") }, "RankedUsd"); }
-  catch (e) { console.log("[ranked] cộng ví lỗi " + pid + ": " + e.message); }
+// Quà KHÔNG đi thư được: ví $ (cent) + khung/avatar động (dyn — xem RW.splitMail). Đi pending_edits "rankusd"
+// (online áp ngay, offline lúc Login), MỘT lần theo key (misc.rankedUsd) ⇒ gửi lặp / sập giữa lô vô hại.
+function grantUsd(pid, cents, key, why, dyn) {
+  const d = (dyn || []).map(num).filter((x) => LB_IDS.cfg(x));
+  if (!(num(cents) > 0) && !d.length) return;
+  LOG.log("usd", pid, { key, cents: num(cents), dyn: d, why });
+  try { require("./pending_edits").push(num(pid), { type: "rankusd", key: String(key), cents: num(cents), dyn: d, why: String(why || "") }, "RankedUsd"); }
+  catch (e) { console.log("[ranked] cộng ví/mở khung lỗi " + pid + ": " + e.message); }
 }
 function applyUsd(st, e) {
   const m = st.misc || (st.misc = {});
   const done = m.rankedUsd || (m.rankedUsd = {});
-  if (done[e.key]) return true;   // đã cộng — không cộng lại
+  if (done[e.key]) return true;   // đã áp — không áp lại
   done[e.key] = Math.floor(Date.now() / 1000);
-  WALLET.setCents(st, WALLET.centsOf(st) + num(e.cents), { kind: "ranked", usd: num(e.cents) / 100 });
+  if (num(e.cents) > 0) WALLET.setCents(st, WALLET.centsOf(st) + num(e.cents), { kind: "ranked", usd: num(e.cents) / 100 });
+  let opened = 0;
+  for (const id of e.dyn || []) {   // mở quyền vĩnh viễn trên ĐÚNG state người nhận (không dùng S.current)
+    const k = LB_IDS.ownedKey(num(id)); if (!k) continue;
+    if (!Array.isArray(m[k])) m[k] = [];
+    if (!m[k].includes(num(id))) { m[k].push(num(id)); opened += 1; }
+  }
+  if (opened) S.syncFrameIds(st);
   return true;
 }
+// "Khung động X, Khung động Y" cho lời thư
+const dynText = (dyn) => (dyn || []).map((id) => RW.nameOf(1, id)).filter(Boolean).join(", ");
 const botCache = new Map();
 async function isBot(pid) {
   if (botCache.has(pid)) return botCache.get(pid);
@@ -1500,7 +1514,7 @@ const whenReady = (fn) => (...a) => (ready() ? fn(...a)
 
 module.exports = {
   D, TIERS, PH_BASE, tierOf, divOf, tierLabel, floorOf, nextMark, prevMark, winGain, lossCost, expect, streakBonus, bountyOf, powerAt,
-  seasonAt, seasonEndMs, seasonStartMs, ensureLoaded, flush, rollover, payout, tick, applyDefNote, applyUsd, grantUsd, isBot, rwNames, seasonItems,
+  seasonAt, seasonEndMs, seasonStartMs, ensureLoaded, flush, rollover, payout, tick, applyDefNote, applyUsd, grantUsd, dynText, isBot, rwNames, seasonItems,
   board: () => board, _reset: () => { board = null; poolCache = { at: 0, list: [] }; },
   info: whenReady(info), opponents: whenReady(opponents), lineup: whenReady(lineup), buy: whenReady(buy), claim: whenReady(claim),
   boardInfo: whenReady(boardInfo), peek: whenReady(peek), history: whenReady(history), replay, draft: whenReady(draft), focusIds, foePool, myBans, banCount,

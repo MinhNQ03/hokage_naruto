@@ -388,8 +388,11 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
       await tune("ranked.top_min_real", 0); await sleep(1200);
       const v0 = D(await A.ask("RankedCup", []));
       const ids = [A.playerId, B.playerId, C.playerId];
-      check(v0.on === 1 && v0.live === 0 && (v0.proj || []).length >= 1 && (v0.proj || []).every((p, i, l) => !i || l[i - 1].rp >= p.rp) && v0.tickets.left === v0.tickets.earned && v0.rounds.length === 4,
-        "18a: trước giờ chốt: danh sách DỰ KIẾN top 16 + phiếu + giờ 4 vòng", JSON.stringify({ live: v0.live, proj: (v0.proj || []).map((p) => p.pid), tk: v0.tickets }));
+      // Mock tự chốt Giải đúng giờ chốt thứ Bảy (tick thật, cup.lock) ⇒ chạy test sau giờ đó thì giải ĐANG diễn ra (live 1)
+      const satLive = v0.now >= v0.lock;
+      check(v0.on === 1 && v0.tickets.left === v0.tickets.earned && v0.rounds.length === 4 &&
+        (satLive ? v0.live === 1 : v0.live === 0 && (v0.proj || []).length >= 1 && (v0.proj || []).every((p, i, l) => !i || l[i - 1].rp >= p.rp)),
+        "18a: " + (satLive ? "chiều/tối T7: giải đã tự chốt (live)" : "trước giờ chốt: danh sách DỰ KIẾN top 16") + " + phiếu + giờ 4 vòng", JSON.stringify({ live: v0.live, proj: (v0.proj || []).map((p) => p.pid), tk: v0.tickets }));
       const sd = D(await A.ask("RankedCupDev", ["seed", 2]));
       const v1 = D(await A.ask("RankedCup", []));
       const M = (v1.cup && v1.cup.m) || {};

@@ -24,7 +24,7 @@ function cells(j) {
       s = [{ quit: "BỎ LOẠT", ttl: "TREO QUÁ HẠN", sweep: "MÁY CHỦ QUÉT" + (j.all ? " (chốt mùa)" : ""), foegone: "ĐỊCH RỜI" }[j.ev], who, "loạt " + j.sid, sc(j), j.idle_s ? "treo " + Math.round(j.idle_s / 60) + " phút" : ""]; break;
     case "buy": s = ["MUA LƯỢT", who, j.kc + " KC", "lần " + j.buys, "còn " + j.left]; break;
     case "claim": s = ["NHẬN QUÀ BẬC", who, "bậc " + j.tier, JSON.stringify(j.items), j.usd ? "ví +$" + j.usd / 100 : ""]; break;
-    case "usd": s = ["CỘNG VÍ $", who, "+$" + Number(j.cents) / 100, "khoá " + j.key, j.why]; break;
+    case "usd": s = ["CỘNG VÍ $ / MỞ KHUNG", who, Number(j.cents) > 0 ? "+$" + Number(j.cents) / 100 : "", (j.dyn || []).length ? "khung " + j.dyn.join(",") : "", "khoá " + j.key, j.why]; break;
     case "season": s = ["CHỐT MÙA " + j.old + "→" + j.cur, j.n + " người", "top " + j.top]; break;
     case "smail": s = ["THƯ MÙA " + j.season, who, "rp " + j.rp + " đỉnh " + j.peak, j.n + " loạt", j.top ? "TOP " + j.top : "", (j.items || []).length ? JSON.stringify(j.items) : "(không quà: < 5 loạt)", j.usd ? "ví +$" + j.usd / 100 : ""]; break;
     case "cup-seed": s = ["GIẢI " + j.week + " CHỐT", j.cancel ? "HUỶ (" + j.n + " người)" : "hạt giống " + (j.seeds || []).join(",")]; break;

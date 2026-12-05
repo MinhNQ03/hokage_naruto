@@ -13,6 +13,7 @@ const { E } = require("../errors");
 // Avatar frame (SelectFrameView.js:143) picks an item with item_type 10; Player.js:649 getFrame reads
 // the frame as floor(icon / 100000), so the frame lives in the high part of `icon`.
 const LBR = require("../lb_reward");
+const LB_IDS = require("../lb_ids");   // tên món khi báo "chưa sở hữu" (khung/avatar động đến từ nhiều nguồn: BXH, sự kiện, Đấu Hạng…)
 const HEADFRAME = 10; // ConfigItem.js ITEMTYPE_HEADFRAME
 const frameCfg = {};
 for (const r of S.CONFIG.item) if (Number(r.item_type) === HEADFRAME) frameCfg[Number(r.id)] = r;
@@ -68,7 +69,7 @@ module.exports = {
     if (id === (Number(S.attr.icon) || 0) % 100000) return {};
     // T185: avatar động quà top 1 BXH Lực chiến (9001/9002) — không có trong ConfigData, chỉ chủ quà được đổi.
     if (LBR.isLbId(id)) {
-      if (!LBR.owns(S, id)) return E.invalidMsg("Avatar này chỉ dành cho Top 1 BXH Lực chiến server");
+      if (!LBR.owns(S, id)) return E.invalidMsg("Bạn chưa sở hữu " + (LB_IDS.title(id) || "avatar này"));
       S.attr.icon = Math.floor((Number(S.attr.icon) || 0) / 100000) * 100000 + id;
       return {};
     }
@@ -88,7 +89,7 @@ module.exports = {
     const frame = Number(params[0]);
     if (!Number.isFinite(frame) || frame < 0) return E.invalidMsg("Khung ảnh đại diện không hợp lệ");
     if (LBR.isLbId(frame)) {
-      if (!LBR.owns(S, frame)) return E.invalidMsg("Khung này chỉ dành cho Top 1 BXH Nạp / Lực chiến server");
+      if (!LBR.owns(S, frame)) return E.invalidMsg("Bạn chưa sở hữu " + (LB_IDS.title(frame) || "khung này"));
       S.attr.icon = frame * 100000 + (Number(S.attr.icon) || 0) % 100000;
       return {};
     }

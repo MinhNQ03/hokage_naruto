@@ -1,6 +1,6 @@
 # Prompt Gemini — khung avatar động Đấu Hạng 911–914
 
-Hiện tại khung được vẽ bằng `tools/ranked/frames_ranked.py`, gồm vòng numpy và huy hiệu Gemini có sẵn trong `client/res/ranked`. Muốn đẹp hơn thì làm theo các bước sau:
+ĐÃ DÙNG (05/12): 4 GIF Gemini ⇒ `tools/ranked/frames_gemini.py` (tách nền, khoá tâm lỗ, ×2 hình, PNG 256 màu). Làm lại khung: tạo GIF mới cùng tên rồi chạy lại script, dán dòng CFG in ra vào `LbReward.CFG` (giữ `tip`). Các bước gốc:
 
 1. Tạo ảnh bằng prompt A bên dưới (nền + lỗ giữa magenta #FF00FF), rồi tạo chuyển động bằng prompt B.
 2. Tách nền magenta theo ngưỡng màu và đưa lỗ giữa về tròn trong suốt.
