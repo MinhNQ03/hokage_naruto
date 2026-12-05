@@ -272,7 +272,10 @@ function bag() {
   const b = S.miscGet(BAG, () => ({}));
   const season = seasonAt(Date.now());
   const today = dayKey();
-  if (b.season !== season) { b.season = season; b.foes = []; b.hit = {}; b.hist = Array.isArray(b.hist) ? b.hist : []; b.revenged = {}; b.sw = {}; b.hu = {}; }
+  if (b.season !== season) {
+    // loạt dở dang của mùa cũ bị huỷ (RP mùa cũ đã chốt) ⇒ trả lại lượt đã trừ ở ván 1
+    if (b.ser && typeof b.ser === "object" && num(b.ser.n) > 1) b.free = Math.min(D.fights.stock_max, num(b.free) + 1);
+    b.season = season; b.ser = null; b.foes = []; b.hit = {}; b.hist = Array.isArray(b.hist) ? b.hist : []; b.revenged = {}; b.sw = {}; b.hu = {}; }
   if (b.day !== today) {
     const gap = b.day ? Math.max(1, dayIndex(today) - dayIndex(b.day)) : 1;
     const base = b.day ? num(b.free) : 0;
@@ -759,6 +762,7 @@ function info() {
     top_reward: D.top,
   };
   if (!season || !enabled() || lv < minLv) return base;
+  serTick();
   const b = bag();
   const e = myEntry(true);
   const rp = num(e.rp), peak = num(e.peak);
@@ -776,7 +780,7 @@ function info() {
     win_gold: D.fight.win_gold, lose_gold: D.fight.lose_gold,
     focus: focusIds(), focus_mul: num(DR().focus_mul), def_max: num(DR().pool) || 7,
     ph_win_mul: gainMul(null, { real: 0 }), top_min_real: topMinReal(),
-    tac: tacRules(), acard: cardId(b.acard) || ACARD0, dcard: cardId(b.dcard), seal: num(b.seal), hot: hotIds(), titles: titlesOf(myPid()),
+    tac: tacRules(), acard: cardId(b.acard) || ACARD0, dcard: cardId(b.dcard), seal: num(b.seal), hot: hotIds(), titles: titlesOf(myPid()), ser: serView(serOf(b)), bo: serN(num(e.rp)), bo_t: [T("ranked.bo3_tier", 4), T("ranked.bo5_tier", 5)], ser_ttl: T("ranked.ser_ttl", 3600),
   });
 }
 function rankOf(pid, sid) {
@@ -808,6 +812,11 @@ function opponents(refresh) {
 
 // ---------------------------------------------------------------- lệnh: Cấm – Chọn (xem kho đối thủ + bị cấm gì)
 function findFoe(b, fid, slot, revengeId) {
+  const sr = serOf(b);
+  if (sr) {   // đang loạt: chỉ được đánh tiếp đúng đối thủ của loạt
+    if ((revengeId && num(revengeId) === num(sr.foe.revenge)) || (!revengeId && num(fid) === num(sr.foe.fid))) return { foe: sr.foe };
+    return { fail: E.invalid("Đang đấu loạt Bo" + sr.n + " với " + ((sr.nf && sr.nf.name) || "đối thủ") + " (" + num(sr.w) + "–" + num(sr.l) + ") — đánh tiếp hoặc bỏ loạt") };
+  }
   if (revengeId) {
     const h = b.hist.find((x) => num(x.id) === num(revengeId));
     if (!h || !h.as_def || h.win || b.revenged[h.id] || !h.foe || !h.foe.real) return { fail: E.invalid("Không thể phục thù trận này") };
@@ -821,14 +830,16 @@ function findFoe(b, fid, slot, revengeId) {
 function draft(fid, slot, revengeId) {
   rollover();
   const bad = gate(); if (bad) return bad;
+  serTick();
   const b = bag();
   const e = myEntry(true);
   const r = findFoe(b, fid, slot, revengeId);
   if (r.fail) return r.fail;
   const pool = applyFocus(foePool(r.foe));
+  const banned = myBans(sealOf(r.foe)), sr = serOf(b);
   return {
     foe: foeCard(r.foe, num(e.rp), e), pool: pool.map(heroBrief), ban_foe: banCount(pool.length, DR().ban_foe),
-    my_banned: myBans(sealOf(r.foe)), seal: sealOf(r.foe), pick_max: TEAM, focus: focusIds(), focus_mul: num(DR().focus_mul), atk: atkIds(b),
+    my_banned: banned, seal: sealOf(r.foe), ser: sr ? serView(sr, myLock(sr, banned)) : null, bo: sr ? num(sr.n) : serN(num(e.rp)), pick_max: TEAM, focus: focusIds(), focus_mul: num(DR().focus_mul), atk: atkIds(b),
     tac: tacRules(), acard: cardId(b.acard) || ACARD0,
   };
 }
@@ -915,6 +926,7 @@ function replay(noteId) {
 
 // ---------------------------------------------------------------- đánh
 function simJob(atk, def, seed, force) {
+  if (force === "FAIL") return Promise.resolve(null);   // chỉ MOCK_TEST (startFight lọc force): giả engine hỏng ⇒ hoàn lượt
   if (!SIM.usable || SIM.usable()) {
     try {
       let sim = SIM.simulate({ atk, def, seed }, {});
@@ -939,42 +951,114 @@ function simJob(atk, def, seed, force) {
   console.log("[ranked] engine không dùng được (" + (SIM.status ? SIM.status() : "?") + ") ⇒ hoàn lượt");
   return Promise.resolve(null);
 }
-// Phần ĐỒNG BỘ: kiểm + TRỪ LƯỢT + đánh dấu đối thủ. Trả {fail} hoặc st để chờ engine.
+// ---------------------------------------------------------------- LOẠT Bo3 / Bo5 (v4 đợt C, RANKED_V4.md §4)
+// Mọi trận là một LOẠT: bậc thường n=1 (Bo1 như cũ), Kage Bo3, Truyền Thuyết Bo5 (bậc LÚC BẮT ĐẦU loạt, không đổi giữa loạt).
+// · Lượt + lần/đối thủ + phục thù chỉ tính ở VÁN 1. Mỗi ván vẫn qua RankedFight (chống clone, barrier, hoàn lượt khi engine lỗi).
+// · Fearless nhẹ: ninja của BÊN THẮNG ván trước nghỉ ván sau; thiếu người (<5) ⇒ con bị khoá YẾU NHẤT được trở lại.
+// · RP/vàng/truy nã/thủ chỉ chốt khi loạt phân thắng bại (thắng trắng ×(1+ranked.ser_sweep)). Mỗi ván có dòng lịch sử + biên bản.
+// · Bỏ loạt (RankedSerQuit) hoặc treo quá ranked.ser_ttl giây ⇒ các ván còn lại xử THUA (chống "treo loạt né thua").
+// b.ser = { id, n, g, w, l, lm:[id mình nghỉ], lf:[id địch nghỉ], foe, nf, season, at, busy } — chỉ lưu khi n>1.
+const SER_BUSY_MS = 180000;   // ván đang chạy engine (barrier) — quá hạn coi như kẹt (máy chủ khởi động lại)
+const serN = (rp) => { const t = tierOf(rp); return t >= T("ranked.bo5_tier", 5) ? 5 : t >= T("ranked.bo3_tier", 4) ? 3 : 1; };
+const serNeed = (n) => Math.floor(num(n) / 2) + 1;
+function serOf(b) {
+  const s = b.ser;
+  if (!s || typeof s !== "object" || num(s.n) < 2 || num(s.season) !== num(b.season) || !s.foe) { if (b.ser) b.ser = null; return null; }
+  return s;
+}
+const serBusy = (s) => !!(s && num(s.busy) && Date.now() - num(s.busy) < SER_BUSY_MS);
+// Ninja mình phải nghỉ ván này (đã trừ con được trở lại vì thiếu người). banned = cấm thường + Ấn Phong Thủ.
+function myLock(s, banned) {
+  const lock = s && Array.isArray(s.lm) ? s.lm.map(num) : [];
+  if (!lock.length) return { lock: [], reuse: [] };
+  const avail = rankedIds().filter((id) => banned.indexOf(id) < 0);   // mạnh → yếu
+  const need = Math.max(0, TEAM - avail.filter((id) => lock.indexOf(id) < 0).length);
+  const reuse = need ? avail.filter((id) => lock.indexOf(id) >= 0).slice(-need) : [];
+  return { lock: lock.filter((id) => reuse.indexOf(id) < 0), reuse };
+}
+// Đội thủ ván này: bỏ con bị cấm; ưu tiên con không nghỉ (giữ thứ tự đội thủ), thiếu ⇒ con nghỉ yếu nhất trở lại.
+function foeTeam(pool, bans, lock) {
+  const left = pool.filter((h) => bans.indexOf(num(h.hero_id)) < 0);
+  if (!lock || !lock.length) return left.slice(0, TEAM);
+  // lực làm tròn như heroBrief (client sắp giống hệt, sort ổn định giữ thứ tự kho khi bằng nhau)
+  const rest = left.filter((h) => lock.indexOf(num(h.hero_id)) >= 0).sort((a, c) => Math.round(SNAP.heroPower(a) || 0) - Math.round(SNAP.heroPower(c) || 0));
+  return left.filter((h) => lock.indexOf(num(h.hero_id)) < 0).concat(rest).slice(0, TEAM);
+}
+function serView(s, ml) {
+  if (!s) return null;
+  return { n: num(s.n), g: num(s.g), w: num(s.w), l: num(s.l), need: serNeed(s.n), fid: num(s.foe.fid), slot: num(s.foe.slot), revenge: num(s.foe.revenge),
+    foe: s.nf || null, lock_me: ml ? ml.lock : (s.lm || []), reuse: ml ? ml.reuse : [], lock_foe: (s.lf || []).slice(),
+    ttl: Math.max(0, Math.round((num(s.at) + T("ranked.ser_ttl", 3600) * 1000 - Date.now()) / 1000)) };
+}
+// Treo quá hạn ⇒ xử thua phần còn lại. Gọi đầu mọi lệnh của người công (info/draft/fight/quit).
+function serTick() {
+  const b = bag(), s = serOf(b);
+  if (!s || serBusy(s)) return null;
+  if (Date.now() - num(s.at) <= T("ranked.ser_ttl", 3600) * 1000) return null;
+  return serForfeit(b, s);
+}
+function serForfeit(b, s) {
+  const need = serNeed(s.n);
+  s.g = num(s.g) + Math.max(0, need - num(s.l)); s.l = need; s.busy = 0;
+  return settle(b, myEntry(true), s, null, "", null);
+}
+// RankedSerQuit — bỏ loạt: các ván còn lại tính thua (thua cả loạt, RP như thua 1 trận).
+function serQuit() {
+  const bad = gate(); if (bad) return bad;
+  const b = bag(), s = serOf(b);
+  if (!s) return E.invalid("Không có loạt nào đang đánh");
+  if (serBusy(s)) return E.invalid("Ván đang diễn ra — chờ kết thúc");
+  const r = serForfeit(b, s);
+  return Object.assign(info(), { quit: { delta: r.delta, rp_after: num(myEntry(true).rp), w: num(s.w), l: num(s.l), n: num(s.n) } });
+}
+
+// Phần ĐỒNG BỘ: kiểm + TRỪ LƯỢT (ván 1) + đánh dấu đối thủ. Trả {fail} hoặc st để chờ engine.
 function startFight(fid, slot, revengeId, force, banRaw, pickRaw, cardRaw) {
   rollover();
   const bad = gate(); if (bad) return { fail: bad };
+  serTick();
   const b = bag();
-  if (fightsLeft(b) <= 0) return { fail: E.invalid("Hết lượt Đấu Hạng — mua thêm hoặc chờ 00:00") };
+  const s0 = serOf(b);
+  if (serBusy(s0)) return { fail: E.invalid("Ván trước của loạt đang diễn ra — chờ kết thúc") };
+  if (!s0 && fightsLeft(b) <= 0) return { fail: E.invalid("Hết lượt Đấu Hạng — mua thêm hoặc chờ 00:00") };
   const e = myEntry(true);
   const fr = findFoe(b, fid, slot, revengeId);
   if (fr.fail) return { fail: fr.fail };
   const foe = fr.foe;
-  let defRecs;
   if (foe.real) {
     const x = board.entries[foe.fid];
+    if (s0 && !x) {   // bên thủ rời Đấu Hạng giữa loạt ⇒ xử bên công thắng các ván còn lại (không để treo rồi thua oan)
+      s0.g = num(s0.g) + Math.max(0, serNeed(s0.n) - num(s0.w)); s0.w = serNeed(s0.n);
+      settle(b, myEntry(true), s0, null, "", null, 2);
+      return { fail: E.invalid("Đối thủ đã rời Đấu Hạng — loạt xử bạn thắng") };
+    }
     if (!x || num(x.pid) === myPid()) return { fail: E.invalid("Đối thủ không còn trong Đấu Hạng") };
-    if (!foe.revenge && num(b.hit[foe.fid]) >= D.match.same_foe_per_day) return { fail: E.invalid("Hôm nay đã khiêu chiến người này đủ " + D.match.same_foe_per_day + " lần") };
+    if (!s0 && !foe.revenge && num(b.hit[foe.fid]) >= D.match.same_foe_per_day) return { fail: E.invalid("Hôm nay đã khiêu chiến người này đủ " + D.match.same_foe_per_day + " lần") };
     foe.rp = num(x.rp);
   }
-  // Cấm – Chọn: bên công cấm đúng ban_foe ninja trong kho đối thủ; bị cấm các ninja mạnh nhất; tự chọn ≤5.
+  // Cấm – Chọn: bên công cấm đúng ban_foe ninja trong kho đối thủ; bị cấm các ninja mạnh nhất (+ Ấn Phong Thủ); tự chọn ≤5.
+  // Trong loạt: thêm khoá fearless hai bên (myLock / foeTeam).
   const pool = foePool(foe);
   const nBan = banCount(pool.length, DR().ban_foe);
   const poolIds = pool.map((h) => num(h.hero_id));
   const bans = String(banRaw == null ? "" : banRaw).split(",").map(num).filter((id) => id && poolIds.indexOf(id) >= 0)
     .filter((id, i, a) => a.indexOf(id) === i);
   if (banRaw !== undefined && banRaw !== null && banRaw !== "" && bans.length !== nBan) return { fail: E.invalid("Cần cấm đúng " + nBan + " ninja của đối thủ") };
-  defRecs = applyFocus(pool.filter((h) => bans.indexOf(num(h.hero_id)) < 0).slice(0, TEAM));
+  let defRecs = foeTeam(applyFocus(pool), bans, s0 ? (s0.lf || []).map(num) : []);   // Tâm Điểm trước ⇒ thứ tự = lực client thấy
   const banned = myBans(sealOf(foe));
+  const ml = myLock(s0, banned), block = banned.concat(ml.lock);
   let ids;
   if (pickRaw !== undefined && pickRaw !== null && pickRaw !== "") {
     ids = ownIds(String(pickRaw).split(","));
     if (ids.some((id) => banned.indexOf(id) >= 0)) return { fail: E.invalid("Có ninja đang bị đối thủ cấm") };
-  } else {   // client cũ / không gửi: đội công bỏ ninja bị cấm, lấp bằng ninja mạnh kế tiếp
-    ids = atkIds(b).filter((id) => banned.indexOf(id) < 0);
-    for (const id of rankedIds()) { if (ids.length >= TEAM) break; if (banned.indexOf(id) < 0 && ids.indexOf(id) < 0) ids.push(id); }
+    if (ids.some((id) => ml.lock.indexOf(id) >= 0)) return { fail: E.invalid("Ninja thắng ván trước phải nghỉ ván này") };
+  } else {   // client cũ / không gửi: đội công bỏ ninja bị cấm/nghỉ, lấp bằng ninja mạnh kế tiếp
+    ids = atkIds(b).filter((id) => block.indexOf(id) < 0);
+    for (const id of rankedIds()) { if (ids.length >= TEAM) break; if (block.indexOf(id) < 0 && ids.indexOf(id) < 0) ids.push(id); }
   }
   let atkRecs = applyFocus(snapTeam(ids));
   if (!atkRecs.length || !defRecs.length) return { fail: E.invalid("Đội hình không hợp lệ") };
+  const defIds = defRecs.map((h) => num(h.hero_id));
   // Chiến thuật: lá công (gửi kèm hoặc lá đã lưu), lá thủ (người thật = lá trên thẻ; Ảnh Phân Thân = bốc theo đối thủ).
   const pa = teamPower(atkRecs), pd = teamPower(defRecs);
   let tac = null;
@@ -986,48 +1070,94 @@ function startFight(fid, slot, revengeId, force, banRaw, pickRaw, cardRaw) {
     const t = tactics(atkRecs, defRecs, ac, dc);
     atkRecs = t.atk; defRecs = t.def; tac = t.info;
   }
-  if (num(b.free) > 0) b.free -= 1; else b.paid = Math.max(0, num(b.paid) - 1);
-  if (foe.real) b.hit[foe.fid] = num(b.hit[foe.fid]) + 1;
-  if (foe.revenge) b.revenged[foe.revenge] = 1;
-  b.foes = b.foes.filter((f) => f !== foe);   // đánh xong ô đó biến mất (chống đánh lại ngay)
-  const seed = (Math.floor(Math.random() * 1e9) || 1) + 1;
   const card = foeCard(foe, num(e.rp), e);
+  let s = s0;
+  if (!s) {   // ván 1 = mở loạt: trừ lượt + đánh dấu đối thủ đúng như Bo1 cũ
+    if (num(b.free) > 0) b.free -= 1; else b.paid = Math.max(0, num(b.paid) - 1);
+    if (foe.real) b.hit[foe.fid] = num(b.hit[foe.fid]) + 1;
+    if (foe.revenge) b.revenged[foe.revenge] = 1;
+    b.foes = b.foes.filter((f) => f !== foe);   // đánh xong ô đó biến mất (chống đánh lại ngay)
+    s = { id: Date.now() * 10 + (hash(myPid() + num(b.fseq)) % 10), n: serN(num(e.rp)), g: 0, w: 0, l: 0, lm: [], lf: [],
+      foe: Object.assign({}, foe), nf: noteFoe(card, foe.real), season: seasonAt(Date.now()), at: Date.now(), busy: 0 };
+    if (s.n > 1) b.ser = s;
+  }
+  s.busy = Date.now();
+  const seed = (Math.floor(Math.random() * 1e9) || 1) + 1;
   save();
   card.bans = bans; card.my_banned = banned; card.tac = tac;
-  return { seed, foe, card, atkRecs, defRecs, ids, pa, pd, season: seasonAt(Date.now()), sim: simJob(atkRecs, defRecs, seed, process.env.MOCK_TEST === "1" ? String(force || "") : "") };
+  if (s.n > 1) card.ser = { n: s.n, g: num(s.g) + 1, w: num(s.w), l: num(s.l), lock_me: ml.lock, lock_foe: (s.lf || []).slice() };
+  return { seed, foe: s.foe, card, atkRecs, defRecs, ids, defIds, pa, pd, season: seasonAt(Date.now()),
+    charged: !s0, sid: s.id, g: num(s.g) + 1, n: s.n, s1: s.n > 1 ? null : s,
+    sim: simJob(atkRecs, defRecs, seed, process.env.MOCK_TEST === "1" ? String(force || "") : "") };
 }
 function noteFoe(card, real) {
   return { pid: num(card.fighter_id), real: real ? 1 : 0, name: card.player_name, lv: num(card.player_lv), icon: num(card.icon),
     frame: num(card.frame), server_id: num(card.server_id), rp: num(card.rp) };
 }
-// Hoàn lượt khi trận không tính (engine lỗi / sang mùa giữa trận). Lượt trả về ô miễn phí (không vượt trần).
+// Hoàn khi ván không tính (engine lỗi / sang mùa giữa trận). Ván 1: trả lượt về ô miễn phí + huỷ loạt; ván sau: chỉ mở khoá ván.
 function refund(st) {
   const b = bag();
-  b.free = num(b.free) + 1;
-  if (st && st.foe && st.foe.real && num(b.hit[st.foe.fid]) > 0) b.hit[st.foe.fid] -= 1;
-  if (st && st.foe && st.foe.revenge) delete b.revenged[st.foe.revenge];
+  const s = b.ser && st && num(b.ser.id) === num(st.sid) ? b.ser : null;
+  if (!st || st.charged !== false) {
+    b.free = num(b.free) + 1;
+    if (st && st.foe && st.foe.real && num(b.hit[st.foe.fid]) > 0) b.hit[st.foe.fid] -= 1;
+    if (st && st.foe && st.foe.revenge) delete b.revenged[st.foe.revenge];
+    if (s) b.ser = null;
+  } else if (s) s.busy = 0;
   save();
 }
-// Phần chốt (trong state người công): RP hai bên, lịch sử, biên bản, vàng, bốc đối thủ mới.
+// Phần chốt ván (trong state người công): dòng lịch sử + biên bản + thống kê; loạt phân thắng bại ⇒ settle().
 function applyFight(st, sim) {
   if (st.fail) return st.fail;
   const b = bag();
   const e = myEntry(true);
   if (num(st.season) !== seasonAt(Date.now())) { refund(st); return E.invalid("Mùa đã chốt trong lúc đánh — đã hoàn lượt"); }
+  const s = num(st.n) > 1 ? serOf(b) : st.s1;
+  if (!s || num(s.id) !== num(st.sid) || num(s.g) !== num(st.g) - 1) return E.invalid("Loạt đấu đã kết thúc trước khi ván này xong");
   const isWin = !!(sim && (sim.result === true || Number(sim.result) === 1));
   const seed = num(sim && sim.seed) || st.seed;
   let rec = "";
   try { rec = REPLAY.validRecord(sim && sim.fightData, seed, isWin) || ""; } catch (err) { rec = ""; }
-  const rp0 = num(e.rp), tier0 = tierOf(rp0), peak0 = num(e.peak);
-  const foeRp = num(st.foe.rp);
-  const x0 = st.foe.real ? board.entries[st.foe.fid] : null;
-  const bounty = isWin && x0 ? bountyOf(x0) : 0;   // tính TRƯỚC khi cắt chuỗi bên thủ
+  s.g = num(st.g); s.busy = 0; s.at = Date.now();
+  if (isWin) { s.w = num(s.w) + 1; s.lm = (st.ids || []).slice(); s.lf = []; }
+  else { s.l = num(s.l) + 1; s.lf = (st.defIds || []).slice(); s.lm = []; }
+  noteStats(st, e, b, isWin);
+  const id = nextNoteId();
+  const row = { id, t: Math.floor(Date.now() / 1000), as_def: 0, win: isWin ? 1 : 0, delta: 0, rp: num(e.rp), foe: noteFoe(st.card, st.foe.real),
+    revenge: st.foe.revenge ? 1 : 0, bounty: 0, rec: rec ? 1 : 0, seen: 1 };
+  if (s.n > 1) row.ser = [num(s.n), num(s.g), num(s.w), num(s.l)];
+  b.hist.unshift(row);
+  if (b.hist.length > HIST_MAX) b.hist.length = HIST_MAX;
+  if (rec) { try { REPLAY.put(id, { atk_id: myPid(), def_id: st.foe.real ? st.foe.fid : 0 }, rec); } catch (err) { /* biên bản lỗi không mất trận */ } }
+  const need = serNeed(s.n), done = num(s.w) >= need || num(s.l) >= need;
+  const rp0 = num(e.rp), tier0 = tierOf(rp0);
+  const fin = done ? settle(b, e, s, row, rec, st.card && st.card.tac) : null;
+  if (!done) save();
+  const tier1 = tierOf(e.rp);
+  const out = {
+    isWin: isWin ? 1 : 0, fight_data: rec, seed, note_id: id, delta: fin ? fin.delta : 0, rp_before: rp0, rp_after: num(e.rp),
+    tier_before: tier0, tier_after: tier1, tier_name: tierLabel(e.rp), tier_name_before: tierLabel(rp0),
+    tier_up: fin && tier1 > tierOf(fin.peak0) ? 1 : 0, div_up: fin && fin.win && (tierLabel(e.rp) !== tierLabel(rp0)) ? 1 : 0,
+    streak: num(e.streak), gold: fin ? fin.gold : 0, foe: st.card, def_delta: fin ? fin.defDelta : 0, bounty: fin ? fin.bounty : 0, ms: num(e.ms),
+  };
+  if (s.n > 1) out.ser = Object.assign(serView(s), { done: done ? 1 : 0, win: fin && fin.win ? 1 : 0, sweep: fin ? fin.sweep : 0 });
+  return out;
+}
+// Chốt LOẠT (Bo1 = loạt 1 ván): RP hai bên, chuỗi, truy nã, vàng, dòng thủ, bốc đối thủ mới. row = dòng lịch sử ván cuối
+// (null khi bỏ/treo loạt ⇒ thêm dòng ff=1 "bỏ loạt"; ff=2 = bên thủ rời Đấu Hạng, xử bên công thắng). Thắng loạt = thắng đủ need ván.
+function settle(b, e, s, row, rec, tc, ff) {
+  const foe = s.foe, isWin = num(s.w) > num(s.l), sweep = isWin && s.n > 1 && num(s.l) === 0 ? 1 : 0;
+  const rp0 = num(e.rp), peak0 = num(e.peak), foeRp = num(foe.rp);
+  const x = foe.real ? board.entries[foe.fid] : null;
+  const bounty = isWin && x ? bountyOf(x) : 0;   // tính TRƯỚC khi cắt chuỗi bên thủ
   let delta;
   if (isWin) {
     const bonus = streakBonus(num(e.streak));
-    delta = Math.max(1, Math.round(winGain(rp0, foeRp) * (st.foe.revenge ? D.elo.revenge_mul : 1) * gainMul(b, st.foe))) + bonus + bounty;
+    const mul = (foe.revenge ? D.elo.revenge_mul : 1) * gainMul(b, foe) * (sweep ? 1 + Math.max(0, T("ranked.ser_sweep", 0.2)) : 1);
+    delta = Math.max(1, Math.round(winGain(rp0, foeRp) * mul)) + bonus + bounty;
     e.streak = num(e.streak) + 1; e.w = num(e.w) + 1; e.ms = Math.max(num(e.ms), e.streak);
-    if (st.foe.real) { e.rw = num(e.rw) + 1; if (!st.foe.revenge) b.sw[st.foe.fid] = num(b.sw[st.foe.fid]) + 1; }
+    if (bounty) e.bk = num(e.bk) + 1;
+    if (foe.real) { e.rw = num(e.rw) + 1; if (!foe.revenge) b.sw[foe.fid] = num(b.sw[foe.fid]) + 1; }
   } else {
     delta = -Math.min(lossCost(rp0, foeRp), Math.max(0, rp0 - floorOf(peak0)));
     e.streak = 0; e.l = num(e.l) + 1;
@@ -1037,7 +1167,6 @@ function applyFight(st, sim) {
   e.peak = Math.max(peak0, e.rp);
   // Bên thủ người thật: ½ phần RP, trần ngày, sàn bậc.
   let defDelta = 0;
-  const x = st.foe.real ? board.entries[st.foe.fid] : null;
   if (x) {
     dailyDef(x);
     const xr = num(x.rp);
@@ -1056,43 +1185,37 @@ function applyFight(st, sim) {
     x.peak = Math.max(num(x.peak), x.rp);
     touch(x.pid);
   }
-  noteStats(st, e, b, isWin, bounty);
   const gold = isWin ? D.fight.win_gold : D.fight.lose_gold;
   if (gold > 0) S.grantActive([{ type: 3, item_id: 0, amount: gold }]);
-  // Nhật ký + biên bản (mỗi bên một id, cùng biên bản).
-  const id = nextNoteId();
   const now = Math.floor(Date.now() / 1000);
-  const meFoe = { pid: myPid(), real: 1, name: e.name, lv: num(e.lv), icon: num(e.icon), frame: num(e.frame), server_id: num(e.sid), rp: rp0 };
-  b.hist.unshift({ id, t: now, as_def: 0, win: isWin ? 1 : 0, delta, rp: e.rp, foe: noteFoe(st.card, st.foe.real), revenge: st.foe.revenge ? 1 : 0, bounty, rec: rec ? 1 : 0, seen: 1 });
-  if (b.hist.length > HIST_MAX) b.hist.length = HIST_MAX;
-  if (rec) { try { REPLAY.put(id, { atk_id: myPid(), def_id: st.foe.real ? st.foe.fid : 0 }, rec); } catch (err) { /* biên bản lỗi không mất trận */ } }
+  const sr = s.n > 1 ? [num(s.n), num(s.g), num(s.w), num(s.l)] : null;
+  if (row) { row.delta = delta; row.rp = e.rp; row.bounty = bounty; }
+  else {   // bỏ / treo loạt: một dòng chốt không biên bản
+    b.hist.unshift({ id: nextNoteId(), t: now, as_def: 0, win: isWin ? 1 : 0, delta, rp: e.rp, foe: s.nf, revenge: foe.revenge ? 1 : 0, bounty, rec: 0, seen: 0, ser: sr, ff: ff || 1 });
+    if (b.hist.length > HIST_MAX) b.hist.length = HIST_MAX;
+  }
   if (x) {
+    const meFoe = { pid: myPid(), real: 1, name: e.name, lv: num(e.lv), icon: num(e.icon), frame: num(e.frame), server_id: num(e.sid), rp: rp0 };
     const did = nextNoteId();
-    const tc = st.card && st.card.tac;
-    const row = { id: did, t: now, as_def: 1, win: isWin ? 0 : 1, delta: defDelta, rp: x.rp, foe: meFoe, bounty, rec: rec ? 1 : 0, seen: 0,
+    const drow = { id: did, t: now, as_def: 1, win: isWin ? 0 : 1, delta: defDelta, rp: x.rp, foe: meFoe, bounty, rec: rec ? 1 : 0, seen: 0,
       ac: tc ? num(tc.atk.card) : 0, dc: tc ? num(tc.def.card) : 0 };   // bên thủ biết bị lật bài gì ⇒ đổi thẻ
+    if (sr) { drow.ser = [sr[0], sr[1], sr[3], sr[2]]; if (!row) drow.ff = 1; }   // tỉ số theo góc bên thủ
     if (rec) {   // biên bản nằm ở kho replay của SERVER bên thủ (liên server) để họ "Xem lại" được
       const prevSid = global.__server_id;
       try { global.__server_id = num(x.sid) || prevSid; REPLAY.put(did, { atk_id: myPid(), def_id: num(x.pid) }, rec); } catch (err) { /* bỏ */ }
       finally { global.__server_id = prevSid; }
     }
-    try { require("./pending_edits").push(num(x.pid), { type: "rankdef", season: num(st.season), row }, "RankedFight"); } catch (err) { /* bỏ */ }
+    try { require("./pending_edits").push(num(x.pid), { type: "rankdef", season: num(s.season), row: drow }, "RankedFight"); } catch (err) { /* bỏ */ }
   }
+  if (b.ser && num(b.ser.id) === num(s.id)) b.ser = null;
   b.fseq = num(b.fseq) + 1;
   b.foes = pickFoes(b, e, hash(myPid() * 131 + b.fseq) + Date.now() % 1000);
   flush();
-  const tier1 = tierOf(e.rp);
-  return {
-    isWin: isWin ? 1 : 0, fight_data: rec, seed, note_id: id, delta, rp_before: rp0, rp_after: e.rp,
-    tier_before: tier0, tier_after: tier1, tier_name: tierLabel(e.rp), tier_name_before: tierLabel(rp0),
-    tier_up: tier1 > tierOf(peak0) ? 1 : 0, div_up: isWin && (tierLabel(e.rp) !== tierLabel(rp0)) ? 1 : 0,
-    streak: num(e.streak), gold, foe: st.card, def_delta: defDelta, bounty, ms: num(e.ms),
-  };
+  return { win: isWin ? 1 : 0, sweep, delta, defDelta, bounty, gold, rp0, peak0 };
 }
 
 // Thống kê mùa: cá nhân (ninja tủ, săn truy nã, lấy yếu thắng mạnh) + META toàn bảng (cấm / chọn / thắng theo ninja).
-function noteStats(st, e, b, isWin, bounty) {
-  if (isWin && bounty) e.bk = num(e.bk) + 1;
+function noteStats(st, e, b, isWin) {
   if (isWin && num(st.pd) > num(st.pa) * 1.1) e.up = num(e.up) + 1;
   const m = board.meta && num(board.meta.season) === num(board.season) ? board.meta : (board.meta = { season: num(board.season), n: 0, pick: {}, ban: {}, win: {} });
   m.n = num(m.n) + 1;
@@ -1217,5 +1340,6 @@ module.exports = {
   boardInfo: whenReady(boardInfo), peek: whenReady(peek), history: whenReady(history), replay, draft: whenReady(draft), focusIds, foePool, myBans, banCount,
   startFight, applyFight, refund, ready, purge, purgeServer, onLogin, phantomWant, gainMul,
   setCard: whenReady(setCard), metaInfo: whenReady(metaInfo), tactics, tacRules, elOf, posOf, resonance, elemNet, dailyCard, bondsOf, setSeal: whenReady(setSeal), dayRule,
+  serQuit: whenReady(serQuit), serTick, serN, myLock, foeTeam,
   _touch: touch,   // test tải
 };

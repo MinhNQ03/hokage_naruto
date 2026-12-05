@@ -679,7 +679,13 @@ var RankedView = BaseLayer.extend({
         var x = 568;
         var halo = this.pic('ring.png', x, 34, 320, 84, 5);
         if (halo) { halo.setColor(cc.color(170, 100, 255)); halo.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.9, 60), cc.fadeTo(0.9, 230)))); }
-        var fb = this.button('ĐẤU HẠNG', x, 34, 252, 60, function () { this.showFoes(false); }, 'fight', null, 28);
+        var ser = d.ser || null;
+        var fb = this.button(ser ? 'ĐÁNH TIẾP ' + ser.w + '–' + ser.l : 'ĐẤU HẠNG', x, 34, 252, 60, function () {
+            var sv = (this._info || {}).ser;
+            if (sv) this.serNext(sv); else this.showFoes(false);
+        }, 'fight', null, ser ? 24 : 28);
+        if (ser) this.label('LOẠT BO' + ser.n + ' vs ' + ((ser.foe && ser.foe.name) || '?') + ' · thắng ' + ser.need + ' ván trước', x, 76, 13, cc.color(255, 225, 120), null, cc.color(40, 0, 70));
+        else if (Number(d.bo) > 1) this.label('Bậc của bạn: mỗi trận là LOẠT BO' + d.bo + ' (thắng ' + (Math.floor(d.bo / 2) + 1) + ' ván)', x, 76, 13, cc.color(255, 225, 120), null, cc.color(40, 0, 70));
         this.sweep(0, 0, 200, 44, 3, 0.2, fb, 8);
         if (Number(d.free) + Number(d.paid) > 0) fb.runAction(cc.repeatForever(cc.sequence(cc.delayTime(1.2), cc.scaleTo(0.22, 1.07), cc.scaleTo(0.22, 1), cc.scaleTo(0.18, 1.04), cc.scaleTo(0.18, 1))));
         var left = Number(d.free) + Number(d.paid);
@@ -687,7 +693,30 @@ var RankedView = BaseLayer.extend({
         this.label(info, x + 300, 50, 15, left ? cc.color(220, 255, 220) : cc.color(255, 150, 140), null, undefined, 0.5);
         if (Number(d.buy_price) > 0) this.button('+ MUA LƯỢT ' + Ranked.num(d.buy_price) + ' KC', x + 300, 22, 190, 34, function () { this.buy(); }, 'gold', null, 13);
         else this.label('Đã mua tối đa hôm nay', x + 300, 22, 13, cc.color(200, 200, 210));
-        this.label('Thắng +' + Ranked.num(d.win_gold) + ' vàng · Thua +' + Ranked.num(d.lose_gold) + ' vàng', x - 300, 36, 13, cc.color(210, 210, 225));
+        if (ser) this.button('BỎ LOẠT', x - 300, 34, 130, 40, function () { this.serQuitAsk(); }, 'gray', null, 15);
+        else this.label('Thắng +' + Ranked.num(d.win_gold) + ' vàng · Thua +' + Ranked.num(d.lose_gold) + ' vàng', x - 300, 36, 13, cc.color(210, 210, 225));
+    },
+    // ---------------------------------------------------------------- LOẠT Bo3/Bo5: đánh tiếp / bỏ loạt
+    serNext: function (sv) {
+        this.closePopup();
+        this.showDraft({ fighter_id: sv.fid, slot: sv.slot, player_name: sv.foe && sv.foe.name }, Number(sv.revenge) || 0);
+    },
+    serQuitAsk: function () {
+        var sv = (this._info || {}).ser;
+        if (!sv) return;
+        var p = this.popup(560, 300, null), W = this.W, H = this.H;
+        this.label('BỎ LOẠT BO' + sv.n + '?', W / 2, H / 2 + 90, 30, cc.color(255, 200, 120), p, cc.color(60, 20, 0), undefined, 5);
+        this.label('Tỉ số ' + sv.w + '–' + sv.l + '. Các ván còn lại tính THUA', W / 2, H / 2 + 36, 17, cc.color(235, 235, 245), p, undefined, undefined, 5);
+        this.label('⇒ thua cả loạt, mất RP như thua 1 trận.', W / 2, H / 2 + 8, 17, cc.color(255, 160, 140), p, undefined, undefined, 5);
+        this.label('Bỏ dở quá ' + Math.round((Number(sv.ttl) || 0) / 60) + ' phút nữa cũng bị xử như vậy.', W / 2, H / 2 - 22, 14, cc.color(200, 200, 215), p, undefined, undefined, 5);
+        this.button('ĐÁNH TIẾP', W / 2 + 120, H / 2 - 90, 190, 50, function () { this.serNext(sv); }, 'gold', p, 18);
+        this.button('BỎ LOẠT', W / 2 - 120, H / 2 - 90, 190, 50, function () {
+            this.request('RankedSerQuit', [], function (d) {
+                this.closePopup(); this._info = d; this.render();
+                var q = d.quit || {};
+                Ranked.flash('Đã bỏ loạt ' + q.w + '–' + q.l + (Number(q.delta) ? ' · ' + q.delta + ' RP' : ''));
+            });
+        }, 'gray', p, 18);
     },
     heroOf: function (id) {
         try { return gamePlayer.findHeroById(Number(id)); } catch (e) { return null; }
@@ -993,14 +1022,17 @@ var RankedView = BaseLayer.extend({
         var args = revengeId ? [0, null, revengeId] : [foe.fighter_id, foe.slot];
         this.request('RankedDraft', args, function (d) {
             var heros = gamePlayer.getHeros || {}, all = [];
-            for (var k in heros) { var h = heros[k]; if (h && h.id && (d.my_banned || []).indexOf(h.id) < 0) all.push(h); }
+            var off = (d.my_banned || []).concat((d.ser && d.ser.lock_me) || []);   // bị cấm + nghỉ vì thắng ván trước
+            for (var k in heros) { var h = heros[k]; if (h && h.id && off.indexOf(h.id) < 0) all.push(h); }
             all.sort(function (a, b) { return (b.getPower ? b.getPower() : 0) - (a.getPower ? a.getPower() : 0); });
             var pick = [];
             var atk = d.atk || [];
-            for (var i = 0; i < atk.length; i++) if ((d.my_banned || []).indexOf(atk[i]) < 0 && this.heroOf(atk[i])) pick.push(atk[i]);
+            for (var i = 0; i < atk.length; i++) if (off.indexOf(atk[i]) < 0 && this.heroOf(atk[i])) pick.push(atk[i]);
             for (var j = 0; j < all.length && pick.length < 5; j++) if (pick.indexOf(all[j].id) < 0) pick.push(all[j].id);
             this._draft = { d: d, foe: d.foe || foe, revenge: revengeId || 0, bans: [], pick: pick, all: all, page: 0 };
             this.drawDraft();
+            var lm = (d.ser && d.ser.lock_me) || [], ru = (d.ser && d.ser.reuse) || [];
+            if (lm.length) Ranked.flash(lm.length + ' ninja thắng ván trước phải NGHỈ ván này' + (ru.length ? ' (' + ru.length + ' con yếu nhất được trở lại vì thiếu người)' : ''));
         });
     },
     // Ô ninja có khung (ảnh Gemini): kind 'enemy' | 'ally' | 'empty'; trả về ảnh đầu (có thể null).
@@ -1126,15 +1158,19 @@ var RankedView = BaseLayer.extend({
         var p = this.popup(1090, 610, null);
         var cx = this.W / 2, cy = this.H / 2;
         this.pic('draft_bg.jpg', cx, cy, 1046, 566, 1, p);
-        var tl = this.label('CẤM – CHỌN', cx, cy + 270, 26, this.gold(), p, cc.color(70, 15, 0), undefined, 6);
+        var sv = d.ser || null, bo = sv ? Number(sv.n) : Number(d.bo) || 1;
+        var tl = this.label(bo > 1 ? 'LOẠT BO' + bo + ' · VÁN ' + ((sv ? Number(sv.g) : 0) + 1) + (sv ? ' · ' + sv.w + '–' + sv.l : '') : 'CẤM – CHỌN', cx, cy + 270, 26, this.gold(), p, cc.color(70, 15, 0), undefined, 6);
         var mul = Math.round((Number(d.focus_mul) || 1) * 100 - 100);
         var pool = d.pool || [], nb = Number(d.ban_foe) || 0;
         // ── ĐỘI ĐỊCH (nửa trên): chạm để cấm
         this.label('ĐỘI ĐỊCH · ' + String((D.foe && D.foe.player_name) || '').slice(0, 16), cx - 500, cy + 232, 17, cc.color(255, 200, 180), p, cc.color(60, 0, 0), 0, 6);
         this.label(nb ? 'Chạm để CẤM ' + nb + ' ninja  (' + D.bans.length + '/' + nb + ')' : 'Đội ít ninja — không được cấm', cx + 500, cy + 232, 16,
             D.bans.length < nb ? cc.color(255, 230, 140) : cc.color(160, 240, 170), p, cc.color(40, 0, 0), 1, 6);
-        var left = [], foePow = 0;
-        for (var i = 0; i < pool.length; i++) if (D.bans.indexOf(pool[i].hero_id) < 0) left.push(pool[i]);
+        // đội thủ ván này = server foeTeam(): bỏ con bị cấm; con thắng ván trước (lock_foe) nghỉ, thiếu ⇒ con nghỉ YẾU NHẤT trở lại
+        var left = [], rest = [], foePow = 0, lf = (sv && sv.lock_foe) || [];
+        for (var i = 0; i < pool.length; i++) if (D.bans.indexOf(pool[i].hero_id) < 0) (lf.indexOf(pool[i].hero_id) >= 0 ? rest : left).push(pool[i]);
+        rest.sort(function (a1, b1) { return (Number(a1.power) || 0) - (Number(b1.power) || 0); });
+        left = left.concat(rest);
         var fight5 = left.slice(0, 5);
         for (var q = 0; q < fight5.length; q++) foePow += Number(fight5[q].power) || 0;
         var tacOn = !!(d.tac && Number(d.tac.on)), foeEls = [], myEls = [];
@@ -1156,7 +1192,10 @@ var RankedView = BaseLayer.extend({
                 if (hd && banned) hd.setColor(cc.color(110, 110, 110));
                 if (banned) self.banMark(hx, cy + 158, 104, p);
                 self.label(Ranked.num(h.power), hx, cy + 98, 13, banned ? cc.color(150, 150, 150) : cc.color(255, 225, 200), p, cc.color(30, 0, 0), undefined, 6);
-                if (!banned && !plays) self.label('dự bị', hx, cy + 216, 12, cc.color(220, 220, 230), p, cc.color(0, 0, 0), undefined, 7);
+                var rested = lf.indexOf(h.hero_id) >= 0;
+                if (hd && rested && !plays && !banned) hd.setColor(cc.color(140, 140, 150));
+                if (!banned && !plays) self.label(rested ? 'NGHỈ (thắng ván trước)' : 'dự bị', hx, cy + 216, 12, rested ? cc.color(255, 200, 120) : cc.color(220, 220, 230), p, cc.color(0, 0, 0), undefined, 7);
+                else if (!banned && rested) self.label('trở lại (thiếu người)', hx, cy + 216, 12, cc.color(200, 230, 255), p, cc.color(0, 0, 0), undefined, 7);
                 if (tacOn) {
                     var hel = self.elOf(h.hero_id);
                     if (self.isDh(h.hero_id)) self.label('♞', hx + 40, cy + 120, 18, cc.color(255, 215, 90), p, cc.color(40, 20, 0), undefined, 9);
@@ -1375,8 +1414,31 @@ var RankedView = BaseLayer.extend({
     },
 
     // ---------------------------------------------------------------- kết quả trận (thanh RP chạy + mừng lên bậc)
+    // Ván giữa LOẠT (chưa phân thắng bại): tỉ số + ai phải nghỉ + đánh tiếp. RP chỉ chốt khi hết loạt.
+    showGame: function (res) {
+        var sv = res.ser, win = Number(res.isWin) === 1, W = this.W, H = this.H;
+        var tac = res.foe && res.foe.tac, tl = tac ? this.tacLine(tac) : null;
+        var p = this.popup(620, 450, null);
+        var bn = this.pic(win ? 'win_banner.png' : 'lose_banner.png', W / 2, H / 2 + 172, 480, 175, 4, p);
+        if (bn) { var bx = bn.getScaleX(), by = bn.getScaleY(); bn.setScale(bx * 0.3, by * 0.3); bn.runAction(cc.scaleTo(0.35, bx, by).easing(cc.easeBackOut())); }
+        this.label((win ? 'THẮNG VÁN ' : 'THUA VÁN ') + sv.g, W / 2, H / 2 + 172, 36, win ? cc.color(255, 220, 90) : cc.color(200, 200, 215), p, win ? cc.color(120, 40, 0) : cc.color(20, 20, 30), undefined, 5);
+        this.label('LOẠT BO' + sv.n + ' · thắng ' + sv.need + ' ván trước', W / 2, H / 2 + 96, 16, cc.color(255, 225, 120), p, cc.color(40, 0, 70), undefined, 5);
+        var pips = function (n, k) { var t = ''; for (var i = 0; i < n; i++) t += i < k ? '●' : '○'; return t; };
+        this.label('TA', W / 2 - 150, H / 2 + 56, 18, cc.color(150, 200, 255), p, undefined, undefined, 5);
+        this.label(String(((res.foe && res.foe.player_name) || 'ĐỊCH')).slice(0, 14), W / 2 + 150, H / 2 + 56, 18, cc.color(255, 170, 150), p, undefined, undefined, 5);
+        this.label(sv.w + ' – ' + sv.l, W / 2, H / 2 + 30, 60, cc.color(255, 255, 255), p, cc.color(0, 0, 0), undefined, 5);
+        this.label(pips(sv.need, sv.w), W / 2 - 150, H / 2 + 20, 22, cc.color(150, 200, 255), p, undefined, undefined, 5);
+        this.label(pips(sv.need, sv.l), W / 2 + 150, H / 2 + 20, 22, cc.color(255, 170, 150), p, undefined, undefined, 5);
+        this.label(win ? '5 ninja vừa thắng phải NGHỈ ván sau — đổi đội, đổi chiến thuật!' : 'Đội thắng của địch phải NGHỈ ván sau — cơ hội lật kèo!',
+            W / 2, H / 2 - 40, 16, cc.color(235, 235, 245), p, undefined, undefined, 5);
+        this.label('RP chốt khi hết loạt · bỏ dở quá ' + Math.round((Number(sv.ttl) || 0) / 60) + ' phút = thua các ván còn lại', W / 2, H / 2 - 66, 13, cc.color(200, 200, 215), p, undefined, undefined, 5);
+        if (tl) this.label(tl.text, W / 2, H / 2 - 94, 14, tl.color, p, cc.color(0, 0, 0), undefined, 5);
+        this.button('VÁN ' + (Number(sv.g) + 1) + ' ›', W / 2 + 110, H / 2 - 160, 200, 52, function () { this.serNext(sv); }, 'gold', p, 20);
+        this.button('NGHỈ CHÚT', W / 2 - 110, H / 2 - 160, 170, 46, function () { this.closePopup(); this.render(); }, 'gray', p, 16);
+    },
     showResult: function (res) {
         var self = this;
+        if (res.ser && !Number(res.ser.done)) { this.showGame(res); return; }
         var tac = res.foe && res.foe.tac, tl = tac ? this.tacLine(tac) : null;
         var p = this.popup(620, tl ? 492 : 430, null), dy = tl ? 30 : 0;
         var win = Number(res.isWin) === 1;
@@ -1407,6 +1469,7 @@ var RankedView = BaseLayer.extend({
         };
         setRp(r0);
         var extra = [];
+        if (res.ser) extra.push((win ? 'Thắng loạt ' : 'Thua loạt ') + res.ser.w + '–' + res.ser.l + (Number(res.ser.sweep) ? ' · THẮNG TRẮNG (thưởng thêm RP)' : ''));
         if (Number(res.streak) >= 2 && win) extra.push('Chuỗi thắng ' + res.streak);
         if (Number(res.bounty) > 0 && win) {
             extra.unshift('Hạ kẻ bị TRUY NÃ +' + res.bounty + ' RP');
@@ -1626,8 +1689,12 @@ var RankedView = BaseLayer.extend({
             this.avatar(foe.icon, this.W / 2 - 270, y, 46, p);
             this.label(String(foe.name || 'Nhẫn giả').slice(0, 16), this.W / 2 - 238, y + 10, 16, cc.color(255, 255, 255), p, undefined, 0, 5);
             this.label((foe.real ? 'S' + foe.server_id : 'Ảnh Phân Thân') + ' · ' + Ranked.num(foe.rp) + ' RP', this.W / 2 - 238, y - 12, 12, cc.color(200, 205, 225), p, undefined, 0, 5);
-            this.label(h.win ? 'THẮNG' : 'THUA', this.W / 2 + 20, y, 22, h.win ? cc.color(140, 255, 160) : cc.color(255, 140, 130), p, undefined, undefined, 5);
-            this.label((h.delta >= 0 ? '+' : '') + h.delta + ' RP', this.W / 2 + 120, y, 18, h.delta >= 0 ? cc.color(140, 255, 160) : cc.color(255, 140, 130), p, undefined, undefined, 5);
+            // loạt: ser = [n, ván, thắng, thua] (góc nhìn chủ dòng); RP chỉ ghi ở dòng chốt loạt
+            var sr = h.ser || null, need = sr ? Math.floor(sr[0] / 2) + 1 : 0, mid = sr && sr[2] < need && sr[3] < need;
+            this.label(h.win ? 'THẮNG' : 'THUA', this.W / 2 + 20, sr ? y + 8 : y, 22, h.win ? cc.color(140, 255, 160) : cc.color(255, 140, 130), p, undefined, undefined, 5);
+            if (sr) this.label('Bo' + sr[0] + (h.ff ? (Number(h.ff) === 2 ? ' · địch rời ' : ' · bỏ loạt ') : (mid ? ' · ván ' + sr[1] + ' · ' : ' · loạt ')) + sr[2] + '–' + sr[3], this.W / 2 + 20, y - 16, 12, cc.color(255, 225, 120), p, undefined, undefined, 5);
+            if (mid) this.label('chờ hết loạt', this.W / 2 + 120, y, 13, cc.color(200, 200, 215), p, undefined, undefined, 5);
+            else this.label((h.delta >= 0 ? '+' : '') + h.delta + ' RP', this.W / 2 + 120, y, 18, h.delta >= 0 ? cc.color(140, 255, 160) : cc.color(255, 140, 130), p, undefined, undefined, 5);
             (function (self, row, yy) {
                 if (row.rec) self.button('XEM LẠI', self.W / 2 + 255, yy, 110, 40, function () { this.replayNote(row); }, 'blue', p, 15);
                 if (row.can_revenge) self.button('PHỤC THÙ', self.W / 2 + 370, yy, 110, 40, function () { this.showDraft(row.foe, row.id); }, 'gold', p, 15);
@@ -1894,6 +1961,10 @@ var RankedView = BaseLayer.extend({
         var lines = [
             '• Mỗi mùa ' + Math.round((Number(d.end) - Number(d.start)) / 86400 || 14) + ' ngày. Leo bậc bằng RP: Hạ Nhẫn → Trung Nhẫn → Thượng Nhẫn → Ám Bộ → Kage → Truyền Thuyết.',
             '• ĐẤU HẠNG ⇒ ghép 1 đối thủ gần RP nhất. CẤM – CHỌN: xem kho 7 ninja của họ, cấm 2; họ cấm 2 ninja mạnh nhất của bạn; bạn chọn 5 để khắc 5 con còn lại.',
+            (function () {
+                var bt = d.bo_t || [4, 5], tn = function (i) { var x = (d.tiers || [])[Number(i)]; return x ? x.name : '—'; };
+                return '• LOẠT: từ ' + tn(bt[0]) + ' mỗi lần khiêu chiến là Bo3, từ ' + tn(bt[1]) + ' là Bo5 (1 lượt cho cả loạt). Ninja của bên THẮNG ván trước phải NGHỈ ván sau (thiếu người ⇒ con yếu nhất trở lại). RP chốt theo loạt, thắng trắng thêm RP; bỏ loạt hoặc treo quá ' + Math.round((Number(d.ser_ttl) || 3600) / 60) + ' phút ⇒ thua các ván còn lại.';
+            })(),
             '• TÂM ĐIỂM (đổi mỗi ngày): 3 ninja +' + Math.round((Number(d.focus_mul) || 1.2) * 100 - 100) + '% chỉ số cho cả hai bên. Chuỗi thắng ≥ 5 bị TRUY NÃ.',
             '• Đối thủ là người thật mọi server; không ai gần RP ⇒ gặp Ảnh Phân Thân (mạnh theo đội bạn), thắng được ' + Math.round((d.ph_win_mul === undefined ? 0.75 : Number(d.ph_win_mul)) * 100) + '% RP.',
             '• Thắng cùng một người trong mùa: từ lần thứ 4 chỉ được ½ RP, từ lần thứ 7 được ¼ RP (phục thù không tính).',

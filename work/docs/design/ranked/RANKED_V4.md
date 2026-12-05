@@ -32,14 +32,25 @@ Sim engine thật (tools/sim/j462_tac.js, n=200): xếp đội theo chiến thu�
    "Ngày Kình Địch" (kình địch ×2), "Ngày Ngũ Hành" (khắc hệ ×1.5), "Ngày Thể Thuật" (Thể +10%), "Ngày Ngựa Ô" (♞ ×2).
    Một dòng trên màn chính + Cấm – Chọn. Meta đổi mỗi ngày mà không phá cân bằng (vẫn trần 35%).
 
-## 4. Loạt trận Bo3 / Bo5 (Đợt C)
-- **Bậc thường: Bo1 như cũ** (nhanh). **Kage: Bo3. Truyền Thuyết: Bo5** — trận càng cao càng kịch tính, đúng tâm lý leo hạng.
-- Bên thủ offline ⇒ bên thủ đặt **Đội thủ loạt** = kho 7 (đã có) — mỗi ván engine lấy 5 con của họ theo thứ tự còn lại.
-- **Fearless nhẹ** (học Shinobi, làm khác): ninja của BÊN THẮNG ván trước bị khoá ván sau (người thua được giữ đội để phục thù)
-  ⇒ chiều sâu kho, đổi chiến thuật mỗi ván, có cửa lật ngược. Thiếu ninja (<5 còn lại) ⇒ được dùng lại con khoá yếu nhất.
-- Mỗi ván: Cấm – Chọn rút gọn (cấm 1, chọn 5) — màn hiện tỉ số loạt 1–0 / 2–1… + đội đã khoá xám.
-- RP tính theo LOẠT (thắng 2–0 thưởng thêm 20%). Rớt mạng giữa loạt ⇒ ván còn lại engine tự đánh bằng đội cuối (không thua trắng).
-- Server: `RankedSeries` trạng thái loạt trong bag (`b.ser = {foe, n, wins, losses, locked[]}`), mỗi ván = 1 RankedFight hiện có.
+## 4. Loạt trận Bo3 / Bo5 (Đợt C) — ĐÃ LÀM 06/12
+- **Mọi trận là một LOẠT**: dưới Kage n=1 (Bo1 như cũ), Kage Bo3, Truyền Thuyết Bo5 (tunable `ranked.bo3_tier`/`bo5_tier`,
+  99 = tắt). Số ván chốt theo bậc LÚC MỞ loạt. 1 lượt + 1 lần/đối thủ + phục thù chỉ tính ở ván 1.
+- Mỗi ván = 1 `RankedFight`/`RankedRevenge` như cũ (barrier, engine server, biên bản). Đang loạt ⇒ chỉ đánh tiếp đúng đối thủ đó
+  (`findFoe` khoá), ván đang chạy engine ⇒ `busy` chặn ván song song (quá 180 s coi như kẹt do restart).
+- **Fearless nhẹ**: ninja của BÊN THẮNG ván trước nghỉ ván sau (cả hai phía: `lm` mình / `lf` thủ). Thiếu người (<5) ⇒ con nghỉ
+  YẾU NHẤT trở lại (`myLock`/`foeTeam`; client sắp giống hệt server: lực làm tròn, sort ổn định). Cấm vẫn 2 mỗi ván (khác bản
+  nháp "cấm 1": giữ chiều sâu cấm – chọn, kho 7 vẫn đủ).
+- **RP theo loạt** (`settle`): thắng loạt = thắng `need` ván; thắng trắng ×(1+`ranked.ser_sweep` 0,2). Chuỗi/truy nã/vàng/thủ chỉ
+  chốt 1 lần. Bên công: mỗi ván 1 dòng lịch sử + biên bản (`ser=[n,ván,thắng,thua]`), RP ở dòng chốt. Bên thủ: 1 dòng tỉ số.
+- **Chống treo loạt**: bỏ loạt (`RankedSerQuit`) hoặc treo quá `ranked.ser_ttl` (3600 s) ⇒ ván còn lại xử THUA (dòng `ff=1`).
+  Thay bản nháp "engine tự đánh nốt": treo chỉ có hại cho người treo, không ai lợi; rớt mạng thì vào lại trong 60 phút đánh tiếp.
+- Ca biên: engine lỗi ván ≥2 ⇒ ván không tính, không trừ/hoàn lượt; engine lỗi ván 1 ⇒ hoàn lượt + huỷ loạt. Sang mùa giữa loạt ⇒
+  huỷ loạt + trả 1 lượt. Bên thủ rời Đấu Hạng giữa loạt ⇒ xử bên công thắng (`ff=2`), không để treo rồi thua oan.
+- Client: nút chính thành "ĐÁNH TIẾP w–l" + "BỎ LOẠT" (hỏi lại); Cấm – Chọn tiêu đề "LOẠT BO3 · VÁN 2 · 1–0", ninja nghỉ bị ẩn khỏi
+  kho mình, ninja thủ nghỉ ghi "NGHỈ"/"trở lại (thiếu người)"; popup ván giữa loạt (tỉ số + ●○ + ai phải nghỉ + "VÁN n ›");
+  Nhật ký "Bo3 · ván 2 · 1–1 / chờ hết loạt"; Luật trang 1 có dòng LOẠT.
+- Test: unit `serN`/`foeTeam` (43/43); t462 §17 + 15f (70/70): phục thù Bo3 2–0, chặn đối thủ khác, khoá 5 ninja thắng, gửi lại bị
+  từ chối, engine lỗi giữa loạt, thua ⇒ thủ nghỉ, bỏ loạt 1–2, treo quá hạn, sang mùa trả lượt.
 
 ## 5. Giải Đấu Hạng + Dự Đoán (Đợt D — tính năng sự kiện cuối tuần)
 - Thứ 7: lấy **Top 16 liên server** (theo RP, đủ trận người thật) ⇒ bảng loại trực tiếp 1/8 → Chung kết, mỗi trận Bo3 engine

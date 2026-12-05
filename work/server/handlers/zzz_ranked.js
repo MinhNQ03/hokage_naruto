@@ -33,6 +33,8 @@ module.exports = {
   RankedMeta: () => R.metaInfo(),
   // [heroId] — Ấn Phong Thủ: bên thủ cấm sẵn 1 nhân vật (công khai); 0 = bỏ
   RankedSeal: (p = []) => R.setSeal((p || [])[0]),
+  // Loạt Bo3/Bo5: bỏ loạt ⇒ các ván còn lại tính thua.
+  RankedSerQuit: () => R.serQuit(),
 };
 
 // Bảng chung nạp từ lúc khởi động (index.js). Chưa nạp xong ⇒ TỪ CHỐI (không chạy startFight trong callback

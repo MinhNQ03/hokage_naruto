@@ -148,6 +148,22 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
     ck(c1 >= 1 && c1 <= 3 && R.dailyCard(7) === c1 && cs.size === 3, "thủ chưa chọn lá ⇒ lá ẩn theo (người, ngày), đủ 3 loại, ổn định trong ngày");
   }
 
+  // Loạt Bo3/Bo5 (v4 đợt C): bậc → số ván; đội thủ fearless (con nghỉ chỉ trở lại khi thiếu, yếu nhất trước)
+  {
+    ck(R.serN(0) === 1 && R.serN(1274) === 1 && R.serN(1275) === 3 && R.serN(1799) === 3 && R.serN(1800) === 5 && R.serN(9000) === 5,
+      "loạt: dưới Kage Bo1, Kage Bo3, Truyền Thuyết Bo5", [R.serN(1274), R.serN(1275), R.serN(1800)].join());
+    const SNAP = require(SRV + "/hero_snapshot");
+    const pool = [1, 2, 3, 4, 5, 6, 7].map((k) => ({ hero_id: 10000 + k * 10, hp: 1000 * k, atk: 100 * k, def: 100 * k, mp: 100 * k, mp_def: 100 * k, lv: 50, quality: 10 }));
+    const pw = pool.map((h) => SNAP.heroPower(h));
+    const ids = (t) => t.map((h) => h.hero_id).join();
+    const t0 = R.foeTeam(pool, [10010, 10020], []);
+    const t1 = R.foeTeam(pool, [], [10010, 10020, 10030, 10040, 10050]);
+    const t2 = R.foeTeam(pool, [10060, 10070], [10010, 10020, 10030, 10040, 10050]);
+    ck(pw[6] > pw[0] && ids(t0) === "10030,10040,10050,10060,10070", "foeTeam không khoá = Bo1 cũ (bỏ cấm, giữ thứ tự)", ids(t0));
+    ck(ids(t1) === "10060,10070,10010,10020,10030", "thủ thắng ván trước: 2 con không nghỉ ra trước, 3 con nghỉ YẾU NHẤT trở lại", ids(t1));
+    ck(ids(t2) === "10010,10020,10030,10040,10050" && R.foeTeam(pool.slice(0, 3), [], [10010]).length === 3, "cấm hết con không nghỉ ⇒ cả 5 con nghỉ trở lại; kho <5 không vỡ", ids(t2));
+  }
+
   console.log("\nTỔNG: " + pass + " PASS / " + fail + " FAIL");
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log("FAIL ngoại lệ " + e.stack); process.exit(1); });

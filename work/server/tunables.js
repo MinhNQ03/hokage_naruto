@@ -1942,6 +1942,10 @@ const DEFS = {
   "ranked.tac_cap": { def: 0.35, min: 0, max: 1, unit: "×", desc: "TRẦN TỔNG chiến thuật mỗi chỉ số (hệ+cộng hưởng+duyên+kình địch+Ngựa Ô+thẻ).", src: "J462 06/12", warn: null },
   "ranked.title_dh": { def: 10, min: 1, max: 1000, unit: "trận", desc: "Danh hiệu Ngựa Ô: số trận thắng với ≥2 ninja Ngựa Ô.", src: "J462 06/12", warn: null },
   "ranked.seal_on": { def: 1, min: 0, max: 1, unit: "", desc: "Ấn Phong Thủ: bên thủ cấm sẵn 1 nhân vật của bên công (công khai). 0 = tắt.", src: "J462 v4 06/12", warn: null },
+  "ranked.bo3_tier": { def: 4, min: 0, max: 99, unit: "bậc", desc: "Từ bậc này (0 Hạ Nhẫn … 4 Kage, 5 Truyền Thuyết) mỗi lần khiêu chiến là LOẠT Bo3. 99 = tắt.", src: "J462 v4 đợt C", warn: null },
+  "ranked.bo5_tier": { def: 5, min: 0, max: 99, unit: "bậc", desc: "Từ bậc này mỗi lần khiêu chiến là LOẠT Bo5 (ưu tiên hơn Bo3). 99 = tắt.", src: "J462 v4 đợt C", warn: null },
+  "ranked.ser_sweep": { def: 0.2, min: 0, max: 1, unit: "tỉ lệ", desc: "Thắng trắng loạt (2–0 / 3–0) ⇒ RP thắng ×(1 + giá trị).", src: "J462 v4 đợt C", warn: null },
+  "ranked.ser_ttl": { def: 3600, min: 1, max: 86400, unit: "giây", desc: "Bỏ dở loạt quá lâu ⇒ các ván còn lại xử thua (chống treo loạt né thua). Đặt nhỏ chỉ để test.", src: "J462 v4 đợt C", warn: "< 600 giây làm người rớt mạng thua oan" },
   "ranked.card_def": {
     def: 0.12, min: 0, max: 1, unit: "×",
     desc: "Bí Thuật Thiết Bích: hàng trước + giữa +máu/thủ.",
