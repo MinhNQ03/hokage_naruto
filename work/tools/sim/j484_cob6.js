@@ -1,6 +1,6 @@
 // J484 — Huyết Nguyệt: chạy lại TRẬN THẬT prod (log [coboss] tran) với đúng seed/đội/buff ninja tuần, đổi tunable để cân tỉ lệ thắng.
 // Dữ liệu: prod/prod_teams_1206.json (chép CHỈ ĐỌC, tên ẩn P<id>, không commit) + log journal grep "[coboss] tran".
-//   node j484_cob6.js --log cob.log --d 6 --boost 1.3 [--set coboss.diff_hp_6=200] [--dup 1: mỗi người đổi 1 ninja yếu nhất lấy ninja mạnh nhất trùng của người khác]
+//   node j484_cob6.js [--at 8] [--last 15] --log cob.log --d 6 --boost 1.3 [--set coboss.diff_hp_6=200] [--dup 1: mỗi người đổi 1 ninja yếu nhất lấy ninja mạnh nhất trùng của người khác]
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
 const TUNE = require(path.join(ROOT, 'server/tunables'));
@@ -35,7 +35,7 @@ function team(cid, hids) {
   try { S.setState(st); global.__player = st.attr; global.__server_id = st.server_id || 1; return SNAP.snapshotTeam(list, (st.misc && st.misc.secrets) || [], st) || []; }
   finally { S.setState(prev); global.__player = pp; global.__server_id = ps; }
 }
-const D = Number(opt('d', 6)), BO = Number(opt('boost', 1)), WB = 1 + Math.max(0, TUNE.get ? TUNE.get('coboss.week_bonus_pct') : 20) / 100;
+const D = Number(opt('d', 6)), AT = Number(opt('at', 0)) || Number(opt('d', 6)), BO = Number(opt('boost', 1)), WB = 1 + Math.max(0, TUNE.get ? TUNE.get('coboss.week_bonus_pct') : 20) / 100;
 const MAXN = Number(opt('max', 999)), MINP = Number(opt('minp', 0)), MAXP = Number(opt('maxp', 9)), DROP = Number(opt('drop', 0));
 const jobs = [];
 for (const l of fs.readFileSync(opt('log'), 'utf8').split('\n')) { const i = l.indexOf('{'); if (i < 0) continue; let j; try { j = JSON.parse(l.slice(i)); } catch (e) { continue; } if (j.diff === D && j.rows.length >= MINP && j.rows.length <= MAXP) jobs.push(j); }
@@ -55,7 +55,7 @@ for (const l of fs.readFileSync(opt('log'), 'utf8').split('\n')) { const i = l.i
     atk = atk.map((r) => Object.assign({}, r));
     const wk = CB.weekInfo(t);
     for (const r of atk) { const k = (BO) * (wk.heroes.indexOf(Number(r.id || r.hero_id)) >= 0 ? WB : 1); if (k !== 1) for (const f of ['hp', 'atk', 'def', 'mp', 'mp_def']) if (Number(r[f])) r[f] = Math.round(Number(r[f]) * k); }
-    const def = CB.bossTeam(D, t);
+    const def = CB.bossTeam(AT, t, j.rows.length === 1 && AT <= 5);   // phòng 1 người mức ≤5 = Đánh Đơn   // --at M: đánh phòng của mức D ở mức M (mức 7–9 ít trận thật)
     const hp = def.reduce((a, r) => a + (Number(r.hp) || 0), 0);
     const o = await SIM.simulate({ atk, def, seed: (t * 7919) % 2147483647 }, {});
     const rec = JSON.parse(o.fightData || '{}'), dd = rec.d || {};
@@ -63,6 +63,6 @@ for (const l of fs.readFileSync(opt('log'), 'utf8').split('\n')) { const i = l.i
     const w = !!(Number(o.result) === 1 || o.result === true);
     n += 1; win += w ? 1 : 0; real += j.win ? 1 : 0; agree += (w === !!j.win) ? 1 : 0; pct += w ? 1 : Math.min(1, x / hp);
   }
-  console.log(`d${D} boost ${BO} set[${opt('set', '')}] dup ${opt('dup', '0')} drop ${DROP} | ${n} trận: sim thắng ${win} (${Math.round(win / n * 100)}%) · prod thắng ${real} (${Math.round(real / n * 100)}%) · khớp từng trận ${agree}/${n} · phá TB ${Math.round(pct / n * 100)}%`);
+  console.log(`d${D}@${AT} boost ${BO} set[${opt('set', '')}] dup ${opt('dup', '0')} drop ${DROP} | ${n} trận: sim thắng ${win} (${Math.round(win / n * 100)}%) · prod thắng ${real} (${Math.round(real / n * 100)}%) · khớp từng trận ${agree}/${n} · phá TB ${Math.round(pct / n * 100)}%`);
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

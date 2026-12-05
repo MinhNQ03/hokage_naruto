@@ -147,8 +147,9 @@ function lineupView(diff, t) {
 }
 const lineupName = (diff, t) => lineupView(diff, t).map((u) => u.name).join(" + ");
 
-function bossTeam(diff, t) {
-  const pool = Math.max(1, Math.floor(T("boss_hp_base") * diffHp(diff)));   // TỔNG máu cả đội boss
+function bossTeam(diff, t, solo) {
+  const cap = solo ? T("solo_hp_cap") : 0;   // J484: Đánh Đơn có trần hệ số máu riêng
+  const pool = Math.max(1, Math.floor(T("boss_hp_base") * (cap > 0 ? Math.min(diffHp(diff), cap) : diffHp(diff))));   // TỔNG máu cả đội boss
   // J408: Nhất–Ngũ Vĩ đi qua GB.teamFor (giữ nguyên); Lục–Cửu Vĩ đi qua GB.teamForBeast với statTier 5 (ngang Ngũ Vĩ).
   const bases = lineupOf(diff, t).map((id) => {
     const idx = BOSS_IDS.indexOf(Number(id));
@@ -984,7 +985,7 @@ function prepare(room, reqId) {
   if (room.solo && room.members.length !== 1) return { fail: E.invalidMsg("Phòng Đánh Đơn chỉ 1 người") };
   if (room.solo && diff > soloMax()) return { fail: E.invalidMsg("Đánh Đơn chỉ mở ở mức 1–" + soloMax()) };
   if (room.members.length < need) return { fail: E.invalidMsg("Độ khó " + Math.floor(Number(diff) || 1) + " cần ít nhất " + need + " người (phòng đang có " + room.members.length + ")") };
-  const def = bossTeam(diff, t);
+  const def = bossTeam(diff, t, !!room.solo);
   if (!def.length) return { fail: E.invalidMsg("Chưa dựng được boss tuần này, thử lại sau") };
   const plan = [];
   const flat = [];

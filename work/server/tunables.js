@@ -1015,6 +1015,12 @@ const DEFS = {
     src: "J431 — mức 3–4 đội tối thiểu 3 người × 1 ninja = 3 ninja ⇒ Đánh Đơn 3 ninja ngang sức đội nhỏ nhất.",
     warn: null,
   },
+  "coboss.solo_hp_cap": {
+    def: 35, min: 0, max: 1000, unit: "×máu", step: 0.1,
+    desc: "Đánh Đơn: hệ số máu boss = min(diff_hp của mức, trần này). 0 = không trần. Giữ Đánh Đơn mức 5 như trước J484 (×35) khi máu phòng đội mức 5 tăng lên ×230.",
+    src: "J484 — sim 186 trận Đánh Đơn mức 5 thật: ×230 chỉ thắng 28% (trước 100%)",
+    warn: null,
+  },
   "coboss.solo_reward_pct": {
     def: 60, min: 0, max: 100, unit: "%",
     desc: "Huyết Nguyệt: quà Đánh Đơn = % này × quà thắng thường (vàng, KC, Hoa Hồng, Chìa bạc — tối thiểu 1 Chìa bạc/Hoa Hồng); KHÔNG Chìa vàng, không thưởng đội/đủ phòng; điểm BXH × cùng %.",
@@ -1088,33 +1094,33 @@ const DEFS = {
     warn: null,
   },
   "coboss.diff_hp_5": {
-    def: 35, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
+    def: 230, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 5.",
     src: "J371 — người dùng 22/11: mức 4 phòng 5 người thắng 23/24 (log prod) ⇒ thêm mức 5 (Ngũ Vĩ+Kaguya) / 6 (Ngũ+Tứ Vĩ+Kaguya); số hiệu chỉnh bằng tools/sim coboss_calib trên đội thật prod: mức 5 đội mạnh nhất ~0–33% thắng, mức 6 0% (phá ~55% máu)",
     warn: null,
   },
   "coboss.diff_hp_6": {
-    def: 190,   // J484 06/12: 250→190 — chạy lại trận thật prod: 15 trận gần nhất 12/15 (80%), 88 trận tuần 82% (cũ 68%); mức 7–9 giữ nguyên min: 0.1, max: 1000, unit: "×máu", step: 0.1,
+    def: 600, min: 0.1, max: 1000, unit: "×máu", step: 0.1,   // J484 06/12 (người dùng chốt): CHO TRÙNG NINJA + cân theo trận thật prod ⇒ mức 5 85% · 6 80% · 7 60% · 8 40% · 9 30%
     desc: "Hợp Kích: hệ số máu boss độ khó 6.",
     src: "J394 — người dùng 23/11: mức 6 đội 5 người thắng 24/24 trong ~18s (log prod) ⇒ mức 6 mạnh lên + thêm 7 (Ngũ+Tứ+Nhị Vĩ+Kaguya) / 8 (Ngũ+Tứ+Nhị+Nhất Vĩ+Kaguya). Đo tools/sim/j394_cob.js trên realcopy_1123: mức 6 thắng 12/12 ~60s, mức 7 thắng 3/12, mức 8 0/12 (phá 76–80%)",
     warn: null,
   },
   "coboss.diff_hp_7": {
-    def: 207, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
+    def: 460, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 7.",
     src: "J402 — người dùng 24/11: sv1 mức 8 thắng 17/19 (~60 s, có người ninja mới vẫn ăn 8 chìa vàng). Đo tools/sim/j402_cob.js trên phòng THẬT prod 24/11 (đội chép chỉ đọc, chỉ số ×1.35 = khớp prod + biên): mức 8 330/17 ⇒ phòng top 5 sv1 ~21%, phòng có người yếu 0%; mức 7 300/16 ⇒ ~40–50% / ~20%",
     // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%, trận 70-90 s); trước: hp 250/280/305, công 14/14.5/15.
     warn: null,
   },
   "coboss.diff_hp_8": {
-    def: 206, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
+    def: 455, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 8.",
     src: "J402 — người dùng 24/11: sv1 mức 8 thắng 17/19 (~60 s, có người ninja mới vẫn ăn 8 chìa vàng). Đo tools/sim/j402_cob.js trên phòng THẬT prod 24/11 (đội chép chỉ đọc, chỉ số ×1.35 = khớp prod + biên): mức 8 330/17 ⇒ phòng top 5 sv1 ~21%, phòng có người yếu 0%; mức 7 300/16 ⇒ ~40–50% / ~20%",
     // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%, trận 70-90 s); trước: hp 250/280/305, công 14/14.5/15.
     warn: null,
   },
   "coboss.diff_hp_9": {
-    def: 212, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
+    def: 430, min: 0.1, max: 1000, unit: "×máu", step: 0.1,
     desc: "Hợp Kích: hệ số máu boss độ khó 9 (Cửu Vĩ; = mức 8 ×1.3).",
     src: "J408 — Cửu Vĩ (mức 9) = mức 8 × hệ số (máu ×1.3, công ×1.15, phòng như 8, người như 8; thưởng/BXH ×1.2 làm tròn).",
     // J414 25/11: Vĩ thú miễn khống chế từ mức 7 ⇒ cân lại bằng j402_cob.js --boost 1.35 --rooms real (đích 70/50/30%, trận 70-90 s); trước: hp 250/280/305, công 14/14.5/15.
@@ -1244,8 +1250,8 @@ const DEFS = {
     warn: null,
   },
   "coboss.allow_dup_hero": {
-    def: 0, min: 0, max: 1, unit: "bật/tắt", step: 1,
-    desc: "Huyết Nguyệt (sim J484: bật ⇒ mức 6 thắng ~97%, quá dễ ⇒ mặc định TẮT): 1 = các thành viên trong phòng ĐƯỢC chọn trùng ninja với nhau (mỗi người vẫn không trùng trong ô của mình); 0 = cấm trùng như cũ.",
+    def: 1, min: 0, max: 1, unit: "bật/tắt", step: 1,
+    desc: "Huyết Nguyệt (người dùng 06/12 chốt BẬT mọi mức; máu mức 5–9 cân lại theo đội có trùng): 1 = các thành viên trong phòng ĐƯỢC chọn trùng ninja với nhau (mỗi người vẫn không trùng trong ô của mình); 0 = cấm trùng như cũ.",
     src: "J484 — người dùng 06/12: người chơi kêu mức 6 khó, cho chọn trùng ninja + chỉnh máu boss",
     warn: null,
   },
