@@ -63,7 +63,7 @@ const play = (sec) => { tick(); for (let t = 0; t < sec; t += 60) { adv(60); tic
   play(150);
   const g0 = S.attr.gold, sweep0 = bag(40010);
   r = handlers.OnlineClaim([1]);
-  check(!isErr(r) && S.attr.gold - g0 === 300000 && bag(40010) - sweep0 === 3, "Ấn Tý: +300.000 vàng +3 Thẻ Càn Quét", { g: S.attr.gold - g0, s: bag(40010) - sweep0 });
+  check(!isErr(r) && S.attr.gold - g0 === 450000 && bag(40010) - sweep0 === 3, "Ấn Tý: +450.000 vàng (J485 ×1,5) +3 Thẻ Càn Quét", { g: S.attr.gold - g0, s: bag(40010) - sweep0 });
   check(r.got.length === 2 && r.seals[0].got === 1 && r.seals[0].ready === 0, "trả got + Ấn đã nhận");
   check(isErr(handlers.OnlineClaim([1])), "nhận lại Ấn Tý ⇒ lỗi");
 
@@ -77,7 +77,7 @@ const play = (sec) => { tick(); for (let t = 0; t < sec; t += 60) { adv(60); tic
   check(r.seals.slice(2).every((s) => s.ready === 1), "đủ 90 phút ⇒ Ấn 3-6 sẵn sàng");
   check(r.week.days === 1, "đủ 90 phút ⇒ +1 ngày chuỗi tuần", r.week.days);
   for (const i of [3, 4, 5]) check(!isErr(handlers.OnlineClaim([i])), "nhận Ấn " + i);
-  check(S.attr.stone - st0 === 500, "KC Ấn Dần+Ngọ = 500", S.attr.stone - st0);
+  check(S.attr.stone - st0 === 600, "KC Ấn Dần+Ngọ = 600 (J485 Ngọ 300→400)", S.attr.stone - st0);
 
   // --- Bí Ấn ---
   check(isErr(handlers.OnlineClaim([6])) && isErr(handlers.OnlineClaim([6, 3])), "Bí Ấn thiếu/ sai cuộn ⇒ lỗi");
