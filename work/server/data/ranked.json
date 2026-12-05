@@ -311,5 +311,451 @@
     "ban_me": 2,
     "focus_n": 3,
     "focus_mul": 1.2
+  },
+  "tac": {
+    "lightning": [
+      10050,
+      10750,
+      10030,
+      10830,
+      10940,
+      10170,
+      10440,
+      10500,
+      10630
+    ],
+    "lightning_src": "Kakashi Raikiri/Lôi Thú Tạo, Sasuke Chidori/Kirin/Indra's Arrow, Killer Bee & Raikage III/IV Lôi Giáp, Darui Hắc Lôi",
+    "bonds": [
+      {
+        "id": "d7",
+        "name": "Đội 7",
+        "kind": "team",
+        "need": 3,
+        "chars": [
+          [
+            10020,
+            10810,
+            10960,
+            11060
+          ],
+          [
+            10030,
+            10830,
+            10940
+          ],
+          [
+            10040,
+            10870
+          ],
+          [
+            10050,
+            10750
+          ]
+        ],
+        "src": "Đội Kakashi (Naruto tập 3)"
+      },
+      {
+        "id": "d8",
+        "name": "Đội 8",
+        "kind": "team",
+        "need": 3,
+        "chars": [
+          [
+            10080
+          ],
+          [
+            10270
+          ],
+          [
+            10230
+          ],
+          [
+            10640
+          ]
+        ],
+        "src": "Đội Kurenai: Hinata, Kiba, Shino"
+      },
+      {
+        "id": "d10",
+        "name": "Ino-Shika-Cho",
+        "kind": "team",
+        "need": 3,
+        "chars": [
+          [
+            10390
+          ],
+          [
+            10200
+          ],
+          [
+            10210
+          ],
+          [
+            10550
+          ]
+        ],
+        "src": "Đội Asuma, bộ ba Ino-Shika-Cho"
+      },
+      {
+        "id": "dg",
+        "name": "Đội Gai",
+        "kind": "team",
+        "need": 3,
+        "chars": [
+          [
+            10070
+          ],
+          [
+            10220
+          ],
+          [
+            10250
+          ],
+          [
+            10400,
+            10760
+          ]
+        ],
+        "src": "Đội Gai: Lee, Neji, Tenten"
+      },
+      {
+        "id": "dm",
+        "name": "Đội Minato",
+        "kind": "team",
+        "need": 3,
+        "chars": [
+          [
+            10820
+          ],
+          [
+            10050,
+            10750
+          ],
+          [
+            10160,
+            10570
+          ],
+          [
+            10650
+          ]
+        ],
+        "src": "Kakashi Gaiden: Minato, Kakashi, Obito, Rin"
+      },
+      {
+        "id": "sannin",
+        "name": "Tam Nhẫn Huyền Thoại",
+        "kind": "team",
+        "need": 2,
+        "chars": [
+          [
+            10100,
+            10740
+          ],
+          [
+            10130,
+            10790
+          ],
+          [
+            10110,
+            10800
+          ]
+        ],
+        "src": "Tam Nhẫn được Hanzo phong danh"
+      },
+      {
+        "id": "cat",
+        "name": "Chị Em Làng Cát",
+        "kind": "blood",
+        "need": 2,
+        "chars": [
+          [
+            10090,
+            10850
+          ],
+          [
+            10260
+          ],
+          [
+            10240,
+            11010
+          ]
+        ],
+        "src": "Gaara, Temari, Kankuro — con Đệ Tứ Phong Ảnh Rasa"
+      },
+      {
+        "id": "taka",
+        "name": "Đội Taka",
+        "kind": "team",
+        "need": 3,
+        "chars": [
+          [
+            10030,
+            10830,
+            10940
+          ],
+          [
+            10340
+          ],
+          [
+            10350
+          ],
+          [
+            10520
+          ]
+        ],
+        "src": "Sasuke, Suigetsu, Karin, Jugo"
+      },
+      {
+        "id": "uchiha",
+        "name": "Huynh Đệ Uchiha",
+        "kind": "blood",
+        "need": 2,
+        "chars": [
+          [
+            10120,
+            10780
+          ],
+          [
+            10030,
+            10830,
+            10940
+          ]
+        ],
+        "src": "Itachi và Sasuke"
+      },
+      {
+        "id": "shisui",
+        "name": "Tri Kỷ Uchiha",
+        "kind": "blood",
+        "need": 2,
+        "chars": [
+          [
+            10610
+          ],
+          [
+            10120,
+            10780
+          ]
+        ],
+        "src": "Shisui giao mắt cho Itachi"
+      },
+      {
+        "id": "hyuga",
+        "name": "Gia Tộc Hyuga",
+        "kind": "blood",
+        "need": 2,
+        "chars": [
+          [
+            10080
+          ],
+          [
+            10220
+          ],
+          [
+            10950
+          ]
+        ],
+        "src": "Hinata, Neji, Hanabi"
+      },
+      {
+        "id": "senju",
+        "name": "Gia Tộc Senju",
+        "kind": "blood",
+        "need": 2,
+        "chars": [
+          [
+            10540,
+            10880
+          ],
+          [
+            10460
+          ],
+          [
+            10130,
+            10790
+          ]
+        ],
+        "src": "Hashirama, Tobirama, cháu Tsunade"
+      },
+      {
+        "id": "uzumaki",
+        "name": "Huyết Mạch Uzumaki",
+        "kind": "blood",
+        "need": 2,
+        "chars": [
+          [
+            10020,
+            10810,
+            10960,
+            11060
+          ],
+          [
+            10490
+          ],
+          [
+            10820
+          ],
+          [
+            11000
+          ],
+          [
+            10660
+          ],
+          [
+            10350
+          ]
+        ],
+        "src": "Naruto, Kushina, Minato, Boruto, Nagato, Karin"
+      },
+      {
+        "id": "sarutobi",
+        "name": "Gia Tộc Sarutobi",
+        "kind": "blood",
+        "need": 2,
+        "chars": [
+          [
+            10410
+          ],
+          [
+            10550
+          ],
+          [
+            10420,
+            10910
+          ]
+        ],
+        "src": "Hiruzen, Asuma, Konohamaru"
+      },
+      {
+        "id": "kisa",
+        "name": "Cặp Itachi – Kisame",
+        "kind": "akatsuki",
+        "need": 2,
+        "chars": [
+          [
+            10120,
+            10780
+          ],
+          [
+            10290
+          ]
+        ],
+        "src": "Tổ đôi Akatsuki"
+      },
+      {
+        "id": "zombie",
+        "name": "Bộ Đôi Bất Tử",
+        "kind": "akatsuki",
+        "need": 2,
+        "chars": [
+          [
+            10320
+          ],
+          [
+            10330
+          ]
+        ],
+        "src": "Hidan và Kakuzu"
+      },
+      {
+        "id": "art",
+        "name": "Bộ Đôi Nghệ Thuật",
+        "kind": "akatsuki",
+        "need": 2,
+        "chars": [
+          [
+            10310
+          ],
+          [
+            10150
+          ]
+        ],
+        "src": "Deidara và Sasori"
+      },
+      {
+        "id": "ame",
+        "name": "Làng Mưa",
+        "kind": "akatsuki",
+        "need": 2,
+        "chars": [
+          [
+            10380,
+            10660
+          ],
+          [
+            10360
+          ]
+        ],
+        "src": "Nagato/Pain và Konan"
+      }
+    ],
+    "rivals": [
+      {
+        "id": "ns",
+        "name": "Naruto ⚔ Sasuke",
+        "a": [
+          10020,
+          10810,
+          10960,
+          11060
+        ],
+        "b": [
+          10030,
+          10830,
+          10940
+        ],
+        "src": "Kình địch định mệnh"
+      },
+      {
+        "id": "hm",
+        "name": "Hashirama ⚔ Madara",
+        "a": [
+          10540,
+          10880
+        ],
+        "b": [
+          10370,
+          10700
+        ],
+        "src": "Thung Lũng Tận Cùng"
+      },
+      {
+        "id": "kg",
+        "name": "Kakashi ⚔ Gai",
+        "a": [
+          10050,
+          10750
+        ],
+        "b": [
+          10400,
+          10760
+        ],
+        "src": "Kình địch muôn thuở"
+      },
+      {
+        "id": "ai",
+        "name": "Ashura ⚔ Indra",
+        "a": [
+          10840
+        ],
+        "b": [
+          10860
+        ],
+        "src": "Hai con trai Lục Đạo"
+      },
+      {
+        "id": "ko",
+        "name": "Kakashi ⚔ Obito",
+        "a": [
+          10050,
+          10750
+        ],
+        "b": [
+          10160,
+          10570
+        ],
+        "src": "Đội Minato, Đại chiến lần 4"
+      }
+    ]
   }
 }

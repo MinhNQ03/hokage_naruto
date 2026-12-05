@@ -107,24 +107,32 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
   ck(Math.round(R.phantomWant(0, 1, 100000)) === 60000 && Math.round(R.phantomWant(1200, 1, 2e6)) === 1900000 && Math.round(R.phantomWant(0, 1, 1000)) === 4000,
     "Ảnh Phân Thân = max(thang RP, lực mình × 0.6→0.95)", R.phantomWant(0, 1, 100000));
 
-  // CHIẾN THUẬT: Ngũ Hành (Hỏa>Phong>Thể>Thổ>Thủy>Hỏa), Cộng hưởng, Bí Thuật (Ám Sát>Thiết Bích>Bão Táp>Ám Sát)
+  // CHIẾN THUẬT 06/12: vòng Hỏa>Phong>Lôi>Thổ>Thủy>Hỏa (Lôi chỉ trong rank), Thể ngoài vòng; duyên; kình địch; trần tổng
   {
-    const H = require(SRV + "/state").CONFIG.hero;
-    const byEl = (el, pos) => (Array.isArray(H) ? H : Object.values(H)).filter((h) => h.hero_type === el && (!pos || h.type === pos)).map((h) => h.id);
+    const H = require(SRV + "/state").CONFIG.hero, RR = R.tacRules();
+    const inAny = (id) => RR.bonds.some((b) => b.chars.some((g) => g.indexOf(id) >= 0)) || RR.rivals.some((r) => r.a.indexOf(id) >= 0 || r.b.indexOf(id) >= 0);
+    const byEl = (el) => (Array.isArray(H) ? H : Object.values(H)).filter((h) => h.id < 15000 && R.elOf(h.id) === el && !inAny(h.id)).map((h) => h.id);
     const fire = byEl(3).slice(0, 5), wind = byEl(2).slice(0, 5);
-    ck(R.elOf(fire[0]) === 3 && R.elOf(wind[0]) === 2 && R.elemNet([3], [2]) === 1 && R.elemNet([2], [3]) === -1 && R.elemNet([3, 2, 5, 1, 4], [3, 2, 5, 1, 4]) === 0,
-      "Ngũ Hành: Hỏa khắc Phong, đối xứng ⇒ 0");
-    const rs = R.resonance([3, 3, 3, 1, 2]), r5 = R.resonance([1, 2, 3, 4, 5]);
-    ck(rs.same === 3 && Math.abs(rs.pct - 0.04) < 1e-9 && !rs.ngu && r5.ngu === 1 && r5.pct === 0, "Cộng hưởng 3 cùng hệ +4%; đủ 5 hệ = NGŨ HÀNH");
+    ck(R.elOf(10050) === 6 && R.elOf(10051) === 6 && R.elOf(10440) === 6 && R.elOf(10070) === 5 && R.elemNet([2], [6]) === 1 && R.elemNet([6], [1]) === 1 &&
+      R.elemNet([3], [2]) === 1 && [1, 2, 3, 4, 6].every((x) => R.elemNet([5], [x]) === 0 && R.elemNet([x], [5]) === 0),
+      "vòng truyện: Phong>Lôi>Thổ, Kakashi/Raikage = Lôi (cả thức tỉnh), Thể không khắc/không bị khắc");
+    const rs = R.resonance([3, 3, 3, 1, 2]), r5 = R.resonance([3, 2, 6, 1, 4]), rt = R.resonance([5, 5, 5, 1, 2]), r5t = R.resonance([1, 2, 3, 4, 5]);
+    ck(Math.abs(rs.pct - 0.04) < 1e-9 && !rs.ngu && r5.ngu === 1 && !r5t.ngu && Math.abs(rt.pct - 0.07) < 1e-9, "cộng hưởng 3 +4%, 3 Thể +7%; NGŨ HÀNH cần đủ 5 hệ của vòng (có Lôi)");
     const mk = (ids) => ids.map((id) => ({ hero_id: id, hp: 1000, atk: 100, def: 100, mp: 100, mp_def: 100 }));
-    const t = R.tactics(mk(fire), mk(wind), 2, 1);   // 5 Hỏa vs 5 Phong: ròng +25 ⇒ trần 15%; Ám Sát khắc Thiết Bích
+    const t = R.tactics(mk(fire), mk(wind), 2, 1);
     const back = t.atk.find((r) => R.posOf(r.hero_id) === 3), front = t.atk.find((r) => R.posOf(r.hero_id) !== 3);
     ck(t.info.net === 25 && t.info.atk.el === 15 && t.info.atk.res === 10 && t.info.win === "atk" && t.info.def.card_mul === 0,
-      "5 Hỏa vs 5 Phong: ưu thế +15% (trần), cộng hưởng +10%, Ám Sát thắng lá Thiết Bích", JSON.stringify(t.info));
-    ck(t.atk.every((r) => r.hp === 1250) && (!back || back.atk === Math.round(100 * (1.25 + 0.25 * 1.5))) && (!front || front.atk === 125) && t.def.every((r) => r.hp === 1100),
-      "nhân chỉ số: hp ×1.25, hàng sau công ×1.625, bên thủ chỉ cộng hưởng ×1.1", JSON.stringify({ b: back && back.atk, f: front && front.atk, d: t.def[0].hp }));
-    const tn = R.tactics(mk(fire), mk(byEl(1).slice(0, 1).concat(byEl(2).slice(0, 1), byEl(3).slice(0, 1), byEl(4).slice(0, 1), byEl(5).slice(0, 1))), 3, 3);
-    ck(tn.info.def.ngu === 1 && tn.info.win === "" && tn.info.atk.card_mul === 1, "đội NGŨ HÀNH: bị khắc chỉ thiệt ½; lá giống nhau ⇒ cả hai giữ", JSON.stringify(tn.info));
+      "5 Hỏa vs 5 Phong: ưu thế +15% (trần), cộng hưởng +10%, Ám Sát thắng Thiết Bích", JSON.stringify(t.info));
+    ck(t.atk.every((r) => r.hp === 1250) && (!back || back.atk === 130) && (!front || front.atk === 125) && t.def.every((r) => r.hp === 1100),
+      "TRẦN TỔNG 30%: hàng sau 1.25+0.225 ⇒ ×1.3; thủ chỉ cộng hưởng ×1.1", JSON.stringify({ b: back && back.atk, f: front && front.atk, d: t.def[0].hp }));
+    const tb = R.tactics(mk([10120, 10290].concat(byEl(4).slice(0, 3))), mk([10020].concat(wind.slice(0, 4))), 0, 0);
+    const kisa = tb.atk.find((r) => r.hero_id === 10290), filler = tb.atk.find((r) => r.hero_id !== 10290 && r.hero_id !== 10120);
+    ck(tb.info.atk.bonds.indexOf("kisa") >= 0 && kisa.hp - filler.hp === 60, "duyên Itachi–Kisame: chỉ 2 ninja trong duyên +6%", JSON.stringify(tb.info.atk.bonds));
+    const tr = R.tactics(mk([10020].concat(fire.slice(0, 4))), mk([10031].concat(fire.slice(0, 4))), 0, 0);
+    const na = tr.atk.find((r) => r.hero_id === 10020), sa = tr.def.find((r) => r.hero_id === 10031);
+    ck(tr.info.riv.indexOf("ns") >= 0 && na.hp - tr.atk[1].hp === 80 && sa.hp - tr.def[1].hp === 80, "kình địch Naruto ⚔ Sasuke (cả thức tỉnh): CẢ HAI +8%", JSON.stringify({ na: na.hp, sa: sa.hp }));
+    const c1 = R.dailyCard(7), cs = new Set(); for (let p = 1; p <= 30; p++) cs.add(R.dailyCard(p));
+    ck(c1 >= 1 && c1 <= 3 && R.dailyCard(7) === c1 && cs.size === 3, "thủ chưa chọn lá ⇒ lá ẩn theo (người, ngày), đủ 3 loại, ổn định trong ngày");
   }
 
   console.log("\nTỔNG: " + pass + " PASS / " + fail + " FAIL");
