@@ -668,6 +668,7 @@ var RankedView = BaseLayer.extend({
         var fo = d.focus || [];
         if (fo.length) {
             this.label('TÂM ĐIỂM HÔM NAY +' + Math.round((Number(d.focus_mul) || 1) * 100 - 100) + '%', x, 545, 14, cc.color(255, 215, 90), null, cc.color(40, 0, 70));
+            if (d.tac && d.tac.day) this.label('☀ ' + d.tac.day.name + ' · ' + d.tac.day.desc, x, 566, 13, cc.color(255, 236, 160), null, cc.color(40, 0, 70));
             for (var f = 0; f < fo.length; f++) { this.focusMark(x - 50 + f * 50, 510); this.head(fo[f], 15, x - 50 + f * 50, 510, 42); }
         }
         this.drawDefBox();
@@ -1190,13 +1191,16 @@ var RankedView = BaseLayer.extend({
         this.label(Ranked.num(myPow), cx + 70, cy + 44, 24, myPow >= foePow ? cc.color(140, 240, 160) : cc.color(150, 200, 255), p, cc.color(0, 20, 50), 0, 7);
         this.label(tacOn && D.pick.length ? 'thực chiến ' + Ranked.num(effM) + (pctM ? ' (+' + pctM + '%)' : '') : 'lực ta', cx + 70, cy + 20, 12,
             effM >= effF ? cc.color(140, 240, 160) : cc.color(190, 210, 255), p, undefined, 0, 7);
-        var mb = d.my_banned || [];
+        var tday = (d.tac && d.tac.day) || null;
+        if (tacOn && tday) this.label('☀ ' + tday.name + ': ' + tday.desc, cx, cy + 232, 14, cc.color(255, 225, 120), p, cc.color(60, 20, 0), undefined, 7);
+        var mb = d.my_banned || [], seal = Number(d.seal) || 0;
         this.label(mb.length ? 'Bạn bị cấm' : 'Không bị cấm', cx - 438, cy + 66, 14, cc.color(255, 170, 150), p, cc.color(0, 0, 0), undefined, 7);
         for (var b = 0; b < mb.length; b++) {
             var bh = this.heroOf(mb[b]), bx = cx - 468 + b * 60;
             var bhd = this.slotHead(mb[b], bh ? this.qualityOf(bh) : 1, bx, cy + 22, 56, p, 'enemy');
             if (bhd) bhd.setColor(cc.color(120, 120, 120));
             this.pic('ban_seal.png', bx, cy + 22, 60, 60, 7, p);
+            if (seal && Math.floor(Number(mb[b]) / 10) * 10 === seal) this.label('ẤN PHONG THỦ', bx, cy - 12, 10, cc.color(255, 110, 90), p, cc.color(0, 0, 0), undefined, 8);
         }
         var fo = d.focus || [];
         this.label('TÂM ĐIỂM +' + mul + '%', cx + 410, cy + 66, 14, cc.color(255, 215, 90), p, cc.color(60, 20, 0), undefined, 7);
@@ -1318,7 +1322,8 @@ var RankedView = BaseLayer.extend({
         var K = ['hp', 'atk', 'def', 'mp', 'mp_def'];
         for (i = 0; i < ids.length; i++) {
             var id = ids[i], add = {}, k, sum = 0;
-            for (k = 0; k < 5; k++) add[K[k]] = base + (this.isDh(id) ? Number(t.dh_pct) || 0 : 0);
+            var dayEl = t.day && t.day.el ? Number(t.day.el[this.elOf(id)]) || 0 : 0;
+            for (k = 0; k < 5; k++) add[K[k]] = base + dayEl + (this.isDh(id) ? Number(t.dh_pct) || 0 : 0);
             for (var b = 0; b < bc.list.length; b++) if (bc.list[b].ids.indexOf(id) >= 0) { var ks = bc.list[b].bd.keys || []; for (k = 0; k < ks.length; k++) add[ks[k]] = (add[ks[k]] || base) + bc.list[b].pct / 100; }
             for (var r = 0; r < bc.riv.length; r++) if (bc.riv[r].me === id) for (k = 0; k < 5; k++) add[K[k]] += Number(t.rival) || 0;
             for (k = 0; k < 5; k++) sum += Math.min(cap, add[K[k]]);
@@ -1575,6 +1580,13 @@ var RankedView = BaseLayer.extend({
                 });
             }, p);
         }
+        if (side === 'def' && ti.tac && Number(ti.tac.on)) {   // ẤN PHONG THỦ: cấm sẵn 1 nhân vật của bên công (công khai)
+            var sx = this.W / 2 + 330, sy = this.H / 2 - 222, sl = Number(ti.seal) || 0;
+            this.label('ẤN PHONG THỦ', sx + 20, sy + 22, 13, cc.color(255, 130, 110), p, cc.color(60, 0, 0), undefined, 8);
+            if (sl) { this.head(sl, 15, sx - 30, sy - 8, 40, p); this.pic('ban_seal.png', sx - 30, sy - 8, 44, 44, 9, p); }
+            else this.label('chưa đặt', sx - 30, sy - 8, 11, cc.color(180, 175, 200), p, undefined, undefined, 8);
+            this.button(sl ? 'ĐỔI' : 'ĐẶT', sx + 50, sy - 8, 76, 34, function () { this.showSealPicker(); }, 'gold', p, 14);
+        }
         this.button('LƯU ĐỘI HÌNH', this.W / 2, this.H / 2 - 240 + 0, 220, 48, function () {
             if (!this._teamPick.length) { Ranked.flash('Chọn ít nhất 1 ninja'); return; }
             this.request('RankedLineup', [side, this._teamPick.join(',')], function (d) {
@@ -1638,6 +1650,39 @@ var RankedView = BaseLayer.extend({
 
     // ---------------------------------------------------------------- luật
     // ---------------------------------------------------------------- META liên server + hồ sơ + danh hiệu
+    // Chọn Ấn Phong Thủ: ninja "nóng" nhất mùa trước (server info.hot), 9 × 3 mỗi trang; chạm = đặt; nút Bỏ.
+    showSealPicker: function (page) {
+        var self = this, ti = this._info || {}, hot = ti.hot || [], per = 27, pages = Math.max(1, Math.ceil(hot.length / per));
+        page = Math.max(0, Math.min(pages - 1, page || 0));
+        var node = new cc.Node(), cx = this.W / 2, cy = this.H / 2;
+        this._root.addChild(node, 400);
+        var bg = new cc.LayerColor(cc.color(0, 0, 0, 225), this.W, this.H); node.addChild(bg, 0);
+        var card = new cc.LayerColor(cc.color(30, 12, 22, 255), 896, 466); card.setPosition(cx - 448, cy - 233); node.addChild(card, 1);
+        this.nine('panel_dark.png', cx, cy, 900, 470, 2, node);
+        this.label('ẤN PHONG THỦ — cấm sẵn 1 nhân vật khi ai đó đánh bạn', cx, cy + 205, 18, cc.color(255, 140, 120), node, cc.color(60, 0, 0), undefined, 5);
+        this.label('Công khai cho bên công thấy · chỉ áp khi họ có ninja đó và vẫn còn ≥ 5 ninja · xếp theo độ phổ biến mùa này',
+            cx, cy + 180, 12, cc.color(210, 200, 225), node, undefined, undefined, 5);
+        var close = function () { node.removeFromParent(); };
+        var pick = function (id) {
+            self.request('RankedSeal', [id], function (r) { ti.seal = r.seal; close(); self.drawTeam(); Ranked.flash(r.seal ? 'Đã đặt Ấn Phong Thủ' : 'Đã bỏ Ấn Phong Thủ'); });
+        };
+        for (var i = 0; i < per; i++) {
+            var id = hot[page * per + i];
+            if (!id) break;
+            (function (hid, x, y) {
+                self.head(hid, 15, x, y, 64, node);
+                self.elIcon(self.elOf(hid), x - 26, y + 26, 20, node, 9);
+                if (Number(ti.seal) === hid) self.pic('ban_seal.png', x, y, 70, 70, 9, node);
+                self.tap(x, y, 80, 80, function () { pick(hid); }, node);
+            })(id, cx - 4 * 92 + (i % 9) * 92, cy + 118 - Math.floor(i / 9) * 96);
+        }
+        if (pages > 1) {
+            this.button('‹', cx - 420, cy + 20, 36, 60, function () { close(); self.showSealPicker(page - 1); }, 'gray', node, 22);
+            this.button('›', cx + 420, cy + 20, 36, 60, function () { close(); self.showSealPicker(page + 1); }, 'gray', node, 22);
+        }
+        this.button('BỎ ẤN', cx - 110, cy - 196, 150, 42, function () { pick(0); }, 'gray', node, 16);
+        this.button('ĐÓNG', cx + 110, cy - 196, 150, 42, close, 'gold', node, 16);
+    },
     showMeta: function () {
         this.request('RankedMeta', [], function (m) { this._meta = m || {}; this.drawMeta(); });
     },

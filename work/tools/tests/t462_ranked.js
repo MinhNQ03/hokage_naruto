@@ -34,7 +34,7 @@ async function offline(s) {
   }
   return false;
 }
-async function makePlayer(tag, aid, adjust) {
+async function makePlayer(tag, aid, adjust, heroes) {
   const stamp = Date.now() + tag;
   const up = await signup("t462" + tag + stamp, "pw" + stamp);
   const acc = { accountId: Number(up[0]), key: up[1], user: "t462" + tag + stamp, pass: "pw" + stamp };
@@ -42,6 +42,7 @@ async function makePlayer(tag, aid, adjust) {
   const id = s.playerId;
   await offline(s);
   await adjust.adjust(actx(aid, [id], { level: 40, stone: 50000, reason: "T462" }));
+  if (heroes) await adjust.grantBag(actx(aid, [id], { reason: "T462 kho", items: heroes.map((h) => ({ kind: "hero", ref_id: h, delta: 1 })) }));
   for (let i = 0; i < 80; i += 1) {
     const rows = await sql("SELECT status FROM admin_pending_changes WHERE character_id = $1", [id], SCHEMA);
     if (!rows.length || !rows.some((r) => r.status !== "applied")) break;
@@ -181,7 +182,7 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
     const top = D(await B.ask("RankedBoard", ["streak"]));
     const ra = (top.rows || []).find((x) => Number(x.pid) === A.playerId);
     check(top.scope === "streak" && ra && ra.ms >= 5 && ra.bounty > 0, "12b: TOP CHUỖI có A + dấu truy nã", JSON.stringify(ra || top).slice(0, 160));
-    const C = await makePlayer("c", aid, adjust); await info(C);   // B đã đánh A đủ 2 lần/ngày ⇒ người săn mới
+    const C = await makePlayer("c", aid, adjust, [10370, 10170, 10290, 10120, 10440, 10630, 10100, 10400, 10090]); await info(C);   // kho ≥8 ⇒ kiểm Ấn Phong Thủ   // B đã đánh A đủ 2 lần/ngày ⇒ người săn mới
     let fA = null;
     for (let k = 0; k < 6 && !fA; k++) { fA = (await foes(C, k > 0)).find((f) => Number(f.fighter_id) === A.playerId); }
     if (fA) {
@@ -225,10 +226,20 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
       for (let k = 0; k < 8 && !fB; k++) fB = (await foes(C, k > 0)).find((f) => Number(f.fighter_id) === A.playerId);
       if (fB) {
         const d16 = D(await C.ask("RankedDraft", [fB.fighter_id, fB.slot]));
-        check(d16.tac && d16.tac.on === 1 && d16.pool.every((h) => h.el >= 1 && h.el <= 5), "16b: Cấm – Chọn gửi luật chiến thuật + hệ từng ninja", JSON.stringify((d16.pool || []).map((h) => h.el)));
+        check(d16.tac && d16.tac.on === 1 && d16.pool.every((h) => h.el >= 1 && h.el <= 6), "16b: Cấm – Chọn gửi luật chiến thuật + hệ từng ninja", JSON.stringify((d16.pool || []).map((h) => h.el)));
+        // 16e: ẤN PHONG THỦ — A cấm sẵn 1 ninja C đang có (không trong 2 con mạnh nhất) ⇒ C thấy seal + bị cấm thêm con đó (nếu còn ≥5)
+        const cand = (d16.atk || []).find((id) => d16.my_banned.indexOf(id) < 0);
+        const sv = D(await A.ask("RankedSeal", [cand]));
+        const bad = errOf(await A.ask("RankedSeal", [99999]));
+        const d16s = D(await C.ask("RankedDraft", [fB.fighter_id, fB.slot]));
+        const base = (x) => Math.floor(Number(x) / 10) * 10;
+        check(!!cand && sv.seal === base(cand) && !!bad && d16s.seal === base(cand) && d16s.my_banned.length === d16.my_banned.length + 1 &&
+          d16s.my_banned.some((id) => base(id) === base(cand)), "16e: Ấn Phong Thủ: A cấm sẵn ⇒ C bị cấm thêm đúng con đó; id lạ bị từ chối",
+          JSON.stringify({ cand, sv, mb0: d16.my_banned, mb1: d16s.my_banned, seal: d16s.seal }));
+        await A.ask("RankedSeal", [0]);
         const ids = d16.pool.map((h) => h.hero_id);
         const nb = d16.ban_foe;
-        const r16 = await C.ask("RankedFight", [fB.fighter_id, fB.slot, "WIN", ids.slice(0, nb).join(","), d16.atk.join(","), 1]);
+        const r16 = await C.ask("RankedFight", [fB.fighter_id, fB.slot, "WIN", ids.slice(0, nb).join(","), d16.atk.filter((id) => d16.my_banned.indexOf(id) < 0).join(","), 1]);
         const tac = D(r16).foe && D(r16).foe.tac;
         check(!errOf(r16) && tac && tac.atk.card === 1 && tac.def.card === 2 && tac.win === "def" && tac.atk.card_mul === 0 && tac.def.card_mul === 1.5,
           "16c: Thiết Bích gặp Ám Sát ⇒ lá thủ thắng (×1.5), lá công mất tác dụng", JSON.stringify({ e: errOf(r16), tac }));

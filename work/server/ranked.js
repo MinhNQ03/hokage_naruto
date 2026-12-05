@@ -328,7 +328,8 @@ function myEntry(create) {
   e.icon = num(a.icon) || num(e.icon) || 10010; e.frame = num(a.frame) || 0;
   const def = snapTeam(defIds(b));
   if (def.length) { e.def = def; e.fv = teamPower(def.slice(0, TEAM)); }   // kho 7, lực = 5 ninja ra trận đầu
-  e.card = cardId(b.dcard);   // 0 = chưa chọn ⇒ lá ẩn đổi mỗi ngày (dailyCard)
+  e.card = cardId(b.dcard);
+  e.seal = num(b.seal);   // Ấn Phong Thủ: CÔNG KHAI (bên công thấy ở Cấm – Chọn)   // 0 = chưa chọn ⇒ lá ẩn đổi mỗi ngày (dailyCard)
   return e;
 }
 function dailyDef(e) { const d = dayKey(); if (e.dd !== d) { e.dd = d; e.dl = 0; e.dg = 0; } }
@@ -411,7 +412,19 @@ const inGroup = (g, id) => g.indexOf(num(id)) >= 0 || g.indexOf(baseId(id)) >= 0
 function posOf(id) { return num((heroCfg(id) || {}).type) || 2; }
 const cardId = (c) => (CARDS[num(c)] ? num(c) : 0);
 const tacOn = () => T("ranked.tac_on", 1) === 1;
+// Thể thức NGÀY (xoay vòng, cả 3 server như nhau): đổi meta mỗi ngày mà vẫn dưới trần tổng.
+function dayRule() { const L = TAC().days || []; return L.length ? L[((dayIndex(dayKey()) % L.length) + L.length) % L.length] : null; }
 function tacRules() {
+  const R0 = tacRules0(), dr = dayRule();
+  if (!dr) return R0;
+  R0.day = { id: dr.id, name: dr.name, desc: dr.desc, el: dr.el || {} };
+  if (dr.id === "duyen") { R0.bond2 *= 1.5; R0.bond3 *= 1.5; R0.bond_cap *= 1.5; }
+  if (dr.id === "kinh") R0.rival *= 2;
+  if (dr.id === "ngu") { R0.el_step *= 1.5; R0.el_cap *= 1.5; }
+  if (dr.id === "dh") R0.dh_pct *= 2;
+  return R0;
+}
+function tacRules0() {
   return { on: tacOn() ? 1 : 0, beats: EL_BEATS, el_step: T("ranked.el_step", 0.03), el_cap: T("ranked.el_cap", 0.18),
     res: [0, 0, 0, T("ranked.res3", 0.05), T("ranked.res4", 0.09), T("ranked.res5", 0.13)], ngu: 0.5,
     cards: Object.keys(CARDS).map((k) => ({ id: num(k), name: CARDS[k].name, pos: CARDS[k].pos, keys: CARDS[k].keys, pct: T(CARDS[k].tun, CARDS[k].def) })),
@@ -509,7 +522,8 @@ function tactics(atkRecs, defRecs, ac, dc) {
   const ab = bondsOf(atkRecs, defRecs, R0), db = bondsOf(defRecs, atkRecs, R0), dh = R0.dh;
   const apply = (recs, base, card, cm, bd) => recs.map((r) => {
     const o = Object.assign({}, r), m = {}, id = num(r.hero_id);
-    const add = base + (dh.indexOf(id) >= 0 || dh.indexOf(baseId(id)) >= 0 ? R0.dh_pct : 0), bk = bd.per[id] || {};
+    const dayEl = num(((R0.day || {}).el || {})[elOf(id)]);   // thể thức ngày theo hệ
+    const add = base + dayEl + (dh.indexOf(id) >= 0 || dh.indexOf(baseId(id)) >= 0 ? R0.dh_pct : 0), bk = bd.per[id] || {};
     for (const k of STAT_KEYS) m[k] = 1 + add + (bk[k] || 0);
     const c = CARDS[card];
     if (c && cm && (!c.pos.length || c.pos.indexOf(posOf(r.hero_id)) >= 0)) for (const k of c.keys) m[k] += T(c.tun, c.def) * cm;
@@ -553,7 +567,27 @@ function foePool(foe) {
   return out;
 }
 // Bên công bị cấm = các ninja MẠNH NHẤT của mình.
-function myBans() { const all = rankedIds(); return all.slice(0, banCount(all.length, DR().ban_me)); }
+// Bên công bị cấm: ban_me ninja MẠNH NHẤT + ẤN PHONG THỦ của bên thủ (1 nhân vật họ chọn sẵn, công khai) nếu bên công
+// có ninja đó (cả bản thức tỉnh/biến thể cùng gốc) và vẫn còn ≥5 ninja để ra trận.
+function myBans(seal) {
+  const all = rankedIds(), out = all.slice(0, banCount(all.length, DR().ban_me));
+  seal = num(seal);
+  if (seal && T("ranked.seal_on", 1) === 1) {
+    const hit = all.find((id) => baseId(id) === baseId(seal) && out.indexOf(id) < 0);
+    if (hit && all.length - out.length - 1 >= TEAM) out.push(hit);
+  }
+  return out;
+}
+const sealOf = (foe) => (foe && foe.real ? num((board.entries[foe.fid] || {}).seal) : 0);
+// RankedSeal [heroId] — bên thủ đặt Ấn Phong Thủ (0 = bỏ). Chỉ ninja chơi được (có trong ConfigData.hero, id < 15000).
+function setSeal(id) {
+  const bad = gate(); if (bad) return bad;
+  id = num(id);
+  if (id && (!heroCfg(id) || id >= 15000)) return E.invalid("Ninja không hợp lệ");
+  const b = bag(); b.seal = id ? baseId(id) : 0;
+  myEntry(true); save();
+  return { seal: num(b.seal) };
+}
 
 // ---------------------------------------------------------------- Ảnh Phân Thân
 // Mức lực chuẩn theo RP: p0·(p1/p0)^(rp/1800), trần 2·p1.
@@ -742,7 +776,7 @@ function info() {
     win_gold: D.fight.win_gold, lose_gold: D.fight.lose_gold,
     focus: focusIds(), focus_mul: num(DR().focus_mul), def_max: num(DR().pool) || 7,
     ph_win_mul: gainMul(null, { real: 0 }), top_min_real: topMinReal(),
-    tac: tacRules(), acard: cardId(b.acard) || ACARD0, dcard: cardId(b.dcard), titles: titlesOf(myPid()),
+    tac: tacRules(), acard: cardId(b.acard) || ACARD0, dcard: cardId(b.dcard), seal: num(b.seal), hot: hotIds(), titles: titlesOf(myPid()),
   });
 }
 function rankOf(pid, sid) {
@@ -794,7 +828,7 @@ function draft(fid, slot, revengeId) {
   const pool = applyFocus(foePool(r.foe));
   return {
     foe: foeCard(r.foe, num(e.rp), e), pool: pool.map(heroBrief), ban_foe: banCount(pool.length, DR().ban_foe),
-    my_banned: myBans(), pick_max: TEAM, focus: focusIds(), focus_mul: num(DR().focus_mul), atk: atkIds(b),
+    my_banned: myBans(sealOf(r.foe)), seal: sealOf(r.foe), pick_max: TEAM, focus: focusIds(), focus_mul: num(DR().focus_mul), atk: atkIds(b),
     tac: tacRules(), acard: cardId(b.acard) || ACARD0,
   };
 }
@@ -930,7 +964,7 @@ function startFight(fid, slot, revengeId, force, banRaw, pickRaw, cardRaw) {
     .filter((id, i, a) => a.indexOf(id) === i);
   if (banRaw !== undefined && banRaw !== null && banRaw !== "" && bans.length !== nBan) return { fail: E.invalid("Cần cấm đúng " + nBan + " ninja của đối thủ") };
   defRecs = applyFocus(pool.filter((h) => bans.indexOf(num(h.hero_id)) < 0).slice(0, TEAM));
-  const banned = myBans();
+  const banned = myBans(sealOf(foe));
   let ids;
   if (pickRaw !== undefined && pickRaw !== null && pickRaw !== "") {
     ids = ownIds(String(pickRaw).split(","));
@@ -1079,6 +1113,14 @@ function noteStats(st, e, b, isWin, bounty) {
   }
   metaDirty = true;
 }
+// Ninja "nóng" (được chọn nhiều nhất mùa) để chọn Ấn Phong Thủ; thiếu số liệu ⇒ thêm mọi ninja chơi được.
+function hotIds() {
+  const m = board.meta && num(board.meta.season) === num(board.season) ? board.meta : { pick: {} }, seen = {}, out = [];
+  const push = (id) => { id = baseId(id); if (id && !seen[id] && heroCfg(id)) { seen[id] = 1; out.push(id); } };
+  Object.keys(m.pick).sort((a, c) => num(m.pick[c]) - num(m.pick[a])).forEach(push);
+  for (const h of (Array.isArray(S.CONFIG.hero) ? S.CONFIG.hero : Object.values(S.CONFIG.hero || {}))) if (num(h.id) >= 10010 && num(h.id) < 15000) push(h.id);
+  return out.slice(0, 63);
+}
 function titlesOf(pid) { const t = board && board.titles; return (t && t.list && t.list[num(pid)]) || []; }
 // RankedMeta: báo cáo meta liên server + hồ sơ của tôi + danh hiệu mùa trước.
 function metaInfo() {
@@ -1174,6 +1216,6 @@ module.exports = {
   info: whenReady(info), opponents: whenReady(opponents), lineup: whenReady(lineup), buy: whenReady(buy), claim: whenReady(claim),
   boardInfo: whenReady(boardInfo), peek: whenReady(peek), history: whenReady(history), replay, draft: whenReady(draft), focusIds, foePool, myBans, banCount,
   startFight, applyFight, refund, ready, purge, purgeServer, onLogin, phantomWant, gainMul,
-  setCard: whenReady(setCard), metaInfo: whenReady(metaInfo), tactics, tacRules, elOf, posOf, resonance, elemNet, dailyCard, bondsOf,
+  setCard: whenReady(setCard), metaInfo: whenReady(metaInfo), tactics, tacRules, elOf, posOf, resonance, elemNet, dailyCard, bondsOf, setSeal: whenReady(setSeal), dayRule,
   _touch: touch,   // test tải
 };

@@ -31,6 +31,8 @@ module.exports = {
   RankedCard: (p = []) => R.setCard(String((p || [])[0] || "atk"), (p || [])[1]),
   // báo cáo meta (cấm/chọn/thắng theo ninja, liên server) + hồ sơ + danh hiệu mùa trước
   RankedMeta: () => R.metaInfo(),
+  // [heroId] — Ấn Phong Thủ: bên thủ cấm sẵn 1 nhân vật (công khai); 0 = bỏ
+  RankedSeal: (p = []) => R.setSeal((p || [])[0]),
 };
 
 // Bảng chung nạp từ lúc khởi động (index.js). Chưa nạp xong ⇒ TỪ CHỐI (không chạy startFight trong callback

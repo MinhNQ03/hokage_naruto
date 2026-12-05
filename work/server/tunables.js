@@ -1941,6 +1941,7 @@ const DEFS = {
   "ranked.dh_n": { def: 8, min: 0, max: 30, unit: "ninja", desc: "Số ninja Ngựa Ô mỗi tuần (tối đa ⅓ ứng viên).", src: "J462 06/12", warn: null },
   "ranked.tac_cap": { def: 0.35, min: 0, max: 1, unit: "×", desc: "TRẦN TỔNG chiến thuật mỗi chỉ số (hệ+cộng hưởng+duyên+kình địch+Ngựa Ô+thẻ).", src: "J462 06/12", warn: null },
   "ranked.title_dh": { def: 10, min: 1, max: 1000, unit: "trận", desc: "Danh hiệu Ngựa Ô: số trận thắng với ≥2 ninja Ngựa Ô.", src: "J462 06/12", warn: null },
+  "ranked.seal_on": { def: 1, min: 0, max: 1, unit: "", desc: "Ấn Phong Thủ: bên thủ cấm sẵn 1 nhân vật của bên công (công khai). 0 = tắt.", src: "J462 v4 06/12", warn: null },
   "ranked.card_def": {
     def: 0.12, min: 0, max: 1, unit: "×",
     desc: "Bí Thuật Thiết Bích: hàng trước + giữa +máu/thủ.",

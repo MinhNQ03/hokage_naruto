@@ -109,6 +109,7 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
 
   // CHIẾN THUẬT 06/12: vòng Hỏa>Phong>Lôi>Thổ>Thủy>Hỏa (Lôi chỉ trong rank), Thể ngoài vòng; duyên; kình địch; trần tổng
   {
+    const DD = require(SRV + "/data/ranked.json"), DAYS = DD.tac.days; DD.tac.days = [];   // luật gốc: tắt thể thức ngày
     const H = require(SRV + "/state").CONFIG.hero, RR = R.tacRules();
     const inRiv = (id) => RR.rivals.some((r) => r.a.indexOf(id) >= 0 || r.b.indexOf(id) >= 0);
     const mk0 = (ids) => ids.map((id) => ({ hero_id: id }));
@@ -135,6 +136,14 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
     const tr = R.tactics(mk([10020].concat(fire.slice(0, 4))), mk([10031].concat(fire.slice(0, 4))), 0, 0);
     const na = tr.atk.find((r) => r.hero_id === 10020), sa = tr.def.find((r) => r.hero_id === 10031);
     ck(tr.info.riv.indexOf("ns") >= 0 && na.hp - tr.atk[1].hp === 100 && sa.hp - tr.def[1].hp === 100, "kình địch Naruto ⚔ Sasuke (cả thức tỉnh): CẢ HAI +10%", JSON.stringify({ na: na.hp, sa: sa.hp }));
+    // thể thức ngày: Kình Địch ×2; Lôi Đình: ninja Lôi +10% (vẫn dưới trần)
+    DD.tac.days = [DAYS.find((x) => x.id === "kinh")];
+    const tk = R.tactics(mk([10020].concat(fire.slice(0, 4))), mk([10031].concat(fire.slice(0, 4))), 0, 0);
+    DD.tac.days = [DAYS.find((x) => x.id === "loi")];
+    const tl = R.tactics(mk([10050].concat(fire.slice(0, 4))), mk(fire.slice(0, 5)), 0, 0);
+    DD.tac.days = DAYS;
+    ck(tk.atk[0].hp - tk.atk[1].hp === 200 && R.tacRules().day && tl.atk[0].hp - tl.atk[1].hp === 100 && tl.def[0].hp === tl.def[1].hp,
+      "thể thức ngày: Kình Địch ×2 (+20%), Lôi Đình: Kakashi (Lôi) +10%; luôn có luật ngày", JSON.stringify({ k: tk.atk[0].hp - tk.atk[1].hp, l: tl.atk[0].hp - tl.atk[1].hp }));
     const c1 = R.dailyCard(7), cs = new Set(); for (let p = 1; p <= 30; p++) cs.add(R.dailyCard(p));
     ck(c1 >= 1 && c1 <= 3 && R.dailyCard(7) === c1 && cs.size === 3, "thủ chưa chọn lá ⇒ lá ẩn theo (người, ngày), đủ 3 loại, ổn định trong ngày");
   }

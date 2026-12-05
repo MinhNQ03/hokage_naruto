@@ -514,6 +514,52 @@
       "10380": [
         10660
       ]
-    }
+    },
+    "days": [
+      {
+        "id": "loi",
+        "name": "Ngày Lôi Đình",
+        "desc": "Ninja hệ Lôi +10%",
+        "el": {
+          "6": 0.1
+        }
+      },
+      {
+        "id": "duyen",
+        "name": "Ngày Duyên Phận",
+        "desc": "Duyên ×1,5"
+      },
+      {
+        "id": "kinh",
+        "name": "Ngày Kình Địch",
+        "desc": "Kình địch ×2"
+      },
+      {
+        "id": "ngu",
+        "name": "Ngày Ngũ Hành",
+        "desc": "Khắc hệ ×1,5"
+      },
+      {
+        "id": "the",
+        "name": "Ngày Thể Thuật",
+        "desc": "Ninja hệ Thể +10%",
+        "el": {
+          "5": 0.1
+        }
+      },
+      {
+        "id": "dh",
+        "name": "Ngày Ngựa Ô",
+        "desc": "Ngựa Ô ♞ ×2"
+      },
+      {
+        "id": "hoa",
+        "name": "Ngày Hỏa Diễm",
+        "desc": "Ninja hệ Hỏa +8%",
+        "el": {
+          "3": 0.08
+        }
+      }
+    ]
   }
 }
