@@ -60,7 +60,7 @@ function seasonStartMs() {
   if (!/^\d{8}$/.test(v)) return 0;
   return new Date(Number(v.slice(0, 4)), Number(v.slice(4, 6)) - 1, Number(v.slice(6, 8))).getTime();
 }
-const seasonLenMs = () => Math.max(1, T("ranked.season_days", 14)) * DAY_MS;
+const seasonLenMs = () => Math.max(1, T("ranked.season_days", 21)) * DAY_MS;
 // 0 = chưa mở; n ≥ 1 = mùa đang chạy.
 function seasonAt(ms) {
   const st = seasonStartMs();

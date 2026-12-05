@@ -85,7 +85,15 @@ web: client "ĐỊCH khắc +12%, Phong ×3 +4%" = server `def.el 12, def.res 4`
 - Đội THỦ: chọn riêng; mặc định = đội công đã lưu. Thẻ thủ chụp lại mỗi lần lưu + mỗi trận mình đánh.
 
 ## 7. Mùa
-- Mùa 14 ngày, mốc tunable `ranked.season_start` (YYYYMMDD, 00:00 VN). Trước mốc: màn hiện đếm ngược.
+- Mùa 21 ngày (06/12, chọn bằng `tools/sim/j462_season_len.js` với lực chiến 26 người chơi thật, 6 mùa):
+
+  | độ dài | Mật Quyển/tháng (dòng vào prod ~23.000) | ngày chạm trần (trung vị) | Truyền Thuyết còn đua top | số Truyền Thuyết / 26 | Giải T7/mùa |
+  |---|---|---|---|---|---|
+  | 14 | 2.797 (~12%) | 11 | 1–5 ngày | 12 | 2 |
+  | **21** | **1.892 (~8%)** | **15** | **1–10 ngày** | **13** | **3** |
+  | 28 | 1.450 (~6%) | 24 | 0–17 ngày | 15 | 4 |
+
+  14 ngày: đua top quá ngắn (top 10 gần như ai lên trước thắng), 2 lần reset/tháng. 28 ngày: cuối mùa là cày may rủi, Truyền Thuyết thành phổ thông (15/26). 21 = bội số 7 ⇒ mùa hết 00:00 CN ngay sau Giải T7 thứ 3. Chìa vàng không đáng kể (dòng vào ~245.000/tháng). Mốc tunable `ranked.season_start` (YYYYMMDD, 00:00 VN). Trước mốc: màn hiện đếm ngược.
 - Hết mùa: chốt MỘT lần (cờ trong server_state 0 'ranked'), gửi thư quà mùa theo **bậc cao nhất đạt được**
   (không phải bậc lúc kết thúc ⇒ không ai sợ đánh cuối mùa) + top 1/2/3 liên server; quà bậc chưa nhận tự vào thư.
 - RP mùa mới = min(825, round(RP cũ · 0.5)) (reset mềm, tối đa Ám Bộ III); bậc cao nhất mùa mới tính lại.

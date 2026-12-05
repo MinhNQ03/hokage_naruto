@@ -457,11 +457,12 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
       for (const s of [A, B, C]) { const i = await info(s); if ((sum[s.playerId] || 0) !== i.rp) bad.push(s.playerId + ": log " + (sum[s.playerId] || 0) + " ≠ RP " + i.rp); }
       check(bad.length === 0, "19b: tổng RP trong nhật ký (công + thủ) = RP thật của từng người", bad.join(" | ") || JSON.stringify(sum));
     }
-    // (15) CHỐT MÙA trên DB thật: lùi ngày bắt đầu 15 ngày ⇒ mùa 1→2, quà mùa qua thư đúng 1 thư/người,
-    //      khởi động lại server không gửi lại, RP reset mềm.
+    // (15) CHỐT MÙA trên DB thật: lùi ngày bắt đầu (độ dài mùa mặc định + 1) ngày ⇒ mùa 1→2, quà mùa qua thư
+    //      đúng 1 thư/người, khởi động lại server không gửi lại, RP reset mềm. Đọc độ dài từ DEFS ⇒ đổi mặc định không gãy test.
     {
       const a15 = await info(A), b15 = await info(B);
-      const d = new Date(Date.now() - 15 * 86400000);
+      const seasonDays = require(path.join(__dirname, "../../server/tunables")).DEFS["ranked.season_days"].def;
+      const d = new Date(Date.now() - (seasonDays + 1) * 86400000);
       const ymd = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
       await sql("INSERT INTO server_tunables (server_id, key, value) VALUES (0, 'ranked.season_start', $1) ON CONFLICT (server_id, key) DO UPDATE SET value = EXCLUDED.value", [ymd], SCHEMA);
       await sql("SELECT pg_notify($1, 'x')", [(process.env.TUNE_CHANNEL_BASE || "ninja_tunables") + "@" + SCHEMA], SCHEMA);

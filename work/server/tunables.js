@@ -1885,7 +1885,7 @@ const DEFS = {
     src: "J462", warn: "Đổi sau khi đã mở sẽ chốt/nhảy mùa ngay ở nhịp phút kế tiếp.",
   },
   "ranked.season_days": {
-    def: 14, min: 3, max: 60, unit: "ngày",
+    def: 21, min: 3, max: 60, unit: "ngày",
     desc: "Độ dài một mùa. Hết mùa: thư quà theo bậc CAO NHẤT đạt được + top 3, RP mới = min(825, RP·0,5).",
     src: "J462 — RANKED.md §7", warn: "Đổi giữa mùa làm lệch số mùa.",
   },

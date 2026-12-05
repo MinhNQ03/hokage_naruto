@@ -117,7 +117,7 @@ flowchart TD
 | Đồ tím/cam | hàng trăm | không hấp dẫn ⇒ không dùng |
 | Ví $ | người chơi mua thẻ 3102–3106, gói 3008 | quà top thật sự hấp dẫn, có trần |
 
-Chi phí $ một mùa 14 ngày: top khoảng $355 (100+70+50+2×30+5×15), Giải khoảng $30/tuần ⇒ khoảng $60. Trần một dòng là $500 (validate) để chặn gõ nhầm số 0. Muốn giảm thì sửa ở admin, không cần phát bản.
+Chi phí $ một mùa 21 ngày: top khoảng $355 (100+70+50+2×30+5×15), Giải khoảng $30/tuần ⇒ khoảng $90 (≈ $630/tháng, <1% ví người chơi tiêu). Trần một dòng là $500 (validate) để chặn gõ nhầm số 0. Muốn giảm thì sửa ở admin, không cần phát bản.
 
 ## 4. Sửa quà từ admin (không cần deploy)
 
