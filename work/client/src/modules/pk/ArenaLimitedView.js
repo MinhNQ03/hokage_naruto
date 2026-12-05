@@ -46,7 +46,7 @@ var ArenaModeView = BaseLayer.extend({
         var cardH = 445;
         var cardY = (WINSIZE.height - 145) / 2 + 10;
         var leftX = WINSIZE.width / 2 - 350;
-        var rightX = WINSIZE.width / 2;
+        var midX = WINSIZE.width / 2, rightX = WINSIZE.width / 2 + 350;   // thứ tự: Xếp Hạng | Đấu Hạng | Giới Hạn
 
         // Card 1: Classic Arena (Team 7 Banner)
         this.createModeCard(leftX, cardY, cardW, cardH, {
@@ -65,7 +65,7 @@ var ArenaModeView = BaseLayer.extend({
             isLimited: false
         });
 
-        // Card 2: Limited Arena (Forbidden Altar / Apple & Key Banner)
+        // Card 3: Limited Arena (Forbidden Altar / Apple & Key Banner) — bên phải
         this.createModeCard(rightX, cardY, cardW, cardH, {
             bgImage: "res/background/arena_mode_limited.jpg",
             badge: "MÙA GIẢI MỚI • CẤM TƯỚNG",
@@ -82,8 +82,8 @@ var ArenaModeView = BaseLayer.extend({
             isLimited: true
         });
 
-        // Card 3 (J462): Đấu Hạng Nhẫn Giả — RP theo mùa, liên server
-        this.createModeCard(WINSIZE.width / 2 + 350, cardY, cardW, cardH, {
+        // Card 2 (J462): Đấu Hạng Nhẫn Giả — RP theo mùa, liên server — ở GIỮA
+        this.createModeCard(midX, cardY, cardW, cardH, {
             bgImage: "res/ranked/mode_card.jpg", bgW: 330, bgH: 445,
             badge: "MỚI • LIÊN SERVER",
             badgeColor: cc.color(120, 50, 200, 240),
