@@ -2049,20 +2049,20 @@ var RankedView = BaseLayer.extend({
         var p = this.popup(900, 560, (names[r - 1] || '') + ' · LOẠT BO3');
         var VS = [cu.players[m.a], cu.players[m.b]], COL = [cc.color(255, 120, 100), cc.color(110, 180, 255)];
         for (var s = 0; s < 2; s++) {
-            var pl = VS[s], x = W / 2 + (s ? 225 : -225), won = m.w === (s ? 'b' : 'a');
+            var pl = VS[s], x = W / 2 + (s ? 232 : -232), won = m.w === (s ? 'b' : 'a');   // khe giữa 2 thẻ cho VS / tỉ số
             if (!pl) continue;
-            this.nine(won ? 'panel_hi.png' : 'panel_dark.png', x, H / 2 + 90, 400, 230, 2, p);
-            this.avatar(pl.icon, x - 140, H / 2 + 165, 64, p);
-            this.label(String(pl.name || '').slice(0, 16), x - 96, H / 2 + 178, 18, COL[s], p, cc.color(0, 0, 0), 0, 5);
-            this.label('S' + pl.sid + ' · ' + pl.tier + ' · ' + Ranked.num(pl.rp) + ' RP', x - 96, H / 2 + 154, 13, cc.color(220, 220, 235), p, undefined, 0, 5);
-            this.label('Lực đội thủ ' + Ranked.num(pl.power), x - 96, H / 2 + 134, 13, cc.color(255, 225, 150), p, undefined, 0, 5);
+            this.nine(won ? 'panel_hi.png' : 'panel_dark.png', x, H / 2 + 90, 360, 230, 2, p);
+            this.avatar(pl.icon, x - 130, H / 2 + 165, 60, p);
+            this.label(String(pl.name || '').slice(0, 14), x - 92, H / 2 + 178, 18, COL[s], p, cc.color(0, 0, 0), 0, 5);
+            this.label('S' + pl.sid + ' · ' + pl.tier + ' · ' + Ranked.num(pl.rp) + ' RP', x - 92, H / 2 + 154, 13, cc.color(220, 220, 235), p, undefined, 0, 5);
+            this.label('Lực đội thủ ' + Ranked.num(pl.power), x - 92, H / 2 + 134, 13, cc.color(255, 225, 150), p, undefined, 0, 5);
             var team = pl.team || [];
             for (var t = 0; t < team.length && t < 7; t++) {
-                var hx = x - 165 + (t % 4) * 82 + (t >= 4 ? 41 : 0), hy = H / 2 + (t < 4 ? 82 : 14);
+                var hx = x - 126 + (t % 4) * 82 + (t >= 4 ? 41 : 0), hy = H / 2 + (t < 4 ? 82 : 14);
                 this.slotHead(team[t].hero_id, team[t].quality, hx, hy, 60, p, s ? 'ally' : 'enemy');
                 this.elIcon(this.elOf(team[t].hero_id), hx - 22, hy + 22, 18, p, 9);
             }
-            if (Number(pl.seal)) { this.label('Ấn Phong Thủ', x + 90, H / 2 + 178, 12, cc.color(255, 150, 120), p, undefined, undefined, 5); this.slotHead(Number(pl.seal), 1, x + 165, H / 2 + 172, 44, p, 'enemy'); this.pic('ban_seal.png', x + 165, H / 2 + 172, 46, 46, 7, p); }
+            if (Number(pl.seal)) { this.label('Ấn', x + 112, H / 2 + 196, 11, cc.color(255, 150, 120), p, undefined, undefined, 5); this.slotHead(Number(pl.seal), 1, x + 148, H / 2 + 172, 40, p, 'enemy'); this.pic('ban_seal.png', x + 148, H / 2 + 172, 42, 42, 7, p); }
         }
         this.label(m.w ? (m.s[0] + ' – ' + m.s[1]) : 'VS', W / 2, H / 2 + 110, m.w ? 40 : 34, cc.color(255, 255, 255), p, cc.color(0, 0, 0), undefined, 6);
         var va = (m.vote || [])[0] || 0, vb = (m.vote || [])[1] || 0, tot = va + vb;

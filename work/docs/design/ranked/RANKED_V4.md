@@ -52,17 +52,25 @@ Sim engine thật (tools/sim/j462_tac.js, n=200): xếp đội theo chiến thu�
 - Test: unit `serN`/`foeTeam` (43/43); t462 §17 + 15f (70/70): phục thù Bo3 2–0, chặn đối thủ khác, khoá 5 ninja thắng, gửi lại bị
   từ chối, engine lỗi giữa loạt, thua ⇒ thủ nghỉ, bỏ loạt 1–2, treo quá hạn, sang mùa trả lượt.
 
-## 5. Giải Đấu Hạng + Dự Đoán (Đợt D — tính năng sự kiện cuối tuần)
-- Thứ 7: lấy **Top 16 liên server** (theo RP, đủ trận người thật) ⇒ bảng loại trực tiếp 1/8 → Chung kết, mỗi trận Bo3 engine
-  tự đánh bằng đội thủ + Ấn Phong Thủ của họ, giờ cố định (20:00 1/8, 20:30 tứ kết, 21:00 bán kết, 21:30 chung kết).
-- Mọi người xem bảng, xem lại trận (biên bản có sẵn), **Dự đoán** người thắng TRƯỚC giờ đánh.
-- **Tiền dự đoán = Phiếu Dự Đoán (free: 3/ngày giải, +1 mỗi 5 trận đấu hạng), KHÔNG dùng KC**: tránh cờ bạc tiền thật
-  (KC nạp tiền ⇒ cược KC = rủi ro pháp lý + lạm phát/khiếu nại). Đoán đúng ⇒ Huy Chương Mùa (đổi quà ở shop mùa) theo
-  tỉ lệ cố định theo vòng (1/8 ×1, tứ kết ×2, bán kết ×3, chung kết ×5) — không theo cửa, không ai "làm cái".
-- Người trong top 16 không được đoán trận của chính mình. Chống thông đồng: kết quả do engine + seed cố định trước giờ,
-  không ai can thiệp; đội thủ khoá lúc chốt danh sách (thứ 7 19:00).
-- UI làm lại (ảnh tham khảo xấu): bảng nhánh dạng cây gỗ/ấn chú; thẻ trận = 2 chân dung + lực + tỉ lệ người đoán (thanh 2 màu);
-  nút đoán to 2 màu đỏ/xanh đúng phe; số phiếu + quà nhận được hiện ngay dưới nút.
+## 5. Giải Đấu Hạng + Dự Đoán (Đợt D) — ĐÃ LÀM 05–06/12 (`server/ranked_cup.js`, dữ liệu `ranked.json` → `cup`)
+- Thứ 7 19:00 chốt **Top 16 liên server** theo RP (đủ `season_min_fights` + thắng người thật ≥ `ranked.top_min_real`, như top
+  mùa). Chụp đội thủ kho 7 + Ấn Phong Thủ + lá thủ lúc chốt ⇒ không sửa đội giữa giải. <`cup.min_players` (4) ⇒ huỷ tuần đó.
+- Cặp hạt giống chuẩn 1–16, 8–9, 5–12, 4–13, 3–14, 6–11, 7–10, 2–15. Suất trống dồn lên mọi vòng ngay (`cascade`) ⇒ trận thật lộ sớm.
+- 20:00 / 20:30 / 21:00 / 21:30: mỗi trận Bo3 engine tự đánh — fearless như loạt thường, Ấn Phong Thủ hai bên, ĐỔI bên công mỗi
+  ván (ván 1/3 hạt giống cao công), chiến thuật + luật ngày. Seed = băm(muối bí mật lúc chốt, tuần, trận, ván) ⇒ không ai biết trước.
+  Engine hỏng 2 lần ⇒ xử theo lực sau chiến thuật (giải giờ cố định không được treo). Lưu sau từng trận (sập giữa vòng không đánh lại).
+  Biên bản từng ván: bảng `ranked_cup_rec` (ai cũng xem lại được), xoá sau 21 ngày.
+- **Dự đoán = Phiếu**, KHÔNG KC: 3 free/tuần + 1 mỗi 5 loạt Đấu Hạng ĐÁNH XONG trong tuần (bỏ/treo loạt không tính), trần 8.
+  1 phiếu/trận, không đổi; khoá trước giờ vòng 60 s; người trong trận không đoán trận mình; trận đi thẳng không nhận đoán.
+  Đúng ⇒ quà CỐ ĐỊNH theo vòng (vàng; bán kết/chung kết thêm 20/40 KC) — không theo cửa, không ai làm cái ⇒ không cờ bạc.
+- Quà thứ hạng (KC + vàng): vô địch 1.500 · á quân 1.000 · top 4 600 · top 8 350 · top 16 200 KC. ~6,7k KC/tuần toàn cụm
+  (so quà top mùa 22k/2 tuần). Thư gộp 1/người/loại/tuần, kind duy nhất ⇒ gửi lại vô hại. Tắt: `ranked.cup_on` = 0.
+- Client: nút "GIẢI THỨ 7" (thứ 7 nhấp nháy) giữa màn chính; bảng nhánh 2 nửa + chung kết giữa (thẻ trận: tên, tỉ số, ✓ phe đã
+  đoán, thanh tỉ lệ đoán đỏ/xanh); popup trận: 2 thẻ người chơi + 7 ninja đội thủ có hệ + Ấn Phong Thủ, thanh 2 màu, 2 nút đoán,
+  quà + giờ khoá; đã đánh: từng ván + XEM LẠI. Trước giờ chốt: Top 16 DỰ KIẾN + bảng quà.
+- Test: unit (hạt giống, dồn suất trống, quà thứ hạng, đúng/trật/đi thẳng, phiếu theo tuần, khoá tuần T7/CN) 49/49;
+  t462 §18 (dự kiến, chốt, đoán: tự đoán bị chặn/1 phiếu/không đoán lại/đi thẳng, đánh Bo3 đổi bên + biên bản, fearless, thư 1 lần) 76/76.
+  Lệnh `RankedCupDev` chỉ chạy khi MOCK_TEST=1 (prod tự từ chối).
 
 ## 6. Lỗ hổng đã soát (mỗi đợt test lại)
 - Lá thủ không lộ (foeCard/rowOf không chứa e.card) · Ấn Phong Thủ công khai có chủ đích.

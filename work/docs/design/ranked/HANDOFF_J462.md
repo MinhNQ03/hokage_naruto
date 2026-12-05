@@ -1,4 +1,4 @@
-# J462 Đấu Hạng Nhẫn Giả — BÀN GIAO (cập nhật 05/12 tối; kế hoạch phiên sau ở mục ★★)
+# J462 Đấu Hạng Nhẫn Giả — BÀN GIAO (cập nhật 06/12: v4 đợt A–D XONG, xem mục ★★★; kế hoạch cũ ở mục ★★)
 
 Worktree `/home/minhnq03/Downloads/ninja-worktrees/j462`, nhánh `task/J462-ranked`. **CHƯA PHÁT** (phát cần người dùng nói "phát").
 Thiết kế đầy đủ: `docs/design/ranked/RANKED.md` (mục 3b = Cấm – Chọn / Tâm Điểm / Truy Nã).
@@ -50,6 +50,22 @@ Poster chốt (KHÔNG lộ phần thưởng — người dùng muốn giữ tò 
 - Test: unit 36/36 · t462 55/55 · load 7/7 · web chụp đủ 6 màn (slot 7) · Waydroid xem mục dưới.
 - Bẫy: Waydroid "PASS" mà chỉ thấy nền = mock thiếu bảng ⇒ server tự CREATE TABLE + client thử lại/bảng lỗi. LUÔN xem ảnh.
 - Bẫy: LabelTTF.setDimensions cắt giữa chữ tiếng Việt ⇒ `drawRuleLines` tự ngắt theo từ.
+
+## ★★★ 06/12 — v4 "TÂM HUYẾT" ĐỢT A–D ĐÃ XONG (thiết kế + số liệu: `RANKED_V4.md`)
+| Commit | Đợt |
+|---|---|
+| bf0d16b6 | A: vòng Ngũ Hành bằng hình (nút ? ở Cấm – Chọn), lực thực chiến sau chiến thuật |
+| 0a429b32 | B: Ấn Phong Thủ (bên thủ cấm sẵn 1, `RankedSeal`), thể thức ngày xoay vòng |
+| 25367258, e463eb7a | C: LOẠT Bo3 (Kage) / Bo5 (Truyền Thuyết) fearless, `RankedSerQuit`, chốt RP theo loạt |
+| 42840595 (+ sau) | D: Giải Đấu Hạng thứ 7 Top 16 + Dự Đoán bằng phiếu (`server/ranked_cup.js`, lệnh `RankedCup*`) |
+- Test: unit **49/49** · t462 **76/76** (§17 loạt, §18 giải, 15f sang mùa giữa loạt). Web slot 7 đã chụp: Cấm – Chọn loạt ván 1–3
+  (NGHỈ/TRỞ LẠI), popup tỉ số ván, hộp Bỏ loạt, Nhật ký Bo3, Giải: dự kiến / bảng nhánh 8 người / popup trận + đoán.
+- Tunable mới: ranked.bo3_tier 4, bo5_tier 5, ser_sweep 0.2, ser_ttl 3600, cup_on 1 (+ đợt A/B: res_the, bond*, rival, dh_*, tac_cap, seal_on).
+- Bẫy test: `RankedCupDev` (chỉ MOCK) seed/play/mail; slot 7 `env.sh down/up` XOÁ schema ⇒ fixture tạo lại tài khoản
+  (`fixture.js --slot 7 --server 3 --lv 70 ... --out tools/click/logs/7/acc.json`); người chơi phụ cho ảnh Giải: scratch `mk7.js` (signup + adjust + RankedInfo).
+- CÒN TRƯỚC KHI XIN PHÁT: Waydroid (Cấm – Chọn loạt, popup ván, Giải), merge master (chỉ STATUS_LOG xung đột), chạy lại unit + t462 + load,
+  hỏi người dùng "phát" + ngày mở mùa 1 (`ranked.season_start`). Phát: server trước (`update.sh --ref task/J462-ranked`, có migration 023),
+  rồi gói nóng (src + res/ranked gồm el_6.png + res/leaderboard), rồi web.
 
 ## ★★ KẾ HOẠCH PHIÊN SAU (chốt 05/12 tối — ĐỌC HẾT MỤC NÀY TRƯỚC KHI LÀM)
 
