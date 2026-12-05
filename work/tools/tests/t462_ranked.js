@@ -413,6 +413,23 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
       } else check(false, "18c: không có trận 2 người / người ngoài trận", JSON.stringify({ key, x }));
       await tune("ranked.top_min_real", null);
     }
+    // (19) NHẬT KÝ: từ ranked_log dựng lại được RP mọi người (công + thủ) — đủ để tra mọi khiếu nại điểm
+    {
+      await sleep(3600);   // ranked_log gộp ghi 3 s
+      const ev = await sql("SELECT ev, count(*)::int AS n FROM ranked_log GROUP BY ev", [], SCHEMA);
+      const cnt = Object.fromEntries(ev.map((r) => [r.ev, r.n]));
+      check(cnt.start > 0 && cnt.game > 0 && cnt.settle > 0 && cnt.quit > 0 && cnt.sweep > 0 && cnt.rej > 0 && cnt.refund > 0 && cnt["cup-match"] > 0 && cnt["cup-mail"] > 0,
+        "19a: nhật ký có đủ loại sự kiện (vào ván, kết quả, chốt RP, bỏ loạt, quét, từ chối, hoàn lượt, Giải)", JSON.stringify(cnt));
+      const rows = await sql("SELECT pid, d FROM ranked_log WHERE ev = 'settle' ORDER BY id", [], SCHEMA);
+      const sum = {};
+      for (const r of rows) {
+        sum[r.pid] = (sum[r.pid] || 0) + Number(r.d.d);
+        if (r.d.def) sum[r.d.def.pid] = (sum[r.d.def.pid] || 0) + Number(r.d.def.d);
+      }
+      const bad = [];
+      for (const s of [A, B, C]) { const i = await info(s); if ((sum[s.playerId] || 0) !== i.rp) bad.push(s.playerId + ": log " + (sum[s.playerId] || 0) + " ≠ RP " + i.rp); }
+      check(bad.length === 0, "19b: tổng RP trong nhật ký (công + thủ) = RP thật của từng người", bad.join(" | ") || JSON.stringify(sum));
+    }
     // (15) CHỐT MÙA trên DB thật: lùi ngày bắt đầu 15 ngày ⇒ mùa 1→2, quà mùa qua thư đúng 1 thư/người,
     //      khởi động lại server không gửi lại, RP reset mềm.
     {

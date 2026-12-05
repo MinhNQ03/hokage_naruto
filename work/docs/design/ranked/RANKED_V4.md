@@ -107,3 +107,9 @@ Mỗi đợt: unit + t462 + sim + chụp web + Waydroid, commit; xong cả 4 m�
 | Quà mùa / bậc / Giải | nhận 2 lần | thư unique theo kind; bậc mang sang coi như đã nhận | 15b, 15c, 18f |
 | Chỉ số | tràn int32 như J480 | `capStat` 2 tỷ | unit |
 | Bất biến toàn cục | lỗi chưa nghĩ ra | `t462_fuzz.js`: 8 người × 60 vòng bừa, sổ RP = nhật ký, audit máy chủ mỗi vòng | fuzz |
+
+### Nhật ký truy vết (05/12) — người chơi báo lỗi ⇒ tra được từng bước
+- `server/ranked_log.js`: mỗi sự kiện = 1 dòng journal `[rank] {json}` + 1 dòng bảng `ranked_log` (gộp lô 3 s, giữ 45 ngày, ghi nốt khi dừng máy chủ).
+- Sự kiện: `start` (đối thủ, cấm, bị cấm, ninja nghỉ, đội 2 bên, lực, lá, seed ⇒ tái hiện được trận) · `game` · `settle` (DUY NHẤT nơi đổi RP: rp trước/sau, truy nã, hệ số, bên thủ + trần ngày) · `refund` (lý do) · `drop` · `rej` (lý do từ chối) · `quit` / `ttl` / `sweep` / `foegone` · `buy` · `claim` · `season` · `smail` · `cup-seed` / `cup-match` / `cup-vote` / `cup-mail`.
+- Tra (chỉ đọc): `bash work/tools/dsh/ranked_trace.sh --pid N [--since -3d | --db --days 30] [--ev settle] [--raw]`.
+- Test 19b: cộng RP từ nhật ký (công + thủ) = RP thật từng người ⇒ nhật ký đủ để giải thích mọi điểm.

@@ -15,7 +15,7 @@ let dbFail = false, ins = 0;
 dbcfg.pool = { query: async (q, args) => {
   if (dbFail) throw new Error("db sập (giả)");
   if (/^CREATE /.test(q)) return { rows: [] };
-  if (/ranked_cup_rec/.test(q) || (args && args[0] === "ranked_cup")) return { rows: [] };   // Giải: không đụng bảng Đấu Hạng giả
+  if (/ranked_cup_rec|ranked_log/.test(q) || (args && args[0] === "ranked_cup")) return { rows: [] };   // Giải + nhật ký: không đụng bảng Đấu Hạng giả
   if (/^SELECT pid, data FROM ranked_entries/.test(q)) return { rows: [...rowsDb].map(([pid, d]) => ({ pid, data: JSON.parse(d) })) };
   if (/^SELECT/.test(q)) return { rows: stored ? [{ data: JSON.parse(stored) }] : [] };
   if (/INSERT INTO ranked_entries/.test(q)) { ins += args[0].length; args[0].forEach((p, i) => rowsDb.set(Number(p), args[2][i])); return { rows: [] }; }

@@ -12,3 +12,7 @@ CREATE TABLE IF NOT EXISTS ranked_entries (
 );
 CREATE INDEX IF NOT EXISTS ranked_entries_sid ON ranked_entries (sid);
 COMMENT ON TABLE ranked_entries IS 'J462: thẻ Đấu Hạng từng người (RP, bậc, đội thủ) — server/ranked.js';
+
+-- J462: nhật ký Đấu Hạng (truy vết khiếu nại; ranked_log.js tự dọn > 45 ngày)
+CREATE TABLE IF NOT EXISTS ranked_log (id bigserial PRIMARY KEY, t timestamptz NOT NULL DEFAULT now(), pid bigint NOT NULL, ev text NOT NULL, d jsonb NOT NULL);
+CREATE INDEX IF NOT EXISTS ranked_log_pid_t ON ranked_log (pid, t);

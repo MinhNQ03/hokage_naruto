@@ -21,6 +21,7 @@ const REPLAY = require("./arena_replay");
 const dbcfg = require("./db/config");
 const mailStore = require("./mail_store");
 const R = require("./ranked");
+const LOG = require("./ranked_log");
 require("./vn_time");
 
 const NAME = "ranked_cup", RECT = "ranked_cup_rec";
@@ -75,11 +76,12 @@ function snapOf(e) {
 function seed(wk, minN, relax) {
   const list = eligible(relax).slice(0, 16);
   const c = { week: wk, salt: Math.floor(Math.random() * 2147483647) || 7, seeds: [], snap: {}, m: {}, votes: {}, done: {}, q: [], paid: 0 };
-  if (list.length < Math.max(2, num(minN) || num(C().min_players) || 4)) { c.cancel = 1; c.n = list.length; cup = c; return c; }
+  if (list.length < Math.max(2, num(minN) || num(C().min_players) || 4)) { c.cancel = 1; c.n = list.length; cup = c; LOG.log("cup-seed", 0, { week: wk, cancel: 1, n: list.length }); return c; }
   for (let i = 0; i < 16; i++) { const e = list[i]; c.seeds.push(e ? num(e.pid) : 0); if (e) c.snap[e.pid] = snapOf(e); }
   PAIRS.forEach((p, i) => { c.m["1-" + i] = { a: c.seeds[p[0] - 1], b: c.seeds[p[1] - 1], w: "", s: [0, 0], g: [] }; });
   for (let r = 2; r <= 4; r++) for (let i = 0; i < ROUND_N[r - 1]; i++) c.m[r + "-" + i] = { a: 0, b: 0, w: "", s: [0, 0], g: [] };
   cup = c;
+  LOG.log("cup-seed", 0, { week: wk, seeds: c.seeds, rp: c.seeds.map((p) => (c.snap[p] ? c.snap[p].rp : 0)), safe: list.map((e) => R.safeRp(e)), relax: relax ? 1 : 0 });
   cascade(1);
   // biên bản > 3 tuần ⇒ xoá (bảng không phình)
   dbcfg.pool.query("DELETE FROM " + RECT + " WHERE created_at < now() - interval '21 days'", []).catch(() => null);
@@ -132,11 +134,12 @@ async function playMatch(key, x) {
     if (sim) { try { rec = REPLAY.validRecord(sim.fightData, seed, atkWin) || ""; } catch (e) { rec = ""; } }
     const rk = cup.week + ":" + key + ":" + g;
     if (rec) await dbcfg.pool.query("INSERT INTO " + RECT + " (key, week, data) VALUES ($1, $2, $3) ON CONFLICT (key) DO UPDATE SET data = EXCLUDED.data", [rk, cup.week, rec]).catch(() => { rec = ""; });
-    x.g.push({ w: aWin ? "a" : "b", atk: aAtk ? "a" : "b", rec: rec ? 1 : 0, ta: teamA.map((h) => num(h.hero_id)), tb: teamB.map((h) => num(h.hero_id)) });
+    x.g.push({ w: aWin ? "a" : "b", atk: aAtk ? "a" : "b", rec: rec ? 1 : 0, fb: sim ? 0 : 1, ta: teamA.map((h) => num(h.hero_id)), tb: teamB.map((h) => num(h.hero_id)) });
     if (aWin) { x.s[0] += 1; lockA = teamA.map((h) => num(h.hero_id)); lockB = []; }
     else { x.s[1] += 1; lockB = teamB.map((h) => num(h.hero_id)); lockA = []; }
   }
   x.w = x.s[0] > x.s[1] ? "a" : "b";
+  LOG.log("cup-match", 0, { week: cup.week, key, a: num(x.a), b: num(x.b), s: x.s, w: x.w, g: x.g.map((q) => [q.w, q.atk, q.rec, q.fb, q.ta, q.tb]) });
 }
 async function playRound(r) {
   cascade(r);
@@ -193,6 +196,7 @@ async function sendQueue() {
       await mailStore.sendSystem(m.pid, { message_type: 3, box_id: 0, attachments: m.items, send_name: "Giải Đấu Hạng",
         params: { kind: m.kind, intro: m.intro }, title: "", body: "", source: "ranked_cup" });
     } catch (e) { console.log("[ranked_cup] thư lỗi " + m.pid + ": " + e.message); break; }
+    LOG.log("cup-mail", m.pid, { kind: m.kind, items: m.items });
     cup.q.shift(); n += 1;
   }
   if (n) await save();
@@ -248,6 +252,7 @@ function vote(key, side) {
   if (!b.cupV || b.cupV.w !== wk) b.cupV = { w: wk, used: 0 };
   b.cupV.used = num(b.cupV.used) + 1;
   v[me] = side;
+  LOG.log("cup-vote", me, { week: wk, key, side, used: b.cupV.used, earned: tk.earned });
   save();
   return view();
 }

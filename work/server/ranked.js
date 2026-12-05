@@ -35,6 +35,7 @@ const NOTE_BASE = 1600000000;     // id dòng nhật ký/biên bản (Giới H�
 const DAY_MS = 86400000;
 
 // ---------------------------------------------------------------- tiện ích
+const LOG = require("./ranked_log");
 const num = (v) => Number(v) || 0;
 const pad = (n) => (n < 10 ? "0" + n : "" + n);
 const dayKey = (ms) => { const d = new Date(ms || Date.now()); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
@@ -207,6 +208,7 @@ function rollover(nowMs) {
       e.claimed = []; for (let t = 1; t <= tierOf(e.rp); t++) e.claimed.push(t);
     }
     console.log("[ranked] chốt mùa " + old + ": " + ranked.length + " người, sang mùa " + cur);
+    LOG.log("season", 0, { old, cur, n: ranked.length, top: board.payout.top, titles: tl });
   }
   board.season = cur;
   dirtyAll = true; metaDirty = true;
@@ -232,6 +234,7 @@ async function payout() {
       const pid = p.queue[0];
       const s = p.snap[pid] || { rp: 0, peak: 0, claimed: [] };
       const items = seasonItems(p, pid, s);
+      LOG.log("smail", pid, { season: p.season, rp: num(s.rp), peak: num(s.peak), n: num(s.n), top: (p.top || []).indexOf(num(pid)) + 1, items });
       if (items.length) {
         await mailStore.sendSystem(pid, {
           message_type: 3, box_id: 0, attachments: items, send_name: "Đấu Hạng",
@@ -876,6 +879,7 @@ function buy() {
   const err = S.charge(2, price);
   if (err) return err;
   b.buys = num(b.buys) + 1; b.paid = num(b.paid) + 1;
+  LOG.log("buy", myPid(), { kc: price, buys: b.buys, left: fightsLeft(b) });
   return info();
 }
 
@@ -888,6 +892,7 @@ function claim(tier) {
   if (tierOf(num(e.peak)) < t) return E.invalid("Chưa đạt bậc " + TIERS[t].name);
   if ((e.claimed || []).indexOf(t) >= 0) return E.invalid("Đã nhận quà bậc này");
   e.claimed = (e.claimed || []).concat([t]);
+  LOG.log("claim", myPid(), { tier: t, peak: num(e.peak), items: TIERS[t].up });
   const got = TIERS[t].up.map((r) => ({ type: r[0], item_id: r[1], amount: r[2] }));
   S.grantActive(got);
   flush();
@@ -999,6 +1004,7 @@ function serSweep(nowMs, all) {
     const m = e && e.ser;
     if (!m || typeof m !== "object") continue;
     if (!all && (now - num(m.at) <= ttl || (num(m.busy) && now - num(m.busy) < SER_BUSY_MS))) continue;
+    LOG.log("sweep", num(e.pid), { sid: num(m.id), w: num(m.w), l: num(m.l), all: all ? 1 : 0, idle_s: Math.round((now - num(m.at)) / 1000), busy: num(m.busy) ? 1 : 0 });
     const need = serNeed(m.n), s = Object.assign({}, m, { g: num(m.g) + Math.max(0, need - num(m.l)), l: need });
     const r = settleBoard(e, s, 1, "", null, 1);
     const row = { id: nextNoteId(), t: Math.floor(now / 1000), as_def: 0, win: 0, delta: r.delta, rp: num(e.rp), foe: m.nf || null,
@@ -1038,6 +1044,7 @@ function serTick() {
   const b = bag(), s = serOf(b);
   if (!s || serBusy(s)) return null;
   if (Date.now() - num(s.at) <= T("ranked.ser_ttl", 3600) * 1000) return null;
+  LOG.log("ttl", myPid(), { sid: num(s.id), w: num(s.w), l: num(s.l), idle_s: Math.round((Date.now() - num(s.at)) / 1000) });
   return serForfeit(b, s);
 }
 function serForfeit(b, s) {
@@ -1051,6 +1058,7 @@ function serQuit() {
   const b = bag(), s = serOf(b);
   if (!s) return E.invalid("Không có loạt nào đang đánh");
   if (serBusy(s)) return E.invalid("Ván đang diễn ra — chờ kết thúc");
+  LOG.log("quit", myPid(), { sid: num(s.id), w: num(s.w), l: num(s.l) });
   const r = serForfeit(b, s);
   return Object.assign(info(), { quit: { delta: r.delta, rp_after: num(myEntry(true).rp), w: num(s.w), l: num(s.l), n: num(s.n) } });
 }
@@ -1077,6 +1085,7 @@ function startFight(fid, slot, revengeId, force, banRaw, pickRaw, cardRaw, tokRa
   if (foe.real) {
     const x = board.entries[foe.fid];
     if (s0 && !x) {   // bên thủ rời Đấu Hạng giữa loạt ⇒ xử bên công thắng các ván còn lại (không để treo rồi thua oan)
+      LOG.log("foegone", myPid(), { sid: num(s0.id), fid: num(foe.fid), w: num(s0.w), l: num(s0.l) });
       s0.g = num(s0.g) + Math.max(0, serNeed(s0.n) - num(s0.w)); s0.w = serNeed(s0.n);
       settle(b, myEntry(true), s0, null, "", null, 2);
       return { fail: E.invalid("Đối thủ đã rời Đấu Hạng — loạt xử bạn thắng") };
@@ -1135,6 +1144,9 @@ function startFight(fid, slot, revengeId, force, banRaw, pickRaw, cardRaw, tokRa
   const seed = (Math.floor(Math.random() * 1e9) || 1) + 1;
   save();
   card.bans = bans; card.my_banned = banned; card.tac = tac;
+  LOG.log("start", myPid(), { sid: num(s.id), n: s.n, g: num(s.g) + 1, w: num(s.w), l: num(s.l), charged: s0 ? 0 : 1, left: fightsLeft(b), rp: num(e.rp),
+    foe: { fid: num(foe.fid), real: foe.real ? 1 : 0, rp: num(foe.rp), rev: num(foe.revenge) }, ban: bans, banned, lock: ml.lock, ids, def: defIds,
+    pa, pd, ac: tac ? tac.atk.card : 0, dc: tac ? tac.def.card : 0, seed });
   if (s.n > 1) card.ser = { n: s.n, g: num(s.g) + 1, w: num(s.w), l: num(s.l), lock_me: ml.lock, lock_foe: (s.lf || []).slice() };
   return { seed, foe: s.foe, card, atkRecs, defRecs, ids, defIds, pa, pd, season: seasonAt(Date.now()),
     charged: !s0, sid: s.id, g: num(s.g) + 1, n: s.n, s1: s.n > 1 ? null : s,
@@ -1145,8 +1157,9 @@ function noteFoe(card, real) {
     frame: num(card.frame), server_id: num(card.server_id), rp: num(card.rp) };
 }
 // Hoàn khi ván không tính (engine lỗi / sang mùa giữa trận). Ván 1: trả lượt về ô miễn phí + huỷ loạt; ván sau: chỉ mở khoá ván.
-function refund(st) {
+function refund(st, why) {
   const b = bag();
+  LOG.log("refund", myPid(), { why: why || "engine", sid: num(st && st.sid), g: num(st && st.g), charged: st && st.charged === false ? 0 : 1, left: fightsLeft(b) });
   const s = b.ser && st && num(b.ser.id) === num(st.sid) ? b.ser : null;
   if (!st || st.charged !== false) {
     b.free = num(b.free) + 1;
@@ -1161,9 +1174,12 @@ function applyFight(st, sim) {
   if (st.fail) return st.fail;
   const b = bag();
   const e = myEntry(true);
-  if (num(st.season) !== seasonAt(Date.now())) { refund(st); return E.invalid("Mùa đã chốt trong lúc đánh — đã hoàn lượt"); }
+  if (num(st.season) !== seasonAt(Date.now())) { refund(st, "season"); return E.invalid("Mùa đã chốt trong lúc đánh — đã hoàn lượt"); }
   const s = num(st.n) > 1 ? serOf(b) : st.s1;
-  if (!s || num(s.id) !== num(st.sid) || num(s.g) !== num(st.g) - 1) return E.invalid("Loạt đấu đã kết thúc trước khi ván này xong");
+  if (!s || num(s.id) !== num(st.sid) || num(s.g) !== num(st.g) - 1) {
+    LOG.log("drop", myPid(), { why: "ser-gone", sid: num(st.sid), g: num(st.g), cur: s ? [num(s.id), num(s.g)] : null });
+    return E.invalid("Loạt đấu đã kết thúc trước khi ván này xong");
+  }
   const isWin = !!(sim && (sim.result === true || Number(sim.result) === 1));
   const seed = num(sim && sim.seed) || st.seed;
   let rec = "";
@@ -1180,6 +1196,8 @@ function applyFight(st, sim) {
   if (b.hist.length > HIST_MAX) b.hist.length = HIST_MAX;
   if (rec) { try { REPLAY.put(id, { atk_id: myPid(), def_id: st.foe.real ? st.foe.fid : 0 }, rec); } catch (err) { /* biên bản lỗi không mất trận */ } }
   const need = serNeed(s.n), done = num(s.w) >= need || num(s.l) >= need;
+  LOG.log("game", myPid(), { sid: num(s.id), n: s.n, g: num(s.g), win: isWin ? 1 : 0, w: num(s.w), l: num(s.l), done: done ? 1 : 0, note: id, rec: rec ? 1 : 0,
+    fb: sim && sim.fallback ? 1 : 0, seed });
   const rp0 = num(e.rp), tier0 = tierOf(rp0);
   const fin = done ? settle(b, e, s, row, rec, st.card && st.card.tac) : null;
   if (!done) { serMirror(s); save(); }
@@ -1275,6 +1293,9 @@ function settleBoard(e, s, gm, rec, tc, ff) {
     }
     try { require("./pending_edits").push(num(x.pid), { type: "rankdef", season: num(s.season), row: drow }, "RankedFight"); } catch (err) { /* bỏ */ }
   }
+  LOG.log("settle", num(e.pid), { sid: num(s.id), n: num(s.n), g: num(s.g), w: num(s.w), l: num(s.l), win: isWin ? 1 : 0, sweep, ff: num(ff),
+    rp0, rp: num(e.rp), d: delta, peak: num(e.peak), streak: num(e.streak), bounty, gm: isWin ? num(gm) : 0,
+    foe: { fid: num(foe.fid), real: foe.real ? 1 : 0, rp: foeRp, rev: num(foe.revenge) }, def: x ? { pid: num(x.pid), rp: num(x.rp), d: defDelta, dl: num(x.dl), dg: num(x.dg) } : null });
   return { win: isWin ? 1 : 0, sweep, delta, defDelta, bounty, rp0, peak0 };
 }
 
@@ -1346,6 +1367,7 @@ function metaInfo() {
 async function tick(nowMs) {
   await ensureLoaded();
   rollover(nowMs);
+  LOG.prune(nowMs);
   serSweep(nowMs);   // loạt treo quá hạn của người đã thoát game ⇒ xử thua ngay (không chờ họ quay lại)
   await payout();
   try { await require("./ranked_cup").tick(nowMs); } catch (e) { console.log("[ranked_cup] nhịp lỗi: " + e.message); }
@@ -1438,7 +1460,7 @@ module.exports = {
   // cho ranked_cup.js (Giải Đấu Hạng cuối tuần)
   cupWeek, gate, cardId, baseId, teamPower, heroBrief, cmpEntry, safeRp, minFights, topMinReal, hash, myPid, bag, T, whenReady,
   // dừng máy chủ (index.js shutdown): ghi ngay mọi thẻ đang chờ gộp 1,5 s ⇒ deploy không mất RP vừa chốt
-  stop: () => { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; } return saveNow(); },
+  stop: () => { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; } return Promise.all([saveNow(), LOG.flush()]); },
   _touch: touch,   // test tải
   _audit: audit, _fill: devFill,
 };

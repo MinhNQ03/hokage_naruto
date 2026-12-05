@@ -47,7 +47,11 @@ module.exports = {
 function fight(fid, slot, revengeId, force, bans, picks, card, tok) {
   if (!R.ready()) { R.ensureLoaded().catch(() => null); return require("../errors").E.invalid("Đấu Hạng đang khởi động — thử lại sau vài giây"); }
   const st = R.startFight(fid, slot, revengeId, force, bans, picks, card, tok);
-  if (st.fail) return st.fail;
+  if (st.fail) {   // bị từ chối: ghi lý do (người chơi hay báo "bấm mà không đánh được")
+    const f = st.fail, msg = (f && (f.error && (f.error.message || f.error.msg || f.error))) || f;
+    require("../ranked_log").log("rej", R.myPid(), { fid: Number(fid) || 0, rev: Number(revengeId) || 0, tok: tok || "", m: String(typeof msg === "string" ? msg : JSON.stringify(msg)).slice(0, 160) });
+    return st.fail;
+  }
   return { __async: st.sim.then((sim) => ({ st, sim }), (err) => ({ st, sim: null, err })), barrier: true, done: finish };
 }
 function finish(o) {
@@ -55,7 +59,7 @@ function finish(o) {
   if (!st) return require("../errors").E.server();
   if (st.fail) return st.fail;
   if (!o.sim) {   // engine lỗi: hoàn lượt, không tính trận
-    R.refund(st);
+    R.refund(st, o.err ? "engine-throw: " + String(o.err && o.err.message || o.err).slice(0, 120) : "engine-null");
     return require("../errors").E.invalid("Máy chủ trận đang bận — đã hoàn lượt, thử lại sau");
   }
   return R.applyFight(st, o.sim);
