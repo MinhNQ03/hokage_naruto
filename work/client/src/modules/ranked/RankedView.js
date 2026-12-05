@@ -1582,65 +1582,188 @@ var RankedView = BaseLayer.extend({
     showMeta: function () {
         this.request('RankedMeta', [], function (m) { this._meta = m || {}; this.drawMeta(); });
     },
+    // META 06/12 — làm lại theo tư duy trang meta chuyên nghiệp nhưng chất Ninja: tab cuộn bên trái, mỗi tab trả lời
+    // MỘT câu hỏi của người chơi; số là nhân vật chính (to, màu tốt/xấu), chữ phụ nhỏ mờ; hình thay chữ; trống có lời mời.
+    META_TABS: [['NÊN CẤM', 'Ai đang bị cấm nhiều nhất?'], ['NÊN CHỌN', 'Ninja nào đang được tin dùng?'], ['ĐỘI HÌNH', 'Duyên nào thắng nhiều — tuần này ai là Ngựa Ô?'],
+        ['HỒ SƠ', 'Bạn mạnh ở đâu?'], ['DANH HIỆU', 'Ai đang đeo danh hiệu mùa?']],
     drawMeta: function () {
         var m = this._meta || {}, d = this._info || {}, self = this, cx = this.W / 2, cy = this.H / 2;
+        var tab = this._metaTab || 0;
         var p = this.popup(1080, 610, 'META LIÊN SERVER' + (d.season ? ' · MÙA ' + d.season : ''));
-        this.label(Number(m.n) ? 'Thống kê ' + Ranked.num(m.n) + ' trận Đấu Hạng của cả 3 server trong mùa' : 'Mùa này chưa có trận nào — hãy là người mở màn!',
-            cx, cy + 240, 14, cc.color(220, 215, 235), p, undefined, undefined, 5);
-        var col = function (title, list, x, color, empty) {
-            self.nine('panel_dark.png', x, cy + 112, 332, 236, 2, p);
-            self.label(title, x, cy + 214, 16, color, p, cc.color(0, 0, 0), undefined, 5);
-            if (!list || !list.length) { self.label(empty, x, cy + 112, 13, cc.color(170, 170, 185), p, undefined, undefined, 5); return; }
-            for (var i = 0; i < list.length && i < 5; i++) {
-                var r = list[i], y = cy + 180 - i * 40, cfg = self.heroCfg(r.hero_id);
-                self.label(String(i + 1), x - 148, y, 15, cc.color(255, 230, 170), p, undefined, undefined, 5);
-                self.head(r.hero_id, 10, x - 112, y, 36, p);
-                self.elIcon(self.elOf(r.hero_id), x - 96, y + 12, 16, p, 9);
-                self.label(String((cfg && cfg.name) || ('#' + r.hero_id)).slice(0, 14), x - 84, y, 14, cc.color(240, 240, 250), p, undefined, 0, 5);
-                self.label(r.pct + '%', x + 152, y + 6, 17, color, p, undefined, 1, 5);
-                self.label(Ranked.num(r.n) + ' trận', x + 152, y - 12, 10, cc.color(190, 190, 205), p, undefined, 1, 5);
+        // tab cuộn bên trái
+        for (var i = 0; i < this.META_TABS.length; i++) {
+            (function (k, ty) {
+                var on = k === tab, tb = self.pic(on ? 'tab_on.png' : 'tab_off.png', cx - 446, ty, 60, 168, 3, p);
+                if (tb) tb.setRotation(90);
+                self.label(self.META_TABS[k][0], cx - 446, ty, on ? 17 : 15, on ? cc.color(255, 236, 160) : cc.color(205, 200, 225), p, cc.color(30, 0, 40), undefined, 5);
+                self.tap(cx - 446, ty, 170, 60, function () { self._metaTab = k; self.drawMeta(); }, p);
+            })(i, cy + 196 - i * 84);
+        }
+        var x0 = cx + 84;   // tâm vùng nội dung (rộng ~860)
+        this.label(this.META_TABS[tab][1], x0, cy + 232, 22, this.gold(), p, cc.color(60, 20, 0), undefined, 5);
+        this.label(Number(m.n) ? Ranked.num(m.n) + ' trận · cả 3 server · cập nhật liên tục' : 'Mùa mới — chưa có trận nào', x0, cy + 206, 12, cc.color(185, 180, 205), p, undefined, undefined, 5);
+        [this.metaHeroes, this.metaHeroes, this.metaTeam, this.metaMe, this.metaTitles][tab].call(this, p, m, d, x0, cy, tab);
+    },
+    metaEmpty: function (p, x, y, msg) {
+        this.pic('log_empty.png', x, y + 30, 150, 150, 3, p);
+        this.label(msg, x, y - 70, 15, cc.color(220, 215, 235), p, cc.color(0, 0, 0), undefined, 5);
+    },
+    // thanh chakra: nền tối + phần sáng theo tỉ lệ
+    chakraBar: function (p, x, y, w, frac, col) {
+        this.pic('bar_bg.png', x, y, w, 12, 4, p);
+        var f = this.pic('bar_fill.png', x - w / 2, y, w, 12, 5, p);
+        if (f) { f.setAnchorPoint(0, 0.5); f.setScaleX(f.getScaleX() * Math.max(0.02, Math.min(1, frac))); f.setColor(col); }
+    },
+    // tab 0/1: 5 thẻ chân dung — #hạng, ấn hệ, tên, % TO, thanh chakra, số trận mờ
+    metaHeroes: function (p, m, d, x0, cy, tab) {
+        var list = tab === 0 ? (m.ban || []) : (m.pick || []), self = this;
+        if (!list.length) { this.metaEmpty(p, x0, cy, 'Chưa có số liệu — trận của bạn sẽ viết nên META mùa này!'); return; }
+        var col = tab === 0 ? cc.color(255, 120, 100) : cc.color(130, 200, 255), max = 1, wr = {};
+        for (var i = 0; i < list.length; i++) max = Math.max(max, Number(list[i].pct) || 0);
+        for (var w = 0; w < (m.win || []).length; w++) wr[m.win[w].hero_id] = m.win[w].pct;
+        for (var k = 0; k < list.length && k < 5; k++) {
+            var r = list[k], x = x0 + (k - 2) * 168, y = cy + 40, cfg = this.heroCfg(r.hero_id), top = k === 0;
+            this.nine(top ? 'panel_hi.png' : 'panel_dark.png', x, y, 156, 290, 2, p);
+            this.label('#' + (k + 1), x - 62, y + 124, top ? 22 : 18, top ? this.gold() : cc.color(220, 215, 235), p, cc.color(0, 0, 0), 0, 6);
+            this.slotHead(r.hero_id, 15, x, y + 52, 104, p, tab === 0 ? 'enemy' : 'ally', top);
+            this.elIcon(this.elOf(r.hero_id), x - 46, y + 96, 30, p, 9);
+            if (tab === 0) this.pic('ban_seal.png', x + 44, y + 12, 40, 40, 8, p);
+            if (this.isDh(r.hero_id)) this.label('♞', x + 50, y + 100, 18, cc.color(255, 215, 90), p, cc.color(40, 20, 0), undefined, 9);
+            this.label(String((cfg && cfg.name) || ('#' + r.hero_id)).slice(0, 15), x, y - 18, 14, cc.color(245, 245, 255), p, cc.color(0, 0, 0), undefined, 6);
+            this.label(r.pct + '%', x, y - 56, 34, col, p, cc.color(0, 0, 0), undefined, 6);
+            this.chakraBar(p, x, y - 86, 120, (Number(r.pct) || 0) / max, col);
+            var sub = Ranked.num(r.n) + (tab === 0 ? ' lần bị cấm' : ' lần ra trận');
+            if (tab === 1 && wr[r.hero_id] !== undefined) sub = 'thắng ' + wr[r.hero_id] + '%';
+            this.label(sub, x, y - 108, 12, tab === 1 && wr[r.hero_id] !== undefined ? (wr[r.hero_id] >= 50 ? cc.color(140, 255, 160) : cc.color(255, 160, 140)) : cc.color(175, 170, 195), p, undefined, undefined, 6);
+        }
+        // dải dưới: câu trả lời phụ
+        if (tab === 0) {
+            // KHẮC CHẾ: top bị cấm thuộc hệ gì ⇒ hệ nào khắc nó (Thể ngoài vòng: không ai khắc)
+            this.label('KHẮC CHẾ', x0 - 400, cy - 150, 15, cc.color(255, 205, 150), p, cc.color(0, 0, 0), 0, 5);
+            var bt = (this.tac() || {}).beats || {};
+            for (var q = 0; q < list.length && q < 3; q++) {
+                var el = this.elOf(list[q].hero_id), by = 0, qx = x0 - 230 + q * 250;
+                for (var e in bt) if (Number(bt[e]) === el) by = Number(e);
+                this.nine('panel_dark.png', qx + 50, cy - 150, 236, 64, 2, p);
+                this.head(list[q].hero_id, 15, qx - 30, cy - 150, 46, p);
+                this.label('⇐', qx + 14, cy - 150, 20, cc.color(255, 230, 170), p, cc.color(0, 0, 0), undefined, 6);
+                if (by) { this.elIcon(by, qx + 62, cy - 150, 42, p, 6); this.label('hệ ' + this.EL_NAME[by] + ' khắc', qx + 90, cy - 150, 13, this.elCol(by), p, cc.color(0, 0, 0), 0, 6); }
+                else this.label('Thể: không bị khắc', qx + 40, cy - 150, 13, cc.color(245, 225, 120), p, cc.color(0, 0, 0), 0, 6);
+            }
+            this.label('Ở Cấm – Chọn, ninja địch có ▲ đỏ là con khắc đội bạn — cấm nó trước.', x0, cy - 214, 12, cc.color(200, 190, 225), p, undefined, undefined, 5);
+        }
+        else {
+            var wl = m.win || [];
+            this.label(wl.length ? 'THẮNG NHIỀU NHẤT' : 'Tỉ lệ thắng: cần ≥ ' + (m.min_n || 20) + ' trận mỗi ninja', x0 - 380, cy - 160, 14, cc.color(140, 255, 160), p, cc.color(0, 0, 0), 0, 5);
+            for (var j = 0; j < wl.length && j < 5; j++) {
+                var hx = x0 - 160 + j * 110;
+                this.head(wl[j].hero_id, 15, hx, cy - 160, 44, p);
+                this.label(wl[j].pct + '%', hx + 30, cy - 160, 16, cc.color(140, 255, 160), p, cc.color(0, 0, 0), 0, 6);
+            }
+        }
+        if (tab === 1) this.metaCards(p, m, x0, cy - 214);
+    },
+    // % lá thủ hôm qua — 1 dòng nhỏ (thẻ chỉ là gia vị)
+    metaCards: function (p, m, x, y) {
+        var dc = m.dcard || [], parts = [];
+        for (var i = 0; i < dc.length; i++) parts.push(this.cardName(dc[i].id) + ' ' + dc[i].pct + '%');
+        this.label('Lá thủ hôm qua (cả 3 server): ' + (parts.length ? parts.join(' · ') : 'chưa có'), x, y, 12, cc.color(200, 190, 225), p, undefined, undefined, 5);
+    },
+    // tab 2: duyên thắng nhiều (trái, khối chính) · Ngựa Ô · Tâm Điểm (phải)
+    metaTeam: function (p, m, d, x0, cy) {
+        var self = this, lx = x0 - 170, rx = x0 + 280, bs = m.bonds || [], all = (this.tac() || {}).bonds || [];
+        this.nine('panel_dark.png', lx, cy - 4, 500, 400, 2, p);
+        this.label('DUYÊN THẮNG NHIỀU NHẤT', lx, cy + 176, 16, cc.color(255, 215, 90), p, cc.color(60, 20, 0), undefined, 5);
+        if (!bs.length) {
+            this.label('Chưa duyên nào đủ 5 trận.', lx, cy + 60, 14, cc.color(200, 195, 220), p, undefined, undefined, 5);
+            this.label('Xếp nhân vật cùng duyên (Đội 7, Sannin, Akatsuki…) chung đội', lx, cy + 30, 13, cc.color(175, 170, 195), p, undefined, undefined, 5);
+            this.label('⇒ +% đúng loại chỉ số của duyên. Dây vàng ở Cấm – Chọn.', lx, cy + 8, 13, cc.color(175, 170, 195), p, undefined, undefined, 5);
+        }
+        for (var i = 0; i < bs.length && i < 5; i++) {
+            var bd = null, y = cy + 128 - i * 64;
+            for (var a = 0; a < all.length; a++) if (all[a].id === bs[i].id) bd = all[a];
+            if (!bd) continue;
+            for (var c = 0; c < bd.chars.length && c < 4; c++) this.head(bd.chars[c][0], 15, lx - 210 + c * 46, y, 40, p);
+            this.label(bd.name, lx - 20, y + 10, 15, cc.color(245, 240, 255), p, cc.color(0, 0, 0), 0, 6);
+            this.label(Ranked.num(bs[i].n) + ' trận', lx - 20, y - 12, 11, cc.color(175, 170, 195), p, undefined, 0, 6);
+            this.label(bs[i].pct + '%', lx + 236, y, 28, bs[i].pct >= 50 ? cc.color(140, 255, 160) : cc.color(255, 160, 140), p, cc.color(0, 0, 0), 1, 6);
+        }
+        var row = function (title, ids, y, col, mark, empty) {
+            self.nine('panel_dark.png', rx, y, 330, 120, 2, p);
+            self.label(title, rx, y + 40, 15, col, p, cc.color(0, 0, 0), undefined, 5);
+            if (!ids || !ids.length) { self.label(empty, rx, y - 6, 12, cc.color(175, 170, 195), p, undefined, undefined, 5); return; }
+            var n = Math.min(5, ids.length);
+            for (var j = 0; j < n; j++) {
+                var hx = rx - (n - 1) * 30 + j * 60;
+                self.head(ids[j], 15, hx, y - 8, 50, p);
+                if (mark) self.label(mark, hx + 20, y - 30, 14, col, p, cc.color(0, 0, 0), undefined, 7);
             }
         };
-        col('BỊ CẤM NHIỀU NHẤT', m.ban, cx - 345, cc.color(255, 135, 115), 'Chưa có dữ liệu');
-        col('ĐƯỢC CHỌN NHIỀU NHẤT', m.pick, cx, cc.color(140, 200, 255), 'Chưa có dữ liệu');
-        col('TỈ LỆ THẮNG CAO NHẤT', m.win, cx + 345, cc.color(140, 255, 160), 'Cần ≥ ' + (m.min_n || 20) + ' trận mỗi ninja');
-        // hồ sơ của tôi
-        var me = m.me || {}, px = cx - 262;
-        this.nine('panel_dark.png', px, cy - 140, 506, 250, 2, p);
-        this.label('HỒ SƠ CỦA BẠN', px, cy - 32, 16, this.gold(), p, cc.color(60, 20, 0), undefined, 5);
-        var rate = function (w, l) { return (w + l) ? Math.round(w * 100 / (w + l)) + '%' : '—'; };
-        var w = Number(me.w) || 0, l = Number(me.l) || 0, dw = Number(me.dw) || 0, dn = Number(me.dn) || 0;
-        var st = [['Công', w + ' thắng / ' + l + ' thua', rate(w, l)], ['Thủ', dw + ' giữ / ' + Math.max(0, dn - dw) + ' vỡ', rate(dw, dn - dw)],
-            ['Chuỗi cao nhất', String(me.ms || 0), ''], ['Hạ TRUY NÃ', String(me.bk || 0), ''], ['Thắng khi lực kém hơn', String(me.up || 0), '']];
-        for (var i = 0; i < st.length; i++) {
-            var y = cy - 60 - i * 22;
-            this.label(st[i][0], px - 230, y, 13, cc.color(200, 200, 215), p, undefined, 0, 5);
-            this.label(st[i][1], px + 40, y, 13, cc.color(255, 255, 255), p, undefined, 0, 5);
-            if (st[i][2]) this.label(st[i][2], px + 230, y, 14, cc.color(140, 255, 160), p, undefined, 1, 5);
+        row('NGỰA Ô TUẦN NÀY  ♞ +' + Math.round((Number((this.tac() || {}).dh_pct) || 0) * 100) + '%', m.dh, cy + 132, cc.color(255, 215, 90), '♞', 'Cần ≥ ' + (m.min_n || 20) + ' trận để chọn Ngựa Ô');
+        row('TÂM ĐIỂM HÔM NAY  +' + Math.round(((Number(d.focus_mul) || 1.2) - 1) * 100) + '%', m.focus || d.focus, cy - 4, cc.color(255, 180, 90), '', '—');
+        this.nine('panel_dark.png', rx, cy - 140, 330, 120, 2, p);
+        this.label('KÌNH ĐỊCH ⚔', rx, cy - 100, 15, cc.color(255, 120, 100), p, cc.color(0, 0, 0), undefined, 5);
+        var rv = (this.tac() || {}).rivals || [], nm = [];
+        for (var r = 0; r < rv.length; r++) nm.push(rv[r].name);
+        this.label(nm.slice(0, 3).join(' · '), rx, cy - 130, 11, cc.color(235, 225, 245), p, undefined, undefined, 5);
+        this.label(nm.slice(3).join(' · ') + (nm.length ? '  — gặp nhau: cả hai +' + Math.round((Number((this.tac() || {}).rival) || 0) * 100) + '%' : ''), rx, cy - 150, 11, cc.color(235, 225, 245), p, undefined, undefined, 5);
+        this.metaCards(p, m, x0, cy - 236);
+    },
+    // vòng tỉ lệ thắng kiểu ấn chú
+    ring: function (p, x, y, r, frac, col, big, cap) {
+        var dn = new cc.DrawNode(), seg = 60, i, a0, a1;
+        for (i = 0; i < seg; i++) { a0 = Math.PI / 2 - i * 2 * Math.PI / seg; a1 = Math.PI / 2 - (i + 1) * 2 * Math.PI / seg;
+            dn.drawSegment(cc.p(x + r * Math.cos(a0), y + r * Math.sin(a0)), cc.p(x + r * Math.cos(a1), y + r * Math.sin(a1)), 7, cc.color(60, 45, 80, 255)); }
+        var n = Math.round(seg * Math.max(0, Math.min(1, frac)));
+        for (i = 0; i < n; i++) { a0 = Math.PI / 2 - i * 2 * Math.PI / seg; a1 = Math.PI / 2 - (i + 1) * 2 * Math.PI / seg;
+            dn.drawSegment(cc.p(x + r * Math.cos(a0), y + r * Math.sin(a0)), cc.p(x + r * Math.cos(a1), y + r * Math.sin(a1)), 6, cc.color(col.r, col.g, col.b, 255)); }
+        p.addChild(dn, 5);
+        this.label(big, x, y + 6, r > 60 ? 40 : 26, col, p, cc.color(0, 0, 0), undefined, 6);
+        this.label(cap, x, y - (r > 60 ? 28 : 20), 12, cc.color(200, 195, 220), p, undefined, undefined, 6);
+    },
+    metaMe: function (p, m, d, x0, cy) {
+        var me = m.me || {}, w = Number(me.w) || 0, l = Number(me.l) || 0, dw = Number(me.dw) || 0, dn = Number(me.dn) || 0;
+        var good = function (f) { return f >= 0.5 ? cc.color(140, 255, 160) : cc.color(255, 170, 130); };
+        var fa = w + l ? w / (w + l) : 0, fd = dn ? dw / dn : 0;
+        this.ring(p, x0 - 300, cy + 60, 90, fa, good(fa), w + l ? Math.round(fa * 100) + '%' : '—', 'THẮNG KHI CÔNG');
+        this.label(w + ' thắng · ' + l + ' thua', x0 - 300, cy - 50, 13, cc.color(220, 215, 235), p, undefined, undefined, 5);
+        this.ring(p, x0 - 300, cy - 140, 56, fd, good(fd), dn ? Math.round(fd * 100) + '%' : '—', 'GIỮ THỦ');
+        var tiles = [[me.ms || 0, 'chuỗi thắng dài nhất'], [me.bk || 0, 'lần hạ TRUY NÃ'], [me.up || 0, 'lần lấy yếu thắng mạnh'],
+            [me.dh || 0, 'thắng nhờ Ngựa Ô ♞'], [dw, 'lần giữ thủ'], [w + l + dn, 'tổng trận']];
+        for (var i = 0; i < tiles.length; i++) {
+            var tx = x0 - 30 + (i % 3) * 170, ty = cy + 118 - Math.floor(i / 3) * 112;
+            this.nine('panel_dark.png', tx, ty, 156, 100, 2, p);
+            this.label(String(tiles[i][0]), tx, ty + 12, 34, Number(tiles[i][0]) ? this.gold() : cc.color(150, 145, 170), p, cc.color(0, 0, 0), undefined, 5);
+            this.label(tiles[i][1], tx, ty - 28, 12, cc.color(200, 195, 220), p, undefined, undefined, 5);
         }
-        this.label('NINJA RUỘT', px - 230, cy - 186, 13, cc.color(255, 215, 120), p, undefined, 0, 5);
+        this.label('NINJA RUỘT', x0 - 110, cy - 96, 15, cc.color(255, 215, 120), p, cc.color(60, 20, 0), 0, 5);
         var fav = me.fav || [];
-        if (!fav.length) this.label('Đánh vài trận để thống kê', px + 40, cy - 214, 13, cc.color(170, 170, 185), p, undefined, undefined, 5);
+        if (!fav.length) this.label('Đánh vài trận để biết ninja ruột của bạn', x0 + 170, cy - 140, 13, cc.color(175, 170, 195), p, undefined, undefined, 5);
         for (var f = 0; f < fav.length && f < 3; f++) {
-            var fx = px - 120 + f * 150;
-            this.head(fav[f].hero_id, 10, fx, cy - 222, 40, p);
-            this.label(fav[f].n + ' trận', fx + 26, cy - 214, 12, cc.color(240, 240, 250), p, undefined, 0, 5);
-            this.label('thắng ' + rate(Number(fav[f].w) || 0, (Number(fav[f].n) || 0) - (Number(fav[f].w) || 0)), fx + 26, cy - 231, 11, cc.color(140, 255, 160), p, undefined, 0, 5);
+            var fx = x0 - 60 + f * 180, n = Number(fav[f].n) || 0, fw = Number(fav[f].w) || 0, fr = n ? fw / n : 0;
+            this.head(fav[f].hero_id, 15, fx, cy - 150, 60, p);
+            this.label(n ? Math.round(fr * 100) + '%' : '—', fx + 40, cy - 138, 22, good(fr), p, cc.color(0, 0, 0), 0, 6);
+            this.label(n + ' trận', fx + 40, cy - 162, 11, cc.color(175, 170, 195), p, undefined, 0, 6);
         }
-        // danh hiệu
-        var T = m.titles || {}, tac = d.tac || {}, need = tac.need || {}, names = T.names || tac.titles || {}, tx = cx + 262;
-        this.nine('panel_dark.png', tx, cy - 140, 506, 250, 2, p);
-        this.label('DANH HIỆU MÙA' + (T.season ? ' ' + T.season : '') + ' — đeo cả mùa sau', tx, cy - 32, 16, this.gold(), p, cc.color(60, 20, 0), undefined, 5);
-        var cond = { 1: 'Top 1 liên server', 2: 'chuỗi thắng ≥ ' + (need[2] || 8), 3: 'hạ ≥ ' + (need[3] || 3) + ' TRUY NÃ', 4: 'giữ thủ ≥ ' + (need[4] || 10) + ' trận', 5: '≥ ' + (need[5] || 5) + ' trận thắng khi lực kém hơn' };
-        var who = {}, mine = T.mine || [];
-        for (var h = 0; h < (T.holders || []).length; h++) { var o = T.holders[h]; who[o.t] = String(o.who || '').slice(0, 12) + (o.server_id ? ' (S' + o.server_id + ')' : ''); }
-        for (var k = 1; k <= 5; k++) {
-            var ty = cy - 62 - (k - 1) * 30, own = mine.indexOf(k) >= 0;
-            this.label('★ ' + (names[k] || ''), tx - 236, ty, 14, own ? cc.color(255, 225, 90) : cc.color(255, 205, 150), p, undefined, 0, 5);
-            this.label(who[k] || cond[k], tx + 236, ty, 12, who[k] ? cc.color(255, 255, 255) : cc.color(175, 175, 190), p, undefined, 1, 5);
+    },
+    // tab 4: 6 danh hiệu = 6 bảng treo kiểu truy nã; ai đang giữ ⇒ bảng sáng + tên
+    metaTitles: function (p, m, d, x0, cy) {
+        var T = m.titles || {}, tac = d.tac || {}, need = tac.need || {}, names = T.names || tac.titles || {}, mine = T.mine || [], who = {};
+        var cond = { 1: 'Top 1 liên server', 2: 'chuỗi thắng ≥ ' + (need[2] || 8), 3: 'hạ ≥ ' + (need[3] || 3) + ' Truy Nã', 4: 'giữ thủ ≥ ' + (need[4] || 10),
+            5: '≥ ' + (need[5] || 5) + ' lần thắng khi yếu hơn', 6: '≥ ' + (need[6] || 10) + ' thắng với 2 ♞' };
+        for (var h = 0; h < (T.holders || []).length; h++) { var o = T.holders[h]; who[o.t] = String(o.who || '').slice(0, 12) + (o.server_id ? ' · S' + o.server_id : ''); }
+        for (var k = 1; k <= 6; k++) {
+            var x = x0 + ((k - 1) % 3 - 1) * 272, y = cy + 92 - Math.floor((k - 1) / 3) * 196, own = mine.indexOf(k) >= 0, has = !!who[k];
+            this.nine(has ? 'panel_hi.png' : 'panel_dark.png', x, y, 252, 180, 2, p);
+            var cr = this.pic('crest_' + Math.min(5, k - 1) + '.png', x, y + 36, 74, 74, 4, p);
+            if (cr && !has) cr.setColor(cc.color(120, 115, 135));
+            if (own) { var gl = this.pic('glow.png', x, y + 36, 130, 130, 3, p); if (gl) gl.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.8, 90), cc.fadeTo(0.8, 255)))); }
+            this.label('★ ' + (names[k] || ''), x, y - 18, 16, has ? this.gold() : cc.color(230, 215, 190), p, cc.color(40, 10, 0), undefined, 5);
+            this.label(has ? who[k] : cond[k], x, y - 48, has ? 15 : 12, has ? cc.color(255, 255, 255) : cc.color(175, 170, 195), p, undefined, undefined, 5);
+            if (!has) this.label('chưa ai giữ', x, y - 68, 11, cc.color(140, 135, 160), p, undefined, undefined, 5);
         }
-        this.label(mine.length ? 'Bạn đang đeo ' + mine.length + ' danh hiệu!' : 'Mỗi mục: người cao nhất toàn 3 server khi hết mùa', tx, cy - 222, 12,
-            mine.length ? cc.color(255, 225, 90) : cc.color(190, 190, 205), p, undefined, undefined, 5);
+        this.label(mine.length ? 'Bạn đang đeo ' + mine.length + ' danh hiệu — ★ hiện cạnh tên trên BXH cả mùa!' : 'Hết mùa: người cao nhất mỗi mục (cả 3 server) đeo ★ suốt mùa sau',
+            x0, cy - 236, 13, mine.length ? cc.color(255, 225, 90) : cc.color(200, 195, 220), p, undefined, undefined, 5);
     },
     showRules: function (page) {
         var d = this._info || {};
