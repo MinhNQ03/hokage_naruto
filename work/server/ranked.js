@@ -436,7 +436,8 @@ function resonance(els) {
 // Kình địch (tac.rivals): A ở đội này, B ở đội kia ⇒ CẢ HAI ninja +rival (định mệnh đối đầu, đối xứng — không lệch bên nào).
 function famOf(id) {
   const v = TAC().variants || {}; id = num(id);
-  for (const k of Object.keys(v)) { const g = [num(k)].concat(v[k].map(num)); if (g.indexOf(id) >= 0) return g; }
+  // id GỐC ⇒ mọi biến thể; id biến thể (6P Naruto trong "Sannin mới"…) ⇒ chỉ đúng biến thể đó
+  if (v[id]) return [id].concat(v[id].map(num));
   return [id];
 }
 const fam = (ids) => { const o = []; for (const id of ids || []) for (const x of famOf(id)) if (o.indexOf(x) < 0) o.push(x); return o; };

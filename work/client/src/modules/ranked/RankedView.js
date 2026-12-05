@@ -1258,8 +1258,8 @@ var RankedView = BaseLayer.extend({
             else { txt = who + ': chưa cộng hưởng (≥3 cùng hệ)'; col = cc.color(170, 170, 185); }
             self.label(txt, x, y, 13, col, p, cc.color(0, 0, 0), 0, 8);
         };
-        res(t.a, 'Ta', cy - 78);
-        res(t.d, 'Địch', cy - 98);
+        var rs = function (r) { return r.ngu ? 'NGŨ HÀNH' : (r.pct ? self.EL_NAME[r.el] + '×' + r.same + ' +' + Math.round(r.pct * 100) + '%' : '—'); };
+        this.label('Cộng hưởng: Ta ' + rs(t.a) + ' · Địch ' + rs(t.d), x, cy - 76, 13, t.a.pct || t.a.ngu ? this.elCol(t.a.el) : cc.color(190, 190, 205), p, cc.color(0, 0, 0), 0, 8);
         // Bí Thuật
         var bx = cx + 410;
         this.label('BÍ THUẬT', bx, cy - 24, 15, cc.color(255, 215, 120), p, cc.color(60, 20, 0), undefined, 8);
@@ -1267,35 +1267,33 @@ var RankedView = BaseLayer.extend({
         this.label(this.cardDesc(D.card), bx, cy - 82, 12, cc.color(235, 235, 245), p, cc.color(0, 0, 0), undefined, 8);
         this.label('khắc ' + this.cardName(this.cardBeats(D.card)) + ' · địch úp bài', bx, cy - 100, 12, cc.color(255, 200, 150), p, cc.color(0, 0, 0), undefined, 8);
     },
-    // Dây DUYÊN sáng nối các ô đội ta đứng chung duyên (vòng cung trên đầu ô) + ⚔ KÌNH ĐỊCH trên ô hai bên.
+    // DUYÊN: vạch màu dưới các ô đứng chung duyên (cùng màu = cùng duyên) + tên duyên ở bảng trái. ⚔ KÌNH ĐỊCH trên ô hai bên.
+    BOND_COL: [[255, 215, 90], [120, 230, 255], [255, 150, 220]],
     drawBonds: function (p, cx, cy, fight5) {
-        var D = this._draft, foeIds = [], self = this;
+        var D = this._draft, foeIds = [];
         for (var i = 0; i < fight5.length; i++) foeIds.push(Number(fight5[i].hero_id));
         var bc = this.bondCalc(D.pick, foeIds), slotX = function (id) { return cx - 220 + D.pick.indexOf(id) * 110; };
-        var COL = [cc.color(255, 215, 90), cc.color(120, 230, 255), cc.color(255, 150, 220)];
+        var lines = [];
         for (var b = 0; b < bc.list.length && b < 3; b++) {
-            var it = bc.list[b], xs = [], y = cy - 4 + b * 13, col = COL[b];
-            for (var k = 0; k < it.ids.length; k++) xs.push(slotX(it.ids[k]));
-            xs.sort(function (a, c) { return a - c; });
-            var dn = new cc.DrawNode();
-            dn.drawSegment(cc.p(xs[0], y), cc.p(xs[xs.length - 1], y), 2.5, cc.color(col.r, col.g, col.b, 230));
-            for (var j = 0; j < xs.length; j++) { dn.drawSegment(cc.p(xs[j], y), cc.p(xs[j], cy - 14), 1.5, cc.color(col.r, col.g, col.b, 200)); dn.drawDot(cc.p(xs[j], y), 4, cc.color(255, 255, 255, 255)); }
-            p.addChild(dn, 8);
-            dn.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.7, 140), cc.fadeTo(0.7, 255))));
+            var it = bc.list[b], c = this.BOND_COL[b], dn = new cc.DrawNode();
+            for (var k = 0; k < it.ids.length; k++) { var x = slotX(it.ids[k]); dn.drawSegment(cc.p(x - 34, cy - 110 - b * 5), cc.p(x + 34, cy - 110 - b * 5), 2, cc.color(c[0], c[1], c[2], 255)); }
+            p.addChild(dn, 9);
+            dn.runAction(cc.repeatForever(cc.sequence(cc.fadeTo(0.8, 120), cc.fadeTo(0.8, 255))));
             var keys = [], ks = it.bd.keys || [];
             for (var q = 0; q < ks.length && q < 2; q++) keys.push(this.KEY_NAME[ks[q]] || ks[q]);
-            this.label(it.bd.name + ' +' + it.pct + '% ' + keys.join('/'), (xs[0] + xs[xs.length - 1]) / 2, y + 7, 11, col, p, cc.color(0, 0, 0), undefined, 9);
+            lines.push({ t: '● ' + it.bd.name + ' +' + it.pct + '% ' + keys.join('/'), c: cc.color(c[0], c[1], c[2]) });
         }
-        if (bc.list.length > 3) this.label('+' + (bc.list.length - 3) + ' duyên', cx + 250, cy - 4, 11, cc.color(255, 215, 90), p, cc.color(0, 0, 0), 0, 9);
-        var gap = 112, x0 = cx - ((D.d.pool || []).length - 1) * gap / 2;
+        var gap = 112, pool = D.d.pool || [], x0 = cx - (pool.length - 1) * gap / 2;
         for (var r = 0; r < bc.riv.length; r++) {
-            var rr = bc.riv[r], fi = -1, pool = D.d.pool || [];
+            var rr = bc.riv[r], fi = -1;
             for (var f = 0; f < pool.length; f++) if (Number(pool[f].hero_id) === rr.him) fi = f;
-            this.label('⚔', slotX(rr.me) - 40, cy - 100, 20, cc.color(255, 90, 80), p, cc.color(0, 0, 0), undefined, 9);
+            this.label('⚔', slotX(rr.me) - 40, cy - 98, 20, cc.color(255, 90, 80), p, cc.color(0, 0, 0), undefined, 9);
             if (fi >= 0) this.label('⚔', x0 + fi * gap - 40, cy + 120, 20, cc.color(255, 90, 80), p, cc.color(0, 0, 0), undefined, 9);
         }
-        if (bc.riv.length) this.label('KÌNH ĐỊCH: ' + bc.riv[0].rv.name + ' — cả hai +' + Math.round((Number((this.tac() || {}).rival) || 0) * 100) + '%',
-            cx, cy + 4 + Math.min(3, bc.list.length) * 13, 12, cc.color(255, 120, 100), p, cc.color(0, 0, 0), undefined, 9);
+        if (bc.riv.length) lines.unshift({ t: '⚔ ' + bc.riv[0].rv.name + ' — cả hai +' + Math.round((Number((this.tac() || {}).rival) || 0) * 100) + '%', c: cc.color(255, 120, 100) });
+        if (!lines.length) lines.push({ t: 'Duyên: chưa có (xếp nhân vật cùng duyên chung đội)', c: cc.color(170, 170, 185) });
+        var more = lines.length - 2;
+        for (var l = 0; l < lines.length && l < 2; l++) this.label(lines[l].t + (l === 1 && more > 0 ? '  (+' + more + ')' : ''), cx - 512, cy - 96 - l * 18, 12, lines[l].c, p, cc.color(0, 0, 0), 0, 9);
     },
     fight: function (foe, revengeId, bans, picks, card) {
         var cmd = revengeId ? 'RankedRevenge' : 'RankedFight';
