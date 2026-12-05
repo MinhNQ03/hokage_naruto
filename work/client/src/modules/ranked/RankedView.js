@@ -1177,9 +1177,19 @@ var RankedView = BaseLayer.extend({
         var vs = this.pic('vs_emblem.png', cx, cy + 36, 108, 108, 6, p);
         if (vs) vs.runAction(cc.repeatForever(cc.sequence(cc.scaleBy(0.6, 1.06), cc.scaleBy(0.6, 1 / 1.06))));
         this.label(Ranked.num(foePow), cx - 70, cy + 44, 24, cc.color(255, 120, 100), p, cc.color(50, 0, 0), 1, 7);
-        this.label('lực địch', cx - 70, cy + 20, 12, cc.color(255, 190, 180), p, undefined, 1, 7);
+        var effF = foePow, effM = myPow;
+        if (tacOn && D.pick.length) {
+            var fIds = [], mF, mM;
+            for (var fi2 = 0; fi2 < fight5.length; fi2++) fIds.push(Number(fight5[fi2].hero_id));
+            mF = this.tacMult(fIds, D.pick); mM = this.tacMult(D.pick, fIds); effF = 0; effM = 0;
+            for (var f3 = 0; f3 < fight5.length; f3++) effF += (Number(fight5[f3].power) || 0) * (mF[fIds[f3]] || 1);
+            for (var m3 = 0; m3 < D.pick.length; m3++) { var h3 = this.heroOf(D.pick[m3]); effM += (h3 && h3.getPower ? h3.getPower() : 0) * (mM[D.pick[m3]] || 1); }
+        }
+        var pctF = foePow ? Math.round((effF / foePow - 1) * 100) : 0, pctM = myPow ? Math.round((effM / myPow - 1) * 100) : 0;
+        this.label(tacOn && D.pick.length ? 'thực chiến ' + Ranked.num(effF) + (pctF ? ' (+' + pctF + '%)' : '') : 'lực địch', cx - 70, cy + 20, 12, cc.color(255, 190, 180), p, undefined, 1, 7);
         this.label(Ranked.num(myPow), cx + 70, cy + 44, 24, myPow >= foePow ? cc.color(140, 240, 160) : cc.color(150, 200, 255), p, cc.color(0, 20, 50), 0, 7);
-        this.label('lực ta', cx + 70, cy + 20, 12, cc.color(190, 210, 255), p, undefined, 0, 7);
+        this.label(tacOn && D.pick.length ? 'thực chiến ' + Ranked.num(effM) + (pctM ? ' (+' + pctM + '%)' : '') : 'lực ta', cx + 70, cy + 20, 12,
+            effM >= effF ? cc.color(140, 240, 160) : cc.color(190, 210, 255), p, undefined, 0, 7);
         var mb = d.my_banned || [];
         this.label(mb.length ? 'Bạn bị cấm' : 'Không bị cấm', cx - 438, cy + 66, 14, cc.color(255, 170, 150), p, cc.color(0, 0, 0), undefined, 7);
         for (var b = 0; b < mb.length; b++) {
@@ -1250,7 +1260,8 @@ var RankedView = BaseLayer.extend({
         if (t.ael) { l1 = 'Ngũ Hành: TA khắc +' + t.ael + '%'; c1 = cc.color(120, 255, 140); }
         else if (t.del) { l1 = 'Ngũ Hành: ĐỊCH khắc +' + t.del + '%'; c1 = cc.color(255, 120, 105); }
         else { l1 = 'Ngũ Hành: cân bằng'; c1 = cc.color(225, 225, 235); }
-        this.label(l1, x, cy - 56, 14, c1, p, cc.color(0, 0, 0), 0, 8);
+        var l1n = this.label(l1, x, cy - 56, 14, c1, p, cc.color(0, 0, 0), 0, 8), qx = x + (l1n ? l1n.width : 160) + 18;
+        this.button('?', qx, cy - 56, 30, 26, function () { this.showElWheel(); }, 'gold', p, 16);
         var res = function (r, who, y) {
             var txt, col;
             if (r.ngu) { txt = who + ': NGŨ HÀNH đủ 5 hệ (bị khắc ½)'; col = cc.color(255, 225, 120); }
@@ -1266,6 +1277,54 @@ var RankedView = BaseLayer.extend({
         this.cardRow(D.card, bx - 76, cy - 54, 72, 34, 76, function (id) { D.card = id; self.drawDraft(); }, p);
         this.label(this.cardDesc(D.card), bx, cy - 82, 12, cc.color(235, 235, 245), p, cc.color(0, 0, 0), undefined, 8);
         this.label('khắc ' + this.cardName(this.cardBeats(D.card)) + ' · địch úp bài', bx, cy - 100, 12, cc.color(255, 200, 150), p, cc.color(0, 0, 0), undefined, 8);
+    },
+    // VÒNG NGŨ HÀNH bằng hình: 5 ấn hệ xếp ngũ giác theo vòng khắc (mũi tên A→B = A khắc B), Thể ở tâm = trung lập.
+    drawElWheel: function (p, x, y, r, z) {
+        var ring = [3, 2, 6, 1, 4], pts = [], dn = new cc.DrawNode(), i;
+        for (i = 0; i < 5; i++) { var a = Math.PI / 2 - i * 2 * Math.PI / 5; pts.push(cc.p(x + r * Math.cos(a), y + r * Math.sin(a))); }
+        for (i = 0; i < 5; i++) {
+            var A = pts[i], B = pts[(i + 1) % 5], dx = B.x - A.x, dy = B.y - A.y, L = Math.sqrt(dx * dx + dy * dy), ux = dx / L, uy = dy / L;
+            var s0 = cc.p(A.x + ux * 34, A.y + uy * 34), s1 = cc.p(B.x - ux * 40, B.y - uy * 40), c = this.EL_COLOR[ring[i]];
+            dn.drawSegment(s0, s1, 3, cc.color(c[0], c[1], c[2], 255));
+            dn.drawPoly([s1, cc.p(s1.x - ux * 16 - uy * 9, s1.y - uy * 16 + ux * 9), cc.p(s1.x - ux * 16 + uy * 9, s1.y - uy * 16 - ux * 9)], cc.color(c[0], c[1], c[2], 255), 1, cc.color(0, 0, 0, 200));
+        }
+        p.addChild(dn, (z || 8));
+        for (i = 0; i < 5; i++) this.elIcon(ring[i], pts[i].x, pts[i].y, 56, p, (z || 8) + 1);
+        this.elIcon(5, x, y + 8, 50, p, (z || 8) + 1);
+        this.label('ngoài vòng', x, y - 22, 11, cc.color(245, 225, 120), p, cc.color(0, 0, 0), undefined, (z || 8) + 1);
+    },
+    showElWheel: function () {
+        var self = this, node = new cc.Node(), cx = this.W / 2, cy = this.H / 2;
+        this._root.addChild(node, 400);
+        var bg = new cc.LayerColor(cc.color(0, 0, 0, 225), this.W, this.H); node.addChild(bg, 0);
+        var card = new cc.LayerColor(cc.color(22, 14, 40, 255), 556, 466); card.setPosition(cx - 278, cy - 233); node.addChild(card, 1);
+        this.nine('panel_dark.png', cx, cy, 560, 470, 2, node);
+        this.label('VÒNG NGŨ HÀNH — mũi tên chỉ hệ bị khắc', cx, cy + 205, 18, this.gold(), node, cc.color(60, 20, 0), undefined, 5);
+        this.drawElWheel(node, cx, cy + 10, 150, 5);
+        var t = this.tac() || {};
+        this.label('Mỗi cặp ta khắc địch ⇒ cả đội +' + Math.round((Number(t.el_step) || 0) * 100) + '% (tối đa +' + Math.round((Number(t.el_cap) || 0) * 100) + '%) · Thể không khắc, không bị khắc',
+            cx, cy - 190, 12, cc.color(230, 225, 245), node, undefined, undefined, 5);
+        this.label('chạm để đóng', cx, cy - 212, 11, cc.color(170, 165, 190), node, undefined, undefined, 5);
+        var l = cc.EventListener.create({ event: cc.EventListener.TOUCH_ONE_BY_ONE, swallowTouches: true,
+            onTouchBegan: function () { node.removeFromParent(); return true; } });
+        cc.eventManager.addListener(l, bg);
+    },
+    // Hệ số chiến thuật TRUNG BÌNH 5 chỉ số cho từng ninja (cùng công thức server tactics, không tính thẻ úp) ⇒ lực thực chiến.
+    tacMult: function (ids, foeIds) {
+        var t = this.tac() || {}, myEls = [], foeEls = [], i, out = {};
+        for (i = 0; i < ids.length; i++) myEls.push(this.elOf(ids[i]));
+        for (i = 0; i < foeIds.length; i++) foeEls.push(this.elOf(foeIds[i]));
+        var tc = this.tacCalc(myEls, foeEls), base = tc.a.pct + tc.ael / 100, bc = this.bondCalc(ids, foeIds), cap = Number(t.cap) || 0.35;
+        var K = ['hp', 'atk', 'def', 'mp', 'mp_def'];
+        for (i = 0; i < ids.length; i++) {
+            var id = ids[i], add = {}, k, sum = 0;
+            for (k = 0; k < 5; k++) add[K[k]] = base + (this.isDh(id) ? Number(t.dh_pct) || 0 : 0);
+            for (var b = 0; b < bc.list.length; b++) if (bc.list[b].ids.indexOf(id) >= 0) { var ks = bc.list[b].bd.keys || []; for (k = 0; k < ks.length; k++) add[ks[k]] = (add[ks[k]] || base) + bc.list[b].pct / 100; }
+            for (var r = 0; r < bc.riv.length; r++) if (bc.riv[r].me === id) for (k = 0; k < 5; k++) add[K[k]] += Number(t.rival) || 0;
+            for (k = 0; k < 5; k++) sum += Math.min(cap, add[K[k]]);
+            out[id] = 1 + sum / 5;
+        }
+        return out;
     },
     // DUYÊN: vạch màu dưới các ô đứng chung duyên (cùng màu = cùng duyên) + tên duyên ở bảng trái. ⚔ KÌNH ĐỊCH trên ô hai bên.
     BOND_COL: [[255, 215, 90], [120, 230, 255], [255, 150, 220]],
