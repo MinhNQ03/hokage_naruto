@@ -674,6 +674,8 @@ var RankedView = BaseLayer.extend({
         this.drawDefBox();
         this.button('ĐỘI CÔNG', x - 85, 106, 150, 42, function () { this.showTeam('atk'); }, 'blue', null, 17);
         this.button('ĐỘI THỦ', x + 85, 106, 150, 42, function () { this.showTeam('def'); }, 'blue', null, 17);
+        var cupB = this.button('GIẢI THỨ 7', x + 140, 440, 120, 40, function () { this.showCup(); }, 'gold', null, 15);
+        if (cupB && new Date().getDay() === 6) cupB.runAction(cc.repeatForever(cc.sequence(cc.delayTime(1.5), cc.scaleTo(0.2, 1.08), cc.scaleTo(0.2, 1))));   // thứ 7: nhắc
     },
     drawBottom: function (d) {
         var x = 568;
@@ -1936,6 +1938,176 @@ var RankedView = BaseLayer.extend({
         }
         this.label(mine.length ? 'Bạn đang đeo ' + mine.length + ' danh hiệu — ★ hiện cạnh tên trên BXH cả mùa!' : 'Hết mùa: người cao nhất mỗi mục (cả 3 server) đeo ★ suốt mùa sau',
             x0, cy - 236, 13, mine.length ? cc.color(255, 225, 90) : cc.color(200, 195, 220), p, undefined, undefined, 5);
+    },
+    // ---------------------------------------------------------------- GIẢI ĐẤU HẠNG CUỐI TUẦN (đợt D): bảng nhánh 16 + dự đoán bằng phiếu
+    showCup: function () {
+        this.request('RankedCup', [], function (c) { this._cup = c; this.drawCup(); });
+    },
+    cupClock: function (sec) {
+        var d = new Date(Number(sec) * 1000), pad = function (n) { return (n < 10 ? '0' : '') + n; };
+        return pad(d.getHours()) + ':' + pad(d.getMinutes());
+    },
+    // trạng thái 1 dòng: chờ chốt / vòng kế tiếp / vô địch
+    cupStatus: function (c) {
+        var cu = c.cup, names = c.round_name || [];
+        if (!c.live) return 'Chốt Top 16 lúc ' + this.cupClock(c.lock) + ' thứ 7 · vòng 1/8 ' + this.cupClock(c.rounds[0]);
+        if (cu.cancel) return 'Tuần này không đủ người đủ điều kiện — giải huỷ';
+        var f = cu.m['4-0'];
+        if (f && f.w && f.w !== '-') { var cp = cu.players[f.w === 'a' ? f.a : f.b]; return '★ VÔ ĐỊCH: ' + (cp ? cp.name + ' · S' + cp.sid : '?'); }
+        var dn = cu.done || [];
+        for (var r = 0; r < 4; r++) if (!Number(dn[r])) return names[r] + (Number(c.now) < Number(c.rounds[r]) ? ' lúc ' + this.cupClock(c.rounds[r]) + ' · đoán trước giờ đánh 1 phút' : ' đang đánh…');
+        return 'Đang chốt quà…';
+    },
+    drawCup: function () {
+        var c = this._cup || {}, self = this, cx = this.W / 2, cy = this.H / 2;
+        var p = this.popup(1090, 610, null);
+        this.pic('draft_bg.jpg', cx, cy, 1046, 566, 1, p);
+        this.label('GIẢI ĐẤU HẠNG · THỨ 7', cx, cy + 270, 26, this.gold(), p, cc.color(70, 15, 0), undefined, 6);
+        this.label(this.cupStatus(c), cx, cy + 238, 15, cc.color(255, 230, 150), p, cc.color(40, 0, 60), undefined, 6);
+        var tk = c.tickets || {};
+        this.label('Phiếu Dự Đoán: ' + (tk.left || 0) + ' · +1 mỗi ' + tk.per + ' loạt Đấu Hạng (tối đa ' + tk.max + '/tuần) · đoán đúng nhận quà cố định, KHÔNG cược KC',
+            cx, cy - 262, 13, cc.color(220, 225, 245), p, cc.color(0, 0, 0), undefined, 6);
+        if (!c.live || !c.cup || c.cup.cancel) { this.drawCupProj(p, c, cx, cy); return; }
+        var cu = c.cup, dn = new cc.DrawNode();
+        p.addChild(dn, 3);
+        // vị trí từng trận: nửa trái r1 0–3, r2 0–1, r3 0; nửa phải r1 4–7, r2 2–3, r3 1; chung kết giữa
+        var X = [450, 310, 175, 0], GAP = [110, 220, 0, 0], CW = [132, 132, 132, 150];   // CW = bề rộng thẻ theo vòng
+        var pos = function (r, i) {
+            if (r === 4) return { x: cx, y: cy - 10 };
+            var half = ROUND_HALF(r), right = i >= half, k = right ? i - half : i, n = half;
+            var y = r === 3 ? cy - 10 : cy - 10 + (n - 1) * GAP[r - 1] / 2 - k * GAP[r - 1];
+            return { x: cx + (right ? 1 : -1) * X[r - 1], y: y };
+        };
+        function ROUND_HALF(r) { return [4, 2, 1][r - 1]; }
+        var gold = cc.color(255, 205, 90), dim = cc.color(120, 110, 150);
+        for (var r = 1; r <= 3; r++) for (var i = 0; i < [8, 4, 2][r - 1]; i++) {
+            var a = pos(r, i), b = pos(r + 1, Math.floor(i / 2)), m = cu.m[r + '-' + i] || {};
+            var dir = b.x > a.x ? 1 : -1, ax = a.x + dir * CW[r - 1] / 2, bx = b.x - dir * CW[r] / 2;   // nối từ MÉP thẻ (thẻ trong suốt)
+            var col = m.w && !m.bye ? gold : dim, mid = (ax + bx) / 2;
+            dn.drawSegment(cc.p(ax, a.y), cc.p(mid, a.y), 1.5, col);
+            dn.drawSegment(cc.p(mid, a.y), cc.p(mid, b.y), 1.5, col);
+            dn.drawSegment(cc.p(mid, b.y), cc.p(bx, b.y), 1.5, col);
+        }
+        for (var r2 = 1; r2 <= 4; r2++) for (var j = 0; j < [8, 4, 2, 1][r2 - 1]; j++) {
+            (function (key, q) { self.cupCard(p, c, key, q.x, q.y, key === '4-0'); })(r2 + '-' + j, pos(r2, j));
+        }
+        var names = c.round_name || [];
+        for (var h = 0; h < 3; h++) {
+            this.label(names[h] || '', cx - X[h], cy + 212, 12, cc.color(200, 190, 230), p, undefined, undefined, 6);
+            this.label(names[h] || '', cx + X[h], cy + 212, 12, cc.color(200, 190, 230), p, undefined, undefined, 6);
+        }
+        this.pic('crest_5.png', cx, cy + 120, 120, 120, 4, p);
+        this.label(names[3] || 'Chung kết', cx, cy + 56, 15, this.gold(), p, cc.color(60, 10, 0), undefined, 6);
+    },
+    // thẻ trận: 2 dòng tên + tỉ số; thắng sáng vàng; ✓ phe mình đoán; thanh tỉ lệ đoán
+    cupCard: function (p, c, key, x, y, big) {
+        var cu = c.cup, m = cu.m[key] || {}, w = big ? 150 : 132, self = this;
+        this.nine(m.w && !m.bye ? 'panel_hi.png' : 'panel_dark.png', x, y, w, 50, 4, p);
+        var side = function (pid, k, yy, sc) {
+            var pl = cu.players[pid], won = m.w === k, done = !!m.w && m.w !== '-';
+            if (!pl) { self.label(m.bye && m.w ? '—' : '?', x - w / 2 + 10, yy, 12, cc.color(150, 145, 170), p, undefined, 0, 6); return; }
+            self.label((m.my === k ? '✓ ' : '') + String(pl.name || '').slice(0, big ? 12 : 10), x - w / 2 + 8, yy, 13,
+                won ? cc.color(255, 225, 110) : (done ? cc.color(150, 145, 170) : cc.color(240, 240, 250)), p, undefined, 0, 6);
+            if (!m.bye && done) self.label(String(sc), x + w / 2 - 10, yy, 13, won ? cc.color(255, 225, 110) : cc.color(160, 155, 180), p, undefined, 1, 6);
+        };
+        side(m.a, 'a', y + 11, (m.s || [])[0] || 0);
+        side(m.b, 'b', y - 11, (m.s || [])[1] || 0);
+        var va = (m.vote || [])[0] || 0, vb = (m.vote || [])[1] || 0;
+        if (va + vb > 0) {
+            var dn = new cc.DrawNode(), L = x - w / 2 + 6, R2 = x + w / 2 - 6, cut = L + (R2 - L) * va / (va + vb);
+            dn.drawSegment(cc.p(L, y - 24), cc.p(cut, y - 24), 2, cc.color(255, 110, 90));
+            dn.drawSegment(cc.p(cut, y - 24), cc.p(R2, y - 24), 2, cc.color(100, 170, 255));
+            p.addChild(dn, 6);
+        }
+        if (m.a && m.b) this.tap(x, y, w, 50, function () { self.showCupMatch(key); }, p);
+    },
+    // trước giờ chốt: Top 16 DỰ KIẾN (theo RP hiện tại) — leo hạng để kịp suất
+    drawCupProj: function (p, c, cx, cy) {
+        var list = c.proj || [];
+        this.label(c.cup && c.cup.cancel ? 'Giải tuần này huỷ (thiếu người đủ điều kiện)' : 'TOP 16 DỰ KIẾN (chốt theo RP lúc ' + this.cupClock(c.lock) + ')', cx, cy + 200, 18, cc.color(255, 215, 120), p, cc.color(40, 0, 40), undefined, 6);
+        if (!list.length) {
+            var tr = this.pic('crest_5.png', cx, cy + 40, 200, 200, 4, p);
+            if (tr) tr.runAction(cc.repeatForever(cc.sequence(cc.moveBy(1.4, 0, 8).easing(cc.easeSineInOut()), cc.moveBy(1.4, 0, -8).easing(cc.easeSineInOut()))));
+            this.label('Chưa ai đủ điều kiện — đánh đủ trận + thắng người thật để giành suất!', cx, cy - 90, 16, cc.color(255, 225, 150), p, cc.color(40, 0, 40), undefined, 6);
+        }
+        for (var i = 0; i < list.length && i < 16; i++) {
+            var col = i < 8 ? 0 : 1, row = i % 8, x = cx + (col ? 230 : -230), y = cy + 150 - row * 50, r = list[i];
+            this.nine(i < 4 ? 'panel_hi.png' : 'panel_dark.png', x, y, 400, 44, 3, p);
+            this.label('#' + (i + 1), x - 180, y, 16, this.gold(), p, undefined, 0, 5);
+            this.avatar(r.icon, x - 120, y, 36, p);
+            this.label(String(r.name || '').slice(0, 16) + ' · S' + r.sid, x - 92, y, 14, cc.color(240, 240, 250), p, undefined, 0, 5);
+            this.label(Ranked.num(r.rp) + ' RP', x + 185, y, 14, this.gold(), p, undefined, 1, 5);
+        }
+        var pz = c.prize || {}, pn = c.place_name || {}, kc = function (k) { var l = pz[k] || [], s = 0; for (var q = 0; q < l.length; q++) if (Number(l[q][0]) === 4) s += Number(l[q][2]); return s; };
+        this.label('Quà: ' + (pn.champ || 'Vô địch') + ' ' + Ranked.num(kc('champ')) + ' KC · ' + (pn.final || 'Á quân') + ' ' + Ranked.num(kc('final')) + ' · Top 4 ' + Ranked.num(kc('sf')) +
+            ' · Top 8 ' + Ranked.num(kc('qf')) + ' · Top 16 ' + Ranked.num(kc('r16')) + ' KC (+ vàng)', cx, cy - 236, 13, cc.color(255, 225, 150), p, cc.color(0, 0, 0), undefined, 6);
+    },
+    // chi tiết trận: 2 thẻ người chơi + đội thủ đã chụp + tỉ lệ đoán + nút đoán / các ván + xem lại
+    showCupMatch: function (key) {
+        var c = this._cup || {}, cu = c.cup, m = cu.m[key], self = this, W = this.W, H = this.H;
+        var r = Number(key.split('-')[0]), names = c.round_name || [];
+        var p = this.popup(900, 560, (names[r - 1] || '') + ' · LOẠT BO3');
+        var VS = [cu.players[m.a], cu.players[m.b]], COL = [cc.color(255, 120, 100), cc.color(110, 180, 255)];
+        for (var s = 0; s < 2; s++) {
+            var pl = VS[s], x = W / 2 + (s ? 225 : -225), won = m.w === (s ? 'b' : 'a');
+            if (!pl) continue;
+            this.nine(won ? 'panel_hi.png' : 'panel_dark.png', x, H / 2 + 90, 400, 230, 2, p);
+            this.avatar(pl.icon, x - 140, H / 2 + 165, 64, p);
+            this.label(String(pl.name || '').slice(0, 16), x - 96, H / 2 + 178, 18, COL[s], p, cc.color(0, 0, 0), 0, 5);
+            this.label('S' + pl.sid + ' · ' + pl.tier + ' · ' + Ranked.num(pl.rp) + ' RP', x - 96, H / 2 + 154, 13, cc.color(220, 220, 235), p, undefined, 0, 5);
+            this.label('Lực đội thủ ' + Ranked.num(pl.power), x - 96, H / 2 + 134, 13, cc.color(255, 225, 150), p, undefined, 0, 5);
+            var team = pl.team || [];
+            for (var t = 0; t < team.length && t < 7; t++) {
+                var hx = x - 165 + (t % 4) * 82 + (t >= 4 ? 41 : 0), hy = H / 2 + (t < 4 ? 82 : 14);
+                this.slotHead(team[t].hero_id, team[t].quality, hx, hy, 60, p, s ? 'ally' : 'enemy');
+                this.elIcon(this.elOf(team[t].hero_id), hx - 22, hy + 22, 18, p, 9);
+            }
+            if (Number(pl.seal)) { this.label('Ấn Phong Thủ', x + 90, H / 2 + 178, 12, cc.color(255, 150, 120), p, undefined, undefined, 5); this.slotHead(Number(pl.seal), 1, x + 165, H / 2 + 172, 44, p, 'enemy'); this.pic('ban_seal.png', x + 165, H / 2 + 172, 46, 46, 7, p); }
+        }
+        this.label(m.w ? (m.s[0] + ' – ' + m.s[1]) : 'VS', W / 2, H / 2 + 110, m.w ? 40 : 34, cc.color(255, 255, 255), p, cc.color(0, 0, 0), undefined, 6);
+        var va = (m.vote || [])[0] || 0, vb = (m.vote || [])[1] || 0, tot = va + vb;
+        var pa = tot ? Math.round(va * 100 / tot) : 50;
+        var vb2 = new cc.DrawNode(), L = W / 2 - 300, cut = L + 600 * (tot ? va / tot : 0.5);   // thanh 2 màu đúng phe
+        vb2.drawRect(cc.p(L - 2, H / 2 - 64), cc.p(L + 602, H / 2 - 40), cc.color(0, 0, 0, 160), 1, cc.color(255, 220, 140));
+        vb2.drawRect(cc.p(L, H / 2 - 62), cc.p(cut, H / 2 - 42), COL[0], 0, COL[0]);
+        vb2.drawRect(cc.p(cut, H / 2 - 62), cc.p(L + 600, H / 2 - 42), COL[1], 0, COL[1]);
+        p.addChild(vb2, 5);
+        this.label(pa + '% đoán', W / 2 - 290, H / 2 - 52, 13, cc.color(255, 255, 255), p, cc.color(0, 0, 0), 0, 6);
+        this.label((100 - pa) + '% đoán · ' + tot + ' phiếu', W / 2 + 290, H / 2 - 52, 13, cc.color(255, 255, 255), p, cc.color(0, 0, 0), 1, 6);
+        if (!m.w) {
+            var vr = (c.vote_reward || [])[r - 1] || [], rw = [];
+            for (var q = 0; q < vr.length; q++) rw.push(Ranked.num(vr[q][2]) + (Number(vr[q][0]) === 4 ? ' KC' : ' vàng'));
+            var me = Number(gamePlayer.id || 0), mine = me && (me === Number(m.a) || me === Number(m.b));
+            var closeAt = Number((c.rounds || [])[r - 1]) - Number(c.close_s || 60), open = Number(c.now) < closeAt && !mine && !m.my;
+            this.label(m.my ? 'Bạn đã đoán: ' + (VS[m.my === 'b' ? 1 : 0] || {}).name : (mine ? 'Trận của bạn — không được tự đoán' : 'Đoán đúng nhận ' + rw.join(' + ') + ' (cố định) · khoá lúc ' + this.cupClock(closeAt)),
+                W / 2, H / 2 - 92, 15, cc.color(255, 230, 150), p, cc.color(0, 0, 0), undefined, 6);
+            if (open) for (var k2 = 0; k2 < 2; k2++) {
+                (function (sd, bx, nm) {
+                    var vbtn = self.button('ĐOÁN ' + String(nm || '').slice(0, 12), bx, H / 2 - 150, 250, 56, function () {
+                        this.request('RankedCupVote', [key, sd], function (c2) { this._cup = c2; this.closePopup(); this.drawCup(); this.showCupMatch(key); Ranked.flash('Đã dùng 1 phiếu — chờ kết quả lúc ' + this.cupClock(c2.rounds[r - 1])); });
+                    }, 'blue', p, 18);
+                    if (vbtn && sd === 'a') vbtn.setColor(cc.color(255, 150, 140));   // phe đỏ / phe xanh như thanh tỉ lệ
+                })(k2 ? 'b' : 'a', W / 2 + (k2 ? 170 : -170), (VS[k2] || {}).name);
+            }
+            if (open) this.label('Còn ' + ((c.tickets || {}).left || 0) + ' phiếu', W / 2, H / 2 - 196, 13, cc.color(210, 210, 225), p, undefined, undefined, 6);
+            return;
+        }
+        // đã đánh: từng ván + xem lại
+        var g = m.g || [];
+        for (var i = 0; i < g.length; i++) {
+            (function (gi, gx) {
+                var wn = (VS[gi.w === 'b' ? 1 : 0] || {}).name || '?';
+                self.label('Ván ' + (gx + 1) + ': ' + String(wn).slice(0, 10) + ' thắng', W / 2 - 300 + gx * 300, H / 2 - 100, 14, COL[gi.w === 'b' ? 1 : 0], p, cc.color(0, 0, 0), undefined, 6);
+                if (Number(gi.rec)) self.button('XEM LẠI', W / 2 - 300 + gx * 300, H / 2 - 140, 120, 40, function () {
+                    this.request('RankedCupReplay', [key, gx], function (d) {
+                        var atk = VS[gi.atk === 'b' ? 1 : 0] || {}, def = VS[gi.atk === 'b' ? 0 : 1] || {};
+                        try { Ranked.playReplay(d.fight_data, 0, { player_name: def.name, fighter_id: def.pid }, null); this._leaving = true; }
+                        catch (e) { Ranked.flash('Ván này không còn biên bản xem lại'); }
+                    });
+                }, 'blue', p, 15);
+            })(g[i], i);
+        }
+        if (m.my) this.label(m.my === m.w ? 'Bạn ĐOÁN ĐÚNG — quà gửi thư sau chung kết' : 'Bạn đoán trật trận này', W / 2, H / 2 - 200, 15, m.my === m.w ? cc.color(140, 255, 160) : cc.color(255, 160, 140), p, undefined, undefined, 6);
     },
     showRules: function (page) {
         var d = this._info || {};

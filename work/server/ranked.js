@@ -43,6 +43,9 @@ const T = (k, d) => { const v = TUNE.get(k); return v === undefined || v === nul
 const myPid = () => num(S.currentPlayerId());
 const mySid = () => num(global.__server_id || S.server_id) || 1;
 const me = () => global.__player || {};
+// Tuần Giải Đấu Hạng (đợt D) = ngày diễn ra giải (mặc định thứ 7) của tuần chứa ms: CN 00:00 … T7 23:59 ⇒ cùng một khoá.
+const cupDay = () => { const d = (D.cup || {}).day; return d >= 0 && d <= 6 ? num(d) : 6; };
+function cupWeek(ms) { const d = new Date(ms || Date.now()); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + (cupDay() - d.getDay() + 7) % 7); return dayKey(d.getTime()); }
 function hash(n) { let x = (Number(n) * 2654435761) >>> 0; x ^= x >>> 13; x = Math.imul(x, 1274126177) >>> 0; x ^= x >>> 16; return x >>> 0; }
 let noteLast = 0;
 function nextNoteId() { noteLast = Math.max(noteLast + 1, NOTE_BASE + (Date.now() % 400000000)); return noteLast; }
@@ -1208,6 +1211,11 @@ function settle(b, e, s, row, rec, tc, ff) {
     try { require("./pending_edits").push(num(x.pid), { type: "rankdef", season: num(s.season), row: drow }, "RankedFight"); } catch (err) { /* bỏ */ }
   }
   if (b.ser && num(b.ser.id) === num(s.id)) b.ser = null;
+  if (row) {   // phiếu Dự Đoán: đếm loạt ĐÁNH XONG trong tuần giải (bỏ/treo loạt không tính ⇒ không cày phiếu bằng bỏ loạt)
+    const wk = cupWeek();
+    if (!b.cupS || b.cupS.w !== wk) b.cupS = { w: wk, n: 0 };
+    b.cupS.n = num(b.cupS.n) + 1;
+  }
   b.fseq = num(b.fseq) + 1;
   b.foes = pickFoes(b, e, hash(myPid() * 131 + b.fseq) + Date.now() % 1000);
   flush();
@@ -1283,6 +1291,7 @@ async function tick(nowMs) {
   await ensureLoaded();
   rollover(nowMs);
   await payout();
+  try { await require("./ranked_cup").tick(nowMs); } catch (e) { console.log("[ranked_cup] nhịp lỗi: " + e.message); }
 }
 // Bên thủ (pending_edits "rankdef"): online áp ngay, offline áp lúc Login. Chỉ giữ nếu cùng mùa.
 function applyDefNote(st, e) {
@@ -1341,5 +1350,7 @@ module.exports = {
   startFight, applyFight, refund, ready, purge, purgeServer, onLogin, phantomWant, gainMul,
   setCard: whenReady(setCard), metaInfo: whenReady(metaInfo), tactics, tacRules, elOf, posOf, resonance, elemNet, dailyCard, bondsOf, setSeal: whenReady(setSeal), dayRule,
   serQuit: whenReady(serQuit), serTick, serN, myLock, foeTeam,
+  // cho ranked_cup.js (Giải Đấu Hạng cuối tuần)
+  cupWeek, gate, cardId, baseId, teamPower, heroBrief, cmpEntry, minFights, topMinReal, hash, myPid, bag, T, whenReady,
   _touch: touch,   // test tải
 };

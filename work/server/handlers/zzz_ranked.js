@@ -35,6 +35,11 @@ module.exports = {
   RankedSeal: (p = []) => R.setSeal((p || [])[0]),
   // Loạt Bo3/Bo5: bỏ loạt ⇒ các ván còn lại tính thua.
   RankedSerQuit: () => R.serQuit(),
+  // Giải Đấu Hạng cuối tuần: xem bảng · dự đoán [key "r-i", "a"|"b"] · xem lại ván [key, ván]
+  RankedCup: () => require("../ranked_cup").view(),
+  RankedCupVote: (p = []) => require("../ranked_cup").vote((p || [])[0], (p || [])[1]),
+  RankedCupReplay: (p = []) => require("../ranked_cup").replay((p || [])[0], (p || [])[1]),
+  RankedCupDev: (p = []) => require("../ranked_cup").dev((p || [])[0], (p || [])[1]),   // chỉ MOCK_TEST (tự từ chối ở prod)
 };
 
 // Bảng chung nạp từ lúc khởi động (index.js). Chưa nạp xong ⇒ TỪ CHỐI (không chạy startFight trong callback

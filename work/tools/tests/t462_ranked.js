@@ -338,6 +338,65 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
       await tune("ranked.bo3_tier", null);
       for (let k = 0; k < 40; k++) { await sleep(250); if ((await info(C)).bo === 1) break; }
     }
+    // (18) GIẢI ĐẤU HẠNG CUỐI TUẦN + DỰ ĐOÁN (v4 đợt D) — RankedCupDev (chỉ MOCK) chốt/đánh ngay, phần còn lại qua lệnh thật.
+    {
+      const tune = async (k, v) => {
+        if (v === null) await sql("DELETE FROM server_tunables WHERE server_id = 0 AND key = $1", [k], SCHEMA);
+        else await sql("INSERT INTO server_tunables (server_id, key, value) VALUES (0, $1, $2) ON CONFLICT (server_id, key) DO UPDATE SET value = EXCLUDED.value", [k, v], SCHEMA);
+        await sql("SELECT pg_notify($1, 'x')", [(process.env.TUNE_CHANNEL_BASE || "ninja_tunables") + "@" + SCHEMA], SCHEMA);
+      };
+      await tune("ranked.top_min_real", 0); await sleep(1200);
+      const v0 = D(await A.ask("RankedCup", []));
+      const ids = [A.playerId, B.playerId, C.playerId];
+      check(v0.on === 1 && v0.live === 0 && (v0.proj || []).length >= 1 && (v0.proj || []).every((p, i, l) => !i || l[i - 1].rp >= p.rp) && v0.tickets.left === v0.tickets.earned && v0.rounds.length === 4,
+        "18a: trước giờ chốt: danh sách DỰ KIẾN top 16 + phiếu + giờ 4 vòng", JSON.stringify({ live: v0.live, proj: (v0.proj || []).map((p) => p.pid), tk: v0.tickets }));
+      const sd = D(await A.ask("RankedCupDev", ["seed", 2]));
+      const v1 = D(await A.ask("RankedCup", []));
+      const M = (v1.cup && v1.cup.m) || {};
+      const real = Object.keys(M).filter((k) => M[k].a && M[k].b && !M[k].w);
+      const byes = Object.keys(M).filter((k) => M[k].bye);
+      const nSeed = sd.seeds ? sd.seeds.filter((x) => x).length : 0;
+      check(v1.live === 1 && nSeed >= 2 && nSeed === Object.keys(v1.cup.players).length && v1.cup.players[sd.seeds[0]].team.length >= 1 && byes.length >= 1,
+        "18b: chốt: hạt giống theo RP, thẻ người chơi (đội thủ chụp lúc chốt), suất trống đi thẳng", JSON.stringify({ seeds: sd.seeds, real, byes: byes.length }));
+      // người chơi KHÔNG trong trận đầu tiên có 2 người ⇒ đoán; người trong trận ⇒ bị từ chối
+      const key = real[0] || Object.keys(M).find((k) => M[k].a && M[k].b);
+      const x = M[key] || {};
+      const who = [A, B, C].find((s) => s.playerId !== x.a && s.playerId !== x.b);
+      const inM = [A, B, C].find((s) => s.playerId === x.a);
+      if (key && who && inM) {
+        const own = errOf(await inM.ask("RankedCupVote", [key, "a"]));
+        const t0 = D(await who.ask("RankedCup", [])).tickets.left;
+        const vv = D(await who.ask("RankedCupVote", [key, "a"]));
+        const again = errOf(await who.ask("RankedCupVote", [key, "b"]));
+        const byeErr = byes.length ? errOf(await who.ask("RankedCupVote", [byes[0], "a"])) : { msg: "không có suất trống" };
+        check(own && vv.cup && vv.cup.m[key].my === "a" && vv.cup.m[key].vote[0] === 1 && vv.tickets.left === t0 - 1 && again && byeErr,
+          "18c: dự đoán: người trong trận bị từ chối; người ngoài tốn 1 phiếu, thấy tỉ lệ đoán; không đoán lại; trận đi thẳng không đoán được",
+          JSON.stringify({ own, my: vv.cup && vv.cup.m[key], left: [t0, vv.tickets.left], again, byeErr }));
+        for (let r = 1; r <= 4; r++) await A.ask("RankedCupDev", ["play", r]);
+        const v2 = D(await who.ask("RankedCup", []));
+        const xm = v2.cup.m[key], fin = v2.cup.m["4-0"];
+        const rp = D(await who.ask("RankedCupReplay", [key, 0]));
+        const late = errOf(await A.ask("RankedCupVote", [key, "b"]));
+        check(xm.w && (xm.s[0] === 2 || xm.s[1] === 2) && xm.g.length === xm.s[0] + xm.s[1] && xm.g.every((g, i) => g.atk === (i % 2 ? "b" : "a") && g.ta.length >= 1) &&
+          typeof rp.fight_data === "string" && rp.fight_data.length > 100 && late && fin.w,
+          "18d: đánh vòng: loạt Bo3 (đổi bên công mỗi ván, có biên bản xem lại), có vô địch; trận xong không đoán được nữa",
+          JSON.stringify({ s: xm.s, w: xm.w, g: xm.g.map((g) => g.w + g.atk), rp: (rp.fight_data || "").length, late, fin: fin.w }));
+        // fearless trong giải: ván sau, đội thắng ván trước không lặp lại đúng 5 con (trừ khi kho thiếu)
+        const g0 = xm.g[0], g1 = xm.g[1];
+        const prevWin = g0.w === "a" ? g0.ta : g0.tb, nextSame = g0.w === "a" ? g1.ta : g1.tb;
+        check(!g1 || prevWin.join() !== nextSame.join() || prevWin.length < 5, "18e: fearless: đội thắng ván 1 phải đổi người ở ván 2", JSON.stringify({ prevWin, nextSame }));
+        await A.ask("RankedCupDev", ["mail"]);
+        const m1 = await sql("SELECT character_id, params->>'kind' AS k FROM mail WHERE params->>'kind' LIKE 'rcup_%'", [], SCHEMA);
+        await A.ask("RankedCupDev", ["mail"]);
+        const m2 = await sql("SELECT count(*)::int AS n FROM mail WHERE params->>'kind' LIKE 'rcup_%'", [], SCHEMA);
+        const prizes = m1.filter((m) => /_p$/.test(m.k)), votes = m1.filter((m) => /_v$/.test(m.k));
+        const right = xm.w === "a";
+        check(prizes.length === nSeed && votes.length === (right ? 1 : 0) && (!right || Number(votes[0].character_id) === who.playerId) && m2[0].n === m1.length,
+          "18f: quà: mỗi người trong giải 1 thư thứ hạng; đoán đúng 1 thư dự đoán (sai ⇒ không); gọi lại không gửi trùng",
+          JSON.stringify({ prizes: prizes.length, votes: votes.length, right, again: m2[0].n }));
+      } else check(false, "18c: không có trận 2 người / người ngoài trận", JSON.stringify({ key, x }));
+      await tune("ranked.top_min_real", null);
+    }
     // (15) CHỐT MÙA trên DB thật: lùi ngày bắt đầu 15 ngày ⇒ mùa 1→2, quà mùa qua thư đúng 1 thư/người,
     //      khởi động lại server không gửi lại, RP reset mềm.
     {

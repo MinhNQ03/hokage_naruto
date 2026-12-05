@@ -15,6 +15,7 @@ let dbFail = false, ins = 0;
 dbcfg.pool = { query: async (q, args) => {
   if (dbFail) throw new Error("db sập (giả)");
   if (/^CREATE /.test(q)) return { rows: [] };
+  if (/ranked_cup_rec/.test(q) || (args && args[0] === "ranked_cup")) return { rows: [] };   // Giải: không đụng bảng Đấu Hạng giả
   if (/^SELECT pid, data FROM ranked_entries/.test(q)) return { rows: [...rowsDb].map(([pid, d]) => ({ pid, data: JSON.parse(d) })) };
   if (/^SELECT/.test(q)) return { rows: stored ? [{ data: JSON.parse(stored) }] : [] };
   if (/INSERT INTO ranked_entries/.test(q)) { ins += args[0].length; args[0].forEach((p, i) => rowsDb.set(Number(p), args[2][i])); return { rows: [] }; }
@@ -162,6 +163,40 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
     ck(pw[6] > pw[0] && ids(t0) === "10030,10040,10050,10060,10070", "foeTeam không khoá = Bo1 cũ (bỏ cấm, giữ thứ tự)", ids(t0));
     ck(ids(t1) === "10060,10070,10010,10020,10030", "thủ thắng ván trước: 2 con không nghỉ ra trước, 3 con nghỉ YẾU NHẤT trở lại", ids(t1));
     ck(ids(t2) === "10010,10020,10030,10040,10050" && R.foeTeam(pool.slice(0, 3), [], [10010]).length === 3, "cấm hết con không nghỉ ⇒ cả 5 con nghỉ trở lại; kho <5 không vỡ", ids(t2));
+  }
+
+  // GIẢI ĐẤU HẠNG (đợt D): hạt giống + suất trống dồn vòng + xếp hạng quà + dự đoán đúng/trật (không cần engine)
+  {
+    const CUP = require(SRV + "/ranked_cup");
+    const bd = R.board(), keep = bd.entries;
+    const mkE = (pid, rp) => ({ pid, sid: 1, name: "P" + pid, rp, peak: rp, w: 10, l: 2, rw: 9, def: [{ hero_id: 10020 }], card: 1 });
+    bd.entries = { 1: mkE(1, 900), 2: mkE(2, 800), 3: mkE(3, 700), 4: mkE(4, 600), 5: mkE(5, 500), 6: Object.assign(mkE(6, 990), { rw: 0 }) };
+    const c = CUP._seed("2026-12-05");
+    const m = c.m;
+    ck(c.seeds.slice(0, 6).join() === "1,2,3,4,5,0" && !c.snap[6], "giải: hạt giống theo RP, bỏ người không đủ thắng người thật", c.seeds.join());
+    ck(m["1-0"].w === "a" && m["1-0"].bye && m["1-1"].w === "-" && m["2-0"].w === "a" && !m["2-1"].w && m["2-1"].a === 5 && m["2-1"].b === 4 &&
+      m["3-1"].a === 3 && m["3-1"].b === 2 && !m["3-1"].w && !m["3-0"].b,
+      "giải 5 người: suất trống dồn lên mọi vòng ⇒ biết sớm trận thật (tứ kết 5–4, bán kết 3–2)", JSON.stringify({ q1: m["2-1"], s2: m["3-1"] }));
+    // kết quả giả: 5 thắng 4, 5 thắng 1, 2 thắng 3, chung kết 5 thắng 2
+    Object.assign(m["2-1"], { w: "a", s: [2, 1] }); Object.assign(m["3-0"], { a: 1, b: 5, w: "b", s: [1, 2] });
+    Object.assign(m["3-1"], { w: "b", s: [1, 2] }); Object.assign(m["4-0"], { a: 5, b: 2, w: "a", s: [2, 0] });
+    c.votes = { "2-1": { 101: "a", 102: "b" }, "4-0": { 101: "a", 103: "b" }, "1-0": { 104: "a" } };
+    CUP._queueMail();
+    const byPid = (pid, kind) => c.q.find((x) => x.pid === pid && x.kind.endsWith(kind));
+    const amt = (x, t) => (x ? x.items.filter((i) => i.type === t).reduce((q, i) => q + i.amount, 0) : 0);
+    const P = R.D.cup.prize, V = R.D.cup.vote_reward, sum = (l, t) => l.filter((r) => r[0] === t).reduce((q, r) => q + r[2], 0);
+    ck(amt(byPid(5, "_p"), 4) === sum(P.champ, 4) && amt(byPid(2, "_p"), 4) === sum(P.final, 4) && amt(byPid(1, "_p"), 4) === sum(P.sf, 4) &&
+      amt(byPid(3, "_p"), 4) === sum(P.sf, 4) && amt(byPid(4, "_p"), 4) === sum(P.qf, 4) && c.q.filter((x) => x.kind.endsWith("_p")).length === 5,
+      "giải: quà thứ hạng — vô địch/á quân/top 4 (×2)/top 8, mỗi người đúng 1 thư", c.q.map((x) => x.pid + x.kind.slice(-2)).join());
+    const v101 = byPid(101, "_v");
+    ck(v101 && amt(v101, 3) === sum(V[1], 3) + sum(V[3], 3) && amt(v101, 4) === sum(V[1], 4) + sum(V[3], 4) && !byPid(102, "_v") && !byPid(103, "_v") && !byPid(104, "_v") && c.paid === 1,
+      "dự đoán: đúng 2 trận ⇒ 1 thư gộp quà vòng tứ kết + chung kết; đoán trật ⇒ không; phiếu ở trận đi thẳng không tính", JSON.stringify(v101 && v101.items));
+    const b0 = { cupS: { w: R.cupWeek(), n: 12 }, cupV: { w: R.cupWeek(), used: 2 } }, tk = CUP.tickets(b0), tkOld = CUP.tickets({ cupS: { w: "2000-01-01", n: 99 } });
+    ck(tk.earned === 5 && tk.left === 3 && tkOld.earned === 3 && CUP.tickets({ cupS: { w: R.cupWeek(), n: 999 } }).earned === 8,
+      "phiếu: 3 free + 1/5 loạt trong TUẦN GIẢI (tuần cũ không tính), trần 8", JSON.stringify({ tk, tkOld }));
+    const sat = R.cupWeek(new Date(2026, 11, 5, 23, 0).getTime()), sun = R.cupWeek(new Date(2026, 11, 6, 1, 0).getTime()), mon = R.cupWeek(new Date(2026, 11, 7, 9, 0).getTime());
+    ck(sat === "2026-12-05" && sun === "2026-12-12" && mon === "2026-12-12", "tuần giải: T7 thuộc giải hôm đó, CN sang giải tuần sau", [sat, sun, mon].join());
+    bd.entries = keep;
   }
 
   console.log("\nTỔNG: " + pass + " PASS / " + fail + " FAIL");
