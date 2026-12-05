@@ -2,8 +2,8 @@
 
 Hiện tại khung được vẽ bằng `tools/ranked/frames_ranked.py`, gồm vòng numpy và huy hiệu Gemini có sẵn trong `client/res/ranked`. Muốn đẹp hơn thì làm theo các bước sau:
 
-1. Tạo ảnh bằng prompt bên dưới, mỗi khung một ảnh tĩnh, nền trong suốt hoặc nền đen thuần.
-2. Tách nền (`rembg` hoặc ngưỡng đen) và đưa lỗ giữa về tròn trong suốt.
+1. Tạo ảnh bằng prompt A bên dưới (nền + lỗ giữa magenta #FF00FF), rồi tạo chuyển động bằng prompt B.
+2. Tách nền magenta theo ngưỡng màu và đưa lỗ giữa về tròn trong suốt.
 3. Thay `ring()` trong `frames_ranked.py` bằng ảnh đó, resize về `W×H = 232×292`, tâm lỗ `(116,180)`, bán kính trong 64. Giữ shimmer + nhấp nhô để vẫn có chuyển động.
 4. Chạy script, dán dòng CFG mới vào `LbReward.CFG`, rồi kiểm bằng web (avatar + mục quà) và Waydroid.
 
