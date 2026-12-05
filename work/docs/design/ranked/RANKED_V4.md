@@ -90,3 +90,20 @@ Mỗi đợt: unit + t462 + sim + chụp web + Waydroid, commit; xong cả 4 m�
 - Bỏ loạt / bị quét: không vàng an ủi (đánh xong mới có).
 - Trần chỉ số 2 tỷ (`capStat`) cho mọi phép nhân (Ảnh Phân Thân NPC ×60, chiến thuật, Tâm Điểm) — bài học J480 máu > 2^31.
 - Test: t462 17n/17o (treo + thoát game ⇒ quét đúng 1 lần), 15a/15f (chốt mùa giữa loạt); unit end-lock + hạt giống safeRp.
+
+### Bảng rà lỗ hổng RP / lượt / quà (05/12) — mỗi đường: kẻ gian làm gì ⇒ chặn bằng gì ⇒ test
+| Đường | Lách thử | Chặn | Test |
+|---|---|---|---|
+| Kết quả trận | client tự báo thắng | engine máy chủ tự đánh, đội lấy từ state máy chủ; `WIN/LOSE/FAIL` chỉ MOCK_TEST | t462 §3 |
+| Đang thua dở loạt | thoát game / chờ hết mùa | `serSweep` nhịp phút (offline) + chốt mùa xử thua trước khi chụp BXH; không hoàn lượt | 17l, 17n, 17o, 15f |
+| Cuối mùa | mở loạt sát giờ chốt | `ranked.ser_end_lock` 2 h chỉ Bo1 | unit |
+| Chốt Giải 19:00 | treo loạt giữ hạt giống | `safeRp` (dở loạt = tính như thua) | unit |
+| Bấm đúp / 2 tab | lệnh 2 mở loạt mới, trừ thêm lượt | mã ván `loạt:ván` (fuzz bắt được) + barrier + `busy` 180 s | fuzz |
+| Engine lỗi | ép lỗi để né thua | ván 1: hoàn lượt + huỷ loạt; ván ≥2: không tính, giữ tỉ số | 17h, fuzz |
+| Chọn ninja đang nghỉ | gửi tay danh sách | máy chủ từ chối, không đổi RP/lượt | 17g, fuzz |
+| Bên thủ | farm RP thủ / bị trừ vô hạn | trần ngày 40 / 60, sàn bậc | audit fuzz |
+| Cùng một người | nuôi nick phụ | 2 lần/ngày + ½ / ¼ RP từ lần 4 / 7 trong mùa | unit |
+| Deploy giữa chừng | mất RP vừa chốt | shutdown chờ `ranked.stop()` + `PEND.idle()` | 15g |
+| Quà mùa / bậc / Giải | nhận 2 lần | thư unique theo kind; bậc mang sang coi như đã nhận | 15b, 15c, 18f |
+| Chỉ số | tràn int32 như J480 | `capStat` 2 tỷ | unit |
+| Bất biến toàn cục | lỗi chưa nghĩ ra | `t462_fuzz.js`: 8 người × 60 vòng bừa, sổ RP = nhật ký, audit máy chủ mỗi vòng | fuzz |

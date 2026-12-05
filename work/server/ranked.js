@@ -1029,7 +1029,7 @@ function foeTeam(pool, bans, lock) {
 }
 function serView(s, ml) {
   if (!s) return null;
-  return { n: num(s.n), g: num(s.g), w: num(s.w), l: num(s.l), need: serNeed(s.n), fid: num(s.foe.fid), slot: num(s.foe.slot), revenge: num(s.foe.revenge),
+  return { id: num(s.id), n: num(s.n), g: num(s.g), w: num(s.w), l: num(s.l), need: serNeed(s.n), fid: num(s.foe.fid), slot: num(s.foe.slot), revenge: num(s.foe.revenge),
     foe: s.nf || null, lock_me: ml ? ml.lock : (s.lm || []), reuse: ml ? ml.reuse : [], lock_foe: (s.lf || []).slice(),
     ttl: Math.max(0, Math.round((num(s.at) + T("ranked.ser_ttl", 3600) * 1000 - Date.now()) / 1000)) };
 }
@@ -1056,13 +1056,19 @@ function serQuit() {
 }
 
 // Phần ĐỒNG BỘ: kiểm + TRỪ LƯỢT (ván 1) + đánh dấu đối thủ. Trả {fail} hoặc st để chờ engine.
-function startFight(fid, slot, revengeId, force, banRaw, pickRaw, cardRaw) {
+function startFight(fid, slot, revengeId, force, banRaw, pickRaw, cardRaw, tokRaw) {
   rollover();
   const bad = gate(); if (bad) return { fail: bad };
   serTick();
   const b = bag();
   const s0 = serOf(b);
   if (serBusy(s0)) return { fail: E.invalid("Ván trước của loạt đang diễn ra — chờ kết thúc") };
+  // Mã ván client gửi kèm (từ Cấm – Chọn): bấm đúp / 2 tab ⇒ lệnh thứ hai thấy trạng thái đã khác ⇒ từ chối, KHÔNG trừ lượt
+  // (16:00 05/12 fuzz: bấm đúp ván quyết định ⇒ lệnh 2 mở loạt MỚI cùng đối thủ). Client cũ không gửi ⇒ bỏ qua.
+  if (tokRaw !== undefined && tokRaw !== null && tokRaw !== "") {
+    const want = s0 ? num(s0.id) + ":" + (num(s0.g) + 1) : "0";
+    if (String(tokRaw) !== want) return { fail: E.invalid(s0 ? "Loạt đã sang ván khác — mở lại Cấm – Chọn" : "Loạt đã kết thúc — trận này chưa bắt đầu") };
+  }
   if (!s0 && fightsLeft(b) <= 0) return { fail: E.invalid("Hết lượt Đấu Hạng — mua thêm hoặc chờ 00:00") };
   const e = myEntry(true);
   const fr = findFoe(b, fid, slot, revengeId);
@@ -1389,6 +1395,33 @@ function purgeServer(sid) {
   return n;
 }
 
+// MOCK_TEST (t462_fuzz): bất biến toàn bảng + túi người ONLINE. Trả danh sách vi phạm (rỗng = sạch).
+function audit() {
+  const bad = [];
+  if (!board) return ["bảng chưa nạp"];
+  for (const e of Object.values(board.entries)) {
+    if (!e || !num(e.pid)) continue;
+    const id = e.pid, rp = e.rp, pk = num(e.peak);
+    if (!Number.isInteger(rp) || rp < 0) bad.push(id + ": rp lạ " + rp);
+    else if (rp < floorOf(pk)) bad.push(id + ": rp " + rp + " < sàn " + floorOf(pk));
+    if (pk < num(rp)) bad.push(id + ": peak " + pk + " < rp " + rp);
+    for (const k of ["w", "l", "rw", "streak", "ms", "dl", "dg", "dn", "dw", "bk"]) if (num(e[k]) < 0) bad.push(id + ": " + k + " âm");
+    if (num(e.dl) > D.elo.def_loss_cap || num(e.dg) > D.elo.def_gain_cap) bad.push(id + ": vượt trần thủ/ngày " + e.dl + "/" + e.dg);
+    if (num(e.rw) > num(e.w)) bad.push(id + ": rw > w");
+    const m = e.ser;
+    if (m && (num(m.n) < 2 || num(m.w) >= serNeed(m.n) || num(m.l) >= serNeed(m.n) || num(m.season) !== num(board.season))) bad.push(id + ": gương loạt lạ " + JSON.stringify(m));
+    const st = S.onlineState(id), b = st && st.misc && st.misc[BAG];
+    if (!b) continue;
+    const bs = b.ser && num(b.ser.n) > 1 && num(b.season) === num(board.season) ? b.ser : null;
+    if (!!bs !== !!m || (bs && num(bs.id) !== num(m.id))) bad.push(id + ": loạt lệch túi/bảng " + (bs ? bs.id : "-") + " vs " + (m ? m.id : "-"));
+    else if (bs && (num(bs.w) !== num(m.w) || num(bs.l) !== num(m.l) || num(bs.g) !== num(m.g))) bad.push(id + ": tỉ số lệch túi/bảng");
+    if (num(b.free) < 0 || num(b.paid) < 0) bad.push(id + ": lượt âm " + b.free + "/" + b.paid);
+  }
+  return bad;
+}
+// MOCK_TEST: nạp đầy lượt người đang gọi (fuzz chạy dài).
+function devFill() { const b = bag(); b.free = D.fights.stock_max; save(); return { ok: 1, free: b.free }; }
+
 // Bọc lệnh: chờ nạp bảng lần đầu.
 const whenReady = (fn) => (...a) => (ready() ? fn(...a)
   : { __async: ensureLoaded().catch(() => null), done: () => (ready() ? fn(...a) : E.invalid("Đấu Hạng đang khởi động — thử lại sau vài giây")) });
@@ -1404,5 +1437,8 @@ module.exports = {
   serQuit: whenReady(serQuit), serTick, serSweep, serN, myLock, foeTeam,
   // cho ranked_cup.js (Giải Đấu Hạng cuối tuần)
   cupWeek, gate, cardId, baseId, teamPower, heroBrief, cmpEntry, safeRp, minFights, topMinReal, hash, myPid, bag, T, whenReady,
+  // dừng máy chủ (index.js shutdown): ghi ngay mọi thẻ đang chờ gộp 1,5 s ⇒ deploy không mất RP vừa chốt
+  stop: () => { if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; } return saveNow(); },
   _touch: touch,   // test tải
+  _audit: audit, _fill: devFill,
 };

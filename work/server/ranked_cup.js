@@ -291,6 +291,8 @@ function replay(key, g) {
 // RankedCupDev — CHỈ MOCK_TEST: "seed" [min] chốt ngay (giờ vòng dời +1h…), "play" [r] đánh vòng r ngay, "mail" chốt quà + gửi.
 async function dev(act, arg) {
   if (process.env.MOCK_TEST !== "1") return E.invalid("Không hỗ trợ");
+  if (act === "audit") return { ok: 1, bad: R._audit() };
+  if (act === "fill") return R._fill();
   if (act === "sweep") return { ok: 1, n: R.serSweep(Date.now(), num(arg) === 1) };   // quét loạt treo ngay (khỏi chờ nhịp phút)
   await load();
   const now = Date.now(), wk = R.cupWeek(now);

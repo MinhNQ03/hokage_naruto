@@ -1007,7 +1007,8 @@ async function shutdown(reason) {
   // lần ghi của các lệnh ĐÃ TRẢ LỜI xong là đủ (đó mới là thứ người chơi thấy thành công).
   // Kho bang hội theo server (T11d) cũng là thứ người chơi đã thấy thành công: chờ nó ghi xong.
   // Kênh chat (T12d) và biên bản replay Đấu trường (#117) như vậy: thứ người chơi vừa thấy phải còn sau restart.
-  const ok = (await persist.flush(grace)) && (await Promise.all([GUILD.idle(), ARENA.idle(), CROSS.idle(), CHAT.idle(), REPLAY.idle()]).then(() => true, () => false));
+  // J462: BXH Đấu Hạng (gộp ghi 1,5 s) + hàng đợi ghi sang nhân vật khác (dòng bị đánh/RP thủ) cũng phải ghi xong.
+  const ok = (await persist.flush(grace)) && (await Promise.all([GUILD.idle(), ARENA.idle(), CROSS.idle(), CHAT.idle(), REPLAY.idle(), require("./ranked").stop(), PEND.idle()]).then(() => true, () => false));
   console.log("[stop] " + (ok ? "đã ghi xong, thoát" : "còn lần ghi chưa xong, thoát"));
   // The LISTEN connection of admin_notify owns one pool client forever; pool.end() waits for it, so
   // release it first and never let the pool close block the exit.

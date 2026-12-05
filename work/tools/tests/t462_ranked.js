@@ -435,18 +435,27 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
         "15f: chốt mùa giữa loạt 1–0 ⇒ xử thua phần còn lại TRƯỚC khi chụp BXH, KHÔNG hoàn lượt (chống treo né thua)",
         JSON.stringify({ ser: a15b.ser, aff, before: aSerLeft, now: Number(a15b.free) + Number(a15b.paid) }));
       check(nA === 1 && m1.every((r) => r.n === 1), "15b: quà mùa 1 qua thư — đúng 1 thư mỗi người", JSON.stringify({ a: nA, rows: m1, bFights: b15.w + b15.l }));
+      // 15g: đánh xong rồi DỪNG máy chủ NGAY (trong 1,5 s gộp ghi bảng) ⇒ RP vừa chốt phải còn sau restart
+      let rpB = null;
+      {
+        if (Number((await info(B)).free) + Number((await info(B)).paid) <= 0) await B.ask("RankedCupDev", ["fill"]);
+        const fb = (await foes(B, false))[0] || (await foes(B, true))[0];
+        const rb = fb ? D(await fight(B, fb, "WIN")) : {};
+        rpB = rb.rp_after !== undefined && rb.delta ? rb.rp_after : null;
+      }
       await H.stopMock(); await H.startMock();
       // phiên /auth nằm trong RAM ⇒ sau restart đăng nhập lại bằng mật khẩu như người thật
       const relog = async (acc) => { const r = await (await fetch(H.mock + "/auth?api=signin", { method: "POST", body: JSON.stringify([acc.user, acc.pass]) })).json();
         const a2 = { accountId: Number(r[0]), key: r[1], user: acc.user, pass: acc.pass }; const s2 = await login(a2); s2.acc = a2; return s2; };
       A = await relog(A.acc); B = await relog(B.acc);
+      { const ib = await info(B); check(rpB !== null && ib.rp === rpB, "15g: thắng xong dừng máy chủ ngay ⇒ RP vừa chốt còn nguyên sau restart (shutdown ghi bảng)", JSON.stringify({ rpB, now: ib.rp })); }
       await info(A); await sleep(1500);
       const m2 = await mails();
       check(JSON.stringify(m2) === JSON.stringify(m1), "15c: khởi động lại server ⇒ không gửi lại thư mùa", JSON.stringify(m2));
       const a15c = await info(A);
       check(a15c.season === 2 && a15c.rp === a15b.rp, "15d: bảng mùa 2 nạp lại đúng sau restart", JSON.stringify({ s: a15c.season, rp: a15c.rp }));
       const m15 = D(await A.ask("RankedMeta", []));
-      check(m15.titles.season === 1 && m15.n === 0 && m15.me.bk === 0, "15e: danh hiệu mùa 1 lưu qua restart, META + thống kê mùa 2 về 0", JSON.stringify(m15.titles).slice(0, 200));
+      check(m15.titles.season === 1 && m15.n === (rpB !== null ? 1 : 0) && m15.me.bk === 0, "15e: danh hiệu mùa 1 lưu qua restart, META + thống kê mùa 2 về 0", JSON.stringify(m15.titles).slice(0, 200));
     }
   } catch (e) {
     check(false, "ngoại lệ: " + e.message, e.stack);

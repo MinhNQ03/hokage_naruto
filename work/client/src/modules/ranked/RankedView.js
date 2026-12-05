@@ -1295,7 +1295,8 @@ var RankedView = BaseLayer.extend({
         var go = this.button(ready ? 'VÀO TRẬN!' : (D.bans.length < nb ? 'CẤM THÊM ' + (nb - D.bans.length) : 'CHỌN NINJA'), cx, cy - 250, 250, 56, function () {
             if (D.bans.length !== nb) { Ranked.flash('Hãy cấm đủ ' + nb + ' ninja của đối thủ'); return; }
             if (!D.pick.length) { Ranked.flash('Chọn ít nhất 1 ninja'); return; }
-            this.fight(D.foe, D.revenge, D.bans, D.pick, tacOn ? D.card : 0);
+            var sv0 = D.d && D.d.ser;   // mã ván: bấm đúp không mở loạt mới / không đánh nhầm ván
+            this.fight(D.foe, D.revenge, D.bans, D.pick, tacOn ? D.card : 0, sv0 ? sv0.id + ':' + (Number(sv0.g) + 1) : '0');
         }, ready ? 'fight' : 'gray', p, 24);
         if (ready && go) { go.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(0.5, 1.06), cc.scaleTo(0.5, 1)))); this.sweep(cx, cy - 250, 250, 56, 1.8, 0.2, p, 9); }
     },
@@ -1401,10 +1402,10 @@ var RankedView = BaseLayer.extend({
         var more = lines.length - 2;
         for (var l = 0; l < lines.length && l < 2; l++) this.label(lines[l].t + (l === 1 && more > 0 ? '  (+' + more + ')' : ''), cx - 512, cy - 96 - l * 18, 12, lines[l].c, p, cc.color(0, 0, 0), 0, 9);
     },
-    fight: function (foe, revengeId, bans, picks, card) {
+    fight: function (foe, revengeId, bans, picks, card, tok) {
         var cmd = revengeId ? 'RankedRevenge' : 'RankedFight';
         var b = (bans || []).join(','), pk = (picks || []).join(',');
-        var args = revengeId ? [revengeId, '', b, pk, card || 0] : [foe.fighter_id, foe.slot, '', b, pk, card || 0];
+        var args = revengeId ? [revengeId, '', b, pk, card || 0, tok || ''] : [foe.fighter_id, foe.slot, '', b, pk, card || 0, tok || ''];
         this.request(cmd, args, function (res) {
             this.closePopup();
             var f = res.foe || foe || {};
