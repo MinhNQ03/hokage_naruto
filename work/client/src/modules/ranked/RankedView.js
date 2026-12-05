@@ -2136,7 +2136,7 @@ var RankedView = BaseLayer.extend({
             '• ĐẤU HẠNG ⇒ ghép 1 đối thủ gần RP nhất. CẤM – CHỌN: xem kho 7 ninja của họ, cấm 2; họ cấm 2 ninja mạnh nhất của bạn; bạn chọn 5 để khắc 5 con còn lại.',
             (function () {
                 var bt = d.bo_t || [4, 5], tn = function (i) { var x = (d.tiers || [])[Number(i)]; return x ? x.name : '—'; };
-                return '• LOẠT: từ ' + tn(bt[0]) + ' mỗi lần khiêu chiến là Bo3, từ ' + tn(bt[1]) + ' là Bo5 (1 lượt cho cả loạt). Ninja của bên THẮNG ván trước phải NGHỈ ván sau (thiếu người ⇒ con yếu nhất trở lại). RP chốt theo loạt, thắng trắng thêm RP; bỏ loạt hoặc treo quá ' + Math.round((Number(d.ser_ttl) || 3600) / 60) + ' phút ⇒ thua các ván còn lại.';
+                return '• LOẠT: từ ' + tn(bt[0]) + ' mỗi lần khiêu chiến là Bo3, từ ' + tn(bt[1]) + ' là Bo5 (1 lượt cho cả loạt). Ninja của bên THẮNG ván trước phải NGHỈ ván sau (thiếu người ⇒ con yếu nhất trở lại). RP chốt theo loạt, thắng trắng thêm RP; bỏ loạt hoặc treo quá ' + Math.round((Number(d.ser_ttl) || 3600) / 60) + ' phút (kể cả thoát game) ⇒ thua các ván còn lại. ' + Math.round((Number(d.ser_end) || 7200) / 3600) + ' giờ cuối mùa chỉ đánh Bo1.';
             })(),
             '• TÂM ĐIỂM (đổi mỗi ngày): 3 ninja +' + Math.round((Number(d.focus_mul) || 1.2) * 100 - 100) + '% chỉ số cho cả hai bên. Chuỗi thắng ≥ 5 bị TRUY NÃ.',
             '• Đối thủ là người thật mọi server; không ai gần RP ⇒ gặp Ảnh Phân Thân (mạnh theo đội bạn), thắng được ' + Math.round((d.ph_win_mul === undefined ? 0.75 : Number(d.ph_win_mul)) * 100) + '% RP.',

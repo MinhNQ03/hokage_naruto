@@ -67,7 +67,7 @@ function save() {
 // ---------------------------------------------------------------- chốt danh sách
 // relax: CHỈ lệnh test (MOCK) — bỏ điều kiện số trận để dựng giải ít người
 const eligible = (relax) => Object.values(R.board().entries).filter((e) => e && num(e.pid) && Array.isArray(e.def) && e.def.length &&
-  (relax || (num(e.w) + num(e.l) >= R.minFights() && num(e.rw) >= R.topMinReal()))).sort(R.cmpEntry);
+  (relax || (num(e.w) + num(e.l) >= R.minFights() && num(e.rw) >= R.topMinReal()))).sort((a, b) => R.safeRp(b) - R.safeRp(a) || R.cmpEntry(a, b));
 function snapOf(e) {
   return { pid: num(e.pid), name: String(e.name || ""), sid: num(e.sid), icon: num(e.icon), frame: num(e.frame), lv: num(e.lv), rp: num(e.rp),
     def: e.def.slice(0, num((R.D.draft || {}).pool) || 7), seal: num(e.seal), card: R.cardId(e.card) || R.dailyCard(e.pid) };
@@ -291,6 +291,7 @@ function replay(key, g) {
 // RankedCupDev — CHỈ MOCK_TEST: "seed" [min] chốt ngay (giờ vòng dời +1h…), "play" [r] đánh vòng r ngay, "mail" chốt quà + gửi.
 async function dev(act, arg) {
   if (process.env.MOCK_TEST !== "1") return E.invalid("Không hỗ trợ");
+  if (act === "sweep") return { ok: 1, n: R.serSweep(Date.now(), num(arg) === 1) };   // quét loạt treo ngay (khỏi chờ nhịp phút)
   await load();
   const now = Date.now(), wk = R.cupWeek(now);
   if (act === "seed") { seed(wk, arg, 1); cup.rt = [1, 2, 3, 4].map((r) => now + 3600000 * r); await save(); return { ok: 1, cancel: cup.cancel ? 1 : 0, seeds: cup.seeds }; }

@@ -153,6 +153,14 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
   {
     ck(R.serN(0) === 1 && R.serN(1274) === 1 && R.serN(1275) === 3 && R.serN(1799) === 3 && R.serN(1800) === 5 && R.serN(9000) === 5,
       "loạt: dưới Kage Bo1, Kage Bo3, Truyền Thuyết Bo5", [R.serN(1274), R.serN(1275), R.serN(1800)].join());
+    {   // 2 giờ cuối mùa chỉ Bo1 (không mở loạt có thể dở lúc chốt mùa)
+      const n = R.seasonAt(Date.now()), end = R.seasonEndMs(n), real = Date.now;
+      try {
+        Date.now = () => end - 3600 * 1000; const a = R.serN(1800);
+        Date.now = () => end - 3 * 3600 * 1000; const b = R.serN(1800);
+        ck(n > 0 && a === 1 && b === 5, "loạt: 2 giờ cuối mùa chỉ Bo1, trước đó Bo5", [n, a, b].join());
+      } finally { Date.now = real; }
+    }
     const SNAP = require(SRV + "/hero_snapshot");
     const pool = [1, 2, 3, 4, 5, 6, 7].map((k) => ({ hero_id: 10000 + k * 10, hp: 1000 * k, atk: 100 * k, def: 100 * k, mp: 100 * k, mp_def: 100 * k, lv: 50, quality: 10 }));
     const pw = pool.map((h) => SNAP.heroPower(h));
@@ -174,6 +182,14 @@ const ms = (y, m, d) => new Date(y, m - 1, d).getTime();
     const c = CUP._seed("2026-12-05");
     const m = c.m;
     ck(c.seeds.slice(0, 6).join() === "1,2,3,4,5,0" && !c.snap[6], "giải: hạt giống theo RP, bỏ người không đủ thắng người thật", c.seeds.join());
+    {   // người đang DỞ loạt lúc chốt giải xếp bằng RP đã trừ phần thua (không treo loạt để giữ hạt giống)
+      const keep2 = bd.entries;
+      bd.entries = { 1: mkE(1, 900), 2: Object.assign(mkE(2, 905), { peak: 905, ser: { id: 9, n: 3, w: 0, l: 1, foe: { rp: 900 } } }) };
+      const c2 = CUP._seed("2026-12-05", 2);
+      ck(c2.seeds[0] === 1 && c2.seeds[1] === 2 && R.safeRp(bd.entries[2]) < 900 && R.safeRp(bd.entries[1]) === 900,
+        "giải: dở loạt lúc chốt ⇒ xếp sau người kém 5 RP (RP chắc chắn)", [c2.seeds.slice(0, 2).join(), R.safeRp(bd.entries[2])].join("|"));
+      bd.entries = keep2; CUP._set(c);
+    }
     ck(m["1-0"].w === "a" && m["1-0"].bye && m["1-1"].w === "-" && m["2-0"].w === "a" && !m["2-1"].w && m["2-1"].a === 5 && m["2-1"].b === 4 &&
       m["3-1"].a === 3 && m["3-1"].b === 2 && !m["3-1"].w && !m["3-0"].b,
       "giải 5 người: suất trống dồn lên mọi vòng ⇒ biết sớm trận thật (tứ kết 5–4, bán kết 3–2)", JSON.stringify({ q1: m["2-1"], s2: m["3-1"] }));

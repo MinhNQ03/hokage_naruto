@@ -1964,6 +1964,7 @@ const DEFS = {
   "ranked.bo3_tier": { def: 4, min: 0, max: 99, unit: "bậc", desc: "Từ bậc này (0 Hạ Nhẫn … 4 Kage, 5 Truyền Thuyết) mỗi lần khiêu chiến là LOẠT Bo3. 99 = tắt.", src: "J462 v4 đợt C", warn: null },
   "ranked.bo5_tier": { def: 5, min: 0, max: 99, unit: "bậc", desc: "Từ bậc này mỗi lần khiêu chiến là LOẠT Bo5 (ưu tiên hơn Bo3). 99 = tắt.", src: "J462 v4 đợt C", warn: null },
   "ranked.ser_sweep": { def: 0.2, min: 0, max: 1, unit: "tỉ lệ", desc: "Thắng trắng loạt (2–0 / 3–0) ⇒ RP thắng ×(1 + giá trị).", src: "J462 v4 đợt C", warn: null },
+  "ranked.ser_end_lock": { def: 7200, min: 0, max: 86400, unit: "giây", desc: "Khoảng cuối mùa chỉ đánh Bo1 (không mở loạt mới); loạt còn dở lúc chốt mùa bị xử thua phần còn lại.", src: "J462 v4 đợt C" },
   "ranked.ser_ttl": { def: 3600, min: 1, max: 86400, unit: "giây", desc: "Bỏ dở loạt quá lâu ⇒ các ván còn lại xử thua (chống treo loạt né thua). Đặt nhỏ chỉ để test.", src: "J462 v4 đợt C", warn: "< 600 giây làm người rớt mạng thua oan" },
   "ranked.cup_on": { def: 1, min: 0, max: 1, unit: "", desc: "Giải Đấu Hạng cuối tuần (Top 16 liên server, Bo3 engine tự đánh) + Dự đoán bằng phiếu. 0 = tắt.", src: "J462 v4 đợt D", warn: null },
   "ranked.card_def": {

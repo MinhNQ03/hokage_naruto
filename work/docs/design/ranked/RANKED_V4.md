@@ -82,3 +82,11 @@ Sim engine thật (tools/sim/j462_tac.js, n=200): xếp đội theo chiến thu�
 ## 7. Thứ tự làm + kiểm
 A (hình khắc hệ + lực thực chiến) → B (Ấn Phong Thủ + thể thức ngày) → C (Bo3/Bo5 fearless) → D (Giải + Dự đoán).
 Mỗi đợt: unit + t462 + sim + chụp web + Waydroid, commit; xong cả 4 mới xin "phát".
+
+### Vá chặt RP (05/12, sau review "không lỗ hổng điểm/quà")
+- **Treo loạt né thua đã chặn hết đường:** gương loạt `e.ser` trên thẻ BXH; `serSweep` trong nhịp phút xử thua loạt treo > `ranked.ser_ttl` kể cả người OFFLINE (dòng lịch sử + gỡ `b.ser` qua pending_edits `rankdef` có `ser_id`). Chốt mùa: `rollover` gọi `serSweep(all)` TRƯỚC khi chụp BXH phát quà; KHÔNG còn hoàn lượt khi sang mùa.
+- `ranked.ser_end_lock` (7200 s): cuối mùa chỉ Bo1 ⇒ không ai bị kẹt loạt dở lúc chốt.
+- Giải T7 xếp hạt giống bằng `safeRp` (đang dở loạt ⇒ tính như đã thua loạt đó).
+- Bỏ loạt / bị quét: không vàng an ủi (đánh xong mới có).
+- Trần chỉ số 2 tỷ (`capStat`) cho mọi phép nhân (Ảnh Phân Thân NPC ×60, chiến thuật, Tâm Điểm) — bài học J480 máu > 2^31.
+- Test: t462 17n/17o (treo + thoát game ⇒ quét đúng 1 lần), 15a/15f (chốt mùa giữa loạt); unit end-lock + hạt giống safeRp.

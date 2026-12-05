@@ -182,7 +182,7 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
     const top = D(await B.ask("RankedBoard", ["streak"]));
     const ra = (top.rows || []).find((x) => Number(x.pid) === A.playerId);
     check(top.scope === "streak" && ra && ra.ms >= 5 && ra.bounty > 0, "12b: TOP CHUỖI có A + dấu truy nã", JSON.stringify(ra || top).slice(0, 160));
-    const C = await makePlayer("c", aid, adjust, [10370, 10170, 10290, 10120, 10440, 10630, 10100, 10400, 10090]); await info(C);   // kho ≥8 ⇒ kiểm Ấn Phong Thủ   // B đã đánh A đủ 2 lần/ngày ⇒ người săn mới
+    let C = await makePlayer("c", aid, adjust, [10370, 10170, 10290, 10120, 10440, 10630, 10100, 10400, 10090]); await info(C);   // kho ≥8 ⇒ kiểm Ấn Phong Thủ   // B đã đánh A đủ 2 lần/ngày ⇒ người săn mới
     let fA = null;
     for (let k = 0; k < 6 && !fA; k++) { fA = (await foes(C, k > 0)).find((f) => Number(f.fighter_id) === A.playerId); }
     if (fA) {
@@ -329,7 +329,23 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
         const i2 = await info(C), h2 = (await hist(C))[0];
         check(!i2.ser && h2.ff === 1 && h2.ser.join() === "3,3,1,2" && h2.win === 0, "17l: treo loạt quá hạn ⇒ tự xử thua phần còn lại (1–2)", JSON.stringify({ ser: i2.ser, h2 }));
       } else check(false, "17l: C không mở được loạt nào", "");
-      // 17m (kiểm ở 15f): A mở loạt rồi SANG MÙA giữa loạt ⇒ loạt huỷ, trả lại lượt
+      // 17n: TREO loạt rồi THOÁT GAME ⇒ nhịp máy chủ tự xử thua ngay trên BXH (không chờ người đó quay lại)
+      o = await open(C, "WIN");
+      if (o) {
+        const c0 = await info(C), h0 = (await hist(C)).length;
+        await offline(C);
+        await sleep(2300);
+        const sw = D(await A.ask("RankedCupDev", ["sweep"]));
+        C = await login(C.acc);
+        const c1 = await info(C), hc = await hist(C);
+        check(sw.n >= 1 && !c1.ser && c1.l === c0.l + 1 && c1.rp <= c0.rp && hc.length === h0 + 1 && hc[0].ff === 1 && hc[0].ser.join() === "3,3,1,2" &&
+          hc[0].delta === c1.rp - c0.rp && left(c1) === left(c0),
+          "17n: treo loạt + thoát game ⇒ máy chủ tự xử thua (1–2) khi offline, đăng nhập lại có dòng 'bỏ loạt', RP trừ đúng 1 lần",
+          JSON.stringify({ sw, l0: c0.l, l1: c1.l, rp0: c0.rp, rp1: c1.rp, h: hc[0] }));
+        const again = D(await A.ask("RankedCupDev", ["sweep"]));
+        check(again.n === 0 && (await info(C)).l === c1.l, "17o: quét lại không trừ lần 2", JSON.stringify(again));
+      } else check(false, "17n: C không mở được loạt nào", "");
+      // 17m (kiểm ở 15f): A mở loạt rồi SANG MÙA giữa loạt ⇒ xử thua phần còn lại TRƯỚC khi chốt BXH, không hoàn lượt
       await tune("ranked.ser_ttl", null);
       for (let k = 0; k < 40; k++) { await sleep(250); if ((await info(C)).ser_ttl === 3600) break; }
       const aSer = await open(A, "WIN");
@@ -411,9 +427,13 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
       let m1 = [];
       for (let k = 0; k < 40; k++) { m1 = await mails(); if (m1.some((r) => Number(r.character_id) === A.playerId)) break; await sleep(250); }
       const nA = (m1.find((r) => Number(r.character_id) === A.playerId) || {}).n;
-      check(a15b && a15b.season === 2 && a15b.rp === Math.min(825, Math.round(a15.rp * 0.5)) && a15b.streak === 0,
-        "15a: sang mùa 2 ⇒ RP = ½ (trần 825), chuỗi về 0", JSON.stringify({ s: a15b && a15b.season, rp0: a15.rp, rp: a15b && a15b.rp }));
-      check(!a15b.ser && Number(a15b.free) + Number(a15b.paid) === aSerLeft + 1, "15f: sang mùa giữa loạt ⇒ loạt huỷ, trả lại 1 lượt", JSON.stringify({ ser: a15b.ser, before: aSerLeft, now: Number(a15b.free) + Number(a15b.paid) }));
+      const aff = (D(await A.ask("RankedHistory", [])).history || []).find((h) => h.ff === 1 && h.ser) || null;
+      const aD = aff ? aff.delta : 0;
+      check(a15b && a15b.season === 2 && a15b.rp === Math.min(825, Math.round((a15.rp + aD) * 0.5)) && a15b.streak === 0,
+        "15a: sang mùa 2 ⇒ RP = ½ (trần 825), chuỗi về 0", JSON.stringify({ s: a15b && a15b.season, rp0: a15.rp, d: aD, rp: a15b && a15b.rp }));
+      check(!a15b.ser && aff && aff.ser.join() === "3,3,1,2" && aD <= 0 && Number(a15b.free) + Number(a15b.paid) === aSerLeft,
+        "15f: chốt mùa giữa loạt 1–0 ⇒ xử thua phần còn lại TRƯỚC khi chụp BXH, KHÔNG hoàn lượt (chống treo né thua)",
+        JSON.stringify({ ser: a15b.ser, aff, before: aSerLeft, now: Number(a15b.free) + Number(a15b.paid) }));
       check(nA === 1 && m1.every((r) => r.n === 1), "15b: quà mùa 1 qua thư — đúng 1 thư mỗi người", JSON.stringify({ a: nA, rows: m1, bFights: b15.w + b15.l }));
       await H.stopMock(); await H.startMock();
       // phiên /auth nằm trong RAM ⇒ sau restart đăng nhập lại bằng mật khẩu như người thật
