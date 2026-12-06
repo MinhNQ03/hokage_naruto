@@ -1131,16 +1131,7 @@ function rulesOf(inp) {
       // còn lượt trợ giúp hôm nay (coboss_help < help_daily) ⇒ quà trợ giúp + tính 1 lượt + mốc +1 Chìa sắt mỗi
       // key_help_every như trận trợ giúp thường; HẾT lượt ⇒ KHÔNG quà (finish vẫn hoàn lượt thưởng).
       // Không điểm BXH, không mở độ khó.
-      if (r.mode === "reward") {
-        const helpCap = Math.max(0, Math.round(T("help_daily")));
-        const usedHelp = Math.max(0, Number(r.helpNo) || 0);
-        if (usedHelp < helpCap) {
-          o.cells = helpCells();
-          o.as_help = true;                             // finish: +1 coboss_help (tính là lượt trợ giúp)
-          const every = Math.max(1, Math.round(T("key_help_every")));
-          if ((usedHelp + 1) % every === 0) o.cells.push({ type: 1, item_id: KEY_SAT_ITEM, amount: 1 });
-        }
-      }
+      if (r.mode === "reward") asHelp(r, o);
       return;
     }
     if (r.mode === "help") {
@@ -1151,6 +1142,14 @@ function rulesOf(inp) {
     }
     const contrib = Math.min(Math.max(0, T("reward_contrib_max")), Math.max(T("reward_contrib_min"), share * n));
     o.contrib = Math.round(contrib * 100) / 100;
+    if (!inp.win && Number(T("loss_free")) > 0) {
+      // J492 (người dùng 06/12): THUA chế độ thưởng KHÔNG mất lượt/chìa (finish hoàn như low_share). Bỏ quà thua theo % máu:
+      // không tốn chìa mà vẫn có quà thì đánh thua vô hạn để cày. Còn lượt Trợ giúp hôm nay ⇒ tính 1 lượt trợ giúp + quà
+      // trợ giúp (trần help_daily/ngày). Không điểm BXH, không mở độ khó (như cũ khi thua).
+      o.reason = "loss_free";
+      asHelp(r, o);
+      return;
+    }
     if (!inp.win) {
       if (lost < Math.max(0, T("reward_min_hp_pct"))) { o.reason = "low_hp"; return; }
       o.cells = mulCells(baseCells(d, false), Math.max(0, T("loss_pct")) / 100 * lost / 100 * contrib * (inp.solo ? soloPct() : 1));   // × cống hiến (clamp 0.25–1.5); không đội/MVP/lần đầu/chìa vàng
@@ -1190,7 +1189,22 @@ function addPoints(board, pid, name, day, pts, diff) {
   cur.wins = (Number(cur.wins) || 0) + 1;
 }
 
+// Góp quá ít (low_share) hoặc THUA (loss_free, J492) ở chế độ thưởng: còn lượt trợ giúp hôm nay ⇒ quà trợ giúp + tính 1
+// lượt trợ giúp + mốc +1 Chìa sắt mỗi key_help_every (như trận trợ giúp thường); hết lượt ⇒ không quà. finish hoàn lượt/chìa.
+function asHelp(r, o) {
+  const helpCap = Math.max(0, Math.round(T("help_daily")));
+  const usedHelp = Math.max(0, Number(r.helpNo) || 0);
+  if (usedHelp >= helpCap) return;
+  o.cells = helpCells();
+  o.as_help = true;                             // finish: +1 coboss_help (tính là lượt trợ giúp)
+  const every = Math.max(1, Math.round(T("key_help_every")));
+  if ((usedHelp + 1) % every === 0) o.cells.push({ type: 1, item_id: KEY_SAT_ITEM, amount: 1 });
+}
+const refundReason = (r) => r.reason === "low_share" || r.reason === "loss_free";
+const lossText = (r) => "Thua: hoàn lại lượt/Chìa sắt" + (r.as_help ? " — tính là lượt trợ giúp (quà trợ giúp)" : " — hết lượt trợ giúp hôm nay nên không có quà");
+
 const mailIntro = (job, r, o) => "Huyết Nguyệt Thảo Phạt — " + job.bossName + " độ khó " + job.diff + ": " + (r.mode === "help" ? "trợ giúp" : (job.win ? "thắng" : "thua")) + ". Phần thưởng của bạn:"
+  + (r.reason === "loss_free" ? " (" + lossText(r) + ")" : "")
   + (r.reason === "low_share" ? (r.as_help
     ? " (Góp dưới " + T("min_share_pct") + "% — tính là lượt trợ giúp, có hoàn lượt thưởng)"
     : " (Góp dưới " + T("min_share_pct") + "% — đã hết lượt trợ giúp hôm nay, chỉ hoàn lượt thưởng)") : "");
@@ -1228,10 +1242,10 @@ function refundTurn(pid, field, code) {
 }
 function bumpHelpTurn(pid, code) { return shiftTurn(pid, "coboss_help", 1, code, "coboss_help_as"); }
 // Hoàn Chìa sắt đã trừ (pay 'bag') bằng THƯ hệ thống — cùng đường với refundStale, nên online/offline đều nhận đúng 1 lần.
-function refundKeyMail(pid, id, cost) {
+function refundKeyMail(pid, id, cost, loss) {
   MAIL.sendSystem(pid, {
     message_type: 3, box_id: 0, attachments: [{ type: 1, item_id: KEY_SAT_ITEM, amount: Math.max(1, Math.round(cost) || 1) }],
-    params: { kind: "coboss_refund_" + id + "_" + pid, intro: "Huyết Nguyệt Thảo Phạt: trận lỗi mô phỏng — hoàn lại Chìa sắt đã dùng." },
+    params: { kind: "coboss_refund_" + id + "_" + pid, intro: loss ? "Huyết Nguyệt Thảo Phạt: trận thua không mất chìa — hoàn lại Chìa sắt đã dùng." : "Huyết Nguyệt Thảo Phạt: trận lỗi mô phỏng — hoàn lại Chìa sắt đã dùng." },
     title: "", body: "", send_name: "Hệ thống", source: "coboss_refund",
   }).then(() => { const st = S.onlineState(pid); if (st) MAIL.refresh(st).catch(() => {}); })
     .catch((e) => console.log("[coboss] thu hoan chia loi: " + (e && e.message)));
@@ -1319,10 +1333,10 @@ function finish(job, res, err) {
     }
     // J356c: chế độ thưởng mà góp dưới min_share_pct (hoặc sát thương 0) ⇒ hoàn lượt; trả bằng túi thì hoàn chìa qua thư.
     // Hôm nay còn lượt trợ giúp thì trận này TÍNH là 1 lượt trợ giúp (rulesOf đã cấp quà trợ giúp + cờ as_help).
-    if (r.reason === "low_share") {
+    if (refundReason(r)) {   // J492: thua (loss_free) hoàn y như góp quá ít
       const sp = job.spans.find((x) => x.pid === r.pid) || {};
       refundTurn(r.pid, "coboss_reward", job.code);
-      if (sp.pay === "bag") refundKeyMail(r.pid, job.id, T("key_cost"));
+      if (sp.pay === "bag") refundKeyMail(r.pid, job.id, T("key_cost"), r.reason === "loss_free");
       if (r.as_help) bumpHelpTurn(r.pid, job.code);
     }
   }
@@ -1408,7 +1422,7 @@ function backToWait(job) {
     for (const m of room.members) { m.ready = false; m.watching = true; }   // J430: mọi người đang xem trận vừa chốt
     room.autoAt = 0;
     // J356: khoá mở trận mới tới khi trận vừa chốt chiếu xong (playAt + thời lượng trận + 5 giây đệm).
-    room.nextReadyAt = Math.round(Number(job.playAt) || nowSec()) + Math.ceil((Number(job.battleMs) || FIGHT_MS_FALLBACK) / 1000) + 5;
+    room.nextReadyAt = Math.round(Number(job.playAt) || nowSec()) + Math.ceil((Number(job.battleMs) || FIGHT_MS_FALLBACK) / 1000) + 12;   // J492: +12 s (web tải màn trận 5–10 s bị hết hạn xem oan)
     room.touchedAt = nowSec();
     bump(room);
   }
@@ -1426,7 +1440,7 @@ function clearResult(room) {
 function resultOf(job, pid) {
   const rows = (job.rows || []).map((r) => ({
     pid: r.pid, name: r.name, dmg: r.dmg, pct: r.pct, mvp: !!r.mvp, first_win: !!r.first_win, mode: r.mode || "reward",
-    share: r.share, reason: r.reason || "", as_help: !!r.as_help, points: r.points || 0, unlock: !!r.unlock, contrib: r.contrib || 0, bonus: r.bonus || { team_pct: 0, full_room: false },
+    share: r.share, reason: r.reason === "loss_free" ? lossText(r) : (r.reason || ""), as_help: !!r.as_help, points: r.points || 0, unlock: !!r.unlock, contrib: r.contrib || 0, bonus: r.bonus || { team_pct: 0, full_room: false },
     heroes: (r.heroes || []).map((h) => ({ id: h.id, dmg: h.dmg, pct: r.dmg ? Math.round((h.dmg / r.dmg) * 1000) / 10 : 0 })),
   }));
   const out = {

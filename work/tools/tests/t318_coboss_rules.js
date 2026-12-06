@@ -3,6 +3,7 @@
 // Tạo nhân vật qua mock thật, rồi tắt mock và chạy coboss.js TRONG TIẾN TRÌNH này (nhân vật = offline hoặc
 // online giả qua S.registerOnline) với job tổng hợp (biên bản `fightData.d` dựng tay, đúng định dạng engine).
 "use strict";
+process.env.COBOSS_LOSS_FREE = "0";   // J492: bài này kiểm luật thua CŨ (quà thua/trừ chìa); luật thua mới do t492_coboss_loss_free kiểm
 const path = require("path");
 const PORTS = require("../ports");
 process.env.PGDATABASE = PORTS.testDatabase();

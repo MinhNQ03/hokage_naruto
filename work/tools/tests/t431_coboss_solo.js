@@ -1,5 +1,6 @@
 // J431 — Huyết Nguyệt ĐÁNH ĐƠN (phòng khoá 1 người, mức ≤ solo_max_diff, 3 ninja, quà 60% không chìa vàng) + trần 25 trận/ngày.
 "use strict";
+process.env.COBOSS_LOSS_FREE = "0";   // J492: bài này kiểm luật thua CŨ (quà thua/trừ chìa); luật thua mới do t492_coboss_loss_free kiểm
 const path = require("path");
 const PORTS = require("../ports");
 process.env.PGDATABASE = PORTS.testDatabase();

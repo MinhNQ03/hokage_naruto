@@ -455,6 +455,8 @@ function build() {
 // T184 — tunable KHÔNG xuất hiện trong chữ luật nào (người chơi không đọc số này ở màn Quy tắc/giải thích).
 // Test t181 bắt: key tunables.js phải được build() dùng HOẶC có ở đây (kèm lý do). Thêm tunable mới ⇒ quyết định.
 const NOT_RULE_TEXT = [
+  ["coboss.loss_free", "J492: công tắc khẩn (mặc định 1). Chữ luật THUA trong CoBossHub RULE_TEXT viết cho luật 1; kết quả từng trận mang chữ riêng (lossText) nên người chơi luôn thấy đúng lý do hoàn lượt"],
+  ["ranked.match_pow_ratio", "J490: tham số ghép đối thủ nội bộ (tỉ lệ lực chiến) — không hiện cho người chơi"],
   ["xmas.enabled", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
   ["xmas.from", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],
   ["xmas.to", "J366: màn Lễ Hội Tuyết Trắng vẽ luật + giá + ngày TRỰC TIẾP từ XmasInfo (open_at/end_at/choco_buy) — không qua RuleText"],

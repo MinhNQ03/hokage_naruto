@@ -200,6 +200,7 @@ var CoBossHub = BaseLayer.extend({
         this.drawShell();
         this.listenPush();
         this.request('CoBossInfo', []);
+        this.scheduleOnce(function () { CoBoss.resumePending(); }, 0.1);   // J492: trận bắt đầu lúc Hub đóng
     },
 
     // ---------- khung ----------
@@ -1425,6 +1426,7 @@ CoBoss.openResult = function (d) {
 CoBoss.invites = [];
 CoBoss.popup = null;
 CoBoss.installInviteWatcher = function (layer) {
+    CoBoss.installBattleWatcher();
     if (this._watched) return;
     this._watched = true;
     var self = this;
@@ -1434,6 +1436,34 @@ CoBoss.installInviteWatcher = function (layer) {
         self.invites.push(d);
         self.showNextInvite();
     }, layer);
+};
+// J492 (06/12 id17 web): push CoBossBattle trước chỉ nghe khi Hub ĐANG MỞ ⇒ phòng tự sẵn sàng bắt đầu lúc người chơi
+// đang ở màn khác (luyện ninja/đổi bí kíp) là mất trận, mở Hub thấy "ĐANG XEM TRẬN" mà không vào được tới khi hết hạn.
+// Nghe toàn cục (delegate CoBoss, sống suốt phiên): Hub đóng ⇒ giữ trận + báo; mở Hub ⇒ resumePending phát/xem kết quả.
+CoBoss.installBattleWatcher = function () {
+    if (this._bw) return;
+    this._bw = true;
+    EventDispatcher.shared().addListener('CoBossBattle', function (cmd, packet) {
+        var d = (packet && packet.data) || {};
+        if (!d.battleId || !d.fightData) return;
+        if (CoBoss.view && !CoBoss.view._closed) return;           // Hub đang mở ⇒ Hub tự phát
+        if (Number(CoBoss._playedId) === Number(d.battleId)) return;
+        CoBoss.pendingBattle = d;
+        try { NumUnit.prompts('Trận Huyết Nguyệt đang chiếu — mở Huyết Nguyệt để vào xem.'); } catch (e) { /* bỏ */ }
+    }, CoBoss);
+};
+CoBoss.resumePending = function () {
+    var d = this.pendingBattle;
+    this.pendingBattle = null;
+    if (!d) return;
+    var id = Number(d.battleId) || 0;
+    if (!id || Number(this._playedId) === id) return;
+    var pa = Number(d.playAt) || 0;
+    if (pa && pa < 1e11) pa *= 1000;
+    var len = 0;
+    try { len = Number(JSON.parse(d.fightData).maxframetime) || 0; } catch (e) { /* bỏ */ }
+    if (pa && len && Date.now() + (this.offset || 0) > pa + len) { this.finishBattle(id); return; }   // đã chiếu xong ⇒ kết quả
+    this.playBattle(d);
 };
 CoBoss.showNextInvite = function () {
     var self = this;
@@ -1546,7 +1576,7 @@ CoBoss.showNextInvite = function () {
 CoBoss.RULE_TEXT =
     "★ HIỂU NHANH\n" +
     "• Chìa sắt = VÉ vào trận có thưởng: mỗi trận tốn {cb_key_cost} chìa. Mỗi ngày tặng {cb_daily_reward} miễn phí (làm mới lúc {cb_day_reset_text}).\n" +
-    "• Mỗi ngày tối đa {cb_reward_daily_cap} trận THẮNG nhận thưởng (cả lượt miễn phí lẫn chìa túi; thua vẫn tốn chìa nhưng không tính vào trần); đủ rồi vẫn Trợ giúp được, chìa còn nguyên cho ngày sau.\n• Quà gốc mỗi trận thắng: {cb_reward_tier_list}.\n" +
+    "• Mỗi ngày tối đa {cb_reward_daily_cap} trận THẮNG nhận thưởng (cả lượt miễn phí lẫn chìa túi; THUA không mất chìa và không tính vào trần); đủ rồi vẫn Trợ giúp được, chìa còn nguyên cho ngày sau.\n• Quà gốc mỗi trận thắng: {cb_reward_tier_list}.\n" +
     "• Mức 7+: Vĩ thú miễn khống chế (choáng, băng, ngủ, hoá đá, câm, trói, đẩy lùi, kéo); phải dồn sát thương.\n" +
     "• Hết chìa vẫn đánh được kiểu TRỢ GIÚP ({cb_help_daily} lượt/ngày): {cb_help_reward}; cứ {cb_key_help_every} lượt trợ giúp được +1 Chìa sắt. Trợ giúp không có điểm BXH.\n" +
     "• Mỗi người mang {cb_per_member_slots} ninja (tối đa {cb_room_size} người/phòng). Số người tối thiểu: {cb_min_members_list}.\n" +
@@ -1560,8 +1590,9 @@ CoBoss.RULE_TEXT =
     "• Quà gốc tăng theo độ khó: vàng, KC, Hoa Hồng × độ khó; Chìa bạc ({cb_reward_silver_list}); Chìa vàng mỗi người khi thắng ({cb_reward_gold_key_list}), số cố định, không nhân thưởng phòng.\n" +
     "• THẮNG: mọi thành viên (chế độ thưởng, có gây sát thương) nhận CÙNG MỘT phần quà cố định theo mức độ khó — người góp ít vẫn nhận đủ, đồng đội mạnh có thể gánh. Phòng từ 2 người: góp dưới {cb_min_share_pct} tổng sát thương (hoặc 0 sát thương) thì TÍNH LÀ 1 LƯỢT TRỢ GIÚP: còn lượt trợ giúp trong ngày ({cb_help_daily} lượt) thì nhận quà trợ giúp ({cb_help_cells_text}) và mốc +1 Chìa sắt mỗi {cb_key_help_every} lượt như trận trợ giúp; đã hết lượt trợ giúp thì không có quà. Luôn được HOÀN LƯỢT (hoàn cả Chìa sắt nếu trận đó trả bằng chìa).\n" +
     "• Cộng thêm cho cả phòng: mỗi người thêm +{cb_team_bonus_pct}, phòng đủ người +{cb_full_room_bonus_pct}; thắng lần đầu mỗi mức +{cb_reward_first_pct} và +{cb_first_win_silver} Chìa bạc × độ khó (riêng người đó). MVP chỉ là huy chương, không thêm quà. Điểm BXH vẫn tính theo sát thương (hệ số {cb_reward_contrib}).\n" +
-    "• THUA: chia theo sát thương như cũ — {cb_loss_pct} quà gốc × % máu boss đã phá × hệ số sát thương (phải phá ≥ {cb_reward_min_hp_pct} máu); không có Chìa bạc và các phần cộng thêm.\n" +
-    "• Quà gửi vào thư. Bấm BỎ QUA khi xem trận vẫn nhận đủ.\n\n" +
+    "• THUA: KHÔNG mất lượt/Chìa sắt (hoàn lại; chìa túi hoàn qua thư). Không có quà thua; còn lượt Trợ giúp hôm nay thì trận thua tính là 1 lượt trợ giúp và nhận quà trợ giúp. Không điểm BXH.\n" +
+    "• Quà gửi vào thư. Bấm BỎ QUA khi xem trận vẫn nhận đủ.\n" +
+    "• XEM TRẬN: bật Tự sẵn sàng thì trận có thể bắt đầu khi bạn đang ở màn khác (luyện ninja, đổi bí kíp…) — game báo \"Trận Huyết Nguyệt đang chiếu\"; mở lại Huyết Nguyệt để vào xem tiếp. Trận đã chiếu xong thì hiện ngay bảng kết quả. Không xem vẫn được tính trận và nhận quà đủ.\n\n" +
     "★ BẢNG XẾP HẠNG TUẦN\n" +
     "• Điểm mỗi trận thắng ({cb_rank_point_list}) × hệ số sát thương; mỗi ngày chỉ tính {cb_rank_daily_count} trận điểm cao nhất. Chốt {cb_rank_close_text}.\n" +
     "• Hạng 1: {cb_rank1_text}\n" +

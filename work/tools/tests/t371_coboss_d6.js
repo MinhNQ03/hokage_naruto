@@ -2,6 +2,7 @@
 //   node work/tools/tests/t371_coboss_d6.js
 // Thuần: gọi CB.rulesOf / CB.diffList trực tiếp, không cần DB.
 "use strict";
+process.env.COBOSS_LOSS_FREE = "0";   // J492: bài này kiểm luật thua CŨ (quà thua/trừ chìa); luật thua mới do t492_coboss_loss_free kiểm
 const path = require("path");
 const CB = require(path.join(__dirname, "../../server/coboss.js"));
 const TUNE = require(path.join(__dirname, "../../server/tunables.js"));

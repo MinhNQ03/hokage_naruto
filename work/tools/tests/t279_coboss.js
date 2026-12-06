@@ -6,6 +6,7 @@
 // (guild / hết hạn / chống spam / game KHÔNG có danh sách bạn), BXH chốt tuần đúng 1 lần, tài khoản cũ.
 // Chạy: PGDATABASE=ninja_test MOCK_PORT=53779 node work/tools/tests/t279_coboss.js
 "use strict";
+process.env.COBOSS_LOSS_FREE = "0";   // J492: bài này kiểm luật thua CŨ (quà thua/trừ chìa); luật thua mới do t492_coboss_loss_free kiểm
 const path = require("path");
 const PORTS = require("../ports");
 process.env.PGDATABASE = PORTS.testDatabase();

@@ -7,6 +7,7 @@
 //  6) RuleVars có cb_key_cost / cb_key_help_every / cb_key_first_clear
 // Chạy: PGDATABASE=ninja_test MOCK_PORT=54020 node work/tools/tests/t294_coboss_keys.js
 "use strict";
+process.env.COBOSS_LOSS_FREE = "0";   // J492: bài này kiểm luật thua CŨ (quà thua/trừ chìa); luật thua mới do t492_coboss_loss_free kiểm
 const path = require("path");
 const PORTS = require("../ports");
 process.env.PGDATABASE = PORTS.testDatabase();
