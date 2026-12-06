@@ -590,6 +590,16 @@ var RankedView = BaseLayer.extend({
             } else cr.runAction(breathe);
         }
         this.twinkle(x, 470, 92, 5);
+        // J490: thẻ "mùa trước" (chạm ⇒ Lịch sử mùa). Chỉ hiện khi đã có ít nhất 1 mùa chốt.
+        var hs = d.seasons || [];
+        if (hs.length) {   // huy hiệu mùa trước góc phải trên huy hiệu bậc (cùng kiểu huy hiệu CHUỖI / TRUY NÃ)
+            var lh = hs[hs.length - 1], lt = Number(lh.t) || 0;
+            var sg = this.pic('glow.png', x + 120, 530, 76, 76, 4);
+            if (sg) { sg.setColor(this.tierColor(lt)); sg.setBlendFunc(cc.ONE, cc.ONE); sg.setOpacity(140); }
+            this.crest(lt, x + 120, 532, 50, null, 5);
+            this.label('MÙA ' + lh.s + (Number(lh.pos) ? ' · #' + lh.pos : ''), x + 120, 498, 13, cc.color(255, 235, 170), null, cc.color(40, 16, 0), undefined, 6);
+            this.tap(x + 120, 522, 80, 80, function () { this.showSeasons(); });
+        }
         this.label(d.tier_name || '', x, 365, 30, this.tierColor(t), null, cc.color(20, 8, 30));
         var hi = d.mark_hi;
         var lo = Number(d.mark_lo) || 0;
@@ -1042,7 +1052,10 @@ var RankedView = BaseLayer.extend({
         this.label('Lực chiến ' + Ranked.num(f.fight_value), cx, cy + 12, 16, this.gold(), p, undefined, undefined, 5);
         this.label('THẮNG  +' + f.win_rp + ' RP', cx, cy - 30, 24, cc.color(130, 230, 150), p, cc.color(0, 0, 0), undefined, 5);
         this.label(f.lose_rp > 0 ? 'Thua  −' + f.lose_rp + ' RP' : 'Thua  không mất RP', cx, cy - 60, 16, cc.color(255, 180, 170), p, undefined, undefined, 5);
-        if (Number(f.bounty) > 0) this.label('chuỗi ' + f.foe_streak + ' · treo thưởng +' + f.bounty + ' RP', cx, cy - 84, 13, cc.color(255, 160, 130), p, undefined, undefined, 5);
+        // J490: thành tích mùa trước của đối thủ (người thật) — gặp ai cũng biết tầm
+        var lastTxt = f.last && Number(f.last.s) ? 'Mùa ' + f.last.s + ': ' + f.last.tn + (Number(f.last.pos) ? ' · #' + f.last.pos : '') : '';
+        if (Number(f.bounty) > 0) this.label('chuỗi ' + f.foe_streak + ' · treo thưởng +' + f.bounty + ' RP' + (lastTxt ? ' · ' + lastTxt : ''), cx, cy - 84, 13, cc.color(255, 160, 130), p, undefined, undefined, 5);
+        else if (lastTxt) this.label(lastTxt, cx, cy - 84, 13, this.tierColor(f.last.t), p, cc.color(0, 0, 0), undefined, 5);
         var self = this;
         this.button('CẤM – CHỌN  ›', cx, cy - 128, 240, 54, function () { this.showDraft(f); }, 'gold', p, 22);
         var refreshTxt = Number(r.refresh_left) > 0 ? 'TÌM ĐỐI THỦ KHÁC (miễn phí)' : 'TÌM ĐỐI THỦ KHÁC (' + r.refresh_kc + ' KC)';
@@ -1770,6 +1783,28 @@ var RankedView = BaseLayer.extend({
         }, 'gold', p, 18);
     },
 
+    // ---------------------------------------------------------------- J490: lịch sử mùa (mới nhất trên cùng)
+    showSeasons: function () {
+        var rows = ((this._info || {}).seasons || []).slice().reverse();
+        var p = this.popup(900, 560, 'LỊCH SỬ MÙA');
+        var minF = Number((this._info || {}).min_fights) || 5;
+        for (var k = 0; k < Math.min(6, rows.length); k++) {
+            var h = rows[k], y = this.H / 2 + 175 - k * 70, t = Number(h.t) || 0;
+            this.nine(k === 0 ? 'panel_hi.png' : 'panel_dark.png', this.W / 2, y, 840, 62, 2, p);
+            this.crest(t, this.W / 2 - 370, y, 54, p, 5);
+            this.label('MÙA ' + h.s, this.W / 2 - 330, y + 11, 18, cc.color(255, 255, 255), p, undefined, 0, 5);
+            this.label(String(h.tn || ''), this.W / 2 - 330, y - 12, 15, this.tierColor(t), p, cc.color(20, 8, 30), 0, 5);
+            this.label('Cao nhất ' + Ranked.num(h.pk) + ' RP', this.W / 2 - 110, y + 11, 15, this.gold(), p, undefined, 0, 5);
+            this.label('Cuối mùa ' + Ranked.num(h.rp) + ' RP', this.W / 2 - 110, y - 12, 13, cc.color(200, 205, 225), p, undefined, 0, 5);
+            var wl = Number(h.w) + Number(h.l);
+            this.label('Thắng ' + h.w + ' · Thua ' + h.l + (wl ? ' · ' + Math.round(Number(h.w) * 100 / wl) + '%' : ''), this.W / 2 + 80, y + 11, 15, cc.color(230, 235, 255), p, undefined, 0, 5);
+            this.label('Kỷ lục chuỗi ' + (Number(h.ms) || 0) + ((h.tl || []).length ? ' · ★ ' + h.tl.length + ' danh hiệu' : ''), this.W / 2 + 80, y - 12, 13, cc.color(255, 200, 140), p, undefined, 0, 5);
+            this.label(Number(h.pos) ? '#' + h.pos : '—', this.W / 2 + 370, y + 6, Number(h.pos) && Number(h.pos) <= 3 ? 28 : 22,
+                Number(h.pos) && Number(h.pos) <= 3 ? cc.color(255, 220, 90) : cc.color(255, 255, 255), p, cc.color(40, 20, 0), undefined, 5);
+            this.label(Number(h.pos) ? 'hạng' : 'chưa đủ ' + minF + ' trận', this.W / 2 + 370, y - 18, 11, cc.color(190, 190, 205), p, undefined, undefined, 5);
+        }
+        if (!rows.length) this.label('Chưa có mùa nào kết thúc.', this.W / 2, this.H / 2, 18, cc.color(255, 225, 150), p, undefined, undefined, 5);
+    },
     // ---------------------------------------------------------------- nhật ký (công + thủ), xem lại, phục thù
     showHistory: function () {
         this.request('RankedHistory', [], function (d) {

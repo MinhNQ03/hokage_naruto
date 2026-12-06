@@ -64,6 +64,10 @@ const fight = (s, f, force) => s.ask("RankedFight", [f.fighter_id, f.slot, force
   try {
     const aid = Number((await sql("SELECT id FROM admin_users ORDER BY id LIMIT 1", [], SCHEMA))[0].id) || 0;
     const adjust = require(path.join(SERVER, "../admin/api/adjust"));
+    // J490: ghép người thật theo lực (ranked.match_pow_ratio) kiểm riêng ở t490. Bài này cố ý cho người mạnh (C, kho 9) săn người
+    // yếu (A) để kiểm truy nã / phục thù ⇒ tắt luật lực cho cả bài.
+    await sql("INSERT INTO server_tunables (server_id, key, value) VALUES (0, 'ranked.match_pow_ratio', '0') ON CONFLICT (server_id, key) DO UPDATE SET value = EXCLUDED.value", [], SCHEMA);
+    await sql("SELECT pg_notify($1, 'x')", [(process.env.TUNE_CHANNEL_BASE || "ninja_tunables") + "@" + SCHEMA], SCHEMA);
     A = await makePlayer("a", aid, adjust);
     B = await makePlayer("b", aid, adjust);
 

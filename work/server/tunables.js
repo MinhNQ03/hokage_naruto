@@ -1929,6 +1929,11 @@ const DEFS = {
     desc: "RP khi THẮNG Ảnh Phân Thân = RP thường × hệ số này (thua giữ nguyên). Thắng người thật luôn lợi hơn.",
     src: "J462 04/12", warn: null,
   },
+  "ranked.match_pow_ratio": {
+    def: 1.3, min: 0, max: 10, unit: "×",
+    desc: "Chỉ ghép NGƯỜI THẬT khi lực 5 ninja mạnh nhất hai bên lệch không quá hệ số này (1.3 = trong khoảng ÷1.3…×1.3). Không có ai vừa ⇒ Ảnh Phân Thân co theo lực mình. 0 = tắt (chỉ ghép theo RP như cũ).",
+    src: "J490 06/12 — prod ngày đầu: người 109k/142k bị ghép người thật 500k–900k theo RP, thua 5/5 rồi bỏ", warn: null,
+  },
   "ranked.top_min_real": {
     def: 5, min: 0, max: 100, unit: "trận",
     desc: "Quà TOP 3 cuối mùa chỉ xét người đã THẮNG ít nhất ngần này trận trước người thật trong mùa.",

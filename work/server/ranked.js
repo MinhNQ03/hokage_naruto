@@ -204,6 +204,16 @@ function rollover(nowMs) {
     board.titles = { season: old, list: tl };
     board.meta = null;
     const mul = D.reset.mul, cap = D.reset.cap;
+    // J490: lịch sử mùa của từng người (giữ qua reset; hiện ở màn Đấu Hạng + thẻ đối thủ). Hạng = vị trí trong số người
+    // đã đánh đủ số trận tối thiểu (như BXH phát quà); chưa đủ ⇒ 0 (không xếp hạng).
+    const placed = ranked.filter((e) => num(e.w) + num(e.l) >= minFights());
+    for (const e of ranked) {
+      if (num(e.w) + num(e.l) <= 0) continue;
+      const pk = Math.max(num(e.peak), num(e.rp));
+      e.hs = (Array.isArray(e.hs) ? e.hs : []).filter((h) => num(h && h.s) !== old).concat([{
+        s: old, t: tierOf(pk), tn: tierLabel(pk), pk, rp: num(e.rp), pos: placed.indexOf(e) + 1, w: num(e.w), l: num(e.l),
+        ms: Math.max(num(e.ms), num(e.streak)), tl: (tl[e.pid] || []).slice() }]).slice(-12);
+    }
     for (const e of ranked) {
       e.bk = 0; e.up = 0; e.dw = 0; e.dn = 0; e.dh = 0;
       e.rp = Math.min(cap, Math.round(num(e.rp) * mul));
@@ -405,6 +415,7 @@ function myEntry(create) {
   e.icon = num(a.icon) || num(e.icon) || 10010; e.frame = num(a.frame) || 0;
   const def = snapTeam(defIds(b));
   if (def.length) { e.def = def; e.fv = teamPower(def.slice(0, TEAM)); }   // kho 7, lực = 5 ninja ra trận đầu
+  e.bp = myBestPower();   // J490: lực THẬT (5 ninja mạnh nhất) — kho thủ có thể để yếu, số này không tự hạ được
   e.card = cardId(b.dcard);
   e.seal = num(b.seal);   // Ấn Phong Thủ: CÔNG KHAI (bên công thấy ở Cấm – Chọn)   // 0 = chưa chọn ⇒ lá ẩn đổi mỗi ngày (dailyCard)
   return e;
@@ -754,6 +765,17 @@ function phantomWant(rp, mul, myPow) {
   return Math.max(powerAt(rp) * (mul || 1), num(myPow) * k);
 }
 // Lực đội công THẬT của người đánh: 5 ninja mạnh nhất SAU khi bị cấm 2 ninja mạnh nhất (luật Cấm – Chọn).
+// J490: mùa gần nhất đã chốt của một người (thẻ đối thủ / màn chính) — null nếu chưa có.
+function lastSeason(x) { const h = x && Array.isArray(x.hs) && x.hs.length ? x.hs[x.hs.length - 1] : null; return h ? { s: num(h.s), t: num(h.t), tn: String(h.tn || ""), pos: num(h.pos) } : null; }
+// J490: lực thật để ghép trận = 5 ninja mạnh nhất (không bỏ con bị cấm, không theo kho tự chọn ⇒ không hạ lực giả được).
+function myBestPower() { return teamPower(snapTeam(bestIds())); }
+const truePow = (x) => Math.max(num(x && x.bp), num(x && x.fv));
+// Cặp lực có công bằng không: lệch ≤ ×R (ranked.match_pow_ratio; 0 = tắt). Thiếu số lực ⇒ coi là được (dữ liệu cũ).
+function powFair(myPow, x) {
+  const R = T("ranked.match_pow_ratio", 1.3), p = truePow(x);
+  if (!(R > 1) || !(myPow > 0) || !(p > 0)) return true;
+  return p <= myPow * R && p * R >= myPow;
+}
 function myEffPower() {
   const all = rankedIds(), nb = banCount(all.length, DR().ban_me);
   return teamPower(snapTeam(all.slice(nb, nb + TEAM)));
@@ -788,10 +810,12 @@ function pickFoes(b, e, seed, avoidIds) {
   const used = new Set();
   const cap = D.match.same_foe_per_day;
   let myPow;   // chỉ tính khi cần Ảnh Phân Thân
+  const bestPow = myBestPower();   // J490: chỉ ghép người thật cùng tầm lực (người yếu không bị đội gấp 5–8 lần lực "nuôi" RP)
   const out = [];
   D.match.slots.forEach((slot, i) => {
     const within = (lo, hi) => Object.values(board.entries).filter((x) => x && num(x.pid) !== myPid() && !used.has(num(x.pid)) &&
-      Array.isArray(x.def) && x.def.length && num(x.rp) >= myRp + lo && num(x.rp) <= myRp + hi && num(b.hit[x.pid]) < cap);
+      Array.isArray(x.def) && x.def.length && num(x.rp) >= myRp + lo && num(x.rp) <= myRp + hi && num(b.hit[x.pid]) < cap &&
+      powFair(bestPow, x));
     let cands = within(slot.lo, slot.hi);
     if (!cands.length && slot.lo2 !== undefined) cands = within(slot.lo2, slot.hi2);   // ghép trận: nới khoảng trước khi dùng Ảnh Phân Thân
     if (cands.length) {
@@ -840,7 +864,7 @@ function foeCard(f, myRp, e) {
     fighter_id: f.fid, slot: f.slot, slot_key: slot.key, slot_name: slot.name, real: f.real ? 1 : 0,
     player_name: name, player_lv: lv, icon, frame, server_id: sid, fight_value: fv, rp: f.rp,
     tier: tierOf(f.rp), tier_name: tierLabel(f.rp), heroes,
-    bounty, foe_streak: f.real ? num((board.entries[f.fid] || {}).streak) : 0,
+    bounty, foe_streak: f.real ? num((board.entries[f.fid] || {}).streak) : 0, last: f.real ? lastSeason(board.entries[f.fid]) : null,
     win_rp: Math.max(1, Math.round(winGain(myRp, f.rp) * gainMul(bag(), f))) + streakBonus(streak) + bounty, lose_rp: Math.min(lossCost(myRp, f.rp), Math.max(0, myRp - floorOf(num(e && e.peak)))),
   };
 }
@@ -889,7 +913,7 @@ function info() {
     rp, peak, tier: tierOf(rp), div: divOf(rp), tier_name: tierLabel(rp), peak_tier: tierOf(peak),
     mark_lo: prevMark(rp), mark_hi: nextMark(rp), floor: floorOf(peak),
     streak: num(e.streak), ms: Math.max(num(e.ms), num(e.streak)), bounty: bountyOf(e), w: num(e.w), l: num(e.l), rank: rankOf(e.pid, 0), rank_sv: rankOf(e.pid, e.sid),
-    claimed: (e.claimed || []).slice(),
+    claimed: (e.claimed || []).slice(), seasons: Array.isArray(e.hs) ? e.hs.slice(-12) : [], min_fights: minFights(),
     free: num(b.free), paid: num(b.paid), stock_max: D.fights.stock_max, daily: D.fights.daily,
     buys: num(b.buys), buy_max: D.fights.buy_max, buy_price: buyPrice(b),
     refresh_left: Math.max(0, D.match.free_refresh - num(b.refresh)), refresh_kc: D.match.refresh_kc,
@@ -1569,7 +1593,7 @@ module.exports = {
   board: () => board, _reset: () => { board = null; poolCache = { at: 0, list: [] }; },
   info: whenReady(info), opponents: whenReady(opponents), lineup: whenReady(lineup), buy: whenReady(buy), claim: whenReady(claim),
   boardInfo: whenReady(boardInfo), peek: whenReady(peek), history: whenReady(history), replay, draft: whenReady(draft), focusIds, foePool, myBans, banCount, banPick, foeDrawPool,
-  startFight, applyFight, refund, ready, simPrep, phantomPool, scaleRecs, foeTeam, elOf, posOf, cardId, CARD_BEATS, purge, purgeServer, onLogin, phantomWant, gainMul,
+  startFight, applyFight, refund, ready, simPrep, phantomPool, scaleRecs, foeTeam, elOf, posOf, cardId, CARD_BEATS, purge, purgeServer, onLogin, phantomWant, gainMul, powFair, truePow, lastSeason,
   setCard: whenReady(setCard), metaInfo: whenReady(metaInfo), tactics, tacRules, elOf, posOf, resonance, elemNet, dailyCard, bondsOf, setSeal: whenReady(setSeal), dayRule,
   serQuit: whenReady(serQuit), serTick, serSweep, serN, myLock, foeTeam,
   // cho ranked_cup.js (Giải Đấu Hạng cuối tuần)
