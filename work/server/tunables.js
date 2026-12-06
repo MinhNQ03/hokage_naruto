@@ -1972,6 +1972,7 @@ const DEFS = {
   "ranked.dh_n": { def: 8, min: 0, max: 30, unit: "ninja", desc: "Số ninja Ngựa Ô mỗi tuần (tối đa ⅓ ứng viên).", src: "J462 06/12", warn: null },
   "ranked.tac_cap": { def: 0.35, min: 0, max: 1, unit: "×", desc: "TRẦN TỔNG chiến thuật mỗi chỉ số (hệ+cộng hưởng+duyên+kình địch+Ngựa Ô+thẻ).", src: "J462 06/12", warn: null },
   "ranked.title_dh": { def: 10, min: 1, max: 1000, unit: "trận", desc: "Danh hiệu Ngựa Ô: số trận thắng với ≥2 ninja Ngựa Ô.", src: "J462 06/12", warn: null },
+  "ranked.bounty_pick": { def: 0.34, min: 0, max: 1, unit: "tỉ lệ", desc: "Xác suất một lượt ghép/đổi đối thủ bốc người BỊ TRUY NÃ (còn lại bốc đều trong tầm RP). 1 = luôn ưu tiên truy nã như bản cũ (bảng ít người ⇒ lặp top 2–3).", src: "J482 06/12", warn: null },
   "ranked.seal_on": { def: 1, min: 0, max: 1, unit: "", desc: "Ấn Phong Thủ: bên thủ cấm sẵn 1 nhân vật của bên công (công khai). 0 = tắt.", src: "J462 v4 06/12", warn: null },
   "ranked.bo3_tier": { def: 4, min: 0, max: 99, unit: "bậc", desc: "Từ bậc này (0 Hạ Nhẫn … 4 Kage, 5 Truyền Thuyết) mỗi lần khiêu chiến là LOẠT Bo3. 99 = tắt.", src: "J462 v4 đợt C", warn: null },
   "ranked.bo5_tier": { def: 5, min: 0, max: 99, unit: "bậc", desc: "Từ bậc này mỗi lần khiêu chiến là LOẠT Bo5 (ưu tiên hơn Bo3). 99 = tắt.", src: "J462 v4 đợt C", warn: null },

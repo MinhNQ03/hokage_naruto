@@ -2176,7 +2176,7 @@ var RankedView = BaseLayer.extend({
         }
         var lines = [
             '• Mỗi mùa ' + Math.round((Number(d.end) - Number(d.start)) / 86400 || 14) + ' ngày. Leo bậc bằng RP: Hạ Nhẫn → Trung Nhẫn → Thượng Nhẫn → Ám Bộ → Kage → Truyền Thuyết.',
-            '• ĐẤU HẠNG ⇒ ghép 1 đối thủ gần RP nhất. CẤM – CHỌN: xem kho 7 ninja của họ, cấm 2; họ cấm 2 ninja mạnh nhất của bạn; bạn chọn 5 để khắc 5 con còn lại.',
+            '• ĐẤU HẠNG ⇒ ghép 1 đối thủ gần RP nhất. CẤM – CHỌN: xem kho 7 ninja của họ, cấm 2; họ cấm 2 trong 4 ninja mạnh nhất của bạn (đổi theo đối thủ, mỗi ngày); bạn chọn 5 để khắc 5 con còn lại.',
             (function () {
                 var bt = d.bo_t || [4, 5], tn = function (i) { var x = (d.tiers || [])[Number(i)]; return x ? x.name : '—'; };
                 return '• LOẠT: từ ' + tn(bt[0]) + ' mỗi lần khiêu chiến là Bo3, từ ' + tn(bt[1]) + ' là Bo5 (1 lượt cho cả loạt). Ninja của bên THẮNG ván trước phải NGHỈ ván sau (thiếu người ⇒ con yếu nhất trở lại). RP chốt theo loạt, thắng trắng thêm RP; bỏ loạt hoặc treo quá ' + Math.round((Number(d.ser_ttl) || 3600) / 60) + ' phút (kể cả thoát game) ⇒ thua các ván còn lại. ' + Math.round((Number(d.ser_end) || 7200) / 3600) + ' giờ cuối mùa chỉ đánh Bo1.';

@@ -649,8 +649,28 @@ function phantomPool(base, npc) {
 // Bên công bị cấm = các ninja MẠNH NHẤT của mình.
 // Bên công bị cấm: ban_me ninja MẠNH NHẤT + ẤN PHONG THỦ của bên thủ (1 nhân vật họ chọn sẵn, công khai) nếu bên công
 // có ninja đó (cả bản thức tỉnh/biến thể cùng gốc) và vẫn còn ≥5 ninja để ra trận.
-function myBans(seal) {
-  const all = rankedIds(), out = all.slice(0, banCount(all.length, DR().ban_me));
+// J482 thuần: bốc n con trong `top` con đầu của `all` (mạnh → yếu) theo hạt; giữ thứ tự mạnh → yếu.
+function banPick(all, n, top, seed) {
+  const cand = all.slice(0, Math.max(n, top)), out = [];
+  let h = hash(seed);
+  while (out.length < n && cand.length) { out.push(cand.splice(h % cand.length, 1)[0]); h = hash(h + 1); }
+  return out.sort((a, b) => all.indexOf(a) - all.indexOf(b));
+}
+// J482 thuần: kho bốc đối thủ của một lượt — truy nã chỉ chiếm `prob` lượt; tránh người vừa hiện nếu còn người khác.
+function foeDrawPool(cands, wanted, avoid, seed, prob) {
+  const fresh = (list) => { const f = list.filter((c) => !avoid.has(num(c.pid))); return f.length ? f : list; };
+  const useWanted = wanted.length && (hash(seed) % 1000) < 1000 * Math.min(1, Math.max(0, prob));
+  return fresh(useWanted ? wanted : cands);
+}
+// J482 (06/12): trước đây LUÔN cấm đúng 2 con mạnh nhất ⇒ trận nào cũng mất cùng 2 con (Kaiser id157: Koji + Asura),
+// không bao giờ được dùng chủ lực. Nay bốc `ban_me` con trong `ban_top` (4) con mạnh nhất, xác định theo
+// (người, đối thủ, ngày) ⇒ màn Cấm–Chọn và lúc đánh/cả loạt Bo3–Bo5 cùng một kết quả, đổi theo đối thủ/ngày.
+function myBans(seal, foeId) {
+  const all = rankedIds(), n = banCount(all.length, DR().ban_me);
+  const top = Math.min(all.length - TEAM, Math.max(n, num(DR().ban_top) || 4));
+  const b = bag(), sr = serOf(b);   // đang trong loạt Bo3/Bo5 ⇒ khoá theo ngày mở loạt (qua nửa đêm không đổi cấm giữa loạt)
+  const day = sr && num(sr.foe && sr.foe.fid) === num(foeId) && num(sr.at) ? dayKey(num(sr.at)) : dayKey();
+  const out = banPick(all, n, top, myPid() * 7919 + num(foeId) * 31 + num(String(day).replace(/\D/g, "")) % 1000003);
   seal = num(seal);
   if (seal && T("ranked.seal_on", 1) === 1) {
     const hit = all.find((id) => baseId(id) === baseId(seal) && out.indexOf(id) < 0);
@@ -761,7 +781,8 @@ function phantomName(seed) {
 }
 
 // ---------------------------------------------------------------- bốc đối thủ
-function pickFoes(b, e, seed) {
+function pickFoes(b, e, seed, avoidIds) {
+  const avoid = new Set((avoidIds || []).map(num));
   const myRp = num(e.rp);
   const used = new Set();
   const cap = D.match.same_foe_per_day;
@@ -774,8 +795,11 @@ function pickFoes(b, e, seed) {
     if (!cands.length && slot.lo2 !== undefined) cands = within(slot.lo2, slot.hi2);   // ghép trận: nới khoảng trước khi dùng Ảnh Phân Thân
     if (cands.length) {
       // người bị truy nã luôn được đưa lên làm mục tiêu — tầm săn RỘNG (khoảng nới), không chỉ khoảng thường
+      // J482 (06/12): trước đây có người bị truy nã ⇒ CHỈ bốc trong họ ⇒ bảng ít người thì đổi bao nhiêu lần vẫn
+      // ra đúng top 2/top 3 (Kaiser id157 vs 38/19 chuỗi 6/5). Nay truy nã chỉ là MỘT PHẦN cơ hội (bounty_pick),
+      // và đổi đối thủ tránh lại người vừa hiện nếu còn người khác.
       const wanted = (slot.lo2 !== undefined ? within(slot.lo2, slot.hi2) : cands).filter((c) => bountyOf(c) > 0);
-      const pool = wanted.length ? wanted : cands;
+      const pool = foeDrawPool(cands, wanted, avoid, seed + i * 131, T("ranked.bounty_pick", 0.34));
       const x = pool[hash(seed + i * 977) % pool.length];
       used.add(num(x.pid));
       out.push({ slot: i, fid: num(x.pid), real: 1, rp: num(x.rp) });
@@ -901,7 +925,8 @@ function opponents(refresh) {
       b.refresh = num(b.refresh) + 1;
     }
     b.fseq = num(b.fseq) + 1;
-    b.foes = pickFoes(b, e, hash(myPid() * 131 + b.fseq) + Date.now() % 1000);
+    const prev = (b.foes || []).filter((f) => f && f.real).map((f) => num(f.fid));
+    b.foes = pickFoes(b, e, hash(myPid() * 131 + b.fseq) + Date.now() % 1000, prev);
   }
   save();
   return { fighters: b.foes.map((f) => foeCard(f, num(e.rp), e)), refresh_left: Math.max(0, D.match.free_refresh - num(b.refresh)), refresh_kc: D.match.refresh_kc };
@@ -933,7 +958,7 @@ function draft(fid, slot, revengeId) {
   const r = findFoe(b, fid, slot, revengeId);
   if (r.fail) return r.fail;
   const pool = applyFocus(foePool(r.foe));
-  const banned = myBans(sealOf(r.foe)), sr = serOf(b);
+  const banned = myBans(sealOf(r.foe), r.foe.fid), sr = serOf(b);
   return {
     foe: foeCard(r.foe, num(e.rp), e), pool: pool.map(heroBrief), ban_foe: banCount(pool.length, DR().ban_foe),
     my_banned: banned, seal: sealOf(r.foe), ser: sr ? serView(sr, myLock(sr, banned)) : null, bo: sr ? num(sr.n) : serN(num(e.rp)), pick_max: TEAM, focus: focusIds(), focus_mul: num(DR().focus_mul), atk: atkIds(b),
@@ -1187,7 +1212,7 @@ function startFight(fid, slot, revengeId, force, banRaw, pickRaw, cardRaw, tokRa
     .filter((id, i, a) => a.indexOf(id) === i);
   if (banRaw !== undefined && banRaw !== null && banRaw !== "" && bans.length !== nBan) return { fail: E.invalid("Cần cấm đúng " + nBan + " ninja của đối thủ") };
   let defRecs = foeTeam(applyFocus(pool), bans, s0 ? (s0.lf || []).map(num) : []);   // Tâm Điểm trước ⇒ thứ tự = lực client thấy
-  const banned = myBans(sealOf(foe));
+  const banned = myBans(sealOf(foe), foe.fid);
   const ml = myLock(s0, banned), block = banned.concat(ml.lock);
   let ids;
   if (pickRaw !== undefined && pickRaw !== null && pickRaw !== "") {
@@ -1541,7 +1566,7 @@ module.exports = {
   seasonAt, seasonEndMs, seasonStartMs, ensureLoaded, flush, rollover, payout, tick, applyDefNote, applyUsd, grantUsd, dynText, mailPing, isBot, rwNames, seasonItems,
   board: () => board, _reset: () => { board = null; poolCache = { at: 0, list: [] }; },
   info: whenReady(info), opponents: whenReady(opponents), lineup: whenReady(lineup), buy: whenReady(buy), claim: whenReady(claim),
-  boardInfo: whenReady(boardInfo), peek: whenReady(peek), history: whenReady(history), replay, draft: whenReady(draft), focusIds, foePool, myBans, banCount,
+  boardInfo: whenReady(boardInfo), peek: whenReady(peek), history: whenReady(history), replay, draft: whenReady(draft), focusIds, foePool, myBans, banCount, banPick, foeDrawPool,
   startFight, applyFight, refund, ready, simPrep, phantomPool, scaleRecs, foeTeam, elOf, posOf, cardId, CARD_BEATS, purge, purgeServer, onLogin, phantomWant, gainMul,
   setCard: whenReady(setCard), metaInfo: whenReady(metaInfo), tactics, tacRules, elOf, posOf, resonance, elemNet, dailyCard, bondsOf, setSeal: whenReady(setSeal), dayRule,
   serQuit: whenReady(serQuit), serTick, serSweep, serN, myLock, foeTeam,

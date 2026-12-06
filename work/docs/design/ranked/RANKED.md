@@ -39,12 +39,12 @@ Sàn bảo vệ: đã chạm bậc lớn nào trong mùa thì RP không rơi dư
 Vì sao: bản 3 ô "chọn đối thủ" = Đấu trường đổi vỏ (người dùng 02/12). Liên server 1v1 đã có HÀNG CẤM ĐẶT SẴN của bên
 thủ; Giới Hạn có danh sách tướng theo kỳ. Đấu Hạng khác: bên công cấm TRỰC TIẾP khi đã thấy đội địch, rồi chọn đội khắc.
 - Kho thủ 7 ninja (thứ tự = ưu tiên ra trận; thiếu tự lấp ninja mạnh nhất). Bên công cấm `draft.ban_foe`=2 ⇒ 5 con đầu
-  còn lại ra trận. Bên công bị cấm `ban_me`=2 ninja MẠNH NHẤT của mình (đội sâu mới leo cao, không chỉ 1–2 con chủ lực).
+  còn lại ra trận. Bên công bị cấm `ban_me`=2 ninja bốc trong `ban_top`=4 con MẠNH NHẤT (J482 06/12: cố định 2 con đầu ⇒ trận nào cũng mất cùng chủ lực; nay đổi theo đối thủ+ngày, cùng loạt giữ nguyên; vẫn buộc đội sâu).
   Mỗi lần cấm chỉ áp khi bên bị cấm còn ≥5 ninja (người mới không bị thiệt). Ảnh Phân Thân: kho 7 = đội mẫu + ninja NPC
   co về cùng lực/người. Server kiểm đúng số cấm, ninja bị cấm không được chọn; client cũ không gửi ⇒ tự bỏ con bị cấm.
 - Tâm Điểm: mỗi ngày 3 ninja (bốc xác định theo ngày từ 24 ninja phổ biến nhất trong kho thủ của bảng) ×1.2 chỉ số
   trong Đấu Hạng cho CẢ HAI bên ⇒ meta xoay vòng: cấm con Tâm Điểm của địch hay cấm con khắc mình.
-- Truy Nã: chuỗi thắng ≥5 ⇒ treo 4·chuỗi RP (trần 40); ghép trận ưu tiên người bị truy nã trong tầm ±300; hạ được ⇒
+- Truy Nã: chuỗi thắng ≥5 ⇒ treo 4·chuỗi RP (trần 40); ghép trận bốc người bị truy nã trong tầm ±300 ở `ranked.bounty_pick`=34% lượt (J482: bản cũ 100% ⇒ bảng ít người chỉ ra top 2–3), đổi đối thủ tránh người vừa hiện; hạ được ⇒
   nhận thưởng + cắt chuỗi họ. Thủ thắng KHÔNG nối chuỗi (chống treo máy lên truy nã). TOP CHUỖI = kỷ lục chuỗi mùa.
 
 ## 3c. Chiến thuật: Ngũ Hành · Cộng hưởng · Bí Thuật · META · Danh hiệu (04–05/12)
