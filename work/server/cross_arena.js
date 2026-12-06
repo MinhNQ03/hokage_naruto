@@ -336,6 +336,9 @@ function lineupsOf(st, kind, fallback) {
 }
 // #163: `st` là state của CHỦ đội (người đang đăng nhập hoặc nhân vật được dựng thẻ) ⇒ duyên của họ.
 const recsOf = (st, ids) => SNAP.snapshotTeam((ids || []).map((id) => st.heroes[id]).filter(Boolean), (st.misc && st.misc.secrets) || [], st);
+// J489: chiến lực thẻ = TỔNG mọi đội của chế độ (7v7 = 7 đội, 3v3 = 3 đội); trước chỉ tính đội 1 ⇒ 7v7 hiện ~1/7.
+// 1v1 thẻ cũ có teams[1] = danh sách cấm ⇒ chỉ cộng k.teams đội đầu.
+function teamsPower(teams, k) { let s = 0; for (let i = 0; i < k.teams; i += 1) s += SNAP.totalPower((teams && teams[i]) || []); return s; }
 function teamsSnapshot(st, kind, fallback) { return lineupsOf(st, kind, fallback).map((ids) => recsOf(st, ids)); }
 function cardOfState(st, kind, fallback) {
   const k = kindOf(kind);
@@ -346,7 +349,7 @@ function cardOfState(st, kind, fallback) {
     player_id: id, fighter_id: id, player_name: String(p.team_name || ""),
     player_lv: Number(p.team_lv) || 1, icon: Number(p.icon) || 10010,
     server_id: Number(st.server_id) || 1, win_count: Number((st.arena && st.arena.win_count) || 0),
-    fight_value: SNAP.totalPower(teams[0] || []), teams, team_num: k.teams,
+    fight_value: teamsPower(teams, k), teams, team_num: k.teams,
     // J304b: danh sách CẤM đi theo THẺ (kho chung) để người server khác thấy được khi mình offline.
     ban: k.id === "1v1" ? banOf(st, k.id) : [],
     arena_lv: levelOf(p.team_lv),
@@ -396,7 +399,7 @@ function rowFromCard(card, rank, kind) {
     fighter_id: Number(card.player_id) || 0, player_id: Number(card.player_id) || 0,
     player_name: String(card.player_name || ""), player_lv: Number(card.player_lv) || 1,
     icon: Number(card.icon) || 10010, server_id: Number(card.server_id) || 1,
-    fight_value: Number(card.fight_value) || SNAP.totalPower(teams[0] || []),
+    fight_value: teamsPower(teams, k) || Number(card.fight_value) || 0,
     rank, win_count: Number(card.win_count) || 0, team_num: k.teams,
     group_name: String(card.group_name || ""), arena_lv: Number(card.arena_lv) || 0,
   };
@@ -428,7 +431,7 @@ function npcRow(rank, kind) {
   for (let i = 0; i < k.teams; i += 1) row["def_heros_" + (i + 1)] = json;
   // NPC KHÔNG có cấm (điều 2-4 chỉ áp cho người chơi) nhưng vẫn phải gửi đủ hàng để client đọc.
   if (k.id === "1v1") { row.def_heros_2 = ""; row.def_heros_3 = ""; }
-  row.fight_value = SNAP.totalPower(recs);
+  row.fight_value = SNAP.totalPower(recs) * k.teams;
   return row;
 }
 function rowAtLv(st, kind, lv, rank) {
@@ -1398,5 +1401,6 @@ module.exports = {
   open, status, info, matchFighters, ranks, allRankInfo, playerInfo, setLineup, history, historyInfo, clearCd,
   claimPoint, accruePoint, bankAt,   // J304: tích luỹ Duel Coin 7v7 theo giờ (bỏ receivePoint 1 lần/ngày)
   due, dueAll, fightAllowed, shownFoes, fight, report, pendingKind, mergeDefNotes, swapWin,
+  teamsPower,   // J489: chiến lực thẻ = tổng mọi đội
   rankOf: (st, kind) => rankIn(boardFor(kindOf(kind).id, myLevel(st)), S.currentPlayerId()),
 };
