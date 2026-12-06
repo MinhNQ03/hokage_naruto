@@ -1787,7 +1787,6 @@ var RankedView = BaseLayer.extend({
     showSeasons: function () {
         var rows = ((this._info || {}).seasons || []).slice().reverse();
         var p = this.popup(900, 560, 'LỊCH SỬ MÙA');
-        var minF = Number((this._info || {}).min_fights) || 5;
         for (var k = 0; k < Math.min(6, rows.length); k++) {
             var h = rows[k], y = this.H / 2 + 175 - k * 70, t = Number(h.t) || 0;
             this.nine(k === 0 ? 'panel_hi.png' : 'panel_dark.png', this.W / 2, y, 840, 62, 2, p);
@@ -1801,7 +1800,7 @@ var RankedView = BaseLayer.extend({
             this.label('Kỷ lục chuỗi ' + (Number(h.ms) || 0) + ((h.tl || []).length ? ' · ★ ' + h.tl.length + ' danh hiệu' : ''), this.W / 2 + 80, y - 12, 13, cc.color(255, 200, 140), p, undefined, 0, 5);
             this.label(Number(h.pos) ? '#' + h.pos : '—', this.W / 2 + 370, y + 6, Number(h.pos) && Number(h.pos) <= 3 ? 28 : 22,
                 Number(h.pos) && Number(h.pos) <= 3 ? cc.color(255, 220, 90) : cc.color(255, 255, 255), p, cc.color(40, 20, 0), undefined, 5);
-            this.label(Number(h.pos) ? 'hạng' : 'chưa đủ ' + minF + ' trận', this.W / 2 + 370, y - 18, 11, cc.color(190, 190, 205), p, undefined, undefined, 5);
+            this.label(Number(h.pos) ? 'hạng' : 'chưa xếp hạng', this.W / 2 + 370, y - 18, 11, cc.color(190, 190, 205), p, undefined, undefined, 5);
         }
         if (!rows.length) this.label('Chưa có mùa nào kết thúc.', this.W / 2, this.H / 2, 18, cc.color(255, 225, 150), p, undefined, undefined, 5);
     },

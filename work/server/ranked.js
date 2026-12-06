@@ -206,7 +206,7 @@ function rollover(nowMs) {
     const mul = D.reset.mul, cap = D.reset.cap;
     // J490: lịch sử mùa của từng người (giữ qua reset; hiện ở màn Đấu Hạng + thẻ đối thủ). Hạng = vị trí trong số người
     // đã đánh đủ số trận tối thiểu (như BXH phát quà); chưa đủ ⇒ 0 (không xếp hạng).
-    const placed = ranked.filter((e) => num(e.w) + num(e.l) >= minFights());
+    const placed = ranked.filter((e) => num(e.w) + num(e.l) >= minFights() && num(e.rw) >= topMinReal());   // J490b: CÙNG điều kiện suất top ⇒ "#1" trong lịch sử = người nhận quà top 1
     for (const e of ranked) {
       if (num(e.w) + num(e.l) <= 0) continue;
       const pk = Math.max(num(e.peak), num(e.rp));
@@ -813,11 +813,20 @@ function pickFoes(b, e, seed, avoidIds) {
   const bestPow = myBestPower();   // J490: chỉ ghép người thật cùng tầm lực (người yếu không bị đội gấp 5–8 lần lực "nuôi" RP)
   const out = [];
   D.match.slots.forEach((slot, i) => {
-    const within = (lo, hi) => Object.values(board.entries).filter((x) => x && num(x.pid) !== myPid() && !used.has(num(x.pid)) &&
-      Array.isArray(x.def) && x.def.length && num(x.rp) >= myRp + lo && num(x.rp) <= myRp + hi && num(b.hit[x.pid]) < cap &&
-      powFair(bestPow, x));
+    // o.pow = 0 bỏ lọc lực, o.cap = 0 bỏ trần gặp cùng người/ngày (J490b dùng để xác định Ảnh Phân Thân "pf")
+    const within = (lo, hi, o) => Object.values(board.entries).filter((x) => x && num(x.pid) !== myPid() && !used.has(num(x.pid)) &&
+      Array.isArray(x.def) && x.def.length && num(x.rp) >= myRp + lo && num(x.rp) <= myRp + hi && (o && o.cap === 0 || num(b.hit[x.pid]) < cap) &&
+      (o && o.pow === 0 || powFair(bestPow, x)));
     let cands = within(slot.lo, slot.hi);
     if (!cands.length && slot.lo2 !== undefined) cands = within(slot.lo2, slot.hi2);   // ghép trận: nới khoảng trước khi dùng Ảnh Phân Thân
+    // J490b: có người thật trong khoảng RP nhưng TẤT CẢ lệch lực ⇒ Ảnh Phân Thân đánh dấu pf: thắng vẫn ×ph_win_mul RP
+    // nhưng được tính vào "thắng người thật" (top_min_real) — người mạnh/yếu vượt hẳn server không bị khoá suất top oan.
+    let pf = 0;
+    if (!cands.length && T("ranked.match_pow_ratio", 1.3) > 1) {
+      const lo = slot.lo2 !== undefined ? slot.lo2 : slot.lo, hi = slot.hi2 !== undefined ? slot.hi2 : slot.hi;
+      // có người thật trong khoảng RP (đủ lượt gặp) nhưng lệch lực, VÀ không có ai vừa sức kể cả người đã hết lượt gặp hôm nay
+      pf = within(lo, hi, { pow: 0 }).length && !within(lo, hi, { cap: 0 }).length ? 1 : 0;
+    }
     if (cands.length) {
       // người bị truy nã luôn được đưa lên làm mục tiêu — tầm săn RỘNG (khoảng nới), không chỉ khoảng thường
       // J482 (06/12): trước đây có người bị truy nã ⇒ CHỈ bốc trong họ ⇒ bảng ít người thì đổi bao nhiêu lần vẫn
@@ -834,7 +843,7 @@ function pickFoes(b, e, seed, avoidIds) {
     const mul = slot.npc_mul_low && myRp + slot.target < 0 ? slot.npc_mul_low : 1;
     if (myPow === undefined) myPow = myEffPower();
     const ph = makePhantom(rp, mul, seed + i * 31, myPow);
-    out.push({ slot: i, fid: PH_BASE + (hash(seed + i) % 90000000), real: 0, rp, ph: ph.spec, name: phantomName(seed + i * 7) });
+    out.push({ slot: i, fid: PH_BASE + (hash(seed + i) % 90000000), real: 0, rp, ph: ph.spec, name: phantomName(seed + i * 7), pf });
   });
   return out;
 }
@@ -1389,7 +1398,7 @@ function settleBoard(e, s, gm, rec, tc, ff) {
     delta = Math.max(1, Math.round(winGain(rp0, foeRp) * mul)) + bonus + bounty;
     e.streak = num(e.streak) + 1; e.w = num(e.w) + 1; e.ms = Math.max(num(e.ms), e.streak);
     if (bounty) e.bk = num(e.bk) + 1;
-    if (foe.real) e.rw = num(e.rw) + 1;
+    if (foe.real || foe.pf) e.rw = num(e.rw) + 1;   // J490b: pf = Ảnh Phân Thân thay người thật vì cả khoảng RP lệch lực
   } else {
     delta = -Math.min(lossCost(rp0, foeRp), Math.max(0, rp0 - floorOf(peak0)));
     e.streak = 0; e.l = num(e.l) + 1;
@@ -1528,13 +1537,14 @@ function onLogin() {
   if (!board) return false;
   const pid = myPid(), e = board.entries[pid];
   if (!e) return false;
-  const sig = (x) => JSON.stringify(x.def || []) + "|" + x.name + "|" + x.icon + "|" + x.lv + "|" + x.frame;
+  const sig = (x) => JSON.stringify(x.def || []) + "|" + x.name + "|" + x.icon + "|" + x.lv + "|" + x.frame + "|" + x.bp;
   const before = sig(e);
   const a = me();
   e.name = String(a.team_name || e.name || ""); e.lv = num(a.team_lv) || num(e.lv) || 1;
   e.icon = num(a.icon) || num(e.icon) || 10010; e.frame = num(a.frame) || 0;
   const def = snapTeam(defIds(bag()));
   if (def.length) { e.def = def; e.fv = teamPower(def.slice(0, TEAM)); }
+  e.bp = myBestPower();   // J490b: lực thật mới mỗi lần vào game — không để bp cũ (nuôi mạnh nhưng chưa mở Đấu Hạng) làm "trông yếu" khi bị ghép làm đội thủ
   if (sig(e) === before) return false;
   touch(pid); schedule();
   return true;
