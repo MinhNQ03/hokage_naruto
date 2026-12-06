@@ -1213,8 +1213,6 @@ var RankedView = BaseLayer.extend({
         // ── ĐỘI ĐỊCH (nửa trên): chạm để cấm
         this.label('ĐỘI ĐỊCH · ' + String((D.foe && D.foe.player_name) || '').slice(0, 16), cx - 500, cy + 232, 17, cc.color(255, 200, 180), p, cc.color(60, 0, 0), 0, 6);
         if (sv && (sv.lock_foe || []).length) this.label('NGHỈ = thắng ván trước · TRỞ LẠI = thiếu người', cx - 500, cy + 252, 11, cc.color(255, 210, 150), p, cc.color(0, 0, 0), 0, 6);
-        this.label(nb ? 'Chạm để CẤM ' + nb + ' ninja  (' + D.bans.length + '/' + nb + ')' : 'Đội ít ninja — không được cấm', cx + 500, cy + 232, 16,
-            D.bans.length < nb ? cc.color(255, 230, 140) : cc.color(160, 240, 170), p, cc.color(40, 0, 0), 1, 6);
         // đội thủ ván này = server foeTeam(): bỏ con bị cấm; con thắng ván trước (lock_foe) nghỉ, thiếu ⇒ con nghỉ YẾU NHẤT trở lại
         var left = [], rest = [], foePow = 0, lf = (sv && sv.lock_foe) || [];
         for (var i = 0; i < pool.length; i++) if (D.bans.indexOf(pool[i].hero_id) < 0) (lf.indexOf(pool[i].hero_id) >= 0 ? rest : left).push(pool[i]);
@@ -1263,9 +1261,6 @@ var RankedView = BaseLayer.extend({
         // ── dải giữa: bị cấm (trái) · ĐỊCH lực – VS – TA lực · Tâm Điểm (phải)
         var myPow = 0;
         for (var a = 0; a < D.pick.length; a++) { var hh = this.heroOf(D.pick[a]); if (hh) myPow += hh.getPower ? hh.getPower() : 0; }
-        var vs = this.pic('vs_emblem.png', cx, cy + 36, 108, 108, 6, p);
-        if (vs) vs.runAction(cc.repeatForever(cc.sequence(cc.scaleBy(0.6, 1.06), cc.scaleBy(0.6, 1 / 1.06))));
-        this.label(Ranked.num(foePow), cx - 70, cy + 44, 24, cc.color(255, 120, 100), p, cc.color(50, 0, 0), 1, 7);
         var effF = foePow, effM = myPow;
         if (tacOn && D.pick.length) {
             var fIds = [], mF, mM;
@@ -1274,13 +1269,74 @@ var RankedView = BaseLayer.extend({
             for (var f3 = 0; f3 < fight5.length; f3++) effF += (Number(fight5[f3].power) || 0) * (mF[fIds[f3]] || 1);
             for (var m3 = 0; m3 < D.pick.length; m3++) { var h3 = this.heroOf(D.pick[m3]); effM += (h3 && h3.getPower ? h3.getPower() : 0) * (mM[D.pick[m3]] || 1); }
         }
-        var pctF = foePow ? Math.round((effF / foePow - 1) * 100) : 0, pctM = myPow ? Math.round((effM / myPow - 1) * 100) : 0;
-        this.label(tacOn && D.pick.length ? 'thực chiến ' + Ranked.num(effF) + (pctF ? ' (+' + pctF + '%)' : '') : 'lực địch', cx - 70, cy + 20, 12, cc.color(255, 190, 180), p, undefined, 1, 7);
-        this.label(Ranked.num(myPow), cx + 70, cy + 44, 24, myPow >= foePow ? cc.color(140, 240, 160) : cc.color(150, 200, 255), p, cc.color(0, 20, 50), 0, 7);
-        this.label(tacOn && D.pick.length ? 'thực chiến ' + Ranked.num(effM) + (pctM ? ' (+' + pctM + '%)' : '') : 'lực ta', cx + 70, cy + 20, 12,
-            effM >= effF ? cc.color(140, 240, 160) : cc.color(190, 210, 255), p, undefined, 0, 7);
-        var tday = (d.tac && d.tac.day) || null;
-        if (tacOn && tday) this.label('☀ ' + tday.name + ': ' + tday.desc, cx, cy + 232, 14, cc.color(255, 225, 120), p, cc.color(60, 20, 0), undefined, 7);
+        // ── J486 CÁN CÂN CHAKRA: thanh đỏ (địch) – xanh (ta); ấn VS trượt theo lực THỰC CHIẾN, mỗi lần cấm/chọn/đổi bài
+        // trượt ngay (thấy quyết định có tác động). Nguồn lợi thế = thẻ nhỏ chạm được, thay khối chữ bên trái.
+        var BW = 500, bx0 = cx - BW / 2, by = cy + 44, tot = effF + effM, has = D.pick.length > 0;
+        var adv = has && tot ? (effM - effF) / tot : 0;
+        var share = Math.max(0.06, Math.min(0.94, 0.5 - adv * 2.5));   // phần ĐỎ tính từ trái; ×2.5 để chênh 5–10% vẫn thấy rõ
+        var frame = new cc.DrawNode();
+        frame.drawRect(cc.p(bx0 - 4, by - 11), cc.p(bx0 + BW + 4, by + 11), cc.color(12, 6, 24, 235), 2, cc.color(235, 195, 95, 255));
+        p.addChild(frame, 6);
+        var blue = new cc.LayerColor(cc.color(55, 145, 255, 255), BW, 14); blue.setPosition(bx0, by - 7); p.addChild(blue, 6);
+        var redH = new cc.Node(); redH.setPosition(bx0, by - 7); p.addChild(redH, 6);
+        var redL = new cc.LayerColor(cc.color(230, 60, 45, 255), BW, 14); redH.addChild(redL);
+        var mk0 = D.mk === undefined ? share : D.mk;
+        redH.setScaleX(mk0); redH.runAction(cc.scaleTo(0.35, share, 1).easing(cc.easeOut(2)));
+        var vs = this.pic('vs_emblem.png', bx0 + BW * mk0, by, 86, 86, 7, p);
+        if (vs) { vs.runAction(cc.moveTo(0.35, cc.p(bx0 + BW * share, by)).easing(cc.easeOut(2)));
+            vs.runAction(cc.repeatForever(cc.sequence(cc.scaleBy(0.6, 1.06), cc.scaleBy(0.6, 1 / 1.06)))); }
+        D.mk = share;
+        this.label(Ranked.num(effF), bx0, by + 30, 24, cc.color(255, 120, 100), p, cc.color(50, 0, 0), 0, 7);
+        this.label(has ? Ranked.num(effM) : '—', bx0 + BW, by + 30, 24, cc.color(130, 200, 255), p, cc.color(0, 20, 50), 1, 7);
+        this.label('ĐỊCH', bx0 - 10, by, 13, cc.color(255, 150, 130), p, cc.color(0, 0, 0), 1, 7);
+        this.label('TA', bx0 + BW + 10, by, 13, cc.color(150, 210, 255), p, cc.color(0, 0, 0), 0, 7);
+        var lead = has && Math.min(effF, effM) > 0 ? Math.round(Math.abs(effM - effF) / Math.min(effF, effM) * 100) : 0;
+        // thẻ đầu = kết luận cán cân (không đặt giữa thanh — ấn VS che); sau đó các nguồn lợi thế (khi có chiến thuật)
+        var chips = [{ t: !has ? 'Chọn ninja để so lực' : !lead ? 'CÂN SỨC' : (effM > effF ? 'TA lợi thế +' : 'ĐỊCH lợi thế +') + lead + '%',
+            c: !has || !lead ? cc.color(235, 230, 245) : effM > effF ? cc.color(140, 240, 160) : cc.color(255, 130, 110), big: 1 }];
+        if (tacOn) {
+            var tc = this.tacCalc(myEls, foeEls), fIds2 = [];
+            for (var c2 = 0; c2 < fight5.length; c2++) fIds2.push(Number(fight5[c2].hero_id));
+            var bc2 = this.bondCalc(D.pick, fIds2), G = cc.color(140, 240, 160), R = cc.color(255, 125, 110), Y = cc.color(255, 220, 120);
+            var tday = (d.tac && d.tac.day) || null;
+            if (tday) chips.push({ t: '☀ ' + tday.name, c: Y, tip: tday.name + ': ' + tday.desc });
+            if (tc.ael) chips.push({ t: 'Ngũ Hành +' + tc.ael + '%', c: G, wheel: 1 });
+            else if (tc.del) chips.push({ t: 'Ngũ Hành địch +' + tc.del + '%', c: R, wheel: 1 });
+            var rs2 = function (r) { return r.ngu ? 'Ngũ Hành đủ 5 hệ' : self.EL_NAME[r.el] + '×' + r.same + ' +' + Math.round(r.pct * 100) + '%'; };
+            if (tc.a.pct || tc.a.ngu) chips.push({ t: 'Cộng hưởng ' + rs2(tc.a), c: G, tip: 'Đội ta ≥3 ninja cùng hệ ⇒ cả đội tăng chỉ số' });
+            if (tc.d.pct || tc.d.ngu) chips.push({ t: 'Địch ' + rs2(tc.d), c: R, tip: 'Đội địch ≥3 ninja cùng hệ ⇒ cả đội địch tăng chỉ số' });
+            if (bc2.riv.length) chips.push({ t: '⚔ ' + bc2.riv[0].rv.name, c: R, tip: 'Kình địch: hai bên cùng +' + Math.round((Number((this.tac() || {}).rival) || 0) * 100) + '%' });
+            for (var c3 = 0; c3 < bc2.list.length; c3++) chips.push({ t: 'Duyên ' + bc2.list[c3].bd.name + ' +' + bc2.list[c3].pct + '%', c: Y, tip: 'Duyên: các ninja cùng duyên đứng chung đội được cộng chỉ số' });
+            if (chips.length === 1) chips.push({ t: 'Chưa có lợi thế — xếp cùng hệ / khắc hệ / cùng duyên', c: cc.color(180, 180, 195) });
+        }
+        {
+            var cy0 = by - 30, ws = [], totW = 0, MAXW = 640, shown = 0;
+            for (var c4 = 0; c4 < chips.length; c4++) { var w4 = chips[c4].t.length * (chips[c4].big ? 8.4 : 7.2) + 26; if (totW + w4 > MAXW) break; ws.push(w4); totW += w4 + 8; shown++; }
+            var xx = cx - (totW - 8) / 2;
+            for (var c5 = 0; c5 < shown; c5++) {
+                (function (ch, w5, x5) {
+                    var dn = new cc.DrawNode();
+                    dn.drawRect(cc.p(x5, cy0 - (ch.big ? 13 : 11)), cc.p(x5 + w5, cy0 + (ch.big ? 13 : 11)), ch.big ? cc.color(Math.round(ch.c.r / 4), Math.round(ch.c.g / 4), Math.round(ch.c.b / 4), 235) : cc.color(10, 8, 22, 215), ch.big ? 2.5 : 1.5, cc.color(ch.c.r, ch.c.g, ch.c.b, 255));
+                    p.addChild(dn, 7);
+                    self.label(ch.t, x5 + w5 / 2, cy0, ch.big ? 14 : 12, ch.c, p, cc.color(0, 0, 0), undefined, 8);
+                    if (ch.wheel || ch.tip) self.tap(x5 + w5 / 2, cy0, w5, 24, function () { if (ch.wheel) self.showElWheel(); else Ranked.flash(ch.tip); }, p);
+                })(chips[c5], ws[c5], xx);
+                xx += ws[c5] + 8;
+            }
+            if (shown < chips.length) this.label('+' + (chips.length - shown), xx + 6, cy0, 12, cc.color(220, 220, 235), p, cc.color(0, 0, 0), 0, 8);
+        }
+        // ── thanh BƯỚC: ① CẤM → ② CHỌN → ③ BÍ THUẬT (thay chữ nhỏ ở góc phải)
+        var nAvail = 0;
+        for (var na = 0; na < D.all.length; na++) if ((D.rest || []).indexOf(D.all[na].id) < 0) nAvail++;
+        var need5 = Math.min(5, nAvail), st1 = D.bans.length >= nb, st2 = D.pick.length >= need5;
+        var steps = [nb ? (st1 ? '✓ CẤM ' + nb : '① CẤM ' + nb + '  (' + D.bans.length + '/' + nb + ')') : '✓ KHÔNG CẤM',
+            st2 ? '✓ CHỌN ' + need5 : '② CHỌN ' + need5 + '  (' + D.pick.length + '/' + need5 + ')', tacOn ? '③ BÍ THUẬT' : '③ VÀO TRẬN'];
+        var cur = !st1 ? 0 : !st2 ? 1 : 2, SX = [cx - 210, cx, cx + 200];
+        for (var si = 0; si < 3; si++) {
+            var done = si === 0 ? st1 : si === 1 ? st2 : false;
+            this.label(steps[si], SX[si], cy + 232, si === cur ? 17 : 14, si === cur ? cc.color(255, 225, 110) : done ? cc.color(140, 230, 150) : cc.color(170, 170, 190), p, cc.color(40, 10, 0), undefined, 7);
+            if (si < 2) this.label('›', (SX[si] + SX[si + 1]) / 2, cy + 232, 20, cc.color(220, 190, 120), p, cc.color(0, 0, 0), undefined, 7);
+        }
         var mb = d.my_banned || [], seal = Number(d.seal) || 0;
         this.label(mb.length ? 'Bạn bị cấm' : 'Không bị cấm', cx - 438, cy + 66, 14, cc.color(255, 170, 150), p, cc.color(0, 0, 0), undefined, 7);
         for (var b = 0; b < mb.length; b++) {
@@ -1352,23 +1408,8 @@ var RankedView = BaseLayer.extend({
         if (ready && go) { go.runAction(cc.repeatForever(cc.sequence(cc.scaleTo(0.5, 1.06), cc.scaleTo(0.5, 1)))); this.sweep(cx, cy - 250, 250, 56, 1.8, 0.2, p, 9); }
     },
     // Trái: Ngũ Hành / Cộng hưởng hai bên (sống theo cấm – chọn). Phải: chọn Bí Thuật (địch úp bài).
-    drawTacPanel: function (p, cx, cy, myEls, foeEls) {
-        var D = this._draft, self = this, t = this.tacCalc(myEls, foeEls), x = cx - 512;
-        var l1, c1;
-        if (t.ael) { l1 = 'Ngũ Hành: TA khắc +' + t.ael + '%'; c1 = cc.color(120, 255, 140); }
-        else if (t.del) { l1 = 'Ngũ Hành: ĐỊCH khắc +' + t.del + '%'; c1 = cc.color(255, 120, 105); }
-        else { l1 = 'Ngũ Hành: cân bằng'; c1 = cc.color(225, 225, 235); }
-        var l1n = this.label(l1, x, cy - 56, 14, c1, p, cc.color(0, 0, 0), 0, 8), qx = x + (l1n ? l1n.width : 160) + 18;
-        this.button('?', qx, cy - 56, 30, 26, function () { this.showElWheel(); }, 'gold', p, 16);
-        var res = function (r, who, y) {
-            var txt, col;
-            if (r.ngu) { txt = who + ': NGŨ HÀNH đủ 5 hệ (bị khắc ½)'; col = cc.color(255, 225, 120); }
-            else if (r.pct) { txt = who + ': ' + self.EL_NAME[r.el] + ' ×' + r.same + ' +' + Math.round(r.pct * 100) + '%'; col = self.elCol(r.el); }
-            else { txt = who + ': chưa cộng hưởng (≥3 cùng hệ)'; col = cc.color(170, 170, 185); }
-            self.label(txt, x, y, 13, col, p, cc.color(0, 0, 0), 0, 8);
-        };
-        var rs = function (r) { return r.ngu ? 'NGŨ HÀNH' : (r.pct ? self.EL_NAME[r.el] + '×' + r.same + ' +' + Math.round(r.pct * 100) + '%' : '—'); };
-        this.label('Cộng hưởng: Ta ' + rs(t.a) + ' · Địch ' + rs(t.d), x, cy - 76, 13, t.a.pct || t.a.ngu ? this.elCol(t.a.el) : cc.color(190, 190, 205), p, cc.color(0, 0, 0), 0, 8);
+    drawTacPanel: function (p, cx, cy, myEls, foeEls) {   // J486: Ngũ Hành/Cộng hưởng ⇒ thẻ lợi thế dưới Cán cân
+        var D = this._draft, self = this;
         // Bí Thuật
         var bx = cx + 410;
         this.label('BÍ THUẬT', bx, cy - 24, 15, cc.color(255, 215, 120), p, cc.color(60, 20, 0), undefined, 8);
@@ -1449,9 +1490,7 @@ var RankedView = BaseLayer.extend({
             if (fi >= 0) this.label('⚔', x0 + fi * gap - 40, cy + 120, 20, cc.color(255, 90, 80), p, cc.color(0, 0, 0), undefined, 9);
         }
         if (bc.riv.length) lines.unshift({ t: '⚔ ' + bc.riv[0].rv.name + ' — cả hai +' + Math.round((Number((this.tac() || {}).rival) || 0) * 100) + '%', c: cc.color(255, 120, 100) });
-        if (!lines.length) lines.push({ t: 'Duyên: chưa có (xếp nhân vật cùng duyên chung đội)', c: cc.color(170, 170, 185) });
-        var more = lines.length - 2;
-        for (var l = 0; l < lines.length && l < 2; l++) this.label(lines[l].t + (l === 1 && more > 0 ? '  (+' + more + ')' : ''), cx - 512, cy - 96 - l * 18, 12, lines[l].c, p, cc.color(0, 0, 0), 0, 9);
+        // J486: tên duyên/kình địch hiện ở thẻ lợi thế dưới Cán cân (không còn chữ ở bảng trái)
     },
     fight: function (foe, revengeId, bans, picks, card, tok) {
         var cmd = revengeId ? 'RankedRevenge' : 'RankedFight';
