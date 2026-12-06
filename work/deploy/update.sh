@@ -191,7 +191,7 @@ if [ -n "$GUARD_FILES" ]; then
   log "J477: commit đụng sát thương boss ⇒ chạy cổng t477_boss_guard trên $SHA:"
   echo "$GUARD_FILES" | sed 's/^/    /' >&2
   GT=$(mktemp -d)
-  git -C "$REPO" archive "$SHA" -- work/server work/tools/tests | tar -x -C "$GT" || die "J477: không dựng được cây $SHA để kiểm"
+  git -C "$REPO" archive "$SHA" -- work/server work/tools/tests work/tools/sim/boss_replay.js | tar -x -C "$GT" || die "J477: không dựng được cây $SHA để kiểm"
   rm -rf "$GT/work/server/node_modules"; ln -s "$REPO/work/server/node_modules" "$GT/work/server/node_modules"   # git chỉ giữ 125 file node_modules ⇒ dùng bản đầy đủ
   for d in decoded client; do [ -e "$GT/work/$d" ] || ln -s "$REPO/work/$d" "$GT/work/$d"; done   # dữ liệu game (ConfigData…), chỉ đọc
   if ! (cd "$GT/work" && timeout 1200 node tools/tests/t477_boss_guard.js > "$GT/t477.log" 2>&1); then
@@ -207,7 +207,7 @@ if [ -n "$GUARD_FILES" ]; then
   log "J480: máu boss lớn XANH ($(tail -1 "$GT/t480.log"))"
   # J490: log trận boss phải mang ảnh đội (snap) + sát thương từng ninja (hd) và chạy lại khớp 100% — thiếu ⇒ lần sau lại không tra được
   if ! (cd "$GT/work" && timeout 900 node tools/tests/t490_boss_fight_snap.js > "$GT/t490.log" 2>&1); then
-    grep -E "FAIL|TỔNG" "$GT/t490.log" | head -20 >&2
+    { grep -E "FAIL|TỔNG|Error" "$GT/t490.log" || tail -20 "$GT/t490.log"; } | head -20 >&2
     die "J490: log trận boss mất ảnh đội / chạy lại lệch (log: $GT/t490.log) — không phát."
   fi
   log "J490: log trận boss tái hiện được XANH ($(grep TỔNG "$GT/t490.log"))"
