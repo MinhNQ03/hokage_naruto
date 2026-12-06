@@ -39,7 +39,7 @@ Sàn bảo vệ: đã chạm bậc lớn nào trong mùa thì RP không rơi dư
 Vì sao: bản 3 ô "chọn đối thủ" = Đấu trường đổi vỏ (người dùng 02/12). Liên server 1v1 đã có HÀNG CẤM ĐẶT SẴN của bên
 thủ; Giới Hạn có danh sách tướng theo kỳ. Đấu Hạng khác: bên công cấm TRỰC TIẾP khi đã thấy đội địch, rồi chọn đội khắc.
 - Kho thủ 7 ninja (thứ tự = ưu tiên ra trận; thiếu tự lấp ninja mạnh nhất). Bên công cấm `draft.ban_foe`=2 ⇒ 5 con đầu
-  còn lại ra trận. Bên công bị cấm `ban_me`=2 ninja bốc trong `ban_top`=4 con MẠNH NHẤT (J482 06/12: cố định 2 con đầu ⇒ trận nào cũng mất cùng chủ lực; nay đổi theo đối thủ+ngày, cùng loạt giữ nguyên; vẫn buộc đội sâu).
+  còn lại ra trận. Bên công bị cấm `ban_me`=2 ninja bốc trong `ban_top`=4 con MẠNH NHẤT (J482 06/12: cố định 2 con đầu ⇒ trận nào cũng mất cùng chủ lực; nay đổi sau MỖI TRẬN đã đánh — hạt (người, b.bseq), KHÔNG theo đối thủ ⇒ đổi đối thủ 50 KC không săn được lệnh cấm; loạt Bo3/Bo5 giữ lệnh ván 1 (s.bn); vẫn buộc đội sâu).
   Mỗi lần cấm chỉ áp khi bên bị cấm còn ≥5 ninja (người mới không bị thiệt). Ảnh Phân Thân: kho 7 = đội mẫu + ninja NPC
   co về cùng lực/người. Server kiểm đúng số cấm, ninja bị cấm không được chọn; client cũ không gửi ⇒ tự bỏ con bị cấm.
 - Tâm Điểm: mỗi ngày 3 ninja (bốc xác định theo ngày từ 24 ninja phổ biến nhất trong kho thủ của bảng) ×1.2 chỉ số

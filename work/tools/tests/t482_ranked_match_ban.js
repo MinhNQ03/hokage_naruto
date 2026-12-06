@@ -29,16 +29,16 @@ ck(R.foeDrawPool(cands, [], new Set(), 5, 1).length === cands.length, "không ai
 // (2) cấm: 9 ninja mạnh → yếu; Koji/Asura = 2 đầu
 const all = [10970, 10840, 10710, 10540, 10650, 10760, 10020, 10400, 10480];
 const sets = {}; let inTop = true, stable = true, bothTop = 0;
-for (let foe = 1; foe <= 60; foe++) {
-  const b = R.banPick(all, 2, 4, 157 * 7919 + foe * 31 + 20261206);
+for (let k = 1; k <= 60; k++) {
+  const b = R.banPick(all, 2, 4, 157 * 7919 + k * 104729);
   if (b.length !== 2 || b.some((id) => all.indexOf(id) >= 4)) inTop = false;
-  if (R.banPick(all, 2, 4, 157 * 7919 + foe * 31 + 20261206).join() !== b.join()) stable = false;
+  if (R.banPick(all, 2, 4, 157 * 7919 + k * 104729).join() !== b.join()) stable = false;
   if (b.join() === "10970,10840") bothTop++;
   sets[b.join()] = 1;
 }
 ck(inTop, "luôn cấm đúng 2 con, trong 4 con mạnh nhất");
-ck(stable, "cùng người–đối thủ–ngày ⇒ cùng lệnh cấm (màn Cấm–Chọn = lúc đánh)");
-ck(Object.keys(sets).length >= 5, "đổi đối thủ ⇒ lệnh cấm đổi (≥5/6 cặp xuất hiện trong 60 đối thủ)", Object.keys(sets).length);
+ck(stable, "cùng người + cùng số trận ⇒ cùng lệnh cấm (màn Cấm–Chọn = lúc đánh; đổi đối thủ không đổi cấm)");
+ck(Object.keys(sets).length >= 5, "sau mỗi trận lệnh cấm đổi (≥5/6 cặp xuất hiện trong 60 trận)", Object.keys(sets).length);
 ck(bothTop < 30, "không còn mất CẢ Koji + Asura mọi trận (≈1/6)", bothTop + "/60");
 ck(R.banPick(all.slice(0, 6), 1, Math.min(1, 4), 3).length === 1 && R.banPick(all.slice(0, 5), 0, 0, 3).length === 0, "ít ninja: 6 con cấm 1, 5 con không cấm");
 console.log(`\nt482: ${pass} PASS, ${fail} FAIL`);

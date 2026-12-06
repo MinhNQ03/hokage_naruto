@@ -663,14 +663,15 @@ function foeDrawPool(cands, wanted, avoid, seed, prob) {
   return fresh(useWanted ? wanted : cands);
 }
 // J482 (06/12): trước đây LUÔN cấm đúng 2 con mạnh nhất ⇒ trận nào cũng mất cùng 2 con (Kaiser id157: Koji + Asura),
-// không bao giờ được dùng chủ lực. Nay bốc `ban_me` con trong `ban_top` (4) con mạnh nhất, xác định theo
-// (người, đối thủ, ngày) ⇒ màn Cấm–Chọn và lúc đánh/cả loạt Bo3–Bo5 cùng một kết quả, đổi theo đối thủ/ngày.
+// không bao giờ được dùng chủ lực. Nay bốc `ban_me` con trong `ban_top` (4) con mạnh nhất, đổi sau MỖI TRẬN đã đánh.
 function myBans(seal, foeId) {
   const all = rankedIds(), n = banCount(all.length, DR().ban_me);
   const top = Math.min(all.length - TEAM, Math.max(n, num(DR().ban_top) || 4));
-  const b = bag(), sr = serOf(b);   // đang trong loạt Bo3/Bo5 ⇒ khoá theo ngày mở loạt (qua nửa đêm không đổi cấm giữa loạt)
-  const day = sr && num(sr.foe && sr.foe.fid) === num(foeId) && num(sr.at) ? dayKey(num(sr.at)) : dayKey();
-  const out = banPick(all, n, top, myPid() * 7919 + num(foeId) * 31 + num(String(day).replace(/\D/g, "")) % 1000003);
+  // Hạt = (người, số thứ tự trận b.bseq) — KHÔNG theo đối thủ/lượt đổi ⇒ đổi đối thủ (50 KC) không "săn" được lệnh cấm
+  // có lợi; chỉ đổi sau khi thật sự vào đánh. Trong loạt Bo3/Bo5 dùng đúng lệnh cấm đã lưu ở ván 1 (s.bn).
+  const b = bag(), sr = serOf(b);
+  if (sr && num(sr.foe && sr.foe.fid) === num(foeId) && Array.isArray(sr.bn)) return sr.bn.map(num);
+  const out = banPick(all, n, top, myPid() * 7919 + num(b.bseq) * 104729);
   seal = num(seal);
   if (seal && T("ranked.seal_on", 1) === 1) {
     const hit = all.find((id) => baseId(id) === baseId(seal) && out.indexOf(id) < 0);
@@ -1243,9 +1244,10 @@ function startFight(fid, slot, revengeId, force, banRaw, pickRaw, cardRaw, tokRa
     if (num(b.free) > 0) b.free -= 1; else b.paid = Math.max(0, num(b.paid) - 1);
     if (foe.real) b.hit[foe.fid] = num(b.hit[foe.fid]) + 1;
     if (foe.revenge) b.revenged[foe.revenge] = 1;
+    b.bseq = num(b.bseq) + 1;   // J482: trận sau bốc lệnh cấm mới
     b.foes = b.foes.filter((f) => f !== foe);   // đánh xong ô đó biến mất (chống đánh lại ngay)
     s = { id: Date.now() * 10 + (hash(myPid() + num(b.fseq)) % 10), n: serN(num(e.rp)), g: 0, w: 0, l: 0, lm: [], lf: [],
-      foe: Object.assign({}, foe), nf: noteFoe(card, foe.real), season: seasonAt(Date.now()), at: Date.now(), busy: 0 };
+      foe: Object.assign({}, foe), nf: noteFoe(card, foe.real), season: seasonAt(Date.now()), at: Date.now(), busy: 0, bn: banned.slice() };
     if (s.n > 1) b.ser = s;
   }
   s.busy = Date.now();
