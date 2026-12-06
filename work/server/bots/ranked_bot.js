@@ -113,14 +113,15 @@ function planDef(mine, ctx, poolN = 7, banN = 2, topN = 11) {
   }
   return best.set.sort((a, b) => SNAP.heroPower(mine[b]) - SNAP.heroPower(mine[a]));
 }
-// Ấn Phong Thủ: rivals = [{def:[rec]}] đối thủ quanh RP mình. Con thứ 3+ trong kho họ (2 con mạnh nhất đã bị cấm tự động)
+// Ấn Phong Thủ: rivals = [{def:[rec]}] đối thủ quanh RP mình. J482: server cấm tự động 2 TRONG 4 con mạnh nhất (bốc theo
+// trận) ⇒ mỗi con top 4 chỉ còn ½ khả năng chưa bị cấm sẵn (×0.5), con thứ 5+ không bao giờ bị cấm sẵn (×1)
 // cộng trọng số lực/đội ⇒ nhân vật gốc nặng nhất (id < 15000 — server chỉ nhận ninja chơi được).
 function pickSeal(rivals) {
   const w = {};
   for (const r of rivals || []) {
     const d = (r.def || []).filter((h) => num(h.hero_id)).slice().sort((a, b) => SNAP.heroPower(b) - SNAP.heroPower(a));
     const tot = pw(d) || 1;
-    d.slice(2, 7).forEach((h) => { const b = Math.floor(num(h.hero_id) / 10) * 10; if (b && b < 15000) w[b] = (w[b] || 0) + SNAP.heroPower(h) / tot; });
+    d.slice(0, 7).forEach((h, i) => { const b = Math.floor(num(h.hero_id) / 10) * 10; if (b && b < 15000) w[b] = (w[b] || 0) + (i < 4 ? 0.5 : 1) * SNAP.heroPower(h) / tot; });
   }
   let best = 0, bw = 0;
   for (const k of Object.keys(w)) if (w[k] > bw) { bw = w[k]; best = Number(k); }
