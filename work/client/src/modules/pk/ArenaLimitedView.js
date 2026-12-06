@@ -92,7 +92,7 @@ var ArenaModeView = BaseLayer.extend({
             titleColor: cc.color(225, 190, 255),
             lines: [
                 "• Leo bậc Hạ Nhẫn → Truyền Thuyết",
-                "• Chọn đối thủ Dễ / Cân sức / Thử thách",
+                "• Cấm – Chọn đội khắc đối thủ, loạt Bo3/Bo5",
                 "• Quà thăng bậc + quà cuối mùa"
             ],
             btnText: "VÀO ĐẤU HẠNG",
