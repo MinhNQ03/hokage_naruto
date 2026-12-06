@@ -320,6 +320,8 @@ async function session(p, acc, opt = {}) {
       if (used < daily && !atGoal && !stuckA) st.pvpLeft = (st.pvpLeft || 0) + (daily - used);
       if (buys) log(`${p.key} Đấu trường: mua ${buys} lần lượt, hạng ${st.myRank} (mục tiêu ${goal})`);
     }
+    // J484: Đấu Hạng (liên server, có trần thời gian/lệnh RIÊNG ⇒ không bị trần phiên 5 phút/120 lệnh ăn mất).
+    try { await rankedDay(call, p, acc, st, (own) => c.open && !stopping && (botsOn || opt.force) && st.streak < CAP.errStreak && (own || alive())); } catch (e) { log(p.key, "Đấu Hạng lỗi:", e.message); }
     // J448m: chạy TRƯỚC Giới Hạn/Lôi Đài/Liên server (ít lệnh, không để trần 120 lệnh/phiên ăn mất).
     // J448m (người dùng 30/11): bang hội như người theo ngày D — vào bang/lập bang, cho thuê lính, Boss Guild, lễ bái, quyên góp.
     if (alive()) { try { await guildDay(call, p, acc, st, heroes, alive, login.data.player_id); } catch (e) { log(p.key, "bang lỗi:", e.message); } }
@@ -334,7 +336,7 @@ async function session(p, acc, opt = {}) {
     c.close();
   }
   log(`phiên ${p.key} xong: ${Math.round((Date.now() - t0) / 60e3)}p, ${st.cmds} lệnh, ${st.err} lỗi, ${st.pk} PK` +
-    `, giới hạn ${st.la || 0}, lôi đài ${st.dark || 0}, liên server ${st.cross || 0}${st.guild ? ", " + st.guild + " boss " + (st.gboss || 0) + " lính " + (st.hires || 0) : ""}${st.crossReal ? " (người thật " + st.crossReal + ", thắng " + (st.crossWin || 0) + ")" : ""}${st.crossBuy ? " (mua lượt lsv " + st.crossBuy + ")" : ""}${st.csboss ? ", boss lsv " + st.csboss : ""}${st.pvpLeft ? " (còn " + st.pvpLeft + " trận, quay lại sau)" : ""}, ${st.chat} chat, nạp $${st.usd}` +
+    `, đấu hạng ${st.ranked || 0}, giới hạn ${st.la || 0}, lôi đài ${st.dark || 0}, liên server ${st.cross || 0}${st.guild ? ", " + st.guild + " boss " + (st.gboss || 0) + " lính " + (st.hires || 0) : ""}${st.crossReal ? " (người thật " + st.crossReal + ", thắng " + (st.crossWin || 0) + ")" : ""}${st.crossBuy ? " (mua lượt lsv " + st.crossBuy + ")" : ""}${st.csboss ? ", boss lsv " + st.csboss : ""}${st.pvpLeft ? " (còn " + st.pvpLeft + " trận, quay lại sau)" : ""}, ${st.chat} chat, nạp $${st.usd}` +
     (st.err ? " | lỗi theo lệnh " + JSON.stringify(st.errs) : ""));
   return st;
 }
@@ -487,6 +489,154 @@ async function researchLineup(p, botCharId, foe) {
   } catch (e) { log(p.key, "nghiên cứu đội lỗi:", e.message); return null; }
   finally { await simDone(SIM); }
 }
+// ---------------- J484 ĐẤU HẠNG (người dùng 06/12: "5 bot tham gia đấu rank nhiệt nhất, phân tích chuẩn nhất, cố top 1–6").
+// Bộ não: bots/ranked_bot.js (lọc chiến thuật đúng như server + mô phỏng engine). Ở đây: lệnh client thật.
+//  · Mỗi ngày (hoặc khi đổi ninja): đội thủ 7 (planDef) + Ấn Phong Thủ (pickSeal, đối thủ quanh RP mình) + lá thủ (pickDefCard).
+//  · Mỗi lượt: phân tích đối thủ hiện tại + tối đa 2 phục thù ⇒ đánh cái EV cao nhất; EV < 0 ⇒ đổi đối thủ (miễn phí, rồi
+//    ≤ RK_KC_REFRESH lần 50 KC) hoặc GIỮ lượt (kho 10, phiên sau). Loạt Bo3/Bo5 đánh liền tới hết (treo = xử thua).
+//  · Hết lượt + EV dương ⇒ mua lượt (giá server 200·n KC, ≤ buy_max). Trần: RK_SIM_MS mô phỏng/đối thủ, RK_MIN phút/phiên.
+const RK_KC_REFRESH = 3, RK_SIM_MS = 40e3, RK_MIN = 12, RK_CMDS = 160;
+async function rankedFoePool(foe, botCharId) {
+  const R = require("../ranked"), LADDER = require("../arena_ladder");
+  if (foe.real) {
+    const r = await pool.query("SELECT data->'def' AS d FROM ranked_entries WHERE pid = $1", [Number(foe.fighter_id)]);
+    return ((r.rows[0] && r.rows[0].d) || []).slice(0, 7);
+  }
+  // Ảnh Phân Thân: spec nằm trong túi bot (persist ghi sau lệnh ⇒ chờ 1,5 s) ⇒ đội mẫu Đấu trường co giãn + lấp NPC.
+  await sleep(1500);
+  const r = await pool.query("SELECT data->'misc'->'ranked'->'foes' AS f FROM characters WHERE id = $1", [botCharId]);
+  const f = ((r.rows[0] && r.rows[0].f) || []).find((x) => Number(x.fid) === Number(foe.fighter_id));
+  if (!f || !f.ph) return [];
+  let base = [];
+  if (f.ph.tpl) {
+    const q = await pool.query("SELECT data->'cards'->$2->'def_recs' AS d FROM server_state WHERE server_id = $1 AND name = 'arena'", [Number(f.ph.tsid) || SERVER_ID, String(f.ph.tpl)]);
+    base = ((q.rows[0] && q.rows[0].d) || []).filter((h) => h && Number(h.hero_id)).slice(0, 5);
+  }
+  if (!base.length) base = LADDER.npcTeam(Number(f.ph.npc) || 1);
+  return R.phantomPool(R.scaleRecs(base, Number(f.ph.s) || 1), f.ph.npc);
+}
+async function rankedMine(botCharId) {
+  const SNAP = require("../hero_snapshot"), C = require("../db/characters");
+  const [bot] = await C.loadManyReadOnly([botCharId]);
+  if (!bot) return null;
+  const ids = Object.keys(bot.heroes).map(Number);
+  const team = (sel) => SNAP.snapshotTeam(sel.map((id) => bot.heroes[id]).filter(Boolean), bot.misc.secrets || [], bot);
+  const mine = {};
+  for (const r of team(ids)) mine[Number(r.hero_id)] = r;
+  return { mine, team };
+}
+// Phân tích 1 lựa chọn (đối thủ hiện tại / phục thù / ván kế của loạt) ⇒ {p, ev, plan} hoặc null.
+async function rankedAnalyse(call, p, M, botCharId, target, ser) {
+  const RB = require("./ranked_bot"), SIM = require("../battle/pool");
+  const d = target.revenge ? await call("RankedDraft", [0, null, target.revenge]) : await call("RankedDraft", [target.fid, target.slot]);
+  if (d.error || !d.data) { log(`${p.key} Đấu Hạng: Cấm–Chọn lỗi ${JSON.stringify(d.error || d).slice(0, 120)}`); return null; }
+  const dr = d.data, foe = dr.foe || {};
+  const poolRecs = await rankedFoePool(foe, botCharId);
+  if (poolRecs.length < 1) { log(`${p.key} Đấu Hạng: không đọc được kho đối thủ ${foe.player_name} (thật ${foe.real}, id ${foe.fighter_id})`); return null; }
+  const sv = dr.ser || ser || null;
+  const block = new Set([...(dr.my_banned || []), ...((sv && sv.lock_me) || [])].map(Number));
+  const avail = Object.keys(M.mine).map(Number).filter((id) => !block.has(id));
+  const o = { mine: M.mine, avail, pool: poolRecs, nBan: Number(dr.ban_foe) || 0, lockFoe: ((sv && sv.lock_foe) || []).map(Number),
+    ctx: { focus: dr.focus || [], dh: (dr.tac && dr.tac.dh) || [] }, dcs: [1, 2, 3] };
+  const cands = RB.planFight(o);
+  if (!cands.length) { log(`${p.key} Đấu Hạng: không có cách xếp (ninja được ra ${avail.length}, kho đối thủ ${poolRecs.length})`); return null; }
+  let best = cands[0], pWin = RB.pFromH(best.h), ran = 0;
+  simUse();
+  try {
+    const sim = async (atk, def) => { const r = await SIM.simulate({ atk, def, seed: 1 + Math.floor(Math.random() * 2147483646) }, { timeoutMs: 30e3, kind: "bot_ranked" }); return !!(r && r.result); };
+    const ver = await RB.simVerify(cands, o, M.team, sim, 3, 3, Date.now() + RK_SIM_MS);
+    if (ver.length) { best = ver[0]; pWin = ver[0].p; ran = ver.reduce((s, v) => s + v.ran, 0); }
+  } catch (e) { log(p.key, "Đấu Hạng mô phỏng lỗi:", e.message); }
+  finally { await simDone(SIM); }
+  const win = Number(foe.win_rp) || 10, lose = Number(foe.lose_rp) || 0;
+  return { target, foe, dr, plan: best, p: pWin, ran, ev: pWin * win - (1 - pWin) * lose };
+}
+async function rankedDefense(call, p, acc, M, info) {
+  const RB = require("./ranked_bot");
+  const a = loadAccounts(), me = a[p.key] || {};
+  const sig = vnDay() + ":" + Object.keys(M.mine).length;
+  if (me.rankDef === sig) return;
+  const ctx = { focus: info.focus || [], dh: (info.tac && info.tac.dh) || [] };
+  const def7 = RB.planDef(M.mine, ctx);
+  const atk5 = Object.keys(M.mine).map(Number).sort((x, y) => require("../hero_snapshot").heroPower(M.mine[y]) - require("../hero_snapshot").heroPower(M.mine[x])).slice(0, 5);
+  await call("RankedLineup", ["def", def7.join(",")]);
+  await call("RankedLineup", ["atk", atk5.join(",")]);
+  const myRp = Number(info.rp) || 0;
+  const r = await pool.query("SELECT data->'def' AS d FROM ranked_entries WHERE pid <> $1 AND abs(coalesce((data->>'rp')::int, 0) - $2) <= 400", [Number(acc.charId) || 0, myRp]);
+  const seal = RB.pickSeal(r.rows.map((x) => ({ def: x.d || [] })));
+  if (seal) await call("RankedSeal", [seal]);
+  const dc = RB.pickDefCard(M.mine, def7, ctx, vnDay() * 31 + p.key.charCodeAt(1));
+  await call("RankedCard", ["def", dc]);
+  a[p.key] = Object.assign(a[p.key] || {}, { rankDef: sig }); saveAccounts(a);
+  log(`${p.key} Đấu Hạng đội thủ: [${def7}] ấn ${seal || "-"} lá thủ ${dc} (đối thủ quanh RP ${myRp}: ${r.rows.length})`);
+}
+async function rankedDay(call, p, acc, st, aliveBase) {
+  const t0 = Date.now(), cmd0 = st.cmds;
+  const alive = () => aliveBase(true) && Date.now() - t0 < RK_MIN * 60e3 && st.cmds - cmd0 < RK_CMDS;
+  let info = (await call("RankedInfo")).data;
+  if (!info || !info.season || !info.enabled || info.locked) return;
+  const botCharId = Number(acc.charId) || 0;
+  const M = await rankedMine(botCharId);
+  if (!M) return;
+  await rankedDefense(call, p, acc, M, info);
+  const a0 = loadAccounts(), rk = (a0[p.key] && a0[p.key].rk && a0[p.key].rk.day === vnDay()) ? a0[p.key].rk : { day: vnDay(), kcRef: 0, w: 0, l: 0 };
+  const saveRk = () => { const a = loadAccounts(); a[p.key] = Object.assign(a[p.key] || {}, { rk }); saveAccounts(a); };
+  const rp0 = Number(info.rp) || 0;
+  let games = 0, skips = 0;
+  while (alive()) {
+    const ser = info.ser;
+    const left = (Number(info.free) || 0) + (Number(info.paid) || 0);
+    let pick = null;
+    if (ser) pick = await rankedAnalyse(call, p, M, botCharId, ser.revenge ? { revenge: ser.revenge } : { fid: ser.fid, slot: ser.slot }, ser);
+    else {
+      const ops = await call("RankedOpponents", [0]);
+      const list = [];
+      for (const f of ((ops.data && ops.data.fighters) || []).slice(0, 1)) list.push({ fid: f.fighter_id, slot: f.slot });
+      const h = await call("RankedHistory");
+      for (const x of ((h.data && h.data.history) || []).filter((x) => x.can_revenge).slice(0, 2)) list.push({ revenge: x.id });
+      for (const t of list) {
+        if (!alive() || (pick && pick.p >= 0.7)) break;   // đối thủ hiện tại đã ngon ⇒ không tốn CPU phân tích phục thù
+        const r = await rankedAnalyse(call, p, M, botCharId, t, null);
+        if (r && (!pick || r.ev > pick.ev)) pick = r;
+      }
+    }
+    if (!pick) { log(`${p.key} Đấu Hạng: không phân tích được đối thủ nào — dừng`); break; }
+    const name = (pick.foe && pick.foe.player_name) || "?";
+    if (!ser && pick.ev < 0) {   // bất lợi: đổi đối thủ (miễn phí ⇒ rồi KC) hoặc giữ lượt
+      const free = Number(info.refresh_left) > 0;
+      if (skips < 2 + RK_KC_REFRESH && (free || rk.kcRef < RK_KC_REFRESH)) {
+        const r = await call("RankedOpponents", [1]);
+        if (!r.error) { if (!free) rk.kcRef++; skips++; saveRk(); log(`${p.key} Đấu Hạng: né ${name} (p ${pick.p.toFixed(2)}, EV ${pick.ev.toFixed(1)}) ⇒ đổi đối thủ${free ? "" : " (50 KC)"}`); info = (await call("RankedInfo")).data || info; continue; }
+      }
+      log(`${p.key} Đấu Hạng: giữ ${left} lượt — đối thủ ${name} bất lợi (p ${pick.p.toFixed(2)}, EV ${pick.ev.toFixed(1)})`);
+      break;   // giữ lượt tới phiên kế (không hẹn quay lại 10 phút: đối thủ chưa đổi)
+    }
+    if (!ser && left <= 0) {   // hết lượt nhưng có lợi ⇒ mua
+      if (!(Number(info.buy_price) > 0) || pick.p < 0.55) break;
+      const b = await call("RankedBuy");
+      if (b.error) break;
+      log(`${p.key} Đấu Hạng: mua lượt ${info.buy_price} KC (p ${pick.p.toFixed(2)} vs ${name})`);
+      info = b.data || info;
+    }
+    const pl = pick.plan, tok = ser ? `${ser.id}:${Number(ser.g) + 1}` : "0";
+    const fr = pick.target.revenge
+      ? await call("RankedRevenge", [pick.target.revenge, 0, pl.bans.join(","), pl.picks.join(","), pl.ac, tok])
+      : await call("RankedFight", [pick.target.fid, pick.target.slot, 0, pl.bans.join(","), pl.picks.join(","), pl.ac, tok]);
+    if (fr.error) { log(`${p.key} Đấu Hạng: lỗi đánh ${name}: ${JSON.stringify(fr.error).slice(0, 120)}`); break; }
+    games++;
+    const nx = (await call("RankedInfo")).data || info;
+    const won = Number(fr.data && fr.data.isWin) === 1;   // ván này (loạt: thắng/thua cả loạt ở fr.data.ser)
+    if (won) rk.w++; else rk.l++;
+    saveRk();
+    log(`${p.key} Đấu Hạng ${pick.target.revenge ? "phục thù " : ""}${ser ? "loạt Bo" + ser.n + " ván " + (Number(ser.g) + 1) + " " : ""}vs ${name}${pick.foe.real ? "" : " (Ảnh)"}: cấm [${pl.bans}] chọn [${pl.picks}] lá ${pl.ac}, p ${pick.p.toFixed(2)} (${pick.ran} ván mô phỏng) ⇒ ${won ? "THẮNG" : "thua"} — RP ${info.rp} → ${nx.rp}, hạng ${nx.rank}`);
+    info = nx;
+    await sleep(rnd(1500, 4000));
+  }
+  st.ranked = games;
+  if (games) log(`${p.key} Đấu Hạng phiên: ${games} ván, RP ${rp0} → ${info.rp} (hạng ${info.rank}), hôm nay ${rk.w}T–${rk.l}B, ${Math.round((Date.now() - t0) / 1000)}s`);
+  if (alive() === false && ((Number(info.free) || 0) + (Number(info.paid) || 0)) > 0 && !st.rankLeft) st.rankLeft = (Number(info.free) || 0) + (Number(info.paid) || 0);
+}
+
 // J474 (người dùng 4/12: "7vs7 thắng 4 trận là được, tối ưu CPU nhất, canh đánh lúc gần tổng kết"):
 //  · Giờ tổng kết (cross_arena.js MAIL_HOUR / MAIL_HOUR_7V7): 1v1 20:00, 7v7 + 3v3 22:00. Bot GIỮ CROSS_RESERVE lượt
 //    tới khung [tổng kết − 16', tổng kết − 1') rồi mới đánh nốt + mua lượt ⇒ người khác không kịp đánh tụt bot trước giờ chốt.
@@ -1407,7 +1557,7 @@ async function service() {
             .then((st) => {
               // J448k: còn trận mà đang hồi (10 phút) ⇒ quay lại ĐÚNG 10–11 phút sau (người dùng 30/11: "nghiêm cấm lâu hơn"),
               // ≤ 40 lượt thêm/ngày.
-              if (!st || !st.pvpLeft || plan.day !== vnDay() || (plan.extra || 0) >= 40) return;
+              if (!st || !(st.pvpLeft || st.rankLeft) || plan.day !== vnDay() || (plan.extra || 0) >= 40) return;
               const m = Math.floor(((Date.now() + VN) % 86400e3) / 60e3) + 10;   // vòng kiểm 60 s ⇒ thực tế vào lại sau 10–11 phút
               if (m >= 1440) return;
               plan.extra = (plan.extra || 0) + 1;
@@ -1441,4 +1591,4 @@ if (require.main === module) {
   } else service();
 }
 
-module.exports = { crossAlts, crossPlan, crossPowers, crossVerify, inSnipeWindow, CROSS_SETTLE, darkOn, limitedTarget, followDayDate, researchDark, top5Goal, ownerRank, researchLineup, crossArena, pickRealFoe, pkResting, crossBossDay, followMisc, missingOrders, dressUp, guildDay, followGuildMisc, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };
+module.exports = { rankedDay, rankedAnalyse, crossAlts, crossPlan, crossPowers, crossVerify, inSnipeWindow, CROSS_SETTLE, darkOn, limitedTarget, followDayDate, researchDark, top5Goal, ownerRank, researchLineup, crossArena, pickRealFoe, pkResting, crossBossDay, followMisc, missingOrders, dressUp, guildDay, followGuildMisc, limitedArena, planDay, PROFILES, templateFor, followOrders, srvDay, vnDay, botDay, limitedTarget, darkOn, arenaRankGoal, darkRankGoal, limitedRankGoal };

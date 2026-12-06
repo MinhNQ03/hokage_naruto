@@ -630,10 +630,13 @@ function setCard(side, c) {
 // Kho đối thủ (tối đa 7): người thật = x.def; Ảnh Phân Thân = đội mẫu + ninja NPC co về cùng mức lực/người.
 function foePool(foe) {
   if (foe.real) { const x = board.entries[foe.fid]; return x && Array.isArray(x.def) ? x.def.slice(0, num(DR().pool) || 7) : []; }
-  const base = phantomRecs(foe.ph);
+  return phantomPool(phantomRecs(foe.ph), foe.ph.npc);
+}
+// Kho Ảnh Phân Thân từ đội gốc (đã co giãn): lấp tới 7 bằng ninja NPC cùng mức lực/người. Thuần (bot dùng lại).
+function phantomPool(base, npc) {
   const n = num(DR().pool) || 7, out = base.slice(0, n);
   const avg = teamPower(base) / Math.max(1, base.length);
-  for (const r of [num(foe.ph.npc) || 1, 20, 200, 1500]) {
+  for (const r of [num(npc) || 1, 20, 200, 1500]) {
     for (const h of LADDER.npcTeam(r)) {
       if (out.length >= n) break;
       if (out.some((o) => num(o.hero_id) === num(h.hero_id))) continue;
@@ -824,6 +827,19 @@ function gate() {
   if (lv < T("ranked.min_lv", 30)) return E.invalid("Cần cấp đội " + T("ranked.min_lv", 30) + " để vào Đấu Hạng");
   if (!seasonAt(Date.now())) return E.invalid("Mùa Đấu Hạng chưa mở");
   return null;
+}
+
+// J484 bot S3: dựng chỉ số ván ĐÚNG như startFight (Tâm Điểm + chiến thuật) ở tiến trình KHÁC (ninja-bots, không có bảng):
+// ctx {focus, dh} lấy từ RankedDraft/RankedInfo. Không ghi bảng, không đổi cache khi tiến trình có bảng (ninja-game).
+function simPrep(atkRecs, defRecs, ac, dc, ctx) {
+  ctx = ctx || {};
+  const own = !board, fs = focusCache, ds = dhCache;
+  if (own && Array.isArray(ctx.focus)) focusCache = { day: dayKey(), ids: ctx.focus.map(num) };
+  if (own && Array.isArray(ctx.dh)) dhCache = { wk: Math.floor(dayIndex(dayKey()) / 7), ids: ctx.dh.map(num) };
+  try {
+    const a = applyFocus(atkRecs), d = applyFocus(defRecs);
+    return tacOn() ? tactics(a, d, ac, dc) : { atk: a, def: d, info: null };
+  } finally { if (own) { focusCache = fs; dhCache = ds; } }
 }
 
 // ---------------------------------------------------------------- lệnh: Info
@@ -1526,7 +1542,7 @@ module.exports = {
   board: () => board, _reset: () => { board = null; poolCache = { at: 0, list: [] }; },
   info: whenReady(info), opponents: whenReady(opponents), lineup: whenReady(lineup), buy: whenReady(buy), claim: whenReady(claim),
   boardInfo: whenReady(boardInfo), peek: whenReady(peek), history: whenReady(history), replay, draft: whenReady(draft), focusIds, foePool, myBans, banCount,
-  startFight, applyFight, refund, ready, purge, purgeServer, onLogin, phantomWant, gainMul,
+  startFight, applyFight, refund, ready, simPrep, phantomPool, scaleRecs, foeTeam, elOf, posOf, cardId, CARD_BEATS, purge, purgeServer, onLogin, phantomWant, gainMul,
   setCard: whenReady(setCard), metaInfo: whenReady(metaInfo), tactics, tacRules, elOf, posOf, resonance, elemNet, dailyCard, bondsOf, setSeal: whenReady(setSeal), dayRule,
   serQuit: whenReady(serQuit), serTick, serSweep, serN, myLock, foeTeam,
   // cho ranked_cup.js (Giải Đấu Hạng cuối tuần)
