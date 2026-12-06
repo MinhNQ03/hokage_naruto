@@ -22,10 +22,12 @@ var Ranked = {
         // đợt 3 (04/12): màn CẤM – CHỌN + GHÉP TRẬN (Gemini; giữ chỗ: tools/ranked/gen_v3_placeholders.py)
         'draft_bg.jpg': [1090, 610], 'popup_bg.jpg': [1090, 610], 'log_empty.png': [220, 220], 'win_banner.png': [560, 204], 'lose_banner.png': [560, 204], 'slot_enemy.png': [120, 120], 'slot_ally.png': [120, 120], 'slot_empty.png': [120, 120],
         'ban_seal.png': [128, 128], 'focus_ring.png': [150, 150], 'vs_emblem.png': [220, 220], 'match_card.png': [320, 380],
-        'match_radar.png': [360, 360], 'el_6.png': [50, 46]
+        'match_radar.png': [360, 360], 'el_6.png': [50, 46],
+        // J486b (06/12) CÁN CÂN CHAKRA (Gemini ~/Pictures/ranked_gemini/can_can → tools/ranked/cancan_assets.py): lỗ ruột khung x108–891 y47–97
+        'cc_frame.png': [1000, 146], 'cc_red.png': [784, 51], 'cc_blue.png': [784, 51], 'cc_chip.png': [351, 64]
     },
     // 9 mảnh: lề không giãn theo từng ảnh
-    CAPS: { 'frame_main.png': [44, 44, 152, 212], 'panel.png': [22, 22, 52, 52], 'panel_hi.png': [22, 22, 52, 52], 'panel_dark.png': [22, 22, 52, 52] },
+    CAPS: { 'cc_chip.png': [48, 18, 255, 28], 'frame_main.png': [44, 44, 152, 212], 'panel.png': [22, 22, 52, 52], 'panel_hi.png': [22, 22, 52, 52], 'panel_dark.png': [22, 22, 52, 52] },
     path: function (name) { return name.indexOf('res/') === 0 ? name : this.IMG + name; },
     // Màu bậc: thanh RP + chữ tên bậc.
     COLORS: [[230, 150, 90], [150, 210, 255], [255, 210, 90], [200, 130, 255], [255, 100, 80], [255, 200, 60]],
@@ -1271,25 +1273,32 @@ var RankedView = BaseLayer.extend({
         }
         // ── J486 CÁN CÂN CHAKRA: thanh đỏ (địch) – xanh (ta); ấn VS trượt theo lực THỰC CHIẾN, mỗi lần cấm/chọn/đổi bài
         // trượt ngay (thấy quyết định có tác động). Nguồn lợi thế = thẻ nhỏ chạm được, thay khối chữ bên trái.
-        var BW = 500, bx0 = cx - BW / 2, by = cy + 44, tot = effF + effM, has = D.pick.length > 0;
+        var tot = effF + effM, has = D.pick.length > 0, SC = 0.44, by = cy + 46;
+        var FW = 1000 * SC, HW = 784 * SC, bx0 = cx - FW / 2 + 108 * SC, TW = 784, TH = 51;   // bx0 = mép trái lỗ ruột
         var adv = has && tot ? (effM - effF) / tot : 0;
         var share = Math.max(0.06, Math.min(0.94, 0.5 - adv * 2.5));   // phần ĐỎ tính từ trái; ×2.5 để chênh 5–10% vẫn thấy rõ
-        var frame = new cc.DrawNode();
-        frame.drawRect(cc.p(bx0 - 4, by - 11), cc.p(bx0 + BW + 4, by + 11), cc.color(12, 6, 24, 235), 2, cc.color(235, 195, 95, 255));
-        p.addChild(frame, 6);
-        var blue = new cc.LayerColor(cc.color(55, 145, 255, 255), BW, 14); blue.setPosition(bx0, by - 7); p.addChild(blue, 6);
-        var redH = new cc.Node(); redH.setPosition(bx0, by - 7); p.addChild(redH, 6);
-        var redL = new cc.LayerColor(cc.color(230, 60, 45, 255), BW, 14); redH.addChild(redL);
-        var mk0 = D.mk === undefined ? share : D.mk;
-        redH.setScaleX(mk0); redH.runAction(cc.scaleTo(0.35, share, 1).easing(cc.easeOut(2)));
-        var vs = this.pic('vs_emblem.png', bx0 + BW * mk0, by, 86, 86, 7, p);
-        if (vs) { vs.runAction(cc.moveTo(0.35, cc.p(bx0 + BW * share, by)).easing(cc.easeOut(2)));
+        var base = new cc.LayerColor(cc.color(14, 6, 22, 255), HW, TH * SC); base.setPosition(bx0, by - TH * SC / 2); p.addChild(base, 6);
+        var red = this.pic('cc_red.png', bx0, by, 0, 0, 6, p), blue = this.pic('cc_blue.png', bx0, by, 0, 0, 6, p);
+        var setFill = function (sh) {
+            var cut = Math.max(1, Math.min(TW - 1, Math.round(TW * sh)));
+            if (red) { red.setTextureRect(cc.rect(0, 0, cut, TH)); red.setAnchorPoint(0, 0.5); red.setScale(SC); red.setPosition(bx0, by); }
+            if (blue) { blue.setTextureRect(cc.rect(cut, 0, TW - cut, TH)); blue.setAnchorPoint(0, 0.5); blue.setScale(SC); blue.setPosition(bx0 + cut * SC, by); }
+        };
+        var mk0 = D.mk === undefined ? share : D.mk, tA = 0;
+        setFill(mk0);
+        if (red && Math.abs(mk0 - share) > 0.002) red.schedule(function (dt) {   // trượt 0.35 s, chậm dần
+            tA = Math.min(1, tA + dt / 0.35); var e = 1 - Math.pow(1 - tA, 3); setFill(mk0 + (share - mk0) * e);
+            if (tA >= 1) red.unscheduleAllCallbacks();
+        }, 0);
+        this.pic('cc_frame.png', cx, by, FW, 146 * SC, 7, p);
+        var vs = this.pic('vs_emblem.png', bx0 + HW * mk0, by, 72, 72, 8, p);
+        if (vs) { vs.runAction(cc.moveTo(0.35, cc.p(bx0 + HW * share, by)).easing(cc.easeOut(3)));
             vs.runAction(cc.repeatForever(cc.sequence(cc.scaleBy(0.6, 1.06), cc.scaleBy(0.6, 1 / 1.06)))); }
         D.mk = share;
-        this.label(Ranked.num(effF), bx0, by + 30, 24, cc.color(255, 120, 100), p, cc.color(50, 0, 0), 0, 7);
-        this.label(has ? Ranked.num(effM) : '—', bx0 + BW, by + 30, 24, cc.color(130, 200, 255), p, cc.color(0, 20, 50), 1, 7);
-        this.label('ĐỊCH', bx0 - 10, by, 13, cc.color(255, 150, 130), p, cc.color(0, 0, 0), 1, 7);
-        this.label('TA', bx0 + BW + 10, by, 13, cc.color(150, 210, 255), p, cc.color(0, 0, 0), 0, 7);
+        this.label('ĐỊCH', cx - FW / 2 - 8, by + 20, 11, cc.color(255, 150, 130), p, cc.color(0, 0, 0), 1, 7);
+        this.label(Ranked.num(effF), cx - FW / 2 - 8, by, 22, cc.color(255, 120, 100), p, cc.color(50, 0, 0), 1, 7);
+        this.label('TA', cx + FW / 2 + 8, by + 20, 11, cc.color(150, 210, 255), p, cc.color(0, 0, 0), 0, 7);
+        this.label(has ? Ranked.num(effM) : '—', cx + FW / 2 + 8, by, 22, cc.color(130, 200, 255), p, cc.color(0, 20, 50), 0, 7);
         var lead = has && Math.min(effF, effM) > 0 ? Math.round(Math.abs(effM - effF) / Math.min(effF, effM) * 100) : 0;
         // thẻ đầu = kết luận cán cân (không đặt giữa thanh — ấn VS che); sau đó các nguồn lợi thế (khi có chiến thuật)
         var chips = [{ t: !has ? 'Chọn ninja để so lực' : !lead ? 'CÂN SỨC' : (effM > effF ? 'TA lợi thế +' : 'ĐỊCH lợi thế +') + lead + '%',
@@ -1310,14 +1319,14 @@ var RankedView = BaseLayer.extend({
             if (chips.length === 1) chips.push({ t: 'Chưa có lợi thế — xếp cùng hệ / khắc hệ / cùng duyên', c: cc.color(180, 180, 195) });
         }
         {
-            var cy0 = by - 30, ws = [], totW = 0, MAXW = 640, shown = 0;
-            for (var c4 = 0; c4 < chips.length; c4++) { var w4 = chips[c4].t.length * (chips[c4].big ? 8.4 : 7.2) + 26; if (totW + w4 > MAXW) break; ws.push(w4); totW += w4 + 8; shown++; }
+            var cy0 = cy + 1, ws = [], totW = 0, MAXW = 640, shown = 0;
+            for (var c4 = 0; c4 < chips.length; c4++) { var w4 = chips[c4].t.length * (chips[c4].big ? 8.4 : 7.2) + 44; if (totW + w4 > MAXW) break; ws.push(w4); totW += w4 + 8; shown++; }
             var xx = cx - (totW - 8) / 2;
             for (var c5 = 0; c5 < shown; c5++) {
                 (function (ch, w5, x5) {
-                    var dn = new cc.DrawNode();
-                    dn.drawRect(cc.p(x5, cy0 - (ch.big ? 13 : 11)), cc.p(x5 + w5, cy0 + (ch.big ? 13 : 11)), ch.big ? cc.color(Math.round(ch.c.r / 4), Math.round(ch.c.g / 4), Math.round(ch.c.b / 4), 235) : cc.color(10, 8, 22, 215), ch.big ? 2.5 : 1.5, cc.color(ch.c.r, ch.c.g, ch.c.b, 255));
-                    p.addChild(dn, 7);
+                    var K9 = 0.42, bg9 = self.nine('cc_chip.png', x5 + w5 / 2, cy0, w5 / K9, (ch.big ? 30 : 26) / K9, 7, p);   // khung Gemini: dựng to rồi thu (lề 9 ô không méo)
+                    if (bg9) bg9.setScale(K9);
+                    if (bg9 && ch.big && bg9.setColor) bg9.setColor(cc.color(Math.min(255, 150 + ch.c.r / 2), Math.min(255, 150 + ch.c.g / 2), Math.min(255, 150 + ch.c.b / 2)));
                     self.label(ch.t, x5 + w5 / 2, cy0, ch.big ? 14 : 12, ch.c, p, cc.color(0, 0, 0), undefined, 8);
                     if (ch.wheel || ch.tip) self.tap(x5 + w5 / 2, cy0, w5, 24, function () { if (ch.wheel) self.showElWheel(); else Ranked.flash(ch.tip); }, p);
                 })(chips[c5], ws[c5], xx);
