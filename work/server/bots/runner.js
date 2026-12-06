@@ -495,7 +495,7 @@ async function researchLineup(p, botCharId, foe) {
 //  · Mỗi lượt: phân tích đối thủ hiện tại + tối đa 2 phục thù ⇒ đánh cái EV cao nhất; EV < 0 ⇒ đổi đối thủ (miễn phí, rồi
 //    ≤ RK_KC_REFRESH lần 50 KC) hoặc GIỮ lượt (kho 10, phiên sau). Loạt Bo3/Bo5 đánh liền tới hết (treo = xử thua).
 //  · Hết lượt + EV dương ⇒ mua lượt (giá server 200·n KC, ≤ buy_max). Trần: RK_SIM_MS mô phỏng/đối thủ, RK_MIN phút/phiên.
-const RK_KC_REFRESH = 3, RK_SIM_MS = 40e3, RK_MIN = 12, RK_CMDS = 160;
+const RK_KC_REFRESH = 3, RK_SIM_MS = 40e3, RK_MIN = Number(process.env.BOTS_RK_MIN) || 20, RK_CMDS = 160;
 async function rankedFoePool(foe, botCharId) {
   const R = require("../ranked"), LADDER = require("../arena_ladder");
   if (foe.real) {
@@ -582,7 +582,7 @@ async function rankedDay(call, p, acc, st, aliveBase) {
   const a0 = loadAccounts(), rk = (a0[p.key] && a0[p.key].rk && a0[p.key].rk.day === vnDay()) ? a0[p.key].rk : { day: vnDay(), kcRef: 0, w: 0, l: 0 };
   const saveRk = () => { const a = loadAccounts(); a[p.key] = Object.assign(a[p.key] || {}, { rk }); saveAccounts(a); };
   const rp0 = Number(info.rp) || 0;
-  let games = 0, skips = 0;
+  let games = 0, skips = 0, lastFight = 0;
   while (alive()) {
     const ser = info.ser;
     const left = (Number(info.free) || 0) + (Number(info.paid) || 0);
@@ -618,6 +618,10 @@ async function rankedDay(call, p, acc, st, aliveBase) {
       log(`${p.key} Đấu Hạng: mua lượt ${info.buy_price} KC (p ${pick.p.toFixed(2)} vs ${name})`);
       info = b.data || info;
     }
+    // Nhịp NGƯỜI (prod 06/12: người thật cách 2 trận rank trung vị 32–103 s, nhanh nhất ~21 s — xem trận + Cấm–Chọn):
+    // bot cách trận trước 35–110 s (tính cả thời gian phân tích) ⇒ dòng "bị đánh" bên thủ không dồn từng vài giây.
+    if (lastFight) { const wait = lastFight + rnd(35e3, 110e3) - Date.now(); if (wait > 0) await sleep(wait); }
+    if (!aliveBase(true)) break;
     const pl = pick.plan, tok = ser ? `${ser.id}:${Number(ser.g) + 1}` : "0";
     const fr = pick.target.revenge
       ? await call("RankedRevenge", [pick.target.revenge, 0, pl.bans.join(","), pl.picks.join(","), pl.ac, tok])
@@ -630,7 +634,7 @@ async function rankedDay(call, p, acc, st, aliveBase) {
     saveRk();
     log(`${p.key} Đấu Hạng ${pick.target.revenge ? "phục thù " : ""}${ser ? "loạt Bo" + ser.n + " ván " + (Number(ser.g) + 1) + " " : ""}vs ${name}${pick.foe.real ? "" : " (Ảnh)"}: cấm [${pl.bans}] chọn [${pl.picks}] lá ${pl.ac}, p ${pick.p.toFixed(2)} (${pick.ran} ván mô phỏng) ⇒ ${won ? "THẮNG" : "thua"} — RP ${info.rp} → ${nx.rp}, hạng ${nx.rank}`);
     info = nx;
-    await sleep(rnd(1500, 4000));
+    lastFight = Date.now();
   }
   st.ranked = games;
   if (games) log(`${p.key} Đấu Hạng phiên: ${games} ván, RP ${rp0} → ${info.rp} (hạng ${info.rank}), hôm nay ${rk.w}T–${rk.l}B, ${Math.round((Date.now() - t0) / 1000)}s`);

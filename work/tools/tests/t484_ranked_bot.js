@@ -56,7 +56,8 @@ const HEROES_B = [10110, 10120, 10130, 10140, 10150, 10160, 10170, 10180, 10190]
     console.log("ranked_entries:", JSON.stringify(ent));
     const RUN = require(path.join(SERVER, "bots/runner.js"));
     const st = { cmds: 0, streak: 0 }, logs = [], log0 = console.log;
-    const call = async (cmd, params = []) => { st.cmds++; const r = await B.ask(cmd, params); if (r.error) st.streak++; else st.streak = 0; return r; };
+    const fightAt = [];
+    const call = async (cmd, params = []) => { if (cmd === "RankedFight" || cmd === "RankedRevenge") fightAt.push(Date.now()); st.cmds++; const r = await B.ask(cmd, params); if (r.error) st.streak++; else st.streak = 0; return r; };
     console.log = (...a) => { const s = a.join(" "); if (s.includes("[bots]")) logs.push(s); log0(...a); };
     const t0 = Date.now();
     await RUN.rankedDay(call, { key: "b1" }, { charId: B.playerId }, st, () => true);
@@ -72,7 +73,9 @@ const HEROES_B = [10110, 10120, 10130, 10140, 10150, 10160, 10170, 10180, 10190]
     const left = Number(bi.free) + Number(bi.paid);
     check(left === 0 || logs.some((l) => /giữ \d+ lượt/.test(l)), "7: dùng hết lượt hoặc có lý do giữ lượt", "còn " + left);
     check(Number(bi.w) + Number(bi.l) === fought.length || !!bi.ser, "8: số ván bảng = số ván bot ghi", `${bi.w}T ${bi.l}B vs ${fought.length}`);
-    check(Date.now() - t0 < 12.5 * 60e3, "9: trong trần thời gian 12 phút", Math.round((Date.now() - t0) / 1000) + "s");
+    const gaps = fightAt.slice(1).map((t, i) => Math.round((t - fightAt[i]) / 1000));
+    check(gaps.length >= 1 && gaps.every((g) => g >= 35), "9b: nhịp người — mỗi trận cách trận trước ≥ 35 s (prod người thật 21–103 s)", gaps.join(","));
+    check(Date.now() - t0 < 20.5 * 60e3, "9: trong trần thời gian 20 phút", Math.round((Date.now() - t0) / 1000) + "s");
     const r2 = await sql("SELECT data->'misc'->'ranked'->'hist' AS h FROM characters WHERE id = $1", [B.playerId], SCHEMA);
     check(r2.length === 1, "10: túi bot lưu DB", "");
     A.close(); B.close();
