@@ -1054,14 +1054,19 @@ var RankedView = BaseLayer.extend({
         var args = revengeId ? [0, null, revengeId] : [foe.fighter_id, foe.slot];
         this.request('RankedDraft', args, function (d) {
             var heros = gamePlayer.getHeros || {}, all = [];
-            var off = (d.my_banned || []).concat((d.ser && d.ser.lock_me) || []);   // bị cấm + nghỉ vì thắng ván trước
-            for (var k in heros) { var h = heros[k]; if (h && h.id && off.indexOf(h.id) < 0) all.push(h); }
-            all.sort(function (a, b) { return (b.getPower ? b.getPower() : 0) - (a.getPower ? a.getPower() : 0); });
+            var rest = (d.ser && d.ser.lock_me) || [];   // nghỉ vì thắng ván trước
+            var off = (d.my_banned || []).concat(rest);   // bị cấm + nghỉ ⇒ không được chọn
+            // J485: con NGHỈ vẫn hiện trong kho (xám + nhãn) — trước đây bị lọc mất ⇒ người chơi tưởng mất ninja.
+            for (var k in heros) { var h = heros[k]; if (h && h.id && (d.my_banned || []).indexOf(h.id) < 0) all.push(h); }
+            all.sort(function (a, b) {
+                var ra = rest.indexOf(a.id) >= 0 ? 1 : 0, rb = rest.indexOf(b.id) >= 0 ? 1 : 0;   // đánh được trước, nghỉ sau
+                return ra - rb || (b.getPower ? b.getPower() : 0) - (a.getPower ? a.getPower() : 0);
+            });
             var pick = [];
             var atk = d.atk || [];
             for (var i = 0; i < atk.length; i++) if (off.indexOf(atk[i]) < 0 && this.heroOf(atk[i])) pick.push(atk[i]);
             for (var j = 0; j < all.length && pick.length < 5; j++) if (pick.indexOf(all[j].id) < 0) pick.push(all[j].id);
-            this._draft = { d: d, foe: d.foe || foe, revenge: revengeId || 0, bans: [], pick: pick, all: all, page: 0 };
+            this._draft = { d: d, foe: d.foe || foe, revenge: revengeId || 0, bans: [], pick: pick, all: all, page: 0, rest: rest, reuse: (d.ser && d.ser.reuse) || [] };
             this.drawDraft();
             var lm = (d.ser && d.ser.lock_me) || [], ru = (d.ser && d.ser.reuse) || [];
             if (lm.length) Ranked.flash(lm.length + ' ninja thắng ván trước phải NGHỈ ván này' + (ru.length ? ' (' + ru.length + ' con yếu nhất được trở lại vì thiếu người)' : ''));
@@ -1191,7 +1196,18 @@ var RankedView = BaseLayer.extend({
         var cx = this.W / 2, cy = this.H / 2;
         this.pic('draft_bg.jpg', cx, cy, 1046, 566, 1, p);
         var sv = d.ser || null, bo = sv ? Number(sv.n) : Number(d.bo) || 1;
-        var tl = this.label(bo > 1 ? 'LOẠT BO' + bo + ' · VÁN ' + ((sv ? Number(sv.g) : 0) + 1) + (sv ? ' · ' + sv.w + '–' + sv.l : '') : 'CẤM – CHỌN', cx, cy + 270, 26, this.gold(), p, cc.color(70, 15, 0), undefined, 6);
+        var tl;
+        if (bo > 1) {   // J485: ô TỈ SỐ loạt to ở giữa (học bố cục Bo5 của game tham khảo) thay dòng chữ nhỏ
+            var sw = sv ? Number(sv.w) : 0, sl = sv ? Number(sv.l) : 0, need = (sv && Number(sv.need)) || (Math.floor(bo / 2) + 1);
+            // khung 560×110: dải tím ở 35–90 (tâm lệch xuống ~7%), đầu rồng giữa phía trên ⇒ 2 số đứng 2 bên đầu rồng
+            var PY = cy + 277, band = PY - 5;   // đáy khung trên dòng 'Ngày Ngũ Hành' (cy+232)
+            this.pic('title_plaque.png', cx, PY, 430, 84, 6, p);
+            tl = this.label(String(sw), cx - 78, band, 34, cc.color(150, 215, 255), p, cc.color(0, 20, 60), undefined, 7);
+            this.label(String(sl), cx + 78, band, 34, cc.color(255, 150, 140), p, cc.color(60, 0, 0), undefined, 7);
+            this.label('BO' + bo + ' · VÁN ' + ((sv ? Number(sv.g) : 0) + 1), cx, band - 12, 12, cc.color(255, 225, 160), p, cc.color(40, 10, 0), undefined, 7);
+            var dots = function (n, x, col) { var t = ''; for (var q = 0; q < need; q++) t += (q ? ' ' : '') + (q < n ? '●' : '○'); self.label(t, x, band, 26, col, p, cc.color(0, 0, 0), undefined, 7); };
+            dots(sw, cx - 150, cc.color(120, 200, 255)); dots(sl, cx + 150, cc.color(255, 120, 110));
+        } else tl = this.label('CẤM – CHỌN', cx, cy + 270, 26, this.gold(), p, cc.color(70, 15, 0), undefined, 6);
         var mul = Math.round((Number(d.focus_mul) || 1) * 100 - 100);
         var pool = d.pool || [], nb = Number(d.ban_foe) || 0;
         // ── ĐỘI ĐỊCH (nửa trên): chạm để cấm
@@ -1299,9 +1315,13 @@ var RankedView = BaseLayer.extend({
             var hero = all[D.page * per + g];
             if (!hero) break;
             (function (hr, gx) {
-                var on = D.pick.indexOf(hr.id) >= 0, gy = cy - 160;
+                var on = D.pick.indexOf(hr.id) >= 0, gy = cy - 160, rs = (D.rest || []).indexOf(hr.id) >= 0;
                 var hd2 = self.slotHead(hr.id, self.qualityOf(hr), gx, gy, 80, p, 'ally', self.isFocus(hr.id));
-                if (hd2 && on) hd2.setColor(cc.color(130, 130, 130));
+                if (hd2 && (on || rs)) hd2.setColor(rs ? cc.color(85, 85, 95) : cc.color(130, 130, 130));
+                if (rs) {
+                    self.label('NGHỈ', gx, gy + 4, 20, cc.color(255, 200, 120), p, cc.color(60, 20, 0), undefined, 9);
+                    self.label('thắng ván trước', gx, gy - 18, 10, cc.color(255, 225, 190), p, cc.color(0, 0, 0), undefined, 9);
+                } else if ((D.reuse || []).indexOf(hr.id) >= 0) self.label('TRỞ LẠI', gx, gy - 30, 12, cc.color(140, 240, 160), p, cc.color(0, 40, 0), undefined, 9);
                 if (on) self.label('✓', gx, gy, 36, cc.color(140, 240, 160), p, cc.color(0, 40, 0), undefined, 8);
                 if (tacOn) {
                     var rel = self.elOf(hr.id); self.elIcon(rel, gx - 30, gy + 30, 22, p, 9); mark(self.elScore(rel, foeEls), gx + 42, gy + 32, 13);
@@ -1309,6 +1329,7 @@ var RankedView = BaseLayer.extend({
                 }
                 self.label(Ranked.num(hr.getPower ? hr.getPower() : 0), gx, gy - 50, 12, cc.color(220, 225, 240), p, cc.color(0, 0, 20), undefined, 7);
                 self.tap(gx, gy, 86, 96, function () {
+                    if (rs) { Ranked.flash('Ninja này thắng ván trước — phải NGHỈ ván này, ván sau được ra lại'); return; }
                     var at = D.pick.indexOf(hr.id);
                     if (at >= 0) D.pick.splice(at, 1);
                     else if (D.pick.length < 5) D.pick.push(hr.id);
