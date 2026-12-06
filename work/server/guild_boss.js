@@ -19,6 +19,7 @@ const G = require("./guild_store");
 const SB = require("./shared_boss");
 const CSB = require("./cs_boss");
 const SNAP = require("./hero_snapshot");
+const FS = require("./boss_fight_snap");
 const SIM = require("./battle/pool");
 const MAIL = require("./mail_store");
 const REPLAY = require("./arena_replay");
@@ -494,6 +495,7 @@ function fightLog(job, o) {
       hp0: o.pool0, win: o.win ? 1 : 0, recD: o.recD, defLost: o.lost, hits: o.hits, heal: o.heal || undefined, cut: o.cut, raw: o.raw, mul: o.mul, dealt: o.dealt,
       spill: o.spill || 0, killed: o.killed ? 1 : 0, hp1: o.hp1, simMs: o.ms, flag: flags.join(",") || undefined,
       err: o.err ? String(o.err).slice(0, 160) : undefined,
+      hd: FS.heroDamage(o.rec, job.atk), ...FS.pack(job.atk, job.def),   // J490: sát thương từng ninja + ảnh đội lúc đánh (tái hiện 100%)
     }));
   } catch (e) { console.log("[gboss] log lỗi: " + (e && e.message)); }
 }
@@ -528,7 +530,7 @@ function applyFight(job, res, err) {
   const out = { useZip: 0, fightData: rec, raw_damage: raw, damage: 0, mul: 1, hp: 0, hp_max: 0, killed: false, killer: "", tier: job.tier, reward: { group_point: 0, gold: 0 } };
   const cut = res && Number(res.defCut) > 0 ? Math.floor(Number(res.defCut)) : 0;
   if (!g || !mem) {
-    fightLog(job, { left: true, win: isWin, pool0, recD: fromD, lost, cut, raw, dealt: 0, ms: res && res.ms, hits: res && res.defHits, heal: res && res.defHeal });
+    fightLog(job, { rec, left: true, win: isWin, pool0, recD: fromD, lost, cut, raw, dealt: 0, ms: res && res.ms, hits: res && res.defHits, heal: res && res.defHeal });
     out.error_note = "Bạn không còn trong bang này, sát thương không tính"; return out;
   }
   const b = sync(g);
@@ -572,7 +574,7 @@ function applyFight(job, res, err) {
   out.hp = b.hp;
   out.hp_max = b.hpMax;
   out.next_tier = b.tier;
-  fightLog(job, { win: isWin, pool0, recD: fromD, lost, cut, raw, mul, dealt: total, spill: spillDmg, killed: h.killed, hp1: b.hp, ms: res && res.ms, hits: res && res.defHits, heal: res && res.defHeal });
+  fightLog(job, { rec, win: isWin, pool0, recD: fromD, lost, cut, raw, mul, dealt: total, spill: spillDmg, killed: h.killed, hp1: b.hp, ms: res && res.ms, hits: res && res.defHits, heal: res && res.defHeal });
   G.save();
   if (h.killed) wakeMembers(g, b);
   return out;

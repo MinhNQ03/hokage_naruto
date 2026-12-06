@@ -20,6 +20,7 @@
 //    lấy từ chính biên bản, không tự chế.
 "use strict";
 const { CROSS_NIGHT_END_MIN, CROSS_BOSS_LOCK_MIN, crossMinuteVN } = require("./vn_time");
+const FS = require("./boss_fight_snap");
 const S = require("./state");
 const SNAP = require("./hero_snapshot");
 const SIM = require("./battle/pool");
@@ -197,11 +198,8 @@ function bossTeam(tier, type, ww) {   // T183a: `ww` (1..7) tuỳ chọn — Bos
 // Tổng sát thương nhân vật gây ra trong biên bản: unit tấn công có id 1..atkCount
 // (`engine_node.js` buildBm cấp `u.id = ++uid` cho đội công trước, đội thủ sau).
 function damageOf(fightData, atkCount) {
-  if (typeof fightData !== "string" || !fightData) return 0;
-  let rec;
-  try { rec = JSON.parse(fightData); } catch (e) { return 0; }
-  const d = rec && rec.d;
-  if (!d || typeof d !== "object") return 0;
+  const d = FS.dOf(fightData);   // J490: parse chung với log (biên bản cỡ MB, không parse 2 lần)
+  if (!d) return 0;
   let sum = 0;
   for (let i = 1; i <= Number(atkCount); i += 1) sum += Number(d[String(i)]) || 0;
   return Math.max(0, Math.floor(sum));
@@ -330,7 +328,8 @@ function applyFight(job, res, err) {
   // + máu boss mất thật (defLost) + phần máu tối đa bị cắt. Chỉ ghi, không đổi cách tính.
   try {
     console.log("[csboss] " + JSON.stringify({ sid: sidOf(), pid: job.pid, tier: job.tier, type: job.type, seed: job.seed, ids: job.ids,
-      win: isWin ? 1 : 0, recD: dmg, defLost: res && res.defLost, hits: res && res.defHits, cut: res && res.defCut, total: (Number(b.damage) || 0) + dmg }));
+      win: isWin ? 1 : 0, recD: dmg, defLost: res && res.defLost, hits: res && res.defHits, cut: res && res.defCut, total: (Number(b.damage) || 0) + dmg,
+      hd: FS.heroDamage(rec, job.atk), ...FS.pack(job.atk, job.def) }));   // J490: sát thương từng ninja + ảnh đội lúc đánh
   } catch (e) { /* log không được làm hỏng trận */ }
   b.damage = (Number(b.damage) || 0) + dmg;
   b.level = job.tier;

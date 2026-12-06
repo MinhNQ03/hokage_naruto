@@ -28,6 +28,7 @@
 // `misc.coboss` vẫn chạy (tạo lười).
 "use strict";
 const S = require("./state");
+const FS = require("./boss_fight_snap");
 const SNAP = require("./hero_snapshot");
 const GB = require("./guild_boss");
 const G = require("./guild_store");
@@ -1287,7 +1288,7 @@ function finish(job, res, err) {
     console.log("[coboss-fight] " + JSON.stringify({ id: job.id, sid, room: room ? room.code : null, diff: job.diff, seed: job.seed,
       team: job.spans.map((sp) => ({ pid: sp.pid, mode: sp.mode, ids: job.atk.slice(sp.from, sp.from + sp.n).map((a) => Number(a && (a.hero_id || a.id)) || 0) })),
       bossHp: job.bossHp, win: job.win ? 1 : 0, recD, defLost: dl, hits: res && res.defHits, cut: cutHp, pct: job.bossHpPct, simMs: Math.round(Number(res && res.ms) || 0),
-      flag: flags.join(",") || undefined }));
+      flag: flags.join(",") || undefined, hd: FS.heroDamage(job.fightData, job.atk), ...FS.pack(job.atk, job.def) }));   // J490: từng ninja + ảnh đội
   } catch (e) { console.log("[coboss-fight] log lỗi: " + (e && e.message)); }
   const rows = [];
   for (const sp of job.spans) {

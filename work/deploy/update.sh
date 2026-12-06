@@ -205,6 +205,12 @@ if [ -n "$GUARD_FILES" ]; then
     die "J480: client đọc máu boss lớn SAI (log: $GT/t480.log) — không phát."
   fi
   log "J480: máu boss lớn XANH ($(tail -1 "$GT/t480.log"))"
+  # J490: log trận boss phải mang ảnh đội (snap) + sát thương từng ninja (hd) và chạy lại khớp 100% — thiếu ⇒ lần sau lại không tra được
+  if ! (cd "$GT/work" && timeout 900 node tools/tests/t490_boss_fight_snap.js > "$GT/t490.log" 2>&1); then
+    grep -E "FAIL|TỔNG" "$GT/t490.log" | head -20 >&2
+    die "J490: log trận boss mất ảnh đội / chạy lại lệch (log: $GT/t490.log) — không phát."
+  fi
+  log "J490: log trận boss tái hiện được XANH ($(grep TỔNG "$GT/t490.log"))"
   rm -rf "$GT"
 fi
 
