@@ -80,7 +80,7 @@ async function charge(p, pkgId, at) {
     let ok = true, bad = "";
     for (let i = 0; i < 10; i += 1) {
       const ms = await powMails(P[i].characterId);
-      const att = (ms[0] && ms[0].attachments) || [];
+      const att = ((ms[0] && ms[0].attachments) || []).filter((x) => !(x.item_id >= 915 && x.item_id <= 918));   // J488: bỏ khung quà tháng 12 (t488 kiểm riêng)
       const exp = R.mailItems(want(i + 1));
       const same = ms.length === 1 && JSON.stringify(att.map((x) => [x.type, x.item_id, x.amount])) === JSON.stringify(exp.map((x) => [x.type, x.item_id, x.amount]));
       if (!same) { ok = false; bad += " #" + (i + 1) + ":" + ms.length + JSON.stringify(att); }

@@ -119,7 +119,7 @@ async function charge(p, pkgId, at) {
     await tick(now);
     await tick(now + WK + 3600);
     const mailsA = await mails(A.characterId);
-    const attA = ((mailsA.filter((m) => /_nap_items_/.test(String(m.kind)))[0] || {}).attachments) || [];
+    const attA = (((mailsA.filter((m) => /_nap_items_/.test(String(m.kind)))[0] || {}).attachments) || []).filter((x) => !(x.item_id >= 915 && x.item_id <= 918));   // J488: khung tháng 12 kiểm ở t488
     H.check("(c) hạng 1 nhận quà theo BẢNG ADMIN (Mật Quyển ×99, không phải mặc định ×10)",
       attA.length === 1 && attA[0].type === 1 && attA[0].item_id === 10040 && attA[0].amount === 99, JSON.stringify(attA));
     const mE = await dbMisc(E.characterId);

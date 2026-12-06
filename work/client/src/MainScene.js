@@ -1012,7 +1012,8 @@ var MainSceneLayer = cc.Layer.extend({
         this.txt_lv = NumUnit.initLabel(lv_floor.width / 2, lv_floor.height / 2, lv_floor, 20, gamePlayer.team_lv);
         // J462: bảng tên cùng lớp VIP/cấp (LANTERN_FLOOR, trên menu khung z PLAYER_ICON) — khung động to (907/910/911–914, k≈2.4)
         // phủ xuống dưới avatar từng CHE TÊN; nay tên luôn nổi trên khung, khung vẫn đủ cỡ phía sau.
-        var name_floor = NumUnit.initImage(img_player.x, img_player.y - 60, UiRes.team_name_frame, this, tagMain.LANTERN_FLOOR);
+        // J488 (người dùng 06/12): hạ tên 14px để không che phần đáy khung động to (915 "TOP SERVER").
+        var name_floor = NumUnit.initImage(img_player.x, img_player.y - 74, UiRes.team_name_frame, this, tagMain.LANTERN_FLOOR);
         this.txt_name = NumUnit.initLabel(name_floor.width / 2, name_floor.height / 2, name_floor, 20, gamePlayer.team_name);
         if (gamePlayer.team_name == null || gamePlayer.team_name == "")
         {
@@ -3826,6 +3827,30 @@ var LeaderboardView = BaseLayer.extend({
         note.setPosition(0, y0 - Math.max(rows.length, 5) * step - 14);
         note.setColor(cc.color(255, 226, 150));
         root.addChild(note);
+        // J488: tháng 12 — dải 3 khung động quà VĨNH VIỄN (server gửi promo_frames; client cũ bỏ qua). Hẹp ±150 để không đè cây thông/người tuyết.
+        var pfs = d.promo_frames || [];
+        if (pfs.length && typeof LbReward !== "undefined") {
+            var py = note.getPositionY() - 54, cw = 300 / pfs.length;
+            this.box(root, -150, py - 30, 300, 62, [50, 16, 80, 225]);
+            this.stroke(root, -150, py - 30, 300, 62, [255, 205, 90, 200], 1);
+            this.text(root, "Tháng 12 tặng thêm khung VĨNH VIỄN mỗi tuần", 0, py + 21, 11, [255, 236, 140], undefined, 1.4);
+            for (var q = 0; q < pfs.length; q++) {
+                var pcfg = LbReward.CFG["f" + pfs[q].id], cx = -150 + cw * q + 19, cy = py - 7;
+                if (!pcfg) continue;
+                try {
+                    LbReward.ensure("frame", pfs[q].id);
+                    var psp = new cc.Sprite("#" + pcfg.alias);
+                    psp.setScale(36 / (pcfg.fit || 200));
+                    psp.setPosition(cx, cy);
+                    root.addChild(psp, 2);
+                } catch (ePf) { cc.log("promo frame " + pfs[q].id + ": " + ePf); }
+                var pl = cc.LabelTTF.create(pfs[q].label + "\n" + pcfg.name.replace(/^Khung /, ""), font.font_name, 10, cc.size(cw - 38, 34), cc.TEXT_ALIGNMENT_LEFT, cc.VERTICAL_TEXT_ALIGNMENT_CENTER);
+                pl.setAnchorPoint(cc.p(0, 0.5));
+                pl.setPosition(cx + 19, cy);
+                pl.setColor(cc.color(255, 246, 210));
+                root.addChild(pl, 2);
+            }
+        }
 
         // Nút X
         var cl = this.sprite(root, res + "rw_close.png", 312, 262, 80, 88);

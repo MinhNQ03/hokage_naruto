@@ -33,7 +33,10 @@ function rewardTable(tab) {
   const extra = t === "recharge"
     ? [{ rank: 1, text: "Khung động TOP NẠP + avatar Naruto Cửu Vĩ" }, { rank: 2, text: "Khung TOP NẠP" }, { rank: 3, text: "Khung TOP NẠP" }]
     : [{ rank: 1, text: "Avatar động Naruto/Sasuke/Itachi + khung TOP SERVER" }];
-  return { tab: t, cycle_label: PERIOD.label(c), next_settle_sec: Math.max(0, next - now), rows: src, extra };
+  // J488: lần chốt KẾ TIẾP nằm trong tháng 12 ⇒ báo khung động quà VĨNH VIỄN (client mới in ở phần Lưu ý; client cũ bỏ qua trường lạ).
+  const LR = require("../lb_reward");
+  const promo_frames = LR.promoFrame(next, 1) ? LR.PROMO.tiers.map(([a, b, id]) => ({ id, label: "Top " + (a === b ? a : a + "–" + b) })) : [];
+  return { tab: t, cycle_label: PERIOD.label(c), next_settle_sec: Math.max(0, next - now), rows: src, extra, promo_frames };
 }
 
 module.exports = {

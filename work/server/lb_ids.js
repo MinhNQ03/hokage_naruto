@@ -27,6 +27,11 @@ const CFG = {
   912: { kind: "frame", name: "Khung Kage Đấu Hạng" },
   913: { kind: "frame", name: "Khung Đệ Nhất Nhẫn Giả" },
   914: { kind: "frame", name: "Khung Vô Địch Giải Tuần" },
+  // J488: khung lấy từ game tham khảo (client f915–f918, tools/dynhead/frames_ref.py); 915–917 = quà top BXH tháng 12.
+  915: { kind: "frame", name: "Khung Kim Vương" },
+  916: { kind: "frame", name: "Khung Đông Tuyết" },
+  917: { kind: "frame", name: "Khung Vân Khói" },
+  918: { kind: "frame", name: "Khung Bí Đỏ" },
   9001: { kind: "head", name: "Avatar Naruto" },
   9002: { kind: "head", name: "Avatar Sasuke" },
   9003: { kind: "head", name: "Avatar Itachi" },

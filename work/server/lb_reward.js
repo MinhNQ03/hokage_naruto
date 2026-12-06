@@ -163,6 +163,48 @@ function napRewardItems(rank, mode) {
   return RANKR.mailItems(list || []);
 }
 
+// J488 (người dùng 06/12): khung động MỚI (915–917, lấy từ game tham khảo) làm quà VĨNH VIỄN cho top BXH Nạp
+// và BXH Lực chiến ở MỖI lần chốt tuần trong tháng 12 (chốt 07/12 … 04/01 = các tuần 30/11–03/01). Kèm vào thư
+// quà hạng như món thường (nhận thư ⇒ state.addItem ⇒ misc.framesOwned). Đã có khung đó ⇒ không kèm lại.
+const PROMO = {
+  from: Date.UTC(2026, 11, 6, 17) / 1000,   // 07/12/2026 00:00 VN
+  to: Date.UTC(2027, 0, 4, 17) / 1000,      // trước 05/01/2027 00:00 VN (gồm lần chốt 04/01)
+  tiers: [[1, 1, 915], [2, 3, 917], [4, 10, 916]],
+};
+function promoFrame(settleAt, rank) {
+  if (!(rank >= 1) || settleAt < PROMO.from || settleAt >= PROMO.to) return 0;
+  const t = PROMO.tiers.find(([a, b]) => rank >= a && rank <= b);
+  return t ? t[2] : 0;
+}
+async function ownsFrame(pid, id) {
+  const st = S.onlineState(pid);
+  let list = st ? st.misc && st.misc.framesOwned : null;
+  if (!st) {
+    const r = await pool.query("SELECT data->'misc'->'framesOwned' AS f FROM characters WHERE id = $1", [pid]);
+    list = r.rows[0] ? r.rows[0].f : null;
+  }
+  return Array.isArray(list) && list.map(Number).indexOf(Number(id)) >= 0;
+}
+// Quà khung của hạng (đã lọc khung người đó có rồi). `taken` = khung đã kèm ở thư khác cùng kỳ (Nạp + Lực chiến cùng khung).
+async function promoAtt(pid, settleAt, rank, taken) {
+  const f = promoFrame(settleAt, rank);
+  if (!f || taken.has(f) || await ownsFrame(pid, f)) return [];
+  taken.add(f);
+  return RANKR.mailItems([{ type: 1, item_id: f, amount: 1 }]);
+}
+// Bù: kỳ đã chốt TRƯỚC khi bản J488 lên (row thiếu promoSent) ⇒ gửi riêng thư khung cho napTop/powTop của sổ.
+async function promoCatchUp(serverId, row, settleAt) {
+  if (!row || row.promoSent || !promoFrame(settleAt, 1)) return;
+  row.promoSent = true;
+  await writeRow(serverId, row);   // ghi trước (tick chồng không gửi hai lần)
+  const ids = new Set([...(row.napTop || []), ...(row.powTop || [])].map((x) => Number(x && x.id)).filter((v) => v > 0));
+  for (const pid of ids) {
+    const taken = new Set();
+    const att = [...await promoAtt(pid, settleAt, napRankOf(row, pid), taken), ...await promoAtt(pid, settleAt, powRankOf(row, pid), taken)];
+    if (att.length) await mailGain(pid, "promo", row.idx, "Quà tháng 12: khung động VĨNH VIỄN cho TOP BXH tuần vừa rồi (vào Đổi khung để dùng).", att);
+  }
+}
+
 // ----- chốt một server -----------------------------------------------------------------------------
 const settling = new Map();
 async function settleServer(serverId, t) {
@@ -170,7 +212,11 @@ async function settleServer(serverId, t) {
   const p = (async () => {
     const c = cycleDays(), idx = periodIdx(t, c);
     const old = await readRow(serverId, true);
-    if (old && Number(old.idx) >= idx && Number(old.cycle) === c) return null;
+    const settleAt = PERIOD.periodStart(t, c);
+    if (old && Number(old.idx) >= idx && Number(old.cycle) === c) {
+      if (Number(old.idx) === idx) await promoCatchUp(serverId, old, settleAt);   // J488
+      return null;
+    }
     if (!old) { await writeRow(serverId, { idx, cycle: c, nap: 0, pow: 0, napTop: [] }); return null; }   // kỳ đầu: chỉ lập mốc
     // J290: hạng BXH Nạp TRONG KỲ 1..10 (nạp trong kỳ) + top 1 Lực chiến như cũ.
     await RANKR.load().catch(() => null);          // nạp bảng quà admin sửa (lỗi DB ⇒ dùng mặc định, không chặn chốt)
@@ -183,7 +229,7 @@ async function settleServer(serverId, t) {
     const powTopRaw = await LB.topRanked(serverId, "power", TOP_NAP_N, endedAt);   // J449/J448L: chỉ NV có trước mốc + top 50 Đấu trường / Giới Hạn / Lôi Đài
     const powTop = powTopRaw.map((x) => ({ id: Number(x.id), rank: Number(x.rank) }));
     const pow = powTop.length ? powTop[0].id : 0;
-    const row = { idx, cycle: c, nap, pow, napTop, powTop };
+    const row = { idx, cycle: c, nap, pow, napTop, powTop, promoSent: true };   // J488: khung tháng 12 kèm thẳng vào thư dưới
     await writeRow(serverId, row);                    // ghi sổ TRƯỚC khi sửa nhân vật (tick chồng không chốt hai lần)
     const oldTop = Array.isArray(old.napTop) ? old.napTop : [];
     const who = new Set([Number(old.nap), Number(old.pow), nap, pow,
@@ -199,14 +245,15 @@ async function settleServer(serverId, t) {
       if (w.napRank === 3 && o.napRank !== 3) await mailGain(pid, "nap3", idx, INTRO.nap3);
       if (w.pow && !o.pow) await mailGain(pid, "pow", idx, INTRO.pow);
       // Quà hạng (mật quyển/chìa khóa/bí kíp): MỖI KỲ gửi một lần, kèm khung/avatar nếu hạng đó có.
+      const taken = new Set();   // J488
       if (w.napRank >= 1) {
-        const att = napRewardItems(w.napRank);
+        const att = [...napRewardItems(w.napRank), ...await promoAtt(pid, settleAt, w.napRank, taken)];
         await mailGain(pid, "nap_items", idx, "Chúc mừng! Bạn đạt TOP " + w.napRank + " BXH Nạp của server — nhận quà hạng trong thư này.", att);
       }
       // J360: quà hạng BXH Lực chiến (top 1–10), mỗi kỳ một thư (sổ ghi trước ⇒ khởi động lại không gửi lại).
       const pr = powRankOf(row, pid);
       if (pr >= 1) {
-        const att = napRewardItems(pr, "lb_power");
+        const att = [...napRewardItems(pr, "lb_power"), ...await promoAtt(pid, settleAt, pr, taken)];
         if (att.length) await mailGain(pid, "pow_items", idx, "Chúc mừng! Bạn đạt TOP " + pr + " BXH Lực chiến của server — nhận quà hạng trong thư này.", att);
       }
     }
@@ -262,5 +309,5 @@ function owns(st, id) {
 // Khung động dùng dải 901..999 (client LbReward.CFG: 901/902/903...), avatar động 9001+.
 const isLbId = (id) => IDS.isLbId(id);
 
-module.exports = { due, owns, isLbId, applyHold, mutateChar, periodIdx, settleServer, napRankOf, napRewardItems, TOP_NAP_N,
+module.exports = { PROMO, promoFrame, due, owns, isLbId, applyHold, mutateChar, periodIdx, settleServer, napRankOf, napRewardItems, TOP_NAP_N,
   FRAME_NAP, FRAME_SRV, FRAME_TOP, HEAD_NARUTO, HEAD_SASUKE, HEAD_ITACHI, HEAD_KURAMA };
